@@ -1,4 +1,5 @@
 using SolidWorks.Interop.sldworks;
+using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
 using SolidWorksMcp.Core.Geometry;
 using SolidWorksMcp.Core.Verify;
@@ -11,8 +12,10 @@ namespace SolidWorksMcp.Core.Services;
 /// </summary>
 /// <param name="Empty">Instances that formed nothing, 1-based (place along direction 1, place along direction 2).</param>
 /// <param name="Lost1">Direction 1 has more than one place and no instance beyond the seed's row formed anything.</param>
+/// <param name="FlipFits">S166: false when a lost direction's empty instances lie off every solid body's box in both
+/// senses, so its flip would put them off the body too; true when they may lie on it, or it can't be told.</param>
 public sealed record LinearInstances(string Pattern, int Count1, int Count2, int Checked, IReadOnlyList<(int I, int J)> Empty,
-    bool Lost1, bool Lost2);
+    bool Lost1, bool Lost2, bool FlipFits = true);
 
 public sealed partial class PartFeatureService
 {
@@ -74,9 +77,54 @@ public sealed partial class PartFeatureService
             // A direction is lost when every sampled instance off the seed's own row along it formed nothing.
             bool Lost(bool first) => (first ? n1 : n2) > 1 &&
                 GridSample(n1, n2).Where(ij => first ? ij.I > 0 : ij.J > 0).All(ij => empty.Contains(ij));
-            return new LinearInstances(pattern.Name, n1, n2, sampled, empty.Select(ij => (ij.I + 1, ij.J + 1)).ToList(), Lost(true), Lost(false));
+            bool lost1 = Lost(true), lost2 = Lost(false);
+            bool fits = !(lost1 || lost2) || FlipFits(d, seeds, empty, h, dir1, s1, u2, s2, lost1, lost2);
+            return new LinearInstances(pattern.Name, n1, n2, sampled, empty.Select(ij => (ij.I + 1, ij.J + 1)).ToList(), lost1, lost2, fits);
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+    }
+
+    /// <summary>
+    /// S166: whether a lost direction's flip could put its empty instances on the body: the seed's box, moved to each
+    /// empty instance in both senses of each lost direction (SOLIDWORKS' own sense is not known when nothing formed),
+    /// overlaps a solid body's box. Boxes are loose, so this errs toward true; true as well when a box can't be read.
+    /// </summary>
+    private static bool FlipFits(IModelDoc2 d, List<IFeature> seeds, List<(int I, int J)> empty, Hypothesis h, Vec3 u1, double s1,
+        Vec3? u2, double s2, bool lost1, bool lost2)
+    {
+        try
+        {
+            var seedBoxes = seeds.SelectMany(FeatureFaces).Select(f => f.Box()).Where(b => b.Length >= 6).ToList();
+            var bodies = d is IPartDoc p ? p.Bodies(swBodyType_e.swSolidBody).Select(b => b.Box()).Where(b => b.Length >= 6).ToList() : [];
+            if (seedBoxes.Count == 0 || bodies.Count == 0) return true;
+            double[] seed =
+            [
+                seedBoxes.Min(b => b[0]), seedBoxes.Min(b => b[1]), seedBoxes.Min(b => b[2]),
+                seedBoxes.Max(b => b[3]), seedBoxes.Max(b => b[4]), seedBoxes.Max(b => b[5]),
+            ];
+            int[] both = [1, -1];
+            var shifts = from ij in empty
+                         from a in lost1 ? both : [h.S1]
+                         from b in lost2 ? both : [h.S2]
+                         select u1 * (ij.I * s1 * a) + (u2 ?? Vec3.Zero) * (ij.J * s2 * b);
+            return BoxOnAnyBody(seed, bodies, shifts);
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return true; }
+    }
+
+    /// <summary>
+    /// S166: a box (min xyz, max xyz) moved by any of <paramref name="shifts"/> overlaps one of <paramref name="bodies"/>'
+    /// boxes by more than 1 µm on every axis (touching is off). Interop-free.
+    /// </summary>
+    internal static bool BoxOnAnyBody(double[] box, IReadOnlyList<double[]> bodies, IEnumerable<Vec3> shifts)
+    {
+        const double tol = 1e-6;
+        foreach (var t in shifts)
+        {
+            double[] m = [box[0] + t.X, box[1] + t.Y, box[2] + t.Z, box[3] + t.X, box[4] + t.Y, box[5] + t.Z];
+            if (bodies.Any(b => Enumerable.Range(0, 3).All(k => Math.Min(m[k + 3], b[k + 3]) - Math.Max(m[k], b[k]) > tol))) return true;
+        }
+        return false;
     }
 
     /// <summary>The pattern's seed features and its directions' unit vectors (unsigned), as far as the definition gives them.</summary>

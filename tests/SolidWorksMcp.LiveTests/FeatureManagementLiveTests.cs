@@ -1,4 +1,5 @@
 using SolidWorksMcp.Core;
+using SolidWorksMcp.Core.Geometry;
 using SolidWorksMcp.Core.Model;
 using SolidWorksMcp.Core.Services;
 using Xunit;
@@ -973,6 +974,34 @@ public class FeatureManagementLogicTests
         Assert.Null(FeatureManagementLogic.EmptyInstancesWarning(new LinearInstances("LPattern4", 3, 1, 2, [], false, false)));
         Assert.Equal("'D1@LPattern1' went from 1 to 2 and the volume did not change: the instances added formed nothing (off the body?) or merge with it.",
             FeatureManagementLogic.CountVolumeUnchanged("D1@LPattern1", 1, 2));
+        // S166: a spacing the batch set is named, and the flip only when it may put the instances on the body.
+        var spacing = new List<(string, double, double)> { ("D3@LPattern5", 30, 100) };
+        string offBoth = FeatureManagementLogic.EmptyInstancesWarning(
+            new LinearInstances("LPattern5", 2, 3, 5, [(2, 1), (2, 2), (2, 3)], true, false, FlipFits: false), spacing)!;
+        Assert.Contains("Direction 1 runs off the body in either sense at the spacing set ('D3@LPattern5' 30 to 100 mm): set the spacing back or lower it.", offBoth);
+        Assert.DoesNotContain("flipped", offBoth);
+        Assert.DoesNotContain("feature_delete", offBoth);
+        string flipOn = FeatureManagementLogic.EmptyInstancesWarning(
+            new LinearInstances("LPattern5", 2, 3, 5, [(2, 1), (2, 2), (2, 3)], true, false), spacing)!;
+        Assert.Contains("own sense at the spacing set ('D3@LPattern5' 30 to 100 mm); flipped, it would run the other way: set the spacing back", flipOn);
+        Assert.Contains("feature_delete 'LPattern5'", flipOn);
+        string countOff = FeatureManagementLogic.EmptyInstancesWarning(
+            new LinearInstances("LPattern6", 2, 1, 1, [(2, 1)], true, false, FlipFits: false))!;
+        Assert.EndsWith("Direction 1 runs off the body in either sense: set the count back.", countOff);
+        Assert.Contains("merge with it at the spacing set ('D3@LPattern5' 30 to 100 mm): lower",
+            FeatureManagementLogic.EmptyInstancesWarning(new LinearInstances("LPattern5", 4, 1, 3, [(4, 1)], false, false), spacing));
+    }
+
+    [Fact]
+    public void A_flipped_instance_box_is_on_the_body_only_when_it_overlaps_a_body_box()
+    {
+        // S166: a Ø6 hole's box at x 37..43 in a block -50..50 (mm, here as m), shifted by -100 or +100: off both ways.
+        double[] seed = [0.037, 0, -0.023, 0.043, 0.020, -0.017];
+        double[][] block = [[-0.050, 0, -0.030, 0.050, 0.020, 0.030]];
+        Assert.False(PartFeatureService.BoxOnAnyBody(seed, block, [new Vec3(-0.100, 0, 0), new Vec3(0.100, 0, 0)]));
+        Assert.True(PartFeatureService.BoxOnAnyBody(seed, block, [new Vec3(0.030, 0, 0), new Vec3(-0.030, 0, 0)]));
+        // Touching the block's face is off: x 50..56.
+        Assert.False(PartFeatureService.BoxOnAnyBody(seed, block, [new Vec3(0.013, 0, 0)]));
     }
 
     [Fact]

@@ -1058,6 +1058,32 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Dimension_set_of_a_pattern_spacing_off_the_body_both_ways_names_the_spacing_not_the_flip()
+    {
+        // S166: a 2 x 3 pattern of a hole at x = 40, direction 1 "-x" 30 (the column at x = 10, proven). Spacing 1 set to
+        // 100 puts the column at x = -60, off the block (x -50 to 50), and flipped at x = 140, off it too. The warning
+        // blamed the direction and named its flip as the way out.
+        string doc = await BlockAsync("lpat_spacing_off");
+        var seed = await HoleCutAsync(doc, 40, -20);
+        var pat = await Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = doc, Features = [seed.Feature.Name], Direction = "-x", Count = 2, SpacingMm = 30,
+            Direction2 = "+z", Count2 = 3, Spacing2Mm = 20,
+        });
+        Assert.Equal(5 * seed.Verified.VolumeDeltaMm3, pat.Verified.VolumeDeltaMm3, Vq); // the seed aside
+        var m = new FeatureManagementService(S);
+        string spacing1 = Assert.Single(pat.Dimensions!, x => x.Role == "spacing1").Name;
+        var r = await m.DimensionSetAsync(doc, [new DimensionValue { Name = spacing1, Value = 100 }]);
+        Assert.Equal(-3 * seed.Verified.VolumeDeltaMm3, r.VolumeDeltaMm3!.Value, Vq); // the column's three holes gone
+        string w = Assert.Single(r.Warnings ?? [], x => x.Contains("formed nothing"));
+        Assert.Contains("(2, 1), (2, 2), (2, 3)", w);
+        Assert.Contains($"'{spacing1}'", w);
+        Assert.Contains("in either sense", w);
+        Assert.DoesNotContain("flipped", w);
+        Assert.DoesNotContain("feature_delete", w);
+    }
+
+    [Fact]
     public async Task Linear_pattern_runs_a_direction_of_count_1_the_requested_way_when_its_count_is_raised()
     {
         // S165: a hole near the block's +x end patterned 1 x 2 with direction 1 "-x" (count 1). The result read

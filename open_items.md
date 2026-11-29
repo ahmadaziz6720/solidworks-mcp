@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S166 to S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S167, S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -560,8 +560,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S153 (b): committed (S172, S153 closed, 93039a3; model_measure's description changed; Sonnet, 156k tokens, 9 min, 52 calls)
 - [x] S111: committed (88dc9c9; Sonnet, 131k tokens, 16.5 min, 73 calls; its live run as a background task was ended for low memory, its test part left open and dirty, SOLIDWORKS restarted by the run)
 - [x] S115: committed (04d2a63; Sonnet, 119k tokens, 9 min, 47 calls)
-- [x] S165: committed (default model, 138k tokens, 11.5 min, 50 calls)
-- [ ] S166: committed
+- [x] S165: committed (5a2f9fe; default model, 138k tokens, 11.5 min, 50 calls)
+- [x] S166: committed (default model, 123k tokens, 13 min, 41 calls)
 - [ ] S167: committed
 - [ ] Group 3: full live tests and release (build: )
 - [ ] Group 3: scenario test (session id: ), its entry committed and sorted
@@ -2285,26 +2285,6 @@ Decided 2026-11-27 by the run, not the owner: left out of the run, by the run's 
 point needing the owner (a choice, a new option, a large change), a new Open item, not in
 this run", because the result's shape is the owner's choice: for the next plan.
 
-### S166 - `dimension_set` of a linear pattern's spacing that puts a column off the body blames the direction - OPEN 2026-11-29
-
-Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 3;
-a new point of S156. A 2 x 3 pattern (direction 1 `-x` 30, made flipped by the server and
-proven), `D3` (spacing 1) set 30 to 100: the warning read "Direction 1 runs off the body in
-SOLIDWORKS' own sense; flipped, it would run the other way: set the count back, or
-feature_delete ... and make it again ... with the direction's sign". The direction was the one
-asked for; the new spacing put the column at x -60, off a block ending at -50, and flipped it
-would be at x 140, off it as well. The volume (+1 696.46, the three instances gone) and the
-instance list were right; the way the warning names was wrong. Bears on S156.
-
-Proposed by the session: when the batch set a spacing, the warning names the spacing; the flip
-line only when the flipped sense would put the instances on the body (both senses are tried,
-per S156's fix). Local. Not decided.
-Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
-default model, test first, because it is a small point in group 2's files (S156's warning text
-and its instance check), needing no choice of the owner's. Test to start from: a 2 x 3
-pattern, its spacing 1 set so the column runs off the body in both senses (fails now: the flip
-line).
-
 ### S167 - `feature_pattern_linear`'s area line and not-found line still count an instance that formed nothing - OPEN 2026-11-29
 
 Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 5;
@@ -2953,3 +2933,60 @@ still proves nothing when both senses fall off the body; the warning names the w
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
 
+### S166 - `dimension_set` of a linear pattern's spacing that puts a column off the body blames the direction - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 3;
+a new point of S156. A 2 x 3 pattern (direction 1 `-x` 30, made flipped by the server and
+proven), `D3` (spacing 1) set 30 to 100: the warning read "Direction 1 runs off the body in
+SOLIDWORKS' own sense; flipped, it would run the other way: set the count back, or
+feature_delete ... and make it again ... with the direction's sign". The direction was the one
+asked for; the new spacing put the column at x -60, off a block ending at -50, and flipped it
+would be at x 140, off it as well. The volume (+1 696.46, the three instances gone) and the
+instance list were right; the way the warning names was wrong. Bears on S156.
+
+Proposed by the session: when the batch set a spacing, the warning names the spacing; the flip
+line only when the flipped sense would put the instances on the body (both senses are tried,
+per S156's fix). Local. Not decided.
+Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
+default model, test first, because it is a small point in group 2's files (S156's warning text
+and its instance check), needing no choice of the owner's. Test to start from: a 2 x 3
+pattern, its spacing 1 set so the column runs off the body in both senses (fails now: the flip
+line).
+Cause: S156's warning blamed a direction none of whose instances formed anything as running
+off the body in SOLIDWORKS' own sense and named its flip as the way, without asking where the
+flipped instances would lie, nor what the batch had set: a spacing that puts the column past
+the body in both senses got the flip line and "set the count back".
+Fix: the instance check (`PartFeatureService.CheckLinearInstances`) also asks, for a lost
+direction, whether its flip could put the instances on the body: the seed's face box moved to
+each empty instance in both senses of each lost direction, against each solid body's box
+(`BoxOnAnyBody`, interop-free; boxes loose, so it errs toward the flip; true when a box can't be
+read), as `LinearInstances.FlipFits`. `dimension_set` passes the spacings the batch set on the
+pattern; `FeatureManagementLogic.EmptyInstancesWarning` names them ("... at the spacing set
+('D3@LPattern2' 30 to 100 mm)"), says "set the spacing back or lower it" in place of "set the
+count back" when one was set, and, when the flip can't fit, "Direction 1 runs off the body in
+either sense ...", with no flip line. Text in results only: no description changed.
+Before: the new `PartFeatureLiveTests.Dimension_set_of_a_pattern_spacing_off_the_body_both_ways_names_the_spacing_not_the_flip`
+(a hole at x 40, z -20 in the 100 x 20 x 60 block, patterned `-x` 2 x 30 and `+z` 3 x 20;
+`spacing1` set 30 to 100, the column at x -60, flipped x 140, both off the block) failed:
+"Assert.Contains() Failure: Sub-string not found; String: "'LPattern2' (2 x 3): instance(s)
+(2, 1), (2, 2), ("···; Not found: "'D3@LPattern2'"" (the volume, three holes gone, right).
+After: it passes (the spacing named, "in either sense", no flip line, no `feature_delete`);
+S156's `Dimension_set_of_a_pattern_count_warns_of_instances_that_formed_nothing` keeps its flip
+line (flipped, the column lies on the block). With the live tests that call `dimension_set` on
+a part (two of `AdvancedFeatureLiveTests`, five of `FeatureManagementLiveTests`, one each of
+`M0LiveTests`, `ReferenceLiveTests` and `TopDownLiveTests`, two of `SketchEditLiveTests`, S165's
+and S41's pattern tests), 16/16 live; unit tests 379/379; the LiveTests project offline
+126/126 (623 live skipped), `Empty_pattern_instances_are_named_with_the_way_out` with the new
+cases and the new `A_flipped_instance_box_is_on_the_body_only_when_it_overlaps_a_body_box`
+among them; `check_repo` ok. No catalog check: no description changed.
+Made stricter: nothing refused; the warning's way out is now one that can work.
+Decided 2026-11-29 by the run, not the owner: the flip is judged by boxes (the seed's face box
+moved, against each solid body's box), both senses of a lost direction tried, the flip line
+kept unless no box overlaps, because SOLIDWORKS' own sense is unknown when nothing formed and a
+loose box errs toward the old text, never toward dropping a way out that works.
+Decided 2026-11-29 by the run, not the owner: every spacing of the pattern the batch changed is
+named, not only the lost direction's, because the dimensions don't say which direction a
+spacing belongs to (S146) and naming one set is never wrong; the no-direction-lost text names
+it too and keeps its "flip the direction", as this item is about the lost direction's line.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.

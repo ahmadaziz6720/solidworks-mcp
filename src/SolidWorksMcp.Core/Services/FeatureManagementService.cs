@@ -1180,8 +1180,12 @@ public sealed partial class FeatureManagementService(SwSession session)
         {
             try
             {
+                // S166: the spacings the batch set on this pattern, named in its warning.
+                var spacings = plan.Where(p => p.Name.Split('@') is { Length: >= 2 } n && n[1].Equals(name, StringComparison.OrdinalIgnoreCase)
+                                               && FeatureManagementLogic.UnitOf(p.Type) == "mm" && Math.Abs(p.Api - p.Previous) > 1e-12)
+                    .Select(p => (p.Name, FeatureManagementLogic.FromApi(p.Type, p.Previous), FeatureManagementLogic.FromApi(p.Type, p.Api))).ToList();
                 if (EntityResolver.FeatureByName(d, name) is { } f && f.GetTypeName2() == "LPattern"
-                    && PartFeatureService.CheckLinearInstances(d, f) is { } c && FeatureManagementLogic.EmptyInstancesWarning(c) is { } w)
+                    && PartFeatureService.CheckLinearInstances(d, f) is { } c && FeatureManagementLogic.EmptyInstancesWarning(c, spacings) is { } w)
                     ctx.Warn(w);
             }
             catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* a check, not the call's work */ }
@@ -1782,19 +1786,27 @@ internal static class FeatureManagementLogic
     /// <summary>
     /// S156: an existing linear pattern's instances that formed nothing, named, with the way out: a direction none of
     /// whose instances formed anything runs off the body in SOLIDWORKS' own sense, and its flip runs it the other way.
-    /// Null when every instance formed.
+    /// S166: the spacings the batch set (name, mm before, mm after) are named, and the flip only when it may put the
+    /// instances on the body (<see cref="LinearInstances.FlipFits"/>). Null when every instance formed.
     /// </summary>
-    public static string? EmptyInstancesWarning(LinearInstances c)
+    public static string? EmptyInstancesWarning(LinearInstances c, IReadOnlyList<(string Name, double From, double To)>? spacings = null)
     {
         if (c.Empty.Count == 0) return null;
         string shown = string.Join(", ", c.Empty.Take(8).Select(e => $"({e.I}, {e.J})")) + (c.Empty.Count > 8 ? $" and {c.Empty.Count - 8} more" : "");
         string grid = c.Count2 > 1 ? $"{c.Count1} x {c.Count2}" : $"{c.Count1}";
         string of = c.Checked < c.Count1 * c.Count2 - 1 ? $" (of {c.Checked} checked)" : "";
         string? lost = c.Lost1 && c.Lost2 ? "directions 1 and 2 run" : c.Lost1 ? "direction 1 runs" : c.Lost2 ? "direction 2 runs" : null;
+        string? set = spacings is { Count: > 0 }
+            ? " at the spacing set (" + string.Join(", ", spacings.Select(s =>
+                  $"'{s.Name}' {s.From.ToString(CultureInfo.InvariantCulture)} to {s.To.ToString(CultureInfo.InvariantCulture)} mm")) + ")"
+            : null;
+        string back = set is null ? "set the count back" : "set the spacing back or lower it";
         string way = lost is null
-            ? "They fall past the body's edge or merge with it: lower the count or the spacing, or flip the direction."
-            : $"{char.ToUpperInvariant(lost[0])}{lost[1..]} off the body in SOLIDWORKS' own sense; flipped, it would run the other way: " +
-              $"set the count back, or feature_delete '{c.Pattern}' and make it again by feature_pattern_linear with the direction's sign " +
+            ? $"They fall past the body's edge or merge with it{set}: lower the count or the spacing, or flip the direction."
+            : !c.FlipFits
+            ? $"{char.ToUpperInvariant(lost[0])}{lost[1..]} off the body in either sense{set}: {back}."
+            : $"{char.ToUpperInvariant(lost[0])}{lost[1..]} off the body in SOLIDWORKS' own sense{set}; flipped, it would run the other way: " +
+              $"{back}, or feature_delete '{c.Pattern}' and make it again by feature_pattern_linear with the direction's sign " +
               "(+x, -y, ...), which runs it that way (along an edge or face reference only with a count of 2 or more " +
               "there: its instances prove the sense).";
         return $"'{c.Pattern}' ({grid}): instance(s) {shown}{of} formed nothing (no faces where the pattern puts them; " +
