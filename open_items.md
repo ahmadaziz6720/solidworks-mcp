@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S111, S115, S129, S134 to S139, S143, S147 to S154, S157 to S159, S161, S162, S165 to S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S111, S115, S129, S134 to S139, S143, S147 to S151, S153, S154, S157 to S159, S161, S162, S165 to S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -544,8 +544,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S64 (k): probed (S164, d617e5a)
 - [x] Group 2: full live tests and release (build: 20261129-201751, tag build-20261129-201751 at f89653a, pushed, registered in the three projects, release page with no files; release subagent Sonnet 68k tokens, 1.5 min, 19 calls; live tests on d617e5a, stopped 2026-11-28 17:52 on the owner's word, mid-AssemblyLiveTests: done SketchEdit 89/89, PartFeature 58/58, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 47/47, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5), Molding 4/4, Properties 26/27 (S72), per `livetest\logs\summary.txt` after `GROUP2-1127 START`; to run: AssemblyLiveTests whole (three memory-guard stops before the stop, about 0.4 to 1.5 GB free), then DrawingLiveTests, ExportLiveTests, M0LiveTests, TopDownLiveTests, RecognitionLiveTests, AssemblyStructureLiveTests, ConfigurationLiveTests, HardwareLiveTests, VisualsLiveTests, SimulationLiveTests, SimulationExtrasLiveTests, TemplateLiveTests, by `run-1127\group2.ps1` with its class list cut to those; then flakes, release; the commits from 889429e on not pushed yet). **Blocked 2026-11-29 17:18**: resumed by `run-1127\group2b-launch.ps1` (that class list, pid 8488), the guard stopped AssemblyLiveTests after 16 s, 0 tests done (free 313 MB, SOLIDWORKS at 1.1 GB): about 700 MB free before SOLIDWORKS started, against the 2.5 to 2.9 GB this step needs, the rest held by the owner's open apps (Chrome 2.4 GB, VS Code 1.8 GB, the Claude desktop app 2 GB, private). Stopped by the run, SOLIDWORKS ended, before every test went down as GUARD-STOPPED. **Resumed 2026-11-29 17:22** by `group2b-launch.ps1` again, pid 21180, 1.1 to 1.5 GB free before (VS Code closed), from AssemblyLiveTests; `END 0` at 19:24. **Live tests done on d617e5a** (no `src` or `tests` change since): Assembly 65/65 (one guard stop at the start, then one by one), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3 (all three guard-stopped at about 1.1 GB free, rerun alone after a restart 20:08 to 20:16 and passed; no flake), Template skipped 1 (as in group 1); no tool description changed, so `docs/tools.md` stands. Next: the release
 - [x] Group 2: scenario test (session id: aa149ced-f247-453d-b8da-b0df47c7bbc8; launcher `run-1127\check2.ps1`, output `check2.out.txt`; 1.7 GB free, SOLIDWORKS pid 13168 from its exe; all six held, closed; S165 to S167 into group 3, S168 filed; check session about 10 min (20:19 to 20:30), 121 calls), its entry committed and sorted
-- [x] S145: committed (default model, 200k tokens, 11.5 min, 94 calls)
-- [ ] S152: committed
+- [x] S145: committed (60a0de0; default model, 200k tokens, 11.5 min, 94 calls)
+- [x] S152: committed (Sonnet, 96k tokens, 6 min, 33 calls)
 - [ ] S148 (a): committed
 - [ ] S148 (b): committed
 - [ ] S153 (a): probed
@@ -2227,22 +2227,6 @@ construction to dimension from them), `part_derive` (mirror: linked to the sourc
 Usage. Not decided.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 6: a clause each in the three descriptions, paid for by trimming (`## Run 2026-11-27`).
 
-### S152 - `asm_interference` on a component inside a subassembly answers "0 touching" without saying the subassembly's inner pairs are not checked - OPEN 2026-11-27
-
-Sorted out of two entries of 2026-11-25 on build `20261124-174916` ("a new part from a face
-sketch", point 5; "two plain plates with a hole cut each", point 1). `asm_interference
-{components:[<one part inside a subassembly>], includeCoincident:true}` in the assembly that
-holds the subassembly answered `count 0`, `touching 0`, the check line "listed 2 pair(s): 2
-overlapping, 0 touching ...; 0 of the 2 involve <the part>". The part touches three to five
-neighbours inside its own subassembly (the same call there listed them): the parent does not
-check components of one subassembly against each other, and the result does not say so. A
-reader takes "0 touching" for a part that rests on nothing. Reported `ok`, true for what it
-checked.
-
-Proposed by the sessions: when a component named is inside a subassembly, the result says
-that pairs inside it are not checked and names the subassembly. Local. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the result says pairs inside a subassembly are not checked from the parent, naming it (`## Run 2026-11-27`).
-
 ### S153 - `model_measure` gives nothing for a curve crossing a face, takes no body, and its hint points at a form it refuses - OPEN 2026-11-27
 
 Sorted out of the entry of 2026-11-25 ("a swept shell part with mirrored tabs"), points 2
@@ -2669,5 +2653,44 @@ Decided 2026-11-29 by the run, not the owner: a pair Measure gives no angle for 
 not two axes gets neither `parallel` nor `perpendicular`, not Measure's false, because the
 probe showed the false there whatever the geometry; a pair with an angle keeps Measure's
 reading, right in every case probed.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S152 - `asm_interference` on a component inside a subassembly answers "0 touching" without saying the subassembly's inner pairs are not checked - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Sorted out of two entries of 2026-11-25 on build `20261124-174916` ("a new part from a face
+sketch", point 5; "two plain plates with a hole cut each", point 1). `asm_interference
+{components:[<one part inside a subassembly>], includeCoincident:true}` in the assembly that
+holds the subassembly answered `count 0`, `touching 0`, the check line "listed 2 pair(s): 2
+overlapping, 0 touching ...; 0 of the 2 involve <the part>". The part touches three to five
+neighbours inside its own subassembly (the same call there listed them): the parent does not
+check components of one subassembly against each other, and the result does not say so. A
+reader takes "0 touching" for a part that rests on nothing. Reported `ok`, true for what it
+checked.
+
+Proposed by the sessions: when a component named is inside a subassembly, the result says
+that pairs inside it are not checked and names the subassembly. Local. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the result says pairs inside a subassembly are not checked from the parent, naming it (`## Run 2026-11-27`).
+Cause: with `TreatSubAssembliesAsComponents` on, SOLIDWORKS checks the parent's components
+against each other and never the parts inside one subassembly; the result gave no sign of it,
+so a part named from inside a subassembly read "0 touching". Probe 2026-11-29 (live): the
+pairs of a part inside a subassembly with a component outside it are listed, each child
+under its own name, so only the pairs inside the one subassembly are missing.
+Fix: `AssemblyService.Interference` warns when a component named has a "/" in its name
+(`AsmMath.SubassembliesOf`): "Pairs of parts inside the same subassembly are not checked
+from here: <subassembly> holds the component named; run asm_interference in the
+subassembly's own document to check them." A component at the top level draws no warning.
+No description changed (a warning in the result).
+Before: the new `AssemblyLiveTests.Interference_of_a_component_inside_a_subassembly_says_its_inner_pairs_are_not_checked`
+(two touching cubes in a subassembly, one named from the parent, `includeCoincident`) failed,
+"no warning naming sbi_sub_2d7b41-1: ''" (touching 0, the pair listed 1 in the subassembly).
+After: it passes, and with it the two interference tests of `AssemblyLiveTests` (cubes
+overlapping, S62 (e)'s) and the concentric/tangent test that names top-level components,
+4/4 live; unit tests 378/378; `check_repo` ok.
+Made stricter: a result for a component inside a subassembly now carries a warning; no
+count or row changes.
+Decided 2026-11-29 by the run, not the owner: a warning in the result, not a new option or
+description text, naming the immediate subassembly of each component named, because the tool
+list is at its byte budget and the owner's decision asks for the subassembly named and the way.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

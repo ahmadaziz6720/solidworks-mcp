@@ -129,6 +129,10 @@ internal static class AsmMath
         return [.. new[] { Vec3.Zero, Vec3.UnitX, Vec3.UnitY, Vec3.UnitZ }.Select(p => toParent.ApplyPoint(c.ApplyPoint(p)))];
     }
 
+    /// <summary>The subassemblies that hold the components named (a component inside one has "sub-1/part-1" as its name), each once.</summary>
+    public static List<string> SubassembliesOf(IReadOnlyList<string>? among) =>
+        (among ?? []).Where(n => n.Contains('/')).Select(n => n[..n.LastIndexOf('/')]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     /// <summary>asm_interference's filter: with one name, anything that involves it; with more, interferences among them.</summary>
     public static bool Involves(IReadOnlyList<string> components, IReadOnlyList<string> among)
     {

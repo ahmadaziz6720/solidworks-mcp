@@ -1261,6 +1261,12 @@ public sealed partial class AssemblyService(SwSession session)
             .Select(c => c.Name2).ToList();
         if (light.Count > 0)
             ctx.Warn($"{light.Count} lightweight component(s) ({string.Join(", ", light.Take(5))}) may be skipped; resolve them with asm_component_set resolved=true.");
+        // S152: SOLIDWORKS checks the parent's components against each other, not the pairs inside one subassembly; a part
+        // named from inside one would read "0 touching" for a part that rests on its neighbours there.
+        var inSub = AsmMath.SubassembliesOf(among);
+        if (inSub.Count > 0)
+            ctx.Warn($"Pairs of parts inside the same subassembly are not checked from here: {string.Join(", ", inSub)} " +
+                     $"holds {(among!.Count(n => n.Contains('/')) == 1 ? "the component named" : "components named")}; run asm_interference in the subassembly's own document to check them.");
 
         var idm = asm.InterferenceDetectionManager
                   ?? throw new SwException(ErrorCodes.NotSupported, "SOLIDWORKS returned no interference detection manager for this assembly.");

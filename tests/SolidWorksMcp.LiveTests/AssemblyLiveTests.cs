@@ -837,6 +837,39 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains(nc, (await Asm.InterferenceAsync(asm)).Interferences.Single().Components);
     }
 
+    [Fact]
+    public async Task Interference_of_a_component_inside_a_subassembly_says_its_inner_pairs_are_not_checked()
+    {
+        // S152: asm_interference {components:[<a part inside a subassembly>]} answered "0 touching" with no word that
+        // the parent does not check the components of one subassembly against each other (the same call in the
+        // subassembly lists the pair). Now a warning names the subassembly and the way: run it in the subassembly.
+        var a = await CubeAsync("sbiA");
+        var b = await CubeAsync("sbiB");
+        string sub = await NewAssemblyAsync("sbi_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0]);
+        await InsertAsync(sub, b.Path, [20, 0, 0], fixedState: true);   // touches A at x = 10
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"sbi_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("sbi_top");
+        string ns = (await InsertAsync(top, saved.SavedTo!, [0, 0, 100], fixedState: true)).Component.Name;
+        string nb = $"{ns}/{b.Name}-1";
+
+        // In the subassembly itself the touching pair is listed.
+        var inner = await Asm.InterferenceAsync(sub, null, includeCoincident: true);
+        Assert.Equal(1, inner.Touching);
+        Assert.True(inner.Warnings is null, string.Join(" | ", inner.Warnings ?? []));
+
+        // From the parent: the pair is not checked, and the result says so, naming the subassembly and the way.
+        var r = await Asm.InterferenceAsync(top, [nb], includeCoincident: true);
+        string w = string.Join(" | ", r.Warnings ?? []);
+        Assert.Equal(0, r.Touching);
+        Assert.True(w.Contains("not checked", StringComparison.Ordinal) && w.Contains(ns, StringComparison.Ordinal) &&
+                    w.Contains("subassembly", StringComparison.Ordinal), $"no warning naming {ns}: '{w}'");
+
+        // A top-level component (the subassembly itself) draws no such warning.
+        var plain = await Asm.InterferenceAsync(top, [ns], includeCoincident: true);
+        Assert.True(plain.Warnings is null, string.Join(" | ", plain.Warnings ?? []));
+    }
+
     // ------------------------------------------------------------------ asm_mate_add / asm_mate_list
 
     [Fact]
