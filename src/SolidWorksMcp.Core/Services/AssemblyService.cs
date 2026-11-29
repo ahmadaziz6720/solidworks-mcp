@@ -1024,6 +1024,7 @@ public sealed partial class AssemblyService(SwSession session)
             var counts = MateCounts(d);
             int skip = Math.Max(0, offset), take = Math.Clamp(limit, 1, 500);
             var page = comps.Skip(skip).Take(take).Select(c => Info(ctx, c, counts)).ToList();
+            WarnStaleSubassemblies(ctx, asm);
             return new AsmComponentListResult
             {
                 Doc = ctx.Title(d),
@@ -1261,6 +1262,7 @@ public sealed partial class AssemblyService(SwSession session)
             .Select(c => c.Name2).ToList();
         if (light.Count > 0)
             ctx.Warn($"{light.Count} lightweight component(s) ({string.Join(", ", light.Take(5))}) may be skipped; resolve them with asm_component_set resolved=true.");
+        WarnStaleSubassemblies(ctx, asm);
         // S152: SOLIDWORKS checks the parent's components against each other, not the pairs inside one subassembly; a part
         // named from inside one would read "0 touching" for a part that rests on its neighbours there.
         var inSub = AsmMath.SubassembliesOf(among);
@@ -1667,6 +1669,27 @@ public sealed partial class AssemblyService(SwSession session)
     };
 
     private static bool IsVisible(IComponent2 c) => Safe(() => c.Visible, 1) == (int)swComponentVisibilityState_e.swComponentVisible;
+
+    /// <summary>
+    /// S148 (a): components added to (or removed from) a subassembly in its own open document read stale from its
+    /// parent until it is saved and the parent rebuilt with force (a move there reads at once); a subassembly whose
+    /// open document holds other top-level components than the parent reads is warned of, with the way.
+    /// </summary>
+    private static void WarnStaleSubassemblies(SwContext ctx, IAssemblyDoc asm)
+    {
+        var subs = asm.Components(false)
+            .Where(c => IsSubassembly(c) && Safe(() => c.GetSuppression2(), -1) != (int)swComponentSuppressionState_e.swComponentSuppressed)
+            .GroupBy(CompPath, StringComparer.OrdinalIgnoreCase);
+        foreach (var g in subs)
+        {
+            if (g.Key.Length == 0 || ctx.App.OpenDocNamed(g.Key) is not IModelDoc2 open || open is not IAssemblyDoc openAsm) continue;
+            var inDoc = Safe<List<string>?>(() => [.. openAsm.Components(true).Select(c => c.Name2)], null);
+            var here = g.Select(c => Safe<IReadOnlyList<string>?>(() => [.. c.AsmChildren().Select(k => k.Name2)], null)).OfType<IReadOnlyList<string>>().ToList();
+            if (inDoc is null || here.Count == 0) continue;
+            if (AsmMath.StaleSubassembly([.. g.Select(c => c.Name2)], ctx.Title(open), Safe(() => open.GetSaveFlag(), false), inDoc, here) is string note)
+                ctx.Warn(note);
+        }
+    }
 
     /// <summary>A component whose file is an assembly (by its path, which a lightweight or suppressed one keeps).</summary>
     private static bool IsSubassembly(IComponent2 c) => CompPath(c).EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase);

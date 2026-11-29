@@ -545,8 +545,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] Group 2: full live tests and release (build: 20261129-201751, tag build-20261129-201751 at f89653a, pushed, registered in the three projects, release page with no files; release subagent Sonnet 68k tokens, 1.5 min, 19 calls; live tests on d617e5a, stopped 2026-11-28 17:52 on the owner's word, mid-AssemblyLiveTests: done SketchEdit 89/89, PartFeature 58/58, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 47/47, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5), Molding 4/4, Properties 26/27 (S72), per `livetest\logs\summary.txt` after `GROUP2-1127 START`; to run: AssemblyLiveTests whole (three memory-guard stops before the stop, about 0.4 to 1.5 GB free), then DrawingLiveTests, ExportLiveTests, M0LiveTests, TopDownLiveTests, RecognitionLiveTests, AssemblyStructureLiveTests, ConfigurationLiveTests, HardwareLiveTests, VisualsLiveTests, SimulationLiveTests, SimulationExtrasLiveTests, TemplateLiveTests, by `run-1127\group2.ps1` with its class list cut to those; then flakes, release; the commits from 889429e on not pushed yet). **Blocked 2026-11-29 17:18**: resumed by `run-1127\group2b-launch.ps1` (that class list, pid 8488), the guard stopped AssemblyLiveTests after 16 s, 0 tests done (free 313 MB, SOLIDWORKS at 1.1 GB): about 700 MB free before SOLIDWORKS started, against the 2.5 to 2.9 GB this step needs, the rest held by the owner's open apps (Chrome 2.4 GB, VS Code 1.8 GB, the Claude desktop app 2 GB, private). Stopped by the run, SOLIDWORKS ended, before every test went down as GUARD-STOPPED. **Resumed 2026-11-29 17:22** by `group2b-launch.ps1` again, pid 21180, 1.1 to 1.5 GB free before (VS Code closed), from AssemblyLiveTests; `END 0` at 19:24. **Live tests done on d617e5a** (no `src` or `tests` change since): Assembly 65/65 (one guard stop at the start, then one by one), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3 (all three guard-stopped at about 1.1 GB free, rerun alone after a restart 20:08 to 20:16 and passed; no flake), Template skipped 1 (as in group 1); no tool description changed, so `docs/tools.md` stands. Next: the release
 - [x] Group 2: scenario test (session id: aa149ced-f247-453d-b8da-b0df47c7bbc8; launcher `run-1127\check2.ps1`, output `check2.out.txt`; 1.7 GB free, SOLIDWORKS pid 13168 from its exe; all six held, closed; S165 to S167 into group 3, S168 filed; check session about 10 min (20:19 to 20:30), 121 calls), its entry committed and sorted
 - [x] S145: committed (60a0de0; default model, 200k tokens, 11.5 min, 94 calls)
-- [x] S152: committed (Sonnet, 96k tokens, 6 min, 33 calls)
-- [ ] S148 (a): committed
+- [x] S152: committed (77e8ad7; Sonnet, 96k tokens, 6 min, 33 calls)
+- [x] S148 (a): committed (S169; default model, 137k tokens, 14 min, 59 calls)
 - [ ] S148 (b): committed
 - [ ] S153 (a): probed
 - [ ] S153 (b): committed
@@ -2164,6 +2164,7 @@ Proposed by the session: (a) the parent's listing and interference warn when a s
 is dirty or its child count differs from the subassembly document open beside it; (b) the
 forced rebuild's result names the documents it left dirty. Local. Not decided.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) the parent's listing and interference warn of a subassembly open and dirty or with another child count, (b) the forced rebuild names the documents it left dirty (`## Run 2026-11-27`).
+(a) is done: moved to Waiting as S169, 2026-11-29 (the run of 2026-11-27, group 3).
 
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
@@ -2692,5 +2693,49 @@ count or row changes.
 Decided 2026-11-29 by the run, not the owner: a warning in the result, not a new option or
 description text, naming the immediate subassembly of each component named, because the tool
 list is at its byte budget and the owner's decision asks for the subassembly named and the way.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S169 - S148 (a): a subassembly changed unsaved in its open document reads stale from its parent, listing and interference saying nothing - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Point (a) of S148 (S148 stays Open for (b)) (finding 2026-11-25, on build `20261124-174916`):
+three components inserted and mated in an open subassembly, unsaved; on its open parent
+`asm_component_list {allLevels}` listed the subassembly with its old 9 children and
+`asm_interference` ran over those 9, both `ok`, with no word. Only after `doc_save` of the
+subassembly and `doc_rebuild {force:true}` of the parent did the parent read 12: a check that
+can pass on stale data.
+Decided 2026-11-27 by the owner: (a) taken into the run of 2026-11-27, group 3: the parent's listing and interference warn of a subassembly open and dirty or with another child count (`## Run 2026-11-27`).
+Probe 2026-11-29 (live, before the fix): a component moved in the subassembly, unsaved, reads
+at once from the parent at its new place, and the subassembly's save flag stays off; a plain
+`doc_rebuild` of the parent (as a forced one, S148 (b)) then leaves the subassembly dirty.
+Components added there are not read until it is saved and the parent rebuilt with force.
+Cause: the parent reads the subassembly's components as last saved until that save and forced
+rebuild; neither tool compared what it read with the subassembly's open document.
+Fix: `AssemblyService.WarnStaleSubassemblies`, called by `asm_component_list` and
+`asm_interference`: for each subassembly (any level, not suppressed) whose document is open,
+the top-level component names of that document against the children the parent reads for
+each instance (`AsmMath.StaleSubassembly`, interop-free, with a unit test); where they differ,
+a warning: "Subassembly <instances> reads stale here: its document '<doc>', open[ with unsaved
+changes], holds N component(s), this assembly reads M (not read: …) (no longer in it: …).
+doc_save it, then doc_rebuild {force:true} this assembly, and read again." No description
+changed (a warning in the result).
+Before: the new `AssemblyLiveTests.A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference`
+(a subassembly of 2 cubes in a parent, 3 more inserted in it unsaved) failed, "no warning
+naming s148_sub_1ebc72-1 (the parent reads 2 children of 5, total 3): ''".
+After: it passes, with a move in the subassembly and a rebuild of the parent drawing no
+warning before, and none after `doc_save` and the forced rebuild (5 children read); with it
+the listing of subassemblies, the four interference tests (S152's included), S109's
+subassembly open beside its parent, and the flexible and rigid subassembly tests, 9/9 live;
+the new `AssemblyMathTests.A_subassembly_reads_stale_when_its_open_document_holds_other_components`,
+unit tests 379/379; `check_repo` ok.
+Made stricter: a parent's listing and interference now warn where an open subassembly holds
+other components than they read; no count or row changes.
+Decided 2026-11-29 by the run, not the owner: the warning fires on the children differing by
+name (a replace keeps the count), the unsaved changes named in it, not on a dirty subassembly
+alone, because the probe showed an unsaved move reads right from the parent and any rebuild of
+the parent leaves the subassembly dirty, so a dirty-alone warning would follow every rebuild
+and survive its own way out.
+Decided 2026-11-29 by the run, not the owner: a warning in the result, one shared helper for
+both tools, not a new option or description text, because the tool list is at its byte budget.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

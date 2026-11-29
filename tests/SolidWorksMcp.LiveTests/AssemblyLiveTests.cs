@@ -870,6 +870,55 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.True(plain.Warnings is null, string.Join(" | ", plain.Warnings ?? []));
     }
 
+    [Fact]
+    public async Task A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference()
+    {
+        // S148 (a): three components inserted in a subassembly open beside its parent, unsaved; the parent's
+        // asm_component_list {allLevels} listed the old children and asm_interference ran over them, both with no word.
+        // Now both warn when the open subassembly holds other components than the parent reads, naming it and the way
+        // (doc_save it, doc_rebuild {force} the parent).
+        var a = await CubeAsync("s148A");
+        var b = await CubeAsync("s148B");
+        string sub = await NewAssemblyAsync("s148_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0], fixedState: true);
+        string nb = (await InsertAsync(sub, b.Path, [40, 0, 0])).Component.Name;
+        string subPath = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s148_sub_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        string top = await NewAssemblyAsync("s148_top");
+        string ns = (await InsertAsync(top, subPath, [0, 0, 100], fixedState: true)).Component.Name;
+        var before = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
+        Assert.True(before.Warnings is null, string.Join(" | ", before.Warnings ?? []));
+
+        // A move in the subassembly, unsaved, reads at once from the parent; its rebuild leaves the subassembly dirty.
+        // Neither draws the warning: the children are the same.
+        await Move(new() { Doc = sub, Component = nb, TranslateMm = [0, 30, 0] });
+        await new FeatureManagementService(S).RebuildAsync(top);
+        var moved = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
+        AssertPoint([40, 30, 100], moved.Components.Single(c => c.Name == $"{ns}/{nb}").OriginMm);
+        Assert.True(moved.Warnings is null, string.Join(" | ", moved.Warnings ?? []));
+
+        // Three more components in the subassembly, not saved.
+        foreach (double x in new double[] { 80, 120, 160 }) await InsertAsync(sub, b.Path, [x, 0, 0]);
+        Assert.Equal(5, (await Asm.ComponentListAsync(sub, false, 100, 0)).Total);
+
+        var list = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
+        int read = list.Components.Single(c => c.Name == ns).Children ?? 0;
+        string w = string.Join(" | ", list.Warnings ?? []);
+        Assert.True(w.Contains(ns, StringComparison.Ordinal) && w.Contains("doc_save", StringComparison.Ordinal) &&
+                    w.Contains("doc_rebuild", StringComparison.Ordinal),
+            $"no warning naming {ns} (the parent reads {read} children of 5, total {list.Total}): '{w}'");
+        var ir = await Asm.InterferenceAsync(top, null, includeCoincident: false);
+        string wi = string.Join(" | ", ir.Warnings ?? []);
+        Assert.True(wi.Contains(ns, StringComparison.Ordinal) && wi.Contains("doc_save", StringComparison.Ordinal),
+            $"interference: no warning naming {ns}: '{wi}'");
+
+        // The way the warning gives: the subassembly saved, the parent rebuilt with force; then no warning.
+        await Docs.SaveAsync(sub, "inPlace", null, overwrite: false);
+        await new FeatureManagementService(S).RebuildAsync(top, force: true);
+        var after = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
+        Assert.Equal(5, after.Components.Single(c => c.Name == ns).Children);
+        Assert.True(after.Warnings is null, string.Join(" | ", after.Warnings ?? []));
+    }
+
     // ------------------------------------------------------------------ asm_mate_add / asm_mate_list
 
     [Fact]

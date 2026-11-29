@@ -133,6 +133,26 @@ internal static class AsmMath
     public static List<string> SubassembliesOf(IReadOnlyList<string>? among) =>
         (among ?? []).Where(n => n.Contains('/')).Select(n => n[..n.LastIndexOf('/')]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    /// <summary>
+    /// S148 (a): the warning for a subassembly whose own document, open beside its parent, holds other top-level
+    /// components (<paramref name="inDoc"/>, by name) than the parent reads for its instances (<paramref name="readHere"/>,
+    /// the children's full names "sub-1/part-1"); null when every instance reads them all.
+    /// </summary>
+    public static string? StaleSubassembly(IReadOnlyList<string> instances, string doc, bool dirty, IReadOnlyList<string> inDoc,
+        IReadOnlyList<IReadOnlyList<string>> readHere)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        var stale = readHere.Select(r => r.Select(n => n[(n.LastIndexOf('/') + 1)..]).ToHashSet(cmp)).Where(h => !h.SetEquals(inDoc)).ToList();
+        if (stale.Count == 0) return null;
+        var unread = inDoc.Where(n => stale.Any(h => !h.Contains(n))).Distinct(cmp).ToList();
+        var gone = stale.SelectMany(h => h).Where(n => !inDoc.Contains(n, cmp)).Distinct(cmp).ToList();
+        static string Few(List<string> l) => string.Join(", ", l.Take(5)) + (l.Count > 5 ? $" and {l.Count - 5} more" : "");
+        return $"Subassembly {string.Join(", ", instances)} reads stale here: its document '{doc}', open{(dirty ? " with unsaved changes" : "")}, " +
+               $"holds {inDoc.Count} component(s), this assembly reads {string.Join(" or ", stale.Select(h => h.Count).Distinct().Order())}" +
+               (unread.Count > 0 ? $" (not read: {Few(unread)})" : "") + (gone.Count > 0 ? $" (no longer in it: {Few(gone)})" : "") +
+               ". doc_save it, then doc_rebuild {force:true} this assembly, and read again.";
+    }
+
     /// <summary>asm_interference's filter: with one name, anything that involves it; with more, interferences among them.</summary>
     public static bool Involves(IReadOnlyList<string> components, IReadOnlyList<string> among)
     {

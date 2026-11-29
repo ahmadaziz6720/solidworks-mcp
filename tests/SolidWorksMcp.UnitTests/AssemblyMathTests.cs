@@ -364,4 +364,25 @@ public class AssemblyMateIntentTests
             p => p.Contains("mid-plane", StringComparison.Ordinal));
         Assert.NotEmpty(AsmMateIntent.Width(w1, w2, Plane(Vec3.Zero, Vec3.UnitY), Plane(Vec3.Zero, Vec3.UnitY), []));
     }
+
+    [Fact]
+    public void A_subassembly_reads_stale_when_its_open_document_holds_other_components()
+    {
+        string[] doc = ["a-1", "b-1", "b-2"];
+        // The same children (any case), dirty or not: no warning.
+        Assert.Null(AsmMath.StaleSubassembly(["sub-1"], "sub.SLDASM", true, doc, [["sub-1/A-1", "sub-1/b-1", "sub-1/b-2"]]));
+        // One added in the document, unsaved: named, with the way.
+        string? w = AsmMath.StaleSubassembly(["sub-1", "sub-2"], "sub.SLDASM", true, doc,
+            [["sub-1/a-1", "sub-1/b-1"], ["sub-2/a-1", "sub-2/b-1", "sub-2/b-2"]]);
+        Assert.NotNull(w);
+        Assert.Contains("sub-1, sub-2", w, StringComparison.Ordinal);
+        Assert.Contains("with unsaved changes", w, StringComparison.Ordinal);
+        Assert.Contains("holds 3 component(s), this assembly reads 2 (not read: b-2)", w, StringComparison.Ordinal);
+        Assert.Contains("doc_save it, then doc_rebuild {force:true}", w, StringComparison.Ordinal);
+        // One replaced, the count kept: still named.
+        string? r = AsmMath.StaleSubassembly(["sub-1"], "sub.SLDASM", false, doc, [["sub-1/a-1", "sub-1/b-1", "sub-1/c-1"]]);
+        Assert.NotNull(r);
+        Assert.Contains("(not read: b-2) (no longer in it: c-1)", r, StringComparison.Ordinal);
+        Assert.DoesNotContain("unsaved", r, StringComparison.Ordinal);
+    }
 }
