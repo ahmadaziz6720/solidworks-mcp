@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S165 to S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S166 to S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -559,8 +559,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S153 (a): probed (S171, fixed, 9ad7c73; default model, 144k tokens, 10.5 min, 56 calls)
 - [x] S153 (b): committed (S172, S153 closed, 93039a3; model_measure's description changed; Sonnet, 156k tokens, 9 min, 52 calls)
 - [x] S111: committed (88dc9c9; Sonnet, 131k tokens, 16.5 min, 73 calls; its live run as a background task was ended for low memory, its test part left open and dirty, SOLIDWORKS restarted by the run)
-- [x] S115: committed (Sonnet, 119k tokens, 9 min, 47 calls)
-- [ ] S165: committed
+- [x] S115: committed (04d2a63; Sonnet, 119k tokens, 9 min, 47 calls)
+- [x] S165: committed (default model, 138k tokens, 11.5 min, 50 calls)
 - [ ] S166: committed
 - [ ] S167: committed
 - [ ] Group 3: full live tests and release (build: )
@@ -2285,31 +2285,6 @@ Decided 2026-11-27 by the run, not the owner: left out of the run, by the run's 
 point needing the owner (a choice, a new option, a large change), a new Open item, not in
 this run", because the result's shape is the owner's choice: for the next plan.
 
-### S165 - `feature_pattern_linear` with count 1 in a direction reports a sense SOLIDWORKS does not use, and the warning's way out does not work at count 1 - OPEN 2026-11-29
-
-Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 2;
-a new point of S156, in a case its test never had. A hole patterned by `feature_pattern_linear
-{direction:"-x"}` with count 1 in direction 1, on a block whose +x side is off the body, read
-`directionModel [-1, 0, 0]` and "instance faces at the expected positions: 1/1 (1 x 20 mm
-along [-1, 0, 0] ...)", reported `ok`, while SOLIDWORKS' own sense was +x: the count raised to
-2 by `dimension_set` put the new column at +x, off the block (S156's warning then fired,
-rightly). The way out that warning names (make the pattern again by `feature_pattern_linear`
-with the direction's sign, which checks each instance and flips the direction itself) does not
-work at count 1: made again with count 1, it came out the same, there being no instance to
-check and so no flip. Only made with count 2 at once was it flipped ("direction flipped
-(SOLIDWORKS' default ran the other way)"), and a later `D1 = 3` then formed (-1 130.973).
-Reported `ok` while wrong. Bears on S41 (a direction run the way its sign asks) and S156.
-
-Proposed by the session: a direction of count 1 is set to the requested sense when the pattern
-is made (its definition's reverse flag read and set), or the result says the sense is not
-proven and the warning's way names a count of 2 or more. Local. Not decided.
-Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
-default model, test first, because it is a small point in group 2's files (the pattern check
-S156 added), a case S156's test never had, needing no choice of the owner's. Test to start
-from: a pattern made with direction `-x` count 1 on a block whose +x side is off the body, its
-result's sense against SOLIDWORKS' own (fails now: `directionModel [-1, 0, 0]` reported, the
-count raised to 2 forms at +x).
-
 ### S166 - `dimension_set` of a linear pattern's spacing that puts a column off the body blames the direction - OPEN 2026-11-29
 
 Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 3;
@@ -2907,6 +2882,74 @@ top assembly when its name does not resolve there, because every name listed is 
 `dimension_set` takes, and listing a guessed one would not be true; list the subassembly itself.
 Decided 2026-11-29 by the run, not the owner: a component's value is read through the assembly,
 not from its part's document, because the component may use another configuration.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S165 - `feature_pattern_linear` with count 1 in a direction reports a sense SOLIDWORKS does not use, and the warning's way out does not work at count 1 - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 2;
+a new point of S156, in a case its test never had. A hole patterned by `feature_pattern_linear
+{direction:"-x"}` with count 1 in direction 1, on a block whose +x side is off the body, read
+`directionModel [-1, 0, 0]` and "instance faces at the expected positions: 1/1 (1 x 20 mm
+along [-1, 0, 0] ...)", reported `ok`, while SOLIDWORKS' own sense was +x: the count raised to
+2 by `dimension_set` put the new column at +x, off the block (S156's warning then fired,
+rightly). The way out that warning names (make the pattern again by `feature_pattern_linear`
+with the direction's sign, which checks each instance and flips the direction itself) does not
+work at count 1: made again with count 1, it came out the same, there being no instance to
+check and so no flip. Only made with count 2 at once was it flipped ("direction flipped
+(SOLIDWORKS' default ran the other way)"), and a later `D1 = 3` then formed (-1 130.973).
+Reported `ok` while wrong. Bears on S41 (a direction run the way its sign asks) and S156.
+
+Proposed by the session: a direction of count 1 is set to the requested sense when the pattern
+is made (its definition's reverse flag read and set), or the result says the sense is not
+proven and the warning's way names a count of 2 or more. Local. Not decided.
+Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
+default model, test first, because it is a small point in group 2's files (the pattern check
+S156 added), a case S156's test never had, needing no choice of the owner's. Test to start
+from: a pattern made with direction `-x` count 1 on a block whose +x side is off the body, its
+result's sense against SOLIDWORKS' own (fails now: `directionModel [-1, 0, 0]` reported, the
+count raised to 2 forms at +x).
+Cause: a direction of count 1 has no instance, so the instance positions that prove a
+direction's sense (S41) proved nothing there: the pattern was made with SOLIDWORKS' own sense
+along the reference (a standard plane's normal runs +), the result giving the requested sign,
+and the definition kept that flag for a count raised later. Made again with count 1, the same.
+Fix: `feature_pattern_linear` sets a count-1 direction given as a model axis to its sign when
+the pattern is made (the reverse flag set for a negative axis, as the API notes give it for
+component patterns), leaves it out of the flip retries, reads the flag back from the
+definition and says so: "direction 1 (count 1) set to run along [-1, 0, 0] when its count is
+raised". A count-1 direction along a reference (edge, face, axis, plane), or a flag not read
+back, warns: "Direction 1 has count 1, so no instance proves which way SOLIDWORKS runs it
+along ...: a count raised later (dimension_set) may go the other way. Make the pattern with a
+count of 2 or more there to have it checked." "direction flipped (SOLIDWORKS' default ran the
+other way)" is given only for a flip the retries made. S156's warning in `dimension_set` now
+names the way as "... with the direction's sign (+x, -y, ...), which runs it that way (along
+an edge or face reference only with a count of 2 or more there: its instances prove the
+sense)". Text in results only: no description changed.
+Before: the new `PartFeatureLiveTests.Linear_pattern_runs_a_direction_of_count_1_the_requested_way_when_its_count_is_raised`
+(a hole at x 40, z -20 in the 100 x 20 x 60 block, patterned `-x` count 1 and `+z` 2 x 30;
+`count1` set 1 to 2) failed: "Assert.Null() Failure: Value is not null; Expected: null;
+Actual: ["'LPattern1' (2 x 2): instance(s) (2, 1), (2, 2) fo"···, "'D1@LPattern1' went from 1
+to 2 and the volume did"···]" (the new column at x 70, off the block).
+After: it passes: the column at x 10 (two holes' volume, no warning), the check line and no
+flip line; direction 2 `-z` of count 1 raised to 2 puts the row at z -10 (three holes'
+volume); along an edge reference count 1 warns. With the live tests that call
+`feature_pattern_linear` (twelve of `PartFeatureLiveTests`, S156's
+`Dimension_set_of_a_pattern_count_warns_of_instances_that_formed_nothing` among them, and
+`AdvancedFeatureLiveTests.A_rib_and_its_own_pattern_take_a_second_pattern_for_uneven_spacing`),
+14/14 live; unit tests 379/379; the LiveTests project offline 125/125 (622 live skipped),
+`Empty_pattern_instances_are_named_with_the_way_out` with the new text among them;
+`check_repo` ok. No catalog check: no description changed.
+Made stricter: a count-1 direction along a reference warns that its sense is unproven;
+nothing that passed is refused.
+Decided 2026-11-29 by the run, not the owner: the first form (the sense set when the pattern
+is made) for a direction given as a model axis, because SOLIDWORKS keeps the flag at count 1
+(read back, and a count raised by `dimension_set` formed on the requested side, live, for
+`-x` and `-z`); the second form (the sense said unproven, a count of 2 or more named) for a
+direction along a reference, because no rule gives SOLIDWORKS' sense along an edge, face or
+axis without an instance to check it by.
+Decided 2026-11-29 by the run, not the owner: no probe (the count raised to 2 and set back)
+to prove a reference's sense at count 1, because it adds two rebuilds of the pattern and
+still proves nothing when both senses fall off the body; the warning names the way.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
 

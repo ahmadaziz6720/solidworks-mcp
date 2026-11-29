@@ -1795,7 +1795,8 @@ internal static class FeatureManagementLogic
             ? "They fall past the body's edge or merge with it: lower the count or the spacing, or flip the direction."
             : $"{char.ToUpperInvariant(lost[0])}{lost[1..]} off the body in SOLIDWORKS' own sense; flipped, it would run the other way: " +
               $"set the count back, or feature_delete '{c.Pattern}' and make it again by feature_pattern_linear with the direction's sign " +
-              "(+x, -y, ...), which checks each instance and flips the direction itself.";
+              "(+x, -y, ...), which runs it that way (along an edge or face reference only with a count of 2 or more " +
+              "there: its instances prove the sense).";
         return $"'{c.Pattern}' ({grid}): instance(s) {shown}{of} formed nothing (no faces where the pattern puts them; " +
                $"counted along direction 1, direction 2, the seed (1, 1)). {way}";
     }

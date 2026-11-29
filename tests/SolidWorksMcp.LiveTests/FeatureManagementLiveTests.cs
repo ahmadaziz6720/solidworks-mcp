@@ -960,6 +960,7 @@ public class FeatureManagementLogicTests
         Assert.StartsWith("'LPattern1' (2 x 2): instance(s) (2, 1), (2, 2) formed nothing", lost);
         Assert.Contains("Direction 1 runs off the body", lost);
         Assert.Contains("feature_delete 'LPattern1'", lost);
+        Assert.Contains("only with a count of 2 or more", lost); // S165: a count of 1 along a reference proves no sense
         // Some instances formed along each direction: the last ones fall past the edge, no direction blamed.
         string edge = FeatureManagementLogic.EmptyInstancesWarning(new LinearInstances("LPattern2", 4, 1, 3, [(4, 1)], false, false))!;
         Assert.Contains("(4, 1) formed nothing", edge);

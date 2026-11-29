@@ -1058,6 +1058,57 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Linear_pattern_runs_a_direction_of_count_1_the_requested_way_when_its_count_is_raised()
+    {
+        // S165: a hole near the block's +x end patterned 1 x 2 with direction 1 "-x" (count 1). The result read
+        // directionModel [-1, 0, 0], while SOLIDWORKS kept its own sense, +x: count 1 raised to 2 put the new column at
+        // x = 70, off the block, where it formed nothing.
+        string doc = await BlockAsync("lpat_count1_minus_x");
+        var seed = await HoleCutAsync(doc, 40, -20);
+        var pat = await Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = doc, Features = [seed.Feature.Name], Direction = "-x", Count = 1, SpacingMm = 30,
+            Direction2 = "+z", Count2 = 2, Spacing2Mm = 30,
+        });
+        Assert.Equal(seed.Verified.VolumeDeltaMm3, pat.Verified.VolumeDeltaMm3, Vq);
+        Assert.Equal([-1, 0, 0], pat.DirectionModel!);
+        Assert.Contains(pat.Verified.Checks!, c => c.Contains("direction 1 (count 1) set to run along [-1, 0, 0]"));
+        Assert.DoesNotContain(pat.Verified.Checks!, c => c.Contains("direction flipped"));
+        Assert.Null(pat.Warnings);
+        var m = new FeatureManagementService(S);
+        string count1 = Assert.Single(pat.Dimensions!, x => x.Role == "count1").Name;
+        var r = await m.DimensionSetAsync(doc, [new DimensionValue { Name = count1, Value = 2 }]);
+        Assert.Null(r.Warnings);
+        Assert.Equal(2 * seed.Verified.VolumeDeltaMm3, r.VolumeDeltaMm3!.Value, Vq);
+        await AssertHoleAxesAsync([10, 10, 40, 40], doc, 0);
+
+        // Direction 2 of count 1, "-z" from z = 20: raised to 2, the row belongs at z = -10, not at z = 50, off the block.
+        string doc2 = await BlockAsync("lpat_count1_minus_z");
+        var seed2 = await HoleCutAsync(doc2, -40, 20);
+        var pat2 = await Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = doc2, Features = [seed2.Feature.Name], Direction = "+x", Count = 3, SpacingMm = 20,
+            Direction2 = "-z", Count2 = 1, Spacing2Mm = 30,
+        });
+        Assert.Equal(2 * seed2.Verified.VolumeDeltaMm3, pat2.Verified.VolumeDeltaMm3, Vq);
+        string count2 = Assert.Single(pat2.Dimensions!, x => x.Role == "count2").Name;
+        var r2 = await m.DimensionSetAsync(doc2, [new DimensionValue { Name = count2, Value = 2 }]);
+        Assert.Null(r2.Warnings);
+        Assert.Equal(3 * seed2.Verified.VolumeDeltaMm3, r2.VolumeDeltaMm3!.Value, Vq);
+        await AssertHoleAxesAsync([-10, -10, -10, 20, 20, 20], doc2, 2);
+
+        // Along an edge reference no rule gives SOLIDWORKS' sense: count 1 there is said to be unproven.
+        string doc3 = await BlockAsync("lpat_count1_edge");
+        var seed3 = await HoleCutAsync(doc3, 40, -20);
+        var pat3 = await Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = doc3, Features = [seed3.Feature.Name], DirectionRef = new EntityRef { Type = "edge", At = [0, 20, 30] },
+            Direction = "-x", Count = 1, SpacingMm = 30, Direction2 = "+z", Count2 = 2, Spacing2Mm = 30,
+        });
+        Assert.Contains(pat3.Warnings ?? [], w => w.Contains("Direction 1 has count 1") && w.Contains("a count of 2 or more"));
+    }
+
+    [Fact]
     public async Task Linear_pattern_along_a_slanted_edge_takes_the_side_the_axis_names()
     {
         // S41 (b): a 10 mm chamfer on the block's upright corner edge leaves a top edge from (40, 20, 30) to (50, 20, 20).

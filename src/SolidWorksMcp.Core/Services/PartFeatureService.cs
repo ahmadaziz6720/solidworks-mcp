@@ -1411,13 +1411,20 @@ public sealed partial class PartFeatureService(SwSession session)
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
             var before = Snapshot.Take(d);
-            bool flip1 = false, flip2 = false;
+            // S165: a direction of count 1 has no instance to prove its sense, and SOLIDWORKS keeps the flag for a count
+            // raised later. Along a model axis (a standard plane's normal, which SOLIDWORKS runs +) the flag is set to
+            // the sign asked and not searched; along a reference the sense stays unproven and the result says so.
+            bool one1 = dir1.SignGiven && n1 == 1, one2 = dir2 is { SignGiven: true } && n2 == 1;
+            bool init1 = one1 && dir1.Principal && dir1.U.X + dir1.U.Y + dir1.U.Z < 0;
+            bool init2 = one2 && dir2!.Principal && dir2.U.X + dir2.U.Y + dir2.U.Z < 0;
+            bool given1 = dir1.SignGiven && !one1, given2 = dir2 is { SignGiven: true } && !one2;
+            bool flip1 = init1, flip2 = init2;
             const string hint = "Instances must land on the body (cuts) or touch it (bosses); check spacing, count and direction.";
             // SOLIDWORKS picks its own sense along a direction reference (a plane's normal, an edge's parameterisation).
             // The instance positions tell which sense came out; a wrong one is deleted and redone flipped. A sense that
             // produced nothing usable (every cut instance off the part, say) is retried flipped too: the position check
             // of the retry decides whether that is the requested direction.
-            bool signs = dir1.SignGiven || dir2 is { SignGiven: true };
+            bool signs = given1 || given2;
             var tried = new List<(bool, bool)>();
             // Instances that leave no faces (a cut off the part) say nothing of the sense they ran in. A pattern that
             // leaves a whole direction without one found instance is taken back and that direction tried the other way;
@@ -1495,7 +1502,7 @@ public sealed partial class PartFeatureService(SwSession session)
                         final = true;
                         continue;
                     }
-                    var next = final ? null : NextSense(tried, dir1.SignGiven, dir2 is { SignGiven: true }, flip1, flip2);
+                    var next = final ? null : NextSense(tried, given1, given2, flip1, flip2);
                     if (next is null || stuck)
                         throw tried.Count > 1
                             ? new SwException(ex.Code, ex.Message + $" (tried {tried.Count} senses of the direction)", ex.Hint, ex)
@@ -1516,7 +1523,7 @@ public sealed partial class PartFeatureService(SwSession session)
                 }
                 if (reversed && best is not null)
                 {
-                    var fix = (dir1.SignGiven && best.S1 < 0 ? !flip1 : flip1, dir2 is { SignGiven: true } && best.S2 < 0 ? !flip2 : flip2);
+                    var fix = (given1 && best.S1 < 0 ? !flip1 : flip1, given2 && best.S2 < 0 ? !flip2 : flip2);
                     string rb = FeatureVerifier.Rollback(ctx, d, before);
                     if (NewFeatures(d, before))
                         throw new SwException(ErrorCodes.FeatureFailed, $"The pattern came out reversed and could not be removed to redo it: {rb}");
@@ -1539,7 +1546,9 @@ public sealed partial class PartFeatureService(SwSession session)
                 var actual = best is null ? dir1.U : dir1.U * best.S1;
                 var extra = new List<string> { PerInstance(o, n1 * n2 - 1, empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1) };
                 if (final) extra.Add("the other sense of the direction was tried too: it is the requested one that leaves instances out");
-                if (flip1 || flip2) extra.Add("direction flipped (SOLIDWORKS' default ran the other way)");
+                if (flip1 != init1 || flip2 != init2) extra.Add("direction flipped (SOLIDWORKS' default ran the other way)");
+                if (one1) SingleSense(ctx, o.Main, 1, dir1, flip1, extra);
+                if (one2) SingleSense(ctx, o.Main, 2, dir2!, flip2, extra);
                 if (BoxGrowth(o, actual, dir1.Principal) is { } grew) extra.Add(grew);
                 if (extra.Count > 0) o = o with { Checks = [.. o.Checks, .. extra] };
                 Rename(ctx, o.Main, q.Name);
@@ -1605,6 +1614,31 @@ public sealed partial class PartFeatureService(SwSession session)
         foreach (var c in order)
             if (!tried.Contains(c)) return c;
         return null;
+    }
+
+    /// <summary>
+    /// S165: a direction of count 1 with a sign. Along a model axis its flag was set to that sign: read back, a check
+    /// line; not kept, or along a reference (no instance to prove which way SOLIDWORKS runs it), a warning.
+    /// </summary>
+    private static void SingleSense(SwContext ctx, IFeature pattern, int k, DirSpec dir, bool flip, List<string> checks)
+    {
+        if (dir.Principal)
+        {
+            bool? kept = null;
+            try
+            {
+                if ((object?)pattern.GetDefinition() is ILinearPatternFeatureData data)
+                    kept = (k == 1 ? data.D1ReverseDirection : data.D2ReverseDirection) == flip;
+            }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { }
+            if (kept == true)
+            {
+                checks.Add($"direction {k} (count 1) set to run along [{Dir(dir.U)}] when its count is raised");
+                return;
+            }
+        }
+        ctx.Warn($"Direction {k} has count 1, so no instance proves which way SOLIDWORKS runs it along {dir.Label}: a count " +
+                 "raised later (dimension_set) may go the other way. Make the pattern with a count of 2 or more there to have it checked.");
     }
 
     /// <summary>True when features created since <paramref name="before"/> are still in the tree (a rollback was incomplete).</summary>
