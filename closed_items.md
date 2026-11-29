@@ -5994,6 +5994,29 @@ each edge's 1 mm leg "along a face taken whole" (plane [±1, 0, 0]) ending on th
 and its 1.732051 mm leg on plane [0, 1, 0], no mixed-sides warning, and a groove 3 deep
 unflipped gave each edge's legs on two different planes by id, no warning.
 
+### S148 - A subassembly changed in memory reads stale from its open parent, and a forced rebuild dirties every referenced document - CLOSED 2026-11-29
+
+Sorted out of the entry of 2026-11-25 ("a printed nozzle with a tilted slot, ... components
+replaced and added in a subassembly read from its parent"), points 3 and 4, on build
+`20261124-174916`. (a) Three components inserted and mated in an open subassembly, unsaved;
+then on its open parent `asm_component_list {allLevels}` listed the subassembly with its old
+9 children and `asm_interference` ran over those 9, both `ok`, with no word that the
+subassembly had changed in memory. Only after `doc_save` of the subassembly and `doc_rebuild
+{force:true}` of the parent did the parent list 12 and the interference cover the new parts:
+a check that can pass on stale data. (b) After that forced rebuild (no errors),
+`model_review` on the parent gave `needs_rebuild`; a plain `doc_rebuild` (0.27 s) cleared it.
+And the forced rebuild left every document the parent references dirty, read-only and
+foreign ones included (about 30), so a session must take care to save only its own.
+
+Proposed by the session: (a) the parent's listing and interference warn when a subassembly
+is dirty or its child count differs from the subassembly document open beside it; (b) the
+forced rebuild's result names the documents it left dirty. Local. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) the parent's listing and interference warn of a subassembly open and dirty or with another child count, (b) the forced rebuild names the documents it left dirty (`## Run 2026-11-27`).
+(a) done: moved to Waiting as S169, 2026-11-29 (the run of 2026-11-27, group 3). (b) done: moved to
+Waiting as S170, the same day and group. Closed 2026-11-29 by the run, not the owner: every point
+is split out to a Waiting item of its own and nothing is left open here, as S52 was closed with
+its last point split out; the proof sits with S169 and S170.
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S111, S115, S129, S134 to S139, S143, S147 to S151, S153, S154, S157 to S159, S161, S162, S165 to S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S111, S115, S129, S134 to S139, S143, S147, S149 to S151, S153, S154, S157 to S159, S161, S162, S165 to S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -546,8 +546,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] Group 2: scenario test (session id: aa149ced-f247-453d-b8da-b0df47c7bbc8; launcher `run-1127\check2.ps1`, output `check2.out.txt`; 1.7 GB free, SOLIDWORKS pid 13168 from its exe; all six held, closed; S165 to S167 into group 3, S168 filed; check session about 10 min (20:19 to 20:30), 121 calls), its entry committed and sorted
 - [x] S145: committed (60a0de0; default model, 200k tokens, 11.5 min, 94 calls)
 - [x] S152: committed (77e8ad7; Sonnet, 96k tokens, 6 min, 33 calls)
-- [x] S148 (a): committed (S169; default model, 137k tokens, 14 min, 59 calls)
-- [ ] S148 (b): committed
+- [x] S148 (a): committed (S169, f580689; default model, 137k tokens, 14 min, 59 calls)
+- [x] S148 (b): committed (S170, S148 closed; Sonnet, 131k tokens, 7 min, 51 calls)
 - [ ] S153 (a): probed
 - [ ] S153 (b): committed
 - [ ] S111: committed
@@ -2146,26 +2146,6 @@ dimension SOLIDWORKS makes and hides); then the results say what it is, or leave
 Local. Not decided.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: a probe first, the results then saying what the dimension is or leaving it out (`## Run 2026-11-27`).
 
-### S148 - A subassembly changed in memory reads stale from its open parent, and a forced rebuild dirties every referenced document - OPEN 2026-11-27
-
-Sorted out of the entry of 2026-11-25 ("a printed nozzle with a tilted slot, ... components
-replaced and added in a subassembly read from its parent"), points 3 and 4, on build
-`20261124-174916`. (a) Three components inserted and mated in an open subassembly, unsaved;
-then on its open parent `asm_component_list {allLevels}` listed the subassembly with its old
-9 children and `asm_interference` ran over those 9, both `ok`, with no word that the
-subassembly had changed in memory. Only after `doc_save` of the subassembly and `doc_rebuild
-{force:true}` of the parent did the parent list 12 and the interference cover the new parts:
-a check that can pass on stale data. (b) After that forced rebuild (no errors),
-`model_review` on the parent gave `needs_rebuild`; a plain `doc_rebuild` (0.27 s) cleared it.
-And the forced rebuild left every document the parent references dirty, read-only and
-foreign ones included (about 30), so a session must take care to save only its own.
-
-Proposed by the session: (a) the parent's listing and interference warn when a subassembly
-is dirty or its child count differs from the subassembly document open beside it; (b) the
-forced rebuild's result names the documents it left dirty. Local. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) the parent's listing and interference warn of a subassembly open and dirty or with another child count, (b) the forced rebuild names the documents it left dirty (`## Run 2026-11-27`).
-(a) is done: moved to Waiting as S169, 2026-11-29 (the run of 2026-11-27, group 3).
-
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
 Sorted out of the entry of 2026-11-25 ("a printed nozzle with a tilted slot"), point 5, the
@@ -2698,7 +2678,7 @@ decided.
 
 ### S169 - S148 (a): a subassembly changed unsaved in its open document reads stale from its parent, listing and interference saying nothing - BUILT 2026-11-29, proof: the scenario test of the group 3 build
 
-Point (a) of S148 (S148 stays Open for (b)) (finding 2026-11-25, on build `20261124-174916`):
+Point (a) of S148 (closed 2026-11-29; its (b) is S170) (finding 2026-11-25, on build `20261124-174916`):
 three components inserted and mated in an open subassembly, unsaved; on its open parent
 `asm_component_list {allLevels}` listed the subassembly with its old 9 children and
 `asm_interference` ran over those 9, both `ok`, with no word. Only after `doc_save` of the
@@ -2737,5 +2717,44 @@ the parent leaves the subassembly dirty, so a dirty-alone warning would follow e
 and survive its own way out.
 Decided 2026-11-29 by the run, not the owner: a warning in the result, one shared helper for
 both tools, not a new option or description text, because the tool list is at its byte budget.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S170 - S148 (b): a rebuild left every document the parent references unsaved, owned and the user's alike, and the result named none - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Point (b) of S148 (closed 2026-11-29; its (a) is S169) (finding 2026-11-25, on build
+`20261124-174916`): after a forced rebuild of a parent, `model_review` gave `needs_rebuild`
+(a plain `doc_rebuild` of 0.27 s cleared it), and the forced rebuild left every document the
+parent references unsaved, read-only and foreign ones included (about 30), so a session had
+to take care to save only its own and had no list of them.
+Decided 2026-11-27 by the owner: (b) taken into the run of 2026-11-27, group 3: the forced rebuild names the documents it left dirty, owned and foreign apart (`## Run 2026-11-27`).
+Cause: `doc_rebuild` returned the rebuilt document's own state only; the other open documents
+it marked unsaved (SOLIDWORKS sets their save flag at a forced rebuild, a part the user
+opened as well as one the server owns, seen live) were not read.
+Fix: `FeatureManagementService.RebuildAsync` reads the save flag of every other open document
+before and after the rebuild; the ones clean before and unsaved after are named in two new
+fields of `RebuildResult`, `leftDirtyOwned` (owned, adopted: the server's to save) and
+`leftDirtyForeign` (the user's, read-only: not its to save), each entry `<title> (<handle>)`,
+a field left out when empty. A document unsaved before the call is not named (not this call's).
+No description changed (fields of the result).
+Before: the new `AssemblyLiveTests.A_forced_rebuild_names_the_documents_it_left_unsaved_owned_and_foreign_apart`
+(a parent of an owned cube and a cube the user opened, forced rebuild) failed, "Assert.Equal()
+Failure: Collections differ ... Expected: ["s148bA_1b45aa.SLDPRT (D1)"] Actual: []": the
+rebuild left both unsaved and the result named none.
+After: it passes; with `Rebuild_of_a_clean_part_reports_no_errors`,
+`Rebuild_refuses_while_a_sketch_is_open`,
+`The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users` and S169's
+test, 5/5 live; unit tests 379/379; `check_repo` ok.
+Made stricter: a rebuild's result now says which other documents it left unsaved; nothing
+else in it changes.
+Decided 2026-11-29 by the run, not the owner: the plain rebuild names them too, not only the
+forced one, because S169's probe showed a plain `doc_rebuild` of the parent also leaves an
+open subassembly dirty, and the same read serves both.
+Decided 2026-11-29 by the run, not the owner: the documents the call itself made unsaved,
+not every unsaved one, because the fault is what the rebuild leaves behind, and a list of
+every unsaved document would name work that was already open before it.
+Decided 2026-11-29 by the run, not the owner: two result fields, not a warning and not a new
+option or description text, because the tool list is at its byte budget and a list the
+session acts on (what to save, what to leave) is better a field than a sentence.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

@@ -209,6 +209,10 @@ public sealed class RebuildResult : ToolResult
     public required IReadOnlyList<FeatureError> Errors { get; init; }
     public double DurationS { get; init; }
     public ModelState? Model { get; init; }
+    /// <summary>Other open documents the rebuild left unsaved (clean before it) that the server may save: owned, adopted (S148 b).</summary>
+    public IReadOnlyList<string>? LeftDirtyOwned { get; init; }
+    /// <summary>Other open documents the rebuild left unsaved that are the user's or read-only: not the server's to save (S148 b).</summary>
+    public IReadOnlyList<string>? LeftDirtyForeign { get; init; }
 }
 
 public sealed class UndoResult : ToolResult
@@ -1253,10 +1257,12 @@ public sealed partial class FeatureManagementService(SwSession session)
             RequireNoOpenSketch(ctx, d, "a rebuild would close it");
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
+            var dirtyBefore = OtherDocsUnsaved(ctx, d);
             var sw = Stopwatch.StartNew();
             bool ok = force ? d.ForceRebuild3(false) : d.EditRebuild3();
             sw.Stop();
             ctx.NoUndoStep(change: false);
+            var (mine, theirs) = NewlyUnsaved(ctx, d, dirtyBefore);
             return new RebuildResult
             {
                 Doc = ctx.Title(d),
@@ -1265,8 +1271,40 @@ public sealed partial class FeatureManagementService(SwSession session)
                 Errors = CollectErrors(d),
                 DurationS = Math.Round(sw.Elapsed.TotalSeconds, 2),
                 Model = IsPart(d) ? Snapshot.Take(d).ToState() : null,
+                LeftDirtyOwned = mine.Count > 0 ? mine : null,
+                LeftDirtyForeign = theirs.Count > 0 ? theirs : null,
             };
         }, RunOptions.Write(doc) with { Timeout = LongTimeout, ReadOnlyOk = true }, ct).ConfigureAwait(false);
+
+    /// <summary>The other open documents that hold unsaved changes now (S148 b).</summary>
+    private static List<IModelDoc2> OtherDocsUnsaved(SwContext ctx, IModelDoc2 d)
+    {
+        var list = new List<IModelDoc2>();
+        foreach (var o in ctx.App.Documents())
+        {
+            if (ReferenceEquals(o, d)) continue;
+            try { if (o.GetSaveFlag()) list.Add(o); }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* a check, not the call's work */ }
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// S148 (b): the documents a rebuild made unsaved (clean before it), apart: those the server may save (owned, adopted)
+    /// and those it may not (the user's, read-only). A forced rebuild marks every document the assembly references.
+    /// </summary>
+    private static (List<string> Mine, List<string> Theirs) NewlyUnsaved(SwContext ctx, IModelDoc2 d, List<IModelDoc2> before)
+    {
+        List<string> mine = [], theirs = [];
+        foreach (var o in OtherDocsUnsaved(ctx, d))
+        {
+            if (before.Any(b => ReferenceEquals(b, o))) continue;
+            var e = ctx.Documents.Track(o);
+            string name = $"{ctx.Title(o)} ({e.Handle})";
+            (e.Access is "owned" or "adopted" ? mine : theirs).Add(name);
+        }
+        return (mine, theirs);
+    }
 
     /// <summary>The What's Wrong list, completed with any feature whose own error code is set.</summary>
     private static List<FeatureError> CollectErrors(IModelDoc2 d)

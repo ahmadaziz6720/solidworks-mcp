@@ -919,6 +919,44 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.True(after.Warnings is null, string.Join(" | ", after.Warnings ?? []));
     }
 
+    [Fact]
+    public async Task A_forced_rebuild_names_the_documents_it_left_unsaved_owned_and_foreign_apart()
+    {
+        // S148 (b): after a forced rebuild of a parent every document it references read unsaved, the user's included
+        // (about 30 in one session), and the result named none, so a session could not tell which ones were its own to
+        // save. Now the result names, apart, the owned and the foreign documents the rebuild left unsaved.
+        var a = await CubeAsync("s148bA");
+        var b = await CubeAsync("s148bB");
+        await Docs.CloseAsync(b.Doc, save: false, discard: true);
+        string rawTitle = await TestHooks.OpenRawAsync(S, b.Path); // the user's part, opened by them
+        try
+        {
+            string top = await NewAssemblyAsync("s148b_top");
+            await InsertAsync(top, a.Path, [0, 0, 0]);
+            await InsertAsync(top, b.Path, [40, 0, 0]);
+            var dirtyBefore = (await Docs.ListAsync()).Documents.Where(x => x.Dirty && x.Handle != top).Select(x => x.Handle).ToHashSet();
+
+            var r = await new FeatureManagementService(S).RebuildAsync(top, force: true);
+            var left = (await Docs.ListAsync()).Documents.Where(x => x.Dirty && x.Handle != top && !dirtyBefore.Contains(x.Handle)).ToList();
+            string seen = string.Join(", ", left.Select(x => $"{x.Title} ({x.Handle}, {x.Access})"));
+            var json = System.Text.Json.JsonSerializer.Serialize(r, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            IReadOnlyList<string> Named(string field) => doc.RootElement.TryGetProperty(field, out var el)
+                ? el.EnumerateArray().Select(x => x.GetString()!).ToList() : [];
+            var owned = Named("leftDirtyOwned");
+            var foreign = Named("leftDirtyForeign");
+
+            Assert.True(left.Any(x => x.Access == "owned") && left.Any(x => x.Access == "foreign"),
+                $"the forced rebuild left unsaved: [{seen}]; the result names owned [{string.Join(", ", owned)}], foreign [{string.Join(", ", foreign)}]");
+            Assert.Equal(left.Where(x => x.Access is "owned" or "adopted").Select(x => $"{x.Title} ({x.Handle})").Order(), owned.Order());
+            Assert.Equal(left.Where(x => x.Access is not ("owned" or "adopted")).Select(x => $"{x.Title} ({x.Handle})").Order(), foreign.Order());
+        }
+        finally
+        {
+            await TestHooks.CloseRawAsync(S, rawTitle);
+        }
+    }
+
     // ------------------------------------------------------------------ asm_mate_add / asm_mate_list
 
     [Fact]
