@@ -65,6 +65,9 @@ public sealed class MeasureResult : ToolResult
     /// <summary>A curve and a face Measure gives nothing for: the points where the curve crosses the face (distance 0).</summary>
     public IReadOnlyList<double[]>? CrossingsMm { get; init; }
 
+    /// <summary>A body measured against an entity: the id of the body's face the distance is to (the minimum over its faces).</summary>
+    public string? NearestFace { get; set; }
+
     /// <summary>One vertex or point: its coordinates.</summary>
     public double[]? PointMm { get; init; }
 
@@ -161,7 +164,7 @@ public sealed class MeasureService(SwSession session)
     private static readonly EntityKind[] MeasureKinds =
     [
         EntityKind.Face, EntityKind.Edge, EntityKind.Vertex, EntityKind.Plane, EntityKind.Axis, EntityKind.Point,
-        EntityKind.SketchSegment, EntityKind.SketchPoint, EntityKind.Origin, EntityKind.CoordSys,
+        EntityKind.SketchSegment, EntityKind.SketchPoint, EntityKind.Origin, EntityKind.CoordSys, EntityKind.Body,
     ];
 
     // ------------------------------------------------------------------ body_list
@@ -209,85 +212,139 @@ public sealed class MeasureService(SwSession session)
                 throw SwException.InvalidArgument("'a' is required: the entity to measure (or the first of two).",
                     "E.g. a:{type:'face', at:[0,20,0]}, b:{type:'face', at:[0,0,0]}.");
             var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
-            var ra = EntityResolver.Resolve(ctx, d, a, "a", MeasureKinds);
-            var rb = b is null ? null : EntityResolver.Resolve(ctx, d, b, "b", MeasureKinds);
+            var ra = ResolveEntity(ctx, d, a, "a");
+            var rb = b is null ? null : ResolveEntity(ctx, d, b, "b");
             if (rb is not null && (ra.Id ?? ra.Label) == (rb.Id ?? rb.Label))
                 throw SwException.InvalidArgument($"'a' and 'b' are the same entity ({ra.Label}).", "Omit 'b' to measure one entity.");
             var resolved = new List<ResolvedInfo> { ra.Info("a") };
             if (rb is not null) resolved.Add(rb.Info("b"));
             bool two = rb is not null;
+            // S172: a body is the entity at the other end of a distance; its faces are measured one by one.
+            if (ra.Kind == EntityKind.Body || rb?.Kind == EntityKind.Body)
+            {
+                if (!two)
+                    throw SwException.InvalidArgument($"{ra.Label} alone has no Measure reading.",
+                        "model_mass gives a body's volume and mass, body_list its area and box; or give 'b' to measure the distance to it.");
+                if (ra.Kind == EntityKind.Body && rb!.Kind == EntityKind.Body)
+                    throw SwException.InvalidArgument("'a' and 'b' are both bodies.", "Measure one body against a face, an edge or a point of the other.");
+                if (d.GetType() != (int)swDocumentTypes_e.swDocPART)
+                    throw SwException.InvalidArgument("A body is measured in a part.", "In an assembly, measure faces of its components.");
+            }
 
             return WithSelection(ctx, d, sel =>
             {
-                if (!ra.Select(d, false, 0)) throw new SwException(ErrorCodes.FeatureFailed, $"Could not select {ra.Label}.");
-                if (rb is not null && !rb.Select(d, true, 0)) throw new SwException(ErrorCodes.FeatureFailed, $"Could not select {rb.Label}.");
-                int n = sel.GetSelectedObjectCount2(-1);
-                if (n != (two ? 2 : 1))
-                    throw new SwException(ErrorCodes.Internal, $"Selecting the {(two ? "two entities" : "entity")} gave {n} selected objects.");
-                var m = d.Extension.CreateMeasure()
-                        ?? throw new SwException(ErrorCodes.Internal, "SOLIDWORKS returned no Measure object.");
-                // With an arc or circle, Distance follows ArcOption, whose default (center) measures from the arc's center
-                // (live: a hole's top circle to the plane under it read 20.62 instead of 20). Distance is the minimum; the
-                // center-based reading is reported as centerDistanceMm.
-                bool arcs = two && (IsArcLike(ra) || IsArcLike(rb!));
-                if (arcs) m.ArcOption = (int)swMeasureArcCircleOption_e.swMeasureArcCircle_MinimumDistance;
-                // The verified recipe passes VBA's Nothing; C# examples pass null (VT_EMPTY). Both mean "the selection".
-                if (!m.Calculate(ComArgs.Nothing) && !m.Calculate(ComArgs.Empty))
-                    throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS could not measure {Describe(ra, rb)}.",
-                        "Measure faces, edges, vertices, planes, axes, points or sketch entities; for mass use model_mass.");
-
-                bool pointLike = !two && ra.Kind is EntityKind.Vertex or EntityKind.Point or EntityKind.SketchPoint or EntityKind.Origin;
-                double[]? point = null;
-                if (pointLike)
-                {
-                    // A coordinate of exactly -1 m would read as "not applicable", so the entity's own position is reported
-                    // and Measure's X/Y/Z only cross-check it.
-                    var own = OwnPoint(ra);
-                    Vec3? reported = Applies(m.X) && Applies(m.Y) && Applies(m.Z) ? new Vec3(m.X, m.Y, m.Z) : null;
-                    if (own is Vec3 o && reported is Vec3 rep && o.DistanceTo(rep) > 1e-7)
-                        ctx.Warn($"Measure reports [{TopoQuery.Fmt(Clean(Units.Mm(rep)))}] mm for {ra.Label}, its geometry [{TopoQuery.Fmt(Clean(Units.Mm(o)))}] mm (reported).");
-                    point = (own ?? reported) is Vec3 p ? Clean(Units.Mm(p)) : null;
-                }
-                double dx = m.DeltaX, dy = m.DeltaY, dz = m.DeltaZ;
-                double? angle = two ? Ang(m.Angle) : null;
-                // S145: Measure reads IsParallel and IsPerpendicular false for two cylinders (no angle), whatever their axes.
-                // Two axes are compared here; a pair with neither an angle nor two axes gets neither field.
-                (bool Parallel, bool Perpendicular, double Distance)? axes =
-                    two && AxisOf(ra) is { } la && AxisOf(rb!) is { } lb ? AsmMath.LineToLine(la.P, la.D, lb.P, lb.D) : null;
-                var r = new MeasureResult
-                {
-                    Doc = ctx.Title(d),
-                    DistanceMm = two ? Len(m.Distance) : null,
-                    NormalDistanceMm = two ? Len(m.NormalDistance) : null,
-                    CenterDistanceMm = two ? Len(m.CenterDistance) ?? (arcs ? CenterReading(d) : null) : null,
-                    AxisDistanceMm = axes is { } ax ? Mm(ax.Distance) : null,
-                    AngleDeg = angle,
-                    DeltaMm = two && Applies(dx) && Applies(dy) && Applies(dz) ? [Mm(dx), Mm(dy), Mm(dz)] : null,
-                    LengthMm = Len(m.Length),
-                    AreaMm2 = Area(m.Area),
-                    PerimeterMm = Len(m.Perimeter),
-                    RadiusMm = Len(m.Radius),
-                    DiameterMm = Len(m.Diameter),
-                    ArcLengthMm = Len(m.ArcLength),
-                    PointMm = point,
-                    Parallel = axes is { } ap ? ap.Parallel : angle is not null ? m.IsParallel : null,
-                    Perpendicular = axes is { } aq ? aq.Perpendicular : angle is not null ? m.IsPerpendicular : null,
-                    ArcOption = IsArcLike(ra) || (rb is not null && IsArcLike(rb)) ? ArcOptionName(m.ArcOption) : null,
-                    Resolved = resolved,
-                };
-                if (r.DistanceMm is null && r.NormalDistanceMm is null && r.CenterDistanceMm is null && r.AngleDeg is null && r.DeltaMm is null &&
-                    r.LengthMm is null && r.AreaMm2 is null && r.PerimeterMm is null && r.RadiusMm is null && r.ArcLengthMm is null && r.PointMm is null)
-                {
-                    // S153: Measure gives nothing for a curve that crosses a face (a sketch spline through a cylinder, live); where
-                    // the curve meets the face is read here, the curve sampled against the face's closest points.
-                    if (two && Crossings(ra, rb!) is { Count: > 0 } xs)
-                        return new MeasureResult { Doc = r.Doc, DistanceMm = 0, CrossingsMm = xs, Resolved = resolved };
-                    throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS reported no applicable measurement for {Describe(ra, rb)}.",
-                        "Try other entities (e.g. faces or edges instead of features).");
-                }
-                return r;
+                if (ra.Kind == EntityKind.Body || rb?.Kind == EntityKind.Body)
+                    return NearestFace(ctx, d, sel, ra.Kind == EntityKind.Body ? rb! : ra, ra.Kind == EntityKind.Body ? ra : rb!, ra.Kind == EntityKind.Body, resolved);
+                return MeasurePair(ctx, d, sel, ra, rb, resolved);
             });
         }, RunOptions.Read(doc), ct);
+
+    private static Resolved ResolveEntity(SwContext ctx, IModelDoc2 d, EntityRef r, string arg) =>
+        EntityResolver.ParseKind(r.Type) == EntityKind.Body && r.Where is null
+            ? ResolveBody(ctx, d, r, arg)
+            : EntityResolver.Resolve(ctx, d, r, arg, MeasureKinds);
+
+    /// <summary>
+    /// S172: an entity and a body: the distance is the least over the body's faces, each measured as a pair, and the face is
+    /// named. Faces that give no distance (the entity's own face, a face it touches) are left out.
+    /// </summary>
+    private static MeasureResult NearestFace(SwContext ctx, IModelDoc2 d, ISelectionMgr sel, Resolved entity, Resolved body, bool bodyFirst,
+        List<ResolvedInfo> resolved)
+    {
+        MeasureResult? best = null;
+        string? bestFace = null;
+        foreach (var f in ((IBody2)body.Obj).Faces())
+        {
+            var inner = Topology.InteriorPoint(f);
+            string id = ctx.Entities.IdFor(d, f, 'F', "face", Topology.SurfaceKind(f.Surface()), inner);
+            if (id == entity.Id) continue;
+            var face = new Resolved { Obj = f, Kind = EntityKind.Face, Id = id, Label = $"face {id}", Pick = inner };
+            MeasureResult r;
+            try { r = bodyFirst ? MeasurePair(ctx, d, sel, face, entity, resolved) : MeasurePair(ctx, d, sel, entity, face, resolved); }
+            catch (SwException e) when (e.Code == ErrorCodes.NotSupported) { continue; }
+            if (r.DistanceMm is not double dist || (best is not null && dist >= best.DistanceMm!.Value)) continue;
+            best = r;
+            bestFace = id;
+        }
+        if (best is null)
+            throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS reported no distance from {entity.Label} to {body.Label}.",
+                "Try a face of the body, or entities that do not touch it.");
+        best.NearestFace = bestFace;
+        return best;
+    }
+
+    /// <summary>One Measure of the entity (or the two) selected as given, as the result of the tool.</summary>
+    private static MeasureResult MeasurePair(SwContext ctx, IModelDoc2 d, ISelectionMgr sel, Resolved ra, Resolved? rb, List<ResolvedInfo> resolved)
+    {
+        bool two = rb is not null;
+        if (!ra.Select(d, false, 0)) throw new SwException(ErrorCodes.FeatureFailed, $"Could not select {ra.Label}.");
+        if (rb is not null && !rb.Select(d, true, 0)) throw new SwException(ErrorCodes.FeatureFailed, $"Could not select {rb.Label}.");
+        int n = sel.GetSelectedObjectCount2(-1);
+        if (n != (two ? 2 : 1))
+            throw new SwException(ErrorCodes.Internal, $"Selecting the {(two ? "two entities" : "entity")} gave {n} selected objects.");
+        var m = d.Extension.CreateMeasure()
+                ?? throw new SwException(ErrorCodes.Internal, "SOLIDWORKS returned no Measure object.");
+        // With an arc or circle, Distance follows ArcOption, whose default (center) measures from the arc's center
+        // (live: a hole's top circle to the plane under it read 20.62 instead of 20). Distance is the minimum; the
+        // center-based reading is reported as centerDistanceMm.
+        bool arcs = two && (IsArcLike(ra) || IsArcLike(rb!));
+        if (arcs) m.ArcOption = (int)swMeasureArcCircleOption_e.swMeasureArcCircle_MinimumDistance;
+        // The verified recipe passes VBA's Nothing; C# examples pass null (VT_EMPTY). Both mean "the selection".
+        if (!m.Calculate(ComArgs.Nothing) && !m.Calculate(ComArgs.Empty))
+            throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS could not measure {Describe(ra, rb)}.",
+                "Measure faces, edges, vertices, planes, axes, points or sketch entities; for mass use model_mass.");
+
+        bool pointLike = !two && ra.Kind is EntityKind.Vertex or EntityKind.Point or EntityKind.SketchPoint or EntityKind.Origin;
+        double[]? point = null;
+        if (pointLike)
+        {
+            // A coordinate of exactly -1 m would read as "not applicable", so the entity's own position is reported
+            // and Measure's X/Y/Z only cross-check it.
+            var own = OwnPoint(ra);
+            Vec3? reported = Applies(m.X) && Applies(m.Y) && Applies(m.Z) ? new Vec3(m.X, m.Y, m.Z) : null;
+            if (own is Vec3 o && reported is Vec3 rep && o.DistanceTo(rep) > 1e-7)
+                ctx.Warn($"Measure reports [{TopoQuery.Fmt(Clean(Units.Mm(rep)))}] mm for {ra.Label}, its geometry [{TopoQuery.Fmt(Clean(Units.Mm(o)))}] mm (reported).");
+            point = (own ?? reported) is Vec3 p ? Clean(Units.Mm(p)) : null;
+        }
+        double dx = m.DeltaX, dy = m.DeltaY, dz = m.DeltaZ;
+        double? angle = two ? Ang(m.Angle) : null;
+        // S145: Measure reads IsParallel and IsPerpendicular false for two cylinders (no angle), whatever their axes.
+        // Two axes are compared here; a pair with neither an angle nor two axes gets neither field.
+        (bool Parallel, bool Perpendicular, double Distance)? axes =
+            two && AxisOf(ra) is { } la && AxisOf(rb!) is { } lb ? AsmMath.LineToLine(la.P, la.D, lb.P, lb.D) : null;
+        var r = new MeasureResult
+        {
+            Doc = ctx.Title(d),
+            DistanceMm = two ? Len(m.Distance) : null,
+            NormalDistanceMm = two ? Len(m.NormalDistance) : null,
+            CenterDistanceMm = two ? Len(m.CenterDistance) ?? (arcs ? CenterReading(d) : null) : null,
+            AxisDistanceMm = axes is { } ax ? Mm(ax.Distance) : null,
+            AngleDeg = angle,
+            DeltaMm = two && Applies(dx) && Applies(dy) && Applies(dz) ? [Mm(dx), Mm(dy), Mm(dz)] : null,
+            LengthMm = Len(m.Length),
+            AreaMm2 = Area(m.Area),
+            PerimeterMm = Len(m.Perimeter),
+            RadiusMm = Len(m.Radius),
+            DiameterMm = Len(m.Diameter),
+            ArcLengthMm = Len(m.ArcLength),
+            PointMm = point,
+            Parallel = axes is { } ap ? ap.Parallel : angle is not null ? m.IsParallel : null,
+            Perpendicular = axes is { } aq ? aq.Perpendicular : angle is not null ? m.IsPerpendicular : null,
+            ArcOption = IsArcLike(ra) || (rb is not null && IsArcLike(rb)) ? ArcOptionName(m.ArcOption) : null,
+            Resolved = resolved,
+        };
+        if (r.DistanceMm is null && r.NormalDistanceMm is null && r.CenterDistanceMm is null && r.AngleDeg is null && r.DeltaMm is null &&
+            r.LengthMm is null && r.AreaMm2 is null && r.PerimeterMm is null && r.RadiusMm is null && r.ArcLengthMm is null && r.PointMm is null)
+        {
+            // S153: Measure gives nothing for a curve that crosses a face (a sketch spline through a cylinder, live); where
+            // the curve meets the face is read here, the curve sampled against the face's closest points.
+            if (two && Crossings(ra, rb!) is { Count: > 0 } xs)
+                return new MeasureResult { Doc = r.Doc, DistanceMm = 0, CrossingsMm = xs, Resolved = resolved };
+            throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS reported no applicable measurement for {Describe(ra, rb)}.",
+                "Try other entities (e.g. faces or edges instead of features).");
+        }
+        return r;
+    }
 
     /// <summary>The distance of the current selection with ArcOption center-to-center, from a second Measure object.</summary>
     private static double? CenterReading(IModelDoc2 d)

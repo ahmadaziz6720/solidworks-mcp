@@ -6017,6 +6017,30 @@ Waiting as S170, the same day and group. Closed 2026-11-29 by the run, not the o
 is split out to a Waiting item of its own and nothing is left open here, as S52 was closed with
 its last point split out; the proof sits with S169 and S170.
 
+### S153 - `model_measure` gives nothing for a curve crossing a face, takes no body, and its hint points at a form it refuses - CLOSED 2026-11-29
+
+Sorted out of the entry of 2026-11-25 ("a swept shell part with mirrored tabs"), points 2
+and 3, on build `20261124-174916`. (a) Between a sketch spline and a cylindrical face it
+crosses: `NOT_SUPPORTED` "SOLIDWORKS reported no applicable measurement", twice, where a
+distance of 0 (or the crossing point) was expected. Workaround: sketch points on the curve
+either side of the crossing, each measured against the face, `centerDistanceMm` against the
+radius telling the side (121.73 between 120 and 123); 6 calls where 2 were meant. (b) To a
+whole body: `b: {type:'body', at:[...]}` refused "'at' works for face, edge, vertex and
+sketch_point; use 'name' for body", then `b: {type:'body', id:'B13'}` refused "needs face or
+edge or vertex or plane or axis or point or sketch_segment or sketch_point or origin or
+coordsys": the first hint points at a form the tool does not take (S64's kind). Missing: the
+distance from an entity to a body (the minimum over its faces), the plain way to read a
+clearance; each face was measured instead. Not reported `ok`.
+
+Proposed by the session: (a) when Measure returns nothing for a curve and a face, report
+whether they intersect (distance 0); (b) a body allowed as an entity (minimum over its
+faces), or the hint not pointing at `name`. Local. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) a probe first, distance 0 and the crossing point where the curve crosses the face; (b) a body taken as an entity, the minimum over its faces, the hint fixed (`## Run 2026-11-27`).
+(a) done: moved to Waiting as S171, 2026-11-29 (the run of 2026-11-27, group 3). (b) done: moved to
+Waiting as S172, the same day and group. Closed 2026-11-29 by the run, not the owner: every point
+is split out to a Waiting item of its own and nothing is left open here, as S148 was closed with
+its last point split out; the proof sits with S171 and S172.
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,

@@ -634,6 +634,33 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_point_measures_its_distance_to_a_body_by_the_nearest_face()
+    {
+        // S172: a point at (150, 5, 0) between the block (x up to 50) and the small box (x from 190): 40 from the box's x = 190
+        // face, 100 from the block's x = 50 face. A body is taken by id, by name and by a point on one of its faces.
+        string doc = await TwoBodiesAsync("measure_body");
+        var pt = await Ref.PointAsync(doc, "xyz", [150, 5, 0], null, null);
+        var point = new EntityRef { Type = "point", Name = pt.Feature.Name };
+        var bodies = (await Measure.BodyListAsync(doc)).Bodies;
+        var box = bodies.Single(x => x.VolumeMm3 is > 3999 and < 4001);
+        var block = bodies.Single(x => x.VolumeMm3 is > 119999 and < 120001);
+        var r = await Measure.MeasureAsync(doc, point, new EntityRef { Type = "body", Id = box.Id });
+        Assert.Equal(40, r.DistanceMm!.Value, L);
+        Assert.Equal(box.Id, r.Resolved[1].Id);
+        var side = await Measure.MeasureAsync(doc, point, Face(190, 5, 0)); // the face the distance is to
+        Assert.Equal(40, side.DistanceMm!.Value, L);
+        Assert.Equal(side.Resolved[1].Id, r.NearestFace);
+        var byName = await Measure.MeasureAsync(doc, new EntityRef { Type = "body", Name = block.Name }, point);
+        Assert.Equal(100, byName.DistanceMm!.Value, L);
+        var byPoint = await Measure.MeasureAsync(doc, point, new EntityRef { Type = "body", At = [200, 10, 0] });
+        Assert.Equal(40, byPoint.DistanceMm!.Value, L);
+        // A body alone and two bodies are refused with a word of what to use.
+        await Fails(ErrorCodes.InvalidArgument, () => Measure.MeasureAsync(doc, new EntityRef { Type = "body", Id = box.Id }, null));
+        await Fails(ErrorCodes.InvalidArgument, () => Measure.MeasureAsync(doc,
+            new EntityRef { Type = "body", Id = box.Id }, new EntityRef { Type = "body", Id = block.Id }));
+    }
+
+    [Fact]
     public async Task Edge_length_face_area_and_vertex_point()
     {
         string doc = await BlockAsync("measure_single");

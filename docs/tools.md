@@ -197,7 +197,7 @@ Checks. geometry (default): IBody2.Check3 faults of every body, or one. Moldabil
 
 ### `model_compare` — Compare revisions (read-only, idempotent)
 
-Compares two revisions of a part or assembly: volume, area, mass and size (this − other), the features only one of them has (name and type) and every dimension whose value differs. 'other' is an open document (handle, title, path) or a file, which is opened read-only and closed again. same=true when nothing differs. SOLIDWORKS opens one document per file name: a file whose name is open already (an earlier revision in another folder) is refused, and an assembly file's components are the open documents of their names, so a copied assembly compares the parts in memory, not its own.
+Compares two revisions of a part or assembly: volume, area, mass and size (this − other), the features only one of them has (name and type) and every dimension whose value differs. 'other' is an open document (handle, title, path) or a file, which is opened read-only and closed again. same=true when nothing differs. A file whose name is open already (an earlier revision elsewhere) is refused; an assembly file's components are the open documents of their names, so a copied assembly compares the parts in memory.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -242,7 +242,7 @@ Mass properties of the part or assembly, or of one body: mass (kg), volume (mm³
 
 ### `model_measure` — Measure (read-only, idempotent)
 
-Measure one entity or between two (SOLIDWORKS Measure): distance, normal and center distance, angle, dx/dy/dz, length, area, perimeter, radius, diameter, point coordinates; only the values that apply (mm, mm², deg). Faces, edges, vertices, planes, axes, points, sketch entities, e.g. a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type here).
+Measure one entity or two: distance, normal and center distance, angle, dx/dy/dz, length, area, perimeter, radius, diameter, point coordinates; only what applies (mm, mm², deg). Faces, edges, vertices, planes, axes, points, sketch entities, e.g. a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type); a body (id, name or {type:'body',at}) against one of them: the least over its faces, nearestFace.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

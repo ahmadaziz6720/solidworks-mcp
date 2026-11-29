@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S111, S115, S129, S134 to S139, S143, S147, S149 to S151, S153, S154, S157 to S159, S161, S162, S165 to S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S111, S115, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S165 to S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -548,8 +548,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S152: committed (77e8ad7; Sonnet, 96k tokens, 6 min, 33 calls)
 - [x] S148 (a): committed (S169, f580689; default model, 137k tokens, 14 min, 59 calls)
 - [x] S148 (b): committed (S170, S148 closed, 85320b4; Sonnet, 131k tokens, 7 min, 51 calls)
-- [x] S153 (a): probed (S171, fixed; default model, 144k tokens, 10.5 min, 56 calls)
-- [ ] S153 (b): committed
+- [x] S153 (a): probed (S171, fixed, 9ad7c73; default model, 144k tokens, 10.5 min, 56 calls)
+- [x] S153 (b): committed (S172, S153 closed; model_measure's description changed; Sonnet, 156k tokens, 9 min, 52 calls)
 - [ ] S111: committed
 - [ ] S115: committed
 - [ ] S165: committed
@@ -2208,27 +2208,6 @@ construction to dimension from them), `part_derive` (mirror: linked to the sourc
 Usage. Not decided.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 6: a clause each in the three descriptions, paid for by trimming (`## Run 2026-11-27`).
 
-### S153 - `model_measure` gives nothing for a curve crossing a face, takes no body, and its hint points at a form it refuses - OPEN 2026-11-27
-
-Sorted out of the entry of 2026-11-25 ("a swept shell part with mirrored tabs"), points 2
-and 3, on build `20261124-174916`. (a) Between a sketch spline and a cylindrical face it
-crosses: `NOT_SUPPORTED` "SOLIDWORKS reported no applicable measurement", twice, where a
-distance of 0 (or the crossing point) was expected. Workaround: sketch points on the curve
-either side of the crossing, each measured against the face, `centerDistanceMm` against the
-radius telling the side (121.73 between 120 and 123); 6 calls where 2 were meant. (b) To a
-whole body: `b: {type:'body', at:[...]}` refused "'at' works for face, edge, vertex and
-sketch_point; use 'name' for body", then `b: {type:'body', id:'B13'}` refused "needs face or
-edge or vertex or plane or axis or point or sketch_segment or sketch_point or origin or
-coordsys": the first hint points at a form the tool does not take (S64's kind). Missing: the
-distance from an entity to a body (the minimum over its faces), the plain way to read a
-clearance; each face was measured instead. Not reported `ok`.
-
-Proposed by the session: (a) when Measure returns nothing for a curve and a face, report
-whether they intersect (distance 0); (b) a body allowed as an entity (minimum over its
-faces), or the hint not pointing at `name`. Local. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) a probe first, distance 0 and the crossing point where the curve crosses the face; (b) a body taken as an entity, the minimum over its faces, the hint fixed (`## Run 2026-11-27`).
-(a) done in the run of 2026-11-27, group 3, split out as S171 (Waiting).
-
 ### S154 - `sketch_info` reads a sketch fully defined with relations whose model edges changed under them - OPEN 2026-11-27
 
 Sorted out of the entry of 2026-11-25 ("a swept shell part with mirrored tabs"), point 4, on
@@ -2802,5 +2781,64 @@ its byte budget.
 Decided 2026-11-29 by the run, not the owner: no minimum distance computed for a curve that
 misses the face where Measure gives nothing (the error kept), because sampling proves a
 crossing (distance 0) but not that a local minimum is the least.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S172 - S153 (b): `model_measure` took no body, refused twice, its hint pointing at a form it refused - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Point (b) of S153 (closed 2026-11-29; its (a) is S171) (finding 2026-11-25, on build
+`20261124-174916`): to a whole body, `b: {type:'body', at:[...]}` was refused "'at' works for
+face, edge, vertex and sketch_point; use 'name' for body", then `b: {type:'body', id:'B13'}`
+refused "needs face or edge or vertex or plane or axis or point or sketch_segment or
+sketch_point or origin or coordsys": the first hint pointed at a form the tool did not take
+(S64's kind), and the distance from an entity to a body, the plain way to read a clearance, was
+measured face by face instead.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (b) a body taken as an entity (by name or id), the distance the minimum over its faces with that face named, the hint fixed (`## Run 2026-11-27`; "the cheapest form" for this new option, the owner).
+Cause: `model_measure` resolved its entities against a list of kinds that left out a body, and the
+resolver's `at` refusal for a body named a form (`name`) that the same list then refused.
+Fix: `MeasureService`: `body` joins the kinds a measure takes, resolved by id, by name or by
+`{type:'body', at}` (a point on one of its faces, as `model_mass` takes it); with a body on one
+side and a face, edge, vertex, plane, axis, point or sketch entity on the other, each of the
+body's faces is measured against that entity as a pair (the existing pair measure, the
+crossings of S171 included) and the least distance is the result, its full pair reading, with
+a new result field `nearestFace` naming the face by id. The pair measure became its own method
+(`MeasurePair`) so a body's faces and a plain pair share it. A body alone, two bodies, and a
+body in an assembly are refused (`INVALID_ARGUMENT`) with a word of what to use; the entity's
+own face and faces that give no distance (touching ones) are left out of the minimum. The
+tool's description gained a clause for it (below).
+Description changed: `model_measure` gains "a body (id, name or {type:'body',at}) against one of
+them: the least over its faces, nearestFace"; paid for by trimming `model_measure` itself
+("(SOLIDWORKS Measure)", "between", "the values that apply" to "what applies", "needs a type
+here" to "needs a type") and `model_compare`'s last sentence ("SOLIDWORKS opens one document
+per file name" dropped, two clauses shortened, the meaning kept). `--check-catalog` ok (165 tools, 247.6 KB), `docs/tools.md`
+regenerated for both, `ContractTests.Tool_catalog_follows_the_conventions` passes.
+Before: the new `ReferenceLiveTests.A_point_measures_its_distance_to_a_body_by_the_nearest_face`
+(a point at (150, 5, 0) between a block and a small box; the box by id, the block by name, the
+box by a point on its top face; a body alone and two bodies refused) failed, "SwException :
+'b' resolved to body B1, but this parameter needs face or edge or vertex or plane or axis or
+point or sketch_segment or sketch_point or origin or coordsys." (run on the code before, with
+its `nearestFace` line left out as the field did not exist yet).
+After: it passes (40 to the box's x = 190 face, named by `nearestFace`, equal to the face
+measured alone; 100 to the block by name; 40 by the point on the box; both refusals); with the
+spline-crossing test of S171, the two-holes, distance, angle, single-entity, hole-edge and
+bad-reference measure tests, the assembly two-holes test, the rotated-insert measure and the
+split-line disc, 11/11 live; unit tests 379/379; `check_repo` ok.
+Made stricter: none; pairs that were refused (a body at one end) now read a distance, and the
+other pairs run the same code as before.
+Decided 2026-11-29 by the run, not the owner: the least distance over the body's faces, each
+face measured as an ordinary pair, not Measure's own reading of a selected body, because the
+owner chose the cheapest form and the pair measure is the one already verified; its price is
+one Measure per face (about 0.1 s each), so a body of hundreds of faces takes seconds.
+Decided 2026-11-29 by the run, not the owner: the nearest face named in a result field
+`nearestFace`, not a warning or description text, because a field costs none of the tool
+list's byte budget and a session reads it where it acts.
+Decided 2026-11-29 by the run, not the owner: a body alone, two bodies and a body in an
+assembly refused with a hint, not guessed at, because the owner's step names a point and a
+body, and a minimum over faces of two bodies, or over components' bodies in assembly space, is
+not what the single-entity form verified.
+Decided 2026-11-29 by the run, not the owner: the entity's own face and faces with no distance
+left out of the minimum, and a body none of whose faces gives a distance refused
+`NOT_SUPPORTED` as before, because a touching face has no distance in Measure, and 0 would be
+invented.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

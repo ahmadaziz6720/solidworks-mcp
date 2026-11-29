@@ -25,9 +25,10 @@ public sealed class MeasureTools(SwSession session)
         ResultJson.Serialize(await _svc.BodyListAsync(doc, cancellationToken));
 
     [McpServerTool(Name = "model_measure", Title = "Measure", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Measure one entity or between two (SOLIDWORKS Measure): distance, normal and center distance, angle, dx/dy/dz, length, " +
-                 "area, perimeter, radius, diameter, point coordinates; only the values that apply (mm, mm², deg). Faces, edges, vertices, " +
-                 "planes, axes, points, sketch entities, e.g. a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type here).")]
+    [Description("Measure one entity or two: distance, normal and center distance, angle, dx/dy/dz, length, area, " +
+                 "perimeter, radius, diameter, point coordinates; only what applies (mm, mm², deg). Faces, edges, vertices, planes, axes, " +
+                 "points, sketch entities, e.g. a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type); a body (id, name or " +
+                 "{type:'body',at}) against one of them: the least over its faces, nearestFace.")]
     public async Task<string> ModelMeasure(
         [Description("The entity to measure, or the first of two.")] EntityRef a,
         [Description("The second entity (distance, angle).")] EntityRef? b = null,
@@ -82,9 +83,9 @@ public sealed class MeasureTools(SwSession session)
     [McpServerTool(Name = "model_compare", Title = "Compare revisions", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Compares two revisions of a part or assembly: volume, area, mass and size (this − other), the features only one of " +
                  "them has (name and type) and every dimension whose value differs. 'other' is an open document (handle, title, path) " +
-                 "or a file, which is opened read-only and closed again. same=true when nothing differs. SOLIDWORKS opens one document " +
-                 "per file name: a file whose name is open already (an earlier revision in another folder) is refused, and an assembly " +
-                 "file's components are the open documents of their names, so a copied assembly compares the parts in memory, not its own.")]
+                 "or a file, which is opened read-only and closed again. same=true when nothing differs. A file whose name is open " +
+                 "already (an earlier revision elsewhere) is refused; an assembly file's components are the open documents of their " +
+                 "names, so a copied assembly compares the parts in memory.")]
     public Task<string> ModelCompare(
         IProgress<ProgressNotificationValue> progress,
         [Description("The document to compare with: handle, title or path of an open one, or a file path.")] string other,
