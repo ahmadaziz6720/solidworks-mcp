@@ -62,6 +62,9 @@ public sealed class MeasureResult : ToolResult
     public double? DiameterMm { get; init; }
     public double? ArcLengthMm { get; init; }
 
+    /// <summary>A curve and a face Measure gives nothing for: the points where the curve crosses the face (distance 0).</summary>
+    public IReadOnlyList<double[]>? CrossingsMm { get; init; }
+
     /// <summary>One vertex or point: its coordinates.</summary>
     public double[]? PointMm { get; init; }
 
@@ -274,8 +277,14 @@ public sealed class MeasureService(SwSession session)
                 };
                 if (r.DistanceMm is null && r.NormalDistanceMm is null && r.CenterDistanceMm is null && r.AngleDeg is null && r.DeltaMm is null &&
                     r.LengthMm is null && r.AreaMm2 is null && r.PerimeterMm is null && r.RadiusMm is null && r.ArcLengthMm is null && r.PointMm is null)
+                {
+                    // S153: Measure gives nothing for a curve that crosses a face (a sketch spline through a cylinder, live); where
+                    // the curve meets the face is read here, the curve sampled against the face's closest points.
+                    if (two && Crossings(ra, rb!) is { Count: > 0 } xs)
+                        return new MeasureResult { Doc = r.Doc, DistanceMm = 0, CrossingsMm = xs, Resolved = resolved };
                     throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS reported no applicable measurement for {Describe(ra, rb)}.",
                         "Try other entities (e.g. faces or edges instead of features).");
+                }
                 return r;
             });
         }, RunOptions.Read(doc), ct);
@@ -312,6 +321,72 @@ public sealed class MeasureService(SwSession session)
             return (xf.ApplyPoint(l.P), xf.ApplyVector(l.D).Normalized());
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
+
+    private const double MeetTol = 1e-8; // m: SOLIDWORKS' modelling tolerance; a curve this close to a face meets it
+
+    /// <summary>
+    /// For an edge or sketch segment and a face: the points (mm, document space) where the curve meets the face, found by
+    /// sampling the curve, each local minimum of its distance to the face (IFace2.GetClosestPointOn) refined by a golden
+    /// section and kept when it reaches <see cref="MeetTol"/>. Null for any other pair, a curve whose range cannot be read,
+    /// or one lying along the face.
+    /// </summary>
+    private static List<double[]>? Crossings(Resolved a, Resolved b)
+    {
+        var (curve, face) = a.Obj is IFace2 ? (b, a) : (a, b);
+        if (face.Obj is not IFace2 f || CurveSampler(curve) is not var (at, t0, t1)) return null;
+        try
+        {
+            var toFace = ReferenceService.ToDoc(face).Inverse();
+            double Dist(double t, out Vec3 p)
+            {
+                p = at(t);
+                var q = toFace.ApplyPoint(p);
+                var c = f.ClosestPoint(q);
+                return c.Length >= 3 ? q.DistanceTo(Vec3.From(c)) : double.PositiveInfinity;
+            }
+            const int n = 256;
+            var d = new double[n + 1];
+            for (int i = 0; i <= n; i++) d[i] = Dist(t0 + (t1 - t0) * i / n, out _);
+            if (d.Count(x => x <= MeetTol) > n / 4) return null; // the curve lies along the face
+            var hits = new List<Vec3>();
+            for (int i = 0; i <= n; i++)
+            {
+                if ((i > 0 && d[i - 1] < d[i]) || (i < n && d[i + 1] < d[i])) continue;
+                double lo = t0 + (t1 - t0) * Math.Max(0, i - 1) / n, hi = t0 + (t1 - t0) * Math.Min(n, i + 1) / n;
+                const double g = 0.6180339887498949;
+                double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), f1 = Dist(x1, out _), f2 = Dist(x2, out _);
+                for (int k = 0; k < 80 && hi - lo > 1e-15 * Math.Max(1, Math.Abs(hi)); k++)
+                {
+                    if (f1 <= f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo); f1 = Dist(x1, out _); }
+                    else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi - lo); f2 = Dist(x2, out _); }
+                }
+                double tm = f1 <= f2 ? x1 : x2;
+                if (Dist(tm, out var pm) <= MeetTol && !hits.Any(h => h.DistanceTo(pm) <= 1e-6)) hits.Add(pm);
+            }
+            return hits.Select(h => Clean(Units.Mm(h))).ToList();
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
+
+    /// <summary>A point of an edge or a sketch segment (m, document space) by curve parameter, and its parameter range.</summary>
+    private static (Func<double, Vec3> At, double T0, double T1)? CurveSampler(Resolved r)
+    {
+        try
+        {
+            var xf = ReferenceService.ToDoc(r);
+            switch (r.Obj)
+            {
+                case IEdge e when e.CurveParams() is { Length: >= 8 } cp:
+                    return (t => xf.ApplyPoint(Vec3.From(e.EvalAt(t))), cp[6], cp[7]);
+                case ISketchSegment s when (object?)s.GetCurve() is ICurve c && c.GetEndParams(out double s0, out double s1, out _, out _) &&
+                                           double.IsFinite(s0) && double.IsFinite(s1) && s1 > s0 && s1 - s0 < 1e6:
+                    var s2m = s.GetSketch() is ISketch sk && !sk.Is3D() ? SketchService.SketchToModel(sk) : Xform.Identity;
+                    return (t => xf.ApplyPoint(s2m.ApplyPoint(Vec3.From(ComArgs.Doubles((object?)c.Evaluate2(t, 0))))), s0, s1);
+            }
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* not a curve that can be sampled */ }
+        return null;
     }
 
     private static string Describe(Resolved a, Resolved? b) => b is null ? a.Label : $"{a.Label} and {b.Label}";

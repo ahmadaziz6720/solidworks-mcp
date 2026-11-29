@@ -547,8 +547,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S145: committed (60a0de0; default model, 200k tokens, 11.5 min, 94 calls)
 - [x] S152: committed (77e8ad7; Sonnet, 96k tokens, 6 min, 33 calls)
 - [x] S148 (a): committed (S169, f580689; default model, 137k tokens, 14 min, 59 calls)
-- [x] S148 (b): committed (S170, S148 closed; Sonnet, 131k tokens, 7 min, 51 calls)
-- [ ] S153 (a): probed
+- [x] S148 (b): committed (S170, S148 closed, 85320b4; Sonnet, 131k tokens, 7 min, 51 calls)
+- [x] S153 (a): probed (S171, fixed; default model, 144k tokens, 10.5 min, 56 calls)
 - [ ] S153 (b): committed
 - [ ] S111: committed
 - [ ] S115: committed
@@ -2227,6 +2227,7 @@ Proposed by the session: (a) when Measure returns nothing for a curve and a face
 whether they intersect (distance 0); (b) a body allowed as an entity (minimum over its
 faces), or the hint not pointing at `name`. Local. Not decided.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) a probe first, distance 0 and the crossing point where the curve crosses the face; (b) a body taken as an entity, the minimum over its faces, the hint fixed (`## Run 2026-11-27`).
+(a) done in the run of 2026-11-27, group 3, split out as S171 (Waiting).
 
 ### S154 - `sketch_info` reads a sketch fully defined with relations whose model edges changed under them - OPEN 2026-11-27
 
@@ -2756,5 +2757,50 @@ every unsaved document would name work that was already open before it.
 Decided 2026-11-29 by the run, not the owner: two result fields, not a warning and not a new
 option or description text, because the tool list is at its byte budget and a list the
 session acts on (what to save, what to leave) is better a field than a sentence.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S171 - S153 (a): `model_measure` gave nothing for a curve crossing a face, where the distance is 0 - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Point (a) of S153 (its (b) stays Open there) (finding 2026-11-25, on build
+`20261124-174916`): between a sketch spline and a cylindrical face it crosses,
+`NOT_SUPPORTED` "SOLIDWORKS reported no applicable measurement", twice, where a distance of 0
+(or the crossing point) was expected; worked round with sketch points either side, 6 calls
+where 2 were meant.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) a probe first, distance 0 and the crossing point where the curve crosses the face (`## Run 2026-11-27`).
+Probe 2026-11-29 (live, a block with a Ø10 hole along y, front-plane sketches against the
+hole's wall): SOLIDWORKS' Measure gives nothing (every value "not applicable") for any curve
+that crosses the face, a spline (once or twice), a line and a circle alike, and measures the
+same curves right when they miss it (a spline and a line 15 from the wall: distance 15,
+center distance 20). Where the curve meets the face can be read: the curve sampled by its
+parameter (`ICurve.GetEndParams`, `Evaluate2`, the sketch's transform; an edge's
+`GetCurveParams2` and `Evaluate2`) against `IFace2.GetClosestPointOn`.
+Cause: Measure has no reading for a curve that passes through a face, and the tool reported
+that as no measurement.
+Fix: `MeasureService.Crossings`: where Measure gives nothing for an edge or sketch segment
+and a face, the curve is sampled at 256 parameters against the face's closest points, each
+local minimum refined by a golden section and kept when it reaches 1e-8 m (SOLIDWORKS'
+modelling tolerance); with one or more, the result is `distanceMm: 0` and a new field
+`crossingsMm` (the points, mm, document space; a component's geometry mapped by its
+transform). A curve lying along the face, or none met, keeps the `NOT_SUPPORTED`. No
+description changed (a field of the result).
+Before: the new `ReferenceLiveTests.A_sketch_spline_crossing_a_hole_measures_0_at_the_crossing`
+failed, "SOLIDWORKS reported no applicable measurement for sketch segment Spline1 and face
+F7." (NOT_SUPPORTED).
+After: it passes (the spline's crossing at [5, 8.612415, 0]; a Ø4 circle's two at y 13 and
+17; a spline that misses measured 15 by SOLIDWORKS, no crossings); with the six other
+`model_measure` tests of `ReferenceLiveTests`, the plane edit that measures, the split-line
+disc and the two assembly measures, 11/11 live; unit tests 379/379; `check_repo` ok.
+Made stricter: none; a pair that was refused now reads distance 0 with its crossing points.
+Decided 2026-11-29 by the run, not the owner: the crossings read by the server only where
+Measure gives nothing, its own values kept wherever it gives any, because the probe showed
+Measure right for the same curves when they miss the face, and sampling is the weaker reading.
+Decided 2026-11-29 by the run, not the owner: every point where the curve meets the face, in
+a result field `crossingsMm` beside `distanceMm` 0, not a warning or description text,
+because a curve can cross a face more than once (the circle, twice) and the tool list is at
+its byte budget.
+Decided 2026-11-29 by the run, not the owner: no minimum distance computed for a curve that
+misses the face where Measure gives nothing (the error kept), because sampling proves a
+crossing (distance 0) but not that a local minimum is the least.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

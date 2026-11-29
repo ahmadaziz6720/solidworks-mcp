@@ -597,6 +597,43 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_sketch_spline_crossing_a_hole_measures_0_at_the_crossing()
+    {
+        // S153 (a): a spline on the front plane (z = 0) from x = 0, inside the Ø10 hole, to x = 20 crosses the hole's wall
+        // once, at x = 5. SOLIDWORKS' Measure reports nothing for the pair.
+        string doc = await BlockWithHoleAsync("measure_crossing");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        var add = await sk.AddAsync(doc, [new SketchEntity { Kind = "spline", Points = [[0, 6], [10, 10], [20, 8]] }]);
+        await sk.FinishAsync(doc);
+        var spline = new EntityRef { Type = "sketch_segment", Name = add.Entities[0].Segments[0], Sketch = add.Sketch };
+        var r = await Measure.MeasureAsync(doc, spline, Face(5, 10, 0));
+        Assert.Equal(0, r.DistanceMm!.Value, L);
+        var p = Assert.Single(r.CrossingsMm!);
+        Assert.Equal(5, p[0], L);
+        Assert.InRange(p[1], 6, 10);
+        Assert.Equal(0, p[2], L);
+        // A Ø4 circle centred at (5, 15) crosses the wall x = 5 at y = 13 and 17; Measure gives nothing for it either.
+        await sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        var circle = await sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [5, 15], DiameterMm = 4 }]);
+        await sk.FinishAsync(doc);
+        var c = await Measure.MeasureAsync(doc,
+            new EntityRef { Type = "sketch_segment", Name = circle.Entities[0].Segments[0], Sketch = circle.Sketch }, Face(5, 10, 0));
+        Assert.Equal(0, c.DistanceMm!.Value, L);
+        Assert.Equal(2, c.CrossingsMm!.Count);
+        foreach (var y in new[] { 13.0, 17.0 })
+            Assert.Contains(c.CrossingsMm, q => Math.Abs(q[0] - 5) < L && Math.Abs(q[1] - y) < L && Math.Abs(q[2]) < L);
+        // A spline that misses the wall is measured by SOLIDWORKS itself (15 from x = 20 to the wall at x = 5).
+        await sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        var miss = await sk.AddAsync(doc, [new SketchEntity { Kind = "spline", Points = [[20, 5], [30, 10], [40, 8]] }]);
+        await sk.FinishAsync(doc);
+        var m = await Measure.MeasureAsync(doc,
+            new EntityRef { Type = "sketch_segment", Name = miss.Entities[0].Segments[0], Sketch = miss.Sketch }, Face(5, 10, 0));
+        Assert.Equal(15, m.DistanceMm!.Value, L);
+        Assert.Null(m.CrossingsMm);
+    }
+
+    [Fact]
     public async Task Edge_length_face_area_and_vertex_point()
     {
         string doc = await BlockAsync("measure_single");
