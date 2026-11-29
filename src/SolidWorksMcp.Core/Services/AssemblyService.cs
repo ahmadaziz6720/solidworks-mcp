@@ -189,6 +189,12 @@ public sealed class AsmMateInfo
     public double? AngleDeg { get; init; }
     /// <summary>The value's dimension (e.g. D1@Distance1), which dimension_set can drive.</summary>
     public string? Dimension { get; init; }
+    /// <summary>A limit distance mate's minimum and maximum distance, mm (S111).</summary>
+    public double? MinMm { get; init; }
+    public double? MaxMm { get; init; }
+    /// <summary>A limit angle mate's minimum and maximum angle, degrees (S111).</summary>
+    public double? MinDeg { get; init; }
+    public double? MaxDeg { get; init; }
     public int? Error { get; init; }
     public string? ErrorName { get; init; }
     public bool? Warning { get; init; }
@@ -2067,6 +2073,7 @@ public sealed partial class AssemblyService(SwSession session)
         var dims = Safe(() => FeatureVerifier.Dimensions(mf.Feature), new List<DimensionInfo>());
         var dim = dims.FirstOrDefault(x => x.Unit is "mm" or "deg");
         int type = Safe(() => m.Type, -1);
+        var (minMm, maxMm, minDeg, maxDeg) = MateLimits(mf.Feature);
         return new AsmMateInfo
         {
             Name = mf.Name,
@@ -2077,11 +2084,35 @@ public sealed partial class AssemblyService(SwSession session)
             DistanceMm = dim is { Unit: "mm" } ? dim.Value : null,
             AngleDeg = dim is { Unit: "deg" } ? dim.Value : null,
             Dimension = dim?.Name,
+            MinMm = minMm,
+            MaxMm = maxMm,
+            MinDeg = minDeg,
+            MaxDeg = maxDeg,
             Error = err == 0 ? null : err,
             ErrorName = err == 0 ? null : FeatureVerifier.ErrorName(err, "Mate"),
             Warning = err != 0 && warn ? true : null,
             Suppressed = Safe(() => mf.Feature.IsSuppressed(), false) ? true : null,
         };
+    }
+
+    /// <summary>
+    /// S111: the limits of a limit distance mate (mm) or limit angle mate (degrees), read from the mate's definition; all null
+    /// for any other mate, and when the minimum and maximum are not a range (a plain distance mate reads both at its value).
+    /// </summary>
+    private static (double? MinMm, double? MaxMm, double? MinDeg, double? MaxDeg) MateLimits(IFeature f)
+    {
+        object? def = Safe<object?>(() => f.GetDefinition(), null);
+        try
+        {
+            if (def is IDistanceMateFeatureData dd && Range(dd.MinimumDistance, dd.MaximumDistance))
+                return (Units.Mm(dd.MinimumDistance), Units.Mm(dd.MaximumDistance), null, null);
+            if (def is IAngleMateFeatureData ad && Range(ad.MinimumAngle, ad.MaximumAngle))
+                return (null, null, Units.Deg(ad.MinimumAngle), Units.Deg(ad.MaximumAngle));
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { }
+        return (null, null, null, null);
+
+        static bool Range(double lo, double hi) => double.IsFinite(lo) && double.IsFinite(hi) && lo < hi;
     }
 
     /// <summary>

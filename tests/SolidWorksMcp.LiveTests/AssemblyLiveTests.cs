@@ -2205,6 +2205,61 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Mate_list_gives_a_limit_distance_mates_limits_beside_its_distance()
+    {
+        // S111: asm_mate_list gave a limit mate's distance and dimension but not its limits (minimum, maximum), readable only
+        // through dimension_tolerance_set's 'previous' or a refused dimension_set. A plain mate lists none.
+        var a = await CubeAsync("limListA");
+        var b = await CubeAsync("limListB");
+        var c = await CubeAsync("limListC");
+        string asm = await NewAssemblyAsync("asm_limit_list");
+        string na = (await InsertAsync(asm, a.Path, [-30, 0, 0])).Component.Name;
+        string nb = (await InsertAsync(asm, b.Path, [60, 5, 0])).Component.Name;
+        string nc = (await InsertAsync(asm, c.Path, [0, 80, 0])).Component.Name;
+        var lim = await MateQ(new() { Doc = asm, Type = "distance", A = Face(na, 10, 0, 0), B = Face(nb, -10, 0, 0), DistanceMm = 10, MinMm = 5, MaxMm = 20 });
+        var plainDist = await Mate(asm, "distance", Face(nb, 10, 0, 0), Face(nc, 10, 0, 0), distanceMm: 50);
+
+        var rows = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(await Asm.MateListAsync(asm, 100, 0))).RootElement
+            .GetProperty("mates").EnumerateArray().ToList();
+        static double? Num(System.Text.Json.JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetDouble() : null;
+        var limit = rows.Single(r => r.GetProperty("name").GetString() == lim.Mate.Name);
+        Assert.True(Num(limit, "distanceMm") is 10, limit.GetRawText());
+        Assert.True(Num(limit, "minMm") is { } lo && Math.Abs(lo - 5) < 1e-6 && Num(limit, "maxMm") is { } hi && Math.Abs(hi - 20) < 1e-6,
+            $"the limits 5 and 20 are not listed: {limit.GetRawText()}");
+        var plain = rows.Single(r => r.GetProperty("name").GetString() == plainDist.Mate.Name);
+        Assert.True(Num(plain, "distanceMm") is 50, plain.GetRawText());
+        Assert.True(Num(plain, "minMm") is null && Num(plain, "maxMm") is null && Num(plain, "minDeg") is null && Num(plain, "maxDeg") is null, plain.GetRawText());
+    }
+
+    [Fact]
+    public async Task Mate_list_gives_a_limit_angle_mates_limits_in_degrees()
+    {
+        // S111: an angle mate's minimum and maximum angle, beside its angle.
+        var plate = await PlateAsync("limListPlate");
+        var shaft = await ShaftAsync("limListShaft");
+        string sub = await NewAssemblyAsync("lim_list_sub");
+        await InsertAsync(sub, plate.Path, [0, 0, 0]);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"lim_list_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("lim_list_top");
+        string nsh = (await InsertAsync(top, shaft.Path, [0, 0, 0])).Component.Name;
+        string ns = (await InsertAsync(top, saved.SavedTo!, [60, 20, 0], fixedState: false)).Component.Name;
+        string child = $"{ns}/{plate.Name}-1";
+        await Mate(top, "concentric", new EntityRef { Component = nsh, At = [5, 15, 0] }, new EntityRef { Component = child, At = [5, 5, 0] });
+        await Mate(top, "coincident", Plane(nsh, "top"), new EntityRef { Component = child, At = [15, 0, 15] });
+        await Asm.MateAddAsync(new AsmMateRequest
+        {
+            Doc = top, Type = "angle", A = Plane(nsh, "right"), B = new EntityRef { Component = child, At = [20, 5, 0] }, AngleDeg = 40, MinDeg = 30, MaxDeg = 50,
+        });
+
+        var row = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(await Asm.MateListAsync(top, 100, 0))).RootElement
+            .GetProperty("mates").EnumerateArray().Single(r => r.GetProperty("type").GetString() == "angle");
+        static double? Num(System.Text.Json.JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetDouble() : null;
+        Assert.True(Num(row, "minDeg") is { } lo && Math.Abs(lo - 30) < 1e-6 && Num(row, "maxDeg") is { } hi && Math.Abs(hi - 50) < 1e-6,
+            $"the limits 30 and 50 degrees are not listed: {row.GetRawText()}");
+        Assert.True(Num(row, "minMm") is null && Num(row, "maxMm") is null, row.GetRawText());
+    }
+
+    [Fact]
     public async Task Width_centres_a_cube_between_the_box_ends_and_hinge_seats_a_shaft_in_the_bore()
     {
         var box = await BoxAsync("wbox");   // x 0..40

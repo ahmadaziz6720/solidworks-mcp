@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S111, S115, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S165 to S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S115, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S165 to S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -504,6 +504,14 @@ line in `part_derive`'s description, not an `into`).
   result's shape); S168 (filed 2026-11-29 from group 2's scenario test: the next plan);
   S89 and S118 (Waiting, proved by a session that meets their case).
 
+### Lessons
+
+- A step's live tests run in the foreground, `dotnet build-server shutdown` first: Claude
+  Code ends a subagent's background task at about 0.7 GB free, and a live test ended
+  mid-way leaves its part open and dirty, which the next fixture refuses ("Save or close
+  it first") and `doc_close` refuses as `NOT_OWNED`; only a SOLIDWORKS restart clears it
+  (S111, 2026-11-29).
+
 ### Opening answer
 
 2026-11-27, the owner, in one `AskUserQuestion` call:
@@ -549,8 +557,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S148 (a): committed (S169, f580689; default model, 137k tokens, 14 min, 59 calls)
 - [x] S148 (b): committed (S170, S148 closed, 85320b4; Sonnet, 131k tokens, 7 min, 51 calls)
 - [x] S153 (a): probed (S171, fixed, 9ad7c73; default model, 144k tokens, 10.5 min, 56 calls)
-- [x] S153 (b): committed (S172, S153 closed; model_measure's description changed; Sonnet, 156k tokens, 9 min, 52 calls)
-- [ ] S111: committed
+- [x] S153 (b): committed (S172, S153 closed, 93039a3; model_measure's description changed; Sonnet, 156k tokens, 9 min, 52 calls)
+- [x] S111: committed (Sonnet, 131k tokens, 16.5 min, 73 calls; its live run as a background task was ended for low memory, its test part left open and dirty, SOLIDWORKS restarted by the run)
 - [ ] S115: committed
 - [ ] S165: committed
 - [ ] S166: committed
@@ -1949,20 +1957,6 @@ sequence (as S81's), because it is the only live case of moves and rebuilds besi
 parent and costs one test's time in the area.
 Parked 2026-11-27 by the owner (the opening answer of the run of 2026-11-27): probed 2026-11-22 in the run of 2026-11-21 and not reproduced, its guard test kept, not met since; taken up when met again.
 
-### S111 - `asm_mate_list` gives a limit mate's distance and dimension but not its limits - OPEN 2026-11-21
-
-Sorted out of the entry of 2026-11-21 (the scenario test of build `20261121-205309`), point 5.
-`asm_mate_list` on an assembly with a limit distance mate gave its distance and its
-dimension but not its limits (minimum and maximum); they were readable only through
-`dimension_tolerance_set`'s `previous` or a refused `dimension_set` (S110's message). A
-missing field, not reported `ok` while wrong.
-
-Proposed: `asm_mate_list` gives a limit mate's limits beside its distance (the distance
-mate's `MinimumDistance` and `MaximumDistance`, an angle mate's `MinimumAngle` and
-`MaximumAngle`, which S110's refusal already reads). Local, small: not in this run, for
-the next plan. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the limits beside the distance, as proposed (`## Run 2026-11-27`).
-
 ### S115 - `dimension_list` on an assembly lists no dimensions, though a component's dimension is set from there - OPEN 2026-11-22
 
 Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-002030`), point 6.
@@ -2842,3 +2836,50 @@ left out of the minimum, and a body none of whose faces gives a distance refused
 invented.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
+
+### S111 - `asm_mate_list` gives a limit mate's distance and dimension but not its limits - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Sorted out of the entry of 2026-11-21 (the scenario test of build `20261121-205309`), point 5.
+`asm_mate_list` on an assembly with a limit distance mate gave its distance and its
+dimension but not its limits (minimum and maximum); they were readable only through
+`dimension_tolerance_set`'s `previous` or a refused `dimension_set` (S110's message). A
+missing field, not reported `ok` while wrong.
+
+Proposed: `asm_mate_list` gives a limit mate's limits beside its distance (the distance
+mate's `MinimumDistance` and `MaximumDistance`, an angle mate's `MinimumAngle` and
+`MaximumAngle`, which S110's refusal already reads). Local, small: not in this run, for
+the next plan. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the limits beside the distance, as proposed (`## Run 2026-11-27`).
+Cause: `MateRow` read the mate's dimension only; the minimum and maximum live in the mate's
+definition (`IDistanceMateFeatureData.MinimumDistance` and `MaximumDistance`,
+`IAngleMateFeatureData.MinimumAngle` and `MaximumAngle`), which only S110's refusal read.
+Fix: `AssemblyService.MateLimits` reads them from the definition; `asm_mate_list` (and the
+mate rows of `asm_mate_add` and `model_review`, one row type) give `minMm` and `maxMm` for a
+limit distance mate, `minDeg` and `maxDeg` for a limit angle mate, in mm and degrees, and
+none for any other mate (a range only: minimum below maximum). No new option, no
+description changed (fields in the result).
+Before: the new `AssemblyLiveTests.Mate_list_gives_a_limit_distance_mates_limits_beside_its_distance`
+(limit distance mate 5 to 20, beside a plain distance mate) failed, "the limits 5 and 20 are
+not listed: {..."distanceMm":10,"dimension":"D1@LimitDistance1"}", and
+`Mate_list_gives_a_limit_angle_mates_limits_in_degrees` (30 to 50) failed alike.
+After: both pass, 2/2 live, the plain distance mate listing no limits; with the seven
+live tests that read mate rows or limit mates (`Plane_mates_coincident_and_distance_...`,
+`Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes`,
+`Parallel_perpendicular_and_angle_mates_orient_the_component`,
+`A_mate_s_row_reads_an_origin_as_one`,
+`Setting_a_subassembly_rigid_names_the_mates_it_puts_in_error`,
+`Limit_distance_and_symmetric_mates_hold_their_geometry_and_read_back`,
+`Dimension_set_of_a_limit_mates_nominal_outside_its_limits_...`), 9/9 live; unit tests
+379/379; `check_repo` ok.
+Made stricter: nothing; a field is added to a mate's row only where the mate is a limit mate.
+Decided 2026-11-29 by the run, not the owner: the limits are fields `minMm`, `maxMm`,
+`minDeg` and `maxDeg` on every mate row, as `AsmMateRequest` names its inputs (`MinMm`,
+`MaxMm`, `MinDeg`, `MaxDeg`), not a nested object, because the row is flat and the add and
+list rows are one type.
+Decided 2026-11-29 by the run, not the owner: a mate has limits only when its minimum is below
+its maximum, because a plain distance or angle mate reads no range and a field of 0 would
+read as a limit; the tool description is left as it is, because the list is at its byte
+budget and a field in a result costs none of it.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
