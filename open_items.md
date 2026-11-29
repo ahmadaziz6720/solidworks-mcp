@@ -525,7 +525,7 @@ line in `part_derive`'s description, not an `into`).
 - [x] S146: committed (0b4df4d)
 - [x] S64 (q): committed (S163, ffccaea)
 - [x] S64 (k): probed (S164, d617e5a)
-- [ ] Group 2: full live tests and release (build: ; live tests on d617e5a, stopped 2026-11-28 17:52 on the owner's word, mid-AssemblyLiveTests: done SketchEdit 89/89, PartFeature 58/58, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 47/47, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5), Molding 4/4, Properties 26/27 (S72), per `livetest\logs\summary.txt` after `GROUP2-1127 START`; to run: AssemblyLiveTests whole (three memory-guard stops before the stop, about 0.4 to 1.5 GB free), then DrawingLiveTests, ExportLiveTests, M0LiveTests, TopDownLiveTests, RecognitionLiveTests, AssemblyStructureLiveTests, ConfigurationLiveTests, HardwareLiveTests, VisualsLiveTests, SimulationLiveTests, SimulationExtrasLiveTests, TemplateLiveTests, by `run-1127\group2.ps1` with its class list cut to those; then flakes, release; the commits from 889429e on not pushed yet). **Blocked 2026-11-29 17:18**: resumed by `run-1127\group2b-launch.ps1` (that class list, pid 8488), the guard stopped AssemblyLiveTests after 16 s, 0 tests done (free 313 MB, SOLIDWORKS at 1.1 GB): about 700 MB free before SOLIDWORKS started, against the 2.5 to 2.9 GB this step needs, the rest held by the owner's open apps (Chrome 2.4 GB, VS Code 1.8 GB, the Claude desktop app 2 GB, private). Stopped by the run, SOLIDWORKS ended, before every test went down as GUARD-STOPPED. **Resumed 2026-11-29 17:22** by `group2b-launch.ps1` again, pid 21180, 1.1 to 1.5 GB free before (VS Code closed), from AssemblyLiveTests; `END 0` at 19:24. **Live tests done on d617e5a** (no `src` or `tests` change since): Assembly 65/65 (one guard stop at the start, then one by one), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3 (all three guard-stopped at about 1.1 GB free, rerun alone after a restart 20:08 to 20:16 and passed; no flake), Template skipped 1 (as in group 1); no tool description changed, so `docs/tools.md` stands. Next: the release
+- [x] Group 2: full live tests and release (build: 20261129-201751, tag build-20261129-201751 at f89653a, pushed, registered in the three projects, release page with no files; release subagent Sonnet 68k tokens, 1.5 min, 19 calls; live tests on d617e5a, stopped 2026-11-28 17:52 on the owner's word, mid-AssemblyLiveTests: done SketchEdit 89/89, PartFeature 58/58, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 47/47, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5), Molding 4/4, Properties 26/27 (S72), per `livetest\logs\summary.txt` after `GROUP2-1127 START`; to run: AssemblyLiveTests whole (three memory-guard stops before the stop, about 0.4 to 1.5 GB free), then DrawingLiveTests, ExportLiveTests, M0LiveTests, TopDownLiveTests, RecognitionLiveTests, AssemblyStructureLiveTests, ConfigurationLiveTests, HardwareLiveTests, VisualsLiveTests, SimulationLiveTests, SimulationExtrasLiveTests, TemplateLiveTests, by `run-1127\group2.ps1` with its class list cut to those; then flakes, release; the commits from 889429e on not pushed yet). **Blocked 2026-11-29 17:18**: resumed by `run-1127\group2b-launch.ps1` (that class list, pid 8488), the guard stopped AssemblyLiveTests after 16 s, 0 tests done (free 313 MB, SOLIDWORKS at 1.1 GB): about 700 MB free before SOLIDWORKS started, against the 2.5 to 2.9 GB this step needs, the rest held by the owner's open apps (Chrome 2.4 GB, VS Code 1.8 GB, the Claude desktop app 2 GB, private). Stopped by the run, SOLIDWORKS ended, before every test went down as GUARD-STOPPED. **Resumed 2026-11-29 17:22** by `group2b-launch.ps1` again, pid 21180, 1.1 to 1.5 GB free before (VS Code closed), from AssemblyLiveTests; `END 0` at 19:24. **Live tests done on d617e5a** (no `src` or `tests` change since): Assembly 65/65 (one guard stop at the start, then one by one), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3 (all three guard-stopped at about 1.1 GB free, rerun alone after a restart 20:08 to 20:16 and passed; no flake), Template skipped 1 (as in group 1); no tool description changed, so `docs/tools.md` stands. Next: the release
 - [ ] Group 2: scenario test (session id: ), its entry committed and sorted
 - [ ] S145: committed
 - [ ] S152: committed
@@ -2530,7 +2530,7 @@ both the negative globals read 0, so S112's own sign fired as well, and in the f
 derived rows read their literal part, not 0, which this sign does not judge. The widened sign
 alone was not seen live; the proof stays a session in the state whose globals read right.
 
-### S156 - `dimension_set` of a linear pattern's count adds instances that form nothing, reported `ok` with a volume change of 0 - BUILT 2026-11-27, proof: the scenario test of the group 2 build
+### S156 - `dimension_set` of a linear pattern's count adds instances that form nothing, reported `ok` with a volume change of 0 - BUILT 2026-11-27 in build 20261129-201751, proof: the scenario test of build 20261129-201751
 
 Sorted out of the entry of 2026-11-26 ("a printed plate revised: a bolt pattern grown"),
 point 1, on build `20261124-174916`. `dimension_set` of a linear pattern's direction-1 count
@@ -2592,10 +2592,10 @@ Decided 2026-11-27 by the run, not the owner: the flip is named, not made, by
 option; `feature_pattern_linear` with the direction's sign is the way it names.
 Decided 2026-11-27 by the run, not the owner: both warnings stand when both apply, because
 the volume line also covers a pattern the instance check cannot read, and both are true.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
 decided.
 
-### S125 - `feature_pattern_linear`'s volume per instance averages over an instance that formed nothing - BUILT 2026-11-27, proof: the scenario test of the group 2 build
+### S125 - `feature_pattern_linear`'s volume per instance averages over an instance that formed nothing - BUILT 2026-11-27 in build 20261129-201751, proof: the scenario test of build 20261129-201751
 
 Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-142805`), point
 10, in point 2's second case (S84 (b)): a 10 x 10 x 3 block patterned toward -x, 4 x 30,
@@ -2637,10 +2637,10 @@ stays the real volume of an instance and the omission is said.
 Decided 2026-11-27 by the run, not the owner: the shared `EmptyInstances` is made stricter
 rather than a second check written for this line, because the item and the plan say to share
 S156's, and the coincident-plane miss would otherwise make the two warnings disagree.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
 decided.
 
-### S124 - `feature_fillet` builds a radius twice the width of the faces it blends, consuming a face, reported `ok` with no warning - BUILT 2026-11-27, proof: the scenario test of the group 2 build
+### S124 - `feature_fillet` builds a radius twice the width of the faces it blends, consuming a face, reported `ok` with no warning - BUILT 2026-11-27 in build 20261129-201751, proof: the scenario test of build 20261129-201751
 
 Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-142805`), point
 9; the entry named it a new point of S64, filed as an item of its own. On a plate of a 10 x
@@ -2698,10 +2698,10 @@ bare radius would warn wrongly at an obtuse edge and miss an acute one.
 Decided 2026-11-27 by the run, not the owner: a face's width is its farthest boundary point
 from the edge, because that never warns of a face the round does not pass; a face that is
 narrow only near the edge (an L-shaped face) is caught by the gone check when consumed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
 decided.
 
-### S146 - A two-direction linear pattern's dimensions do not say which direction each belongs to - BUILT 2026-11-27, proof: the scenario test of the group 2 build
+### S146 - A two-direction linear pattern's dimensions do not say which direction each belongs to - BUILT 2026-11-27 in build 20261129-201751, proof: the scenario test of build 20261129-201751
 
 Sorted out of the entry of 2026-11-25 ("two printed plates trimmed and their bolt pattern cut
 from 2 x 2 to 1 x 2", point 2) and the entry of 2026-11-26 ("two printed parts from a written
@@ -2748,10 +2748,10 @@ values, and a second field for the direction would only repeat the digit.
 Decided 2026-11-27 by the run, not the owner: the role is read from the dimension's name
 order and checked against the definition, rather than matched by value alone, because equal
 counts or spacings (2 x 2 at the same spacing) cannot be told apart by value.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
 decided.
 
-### S163 - A boss that merges into a body and meets it along an edge only fails `FEATURE_FAILED`, the hint naming profile closure and depth only - BUILT 2026-11-27, proof: the scenario test of the group 2 build
+### S163 - A boss that merges into a body and meets it along an edge only fails `FEATURE_FAILED`, the hint naming profile closure and depth only - BUILT 2026-11-27 in build 20261129-201751, proof: the scenario test of build 20261129-201751
 
 Split out of S64 (q), sorted from the entry of 2026-11-24 ("a multi-body envelope part from a
 vendor drawing", point 3), build `20261124-174916`: a mid-plane boss of a plate whose end edge
@@ -2791,10 +2791,10 @@ causes rather than the server telling it, because telling it needs the new body'
 before SOLIDWORKS refuses (the call returns nothing, and the rollback leaves no body to
 read), and the hint is read only after a failure, where a cause named beside the others costs
 nothing.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
 decided.
 
-### S164 - A chamfer leg that takes a face whole is named by the face beyond it: both legs of an edge on one plane, and a side swap warned that did not happen - BUILT 2026-11-27, proof: the scenario test of the group 2 build
+### S164 - A chamfer leg that takes a face whole is named by the face beyond it: both legs of an edge on one plane, and a side swap warned that did not happen - BUILT 2026-11-27 in build 20261129-201751, proof: the scenario test of build 20261129-201751
 
 Split out of S64 (k), sorted from the entry of 2026-11-16 ("an edit to three printed parts",
 point 2), build `20261116-124830`: the leg check of an `angle_distance` 1 / 60° chamfer on
@@ -2845,5 +2845,5 @@ by its plane as it was, with no id, and the face beyond by its id, because the f
 Decided 2026-11-27 by the run, not the owner: a face beside the leg that the check cannot
 decide (a cone, a spline, a cylinder beside a line) keeps the reading as before, because
 naming an original face there would be a guess.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
 decided.
