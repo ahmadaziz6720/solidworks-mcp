@@ -562,8 +562,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S115: committed (04d2a63; Sonnet, 119k tokens, 9 min, 47 calls)
 - [x] S165: committed (5a2f9fe; default model, 138k tokens, 11.5 min, 50 calls)
 - [x] S166: committed (6f0b2a8; default model, 123k tokens, 13 min, 41 calls)
-- [x] S167: committed (Sonnet, 228k tokens, 26 min, 88 calls over two rounds; the second made its numbers culture-invariant, "2,485" read in the host's locale)
-- [ ] Group 3: full live tests and release (build: )
+- [x] S167: committed (a743b98; Sonnet, 228k tokens, 26 min, 88 calls over two rounds; the second made its numbers culture-invariant, "2,485" read in the host's locale)
+- [ ] Group 3: full live tests and release (build: ; live tests on a743b98 started 2026-11-29 23:03 by `run-1127\group3-launch.ps1`, pid 13604, 1.46 GB free before, every class as group 2's list, output `group3.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP3-1127 START`; the commits from 60a0de0 on not pushed yet)
 - [ ] Group 3: scenario test (session id: ), its entry committed and sorted
 - [ ] S143: probed
 - [ ] S147: probed
