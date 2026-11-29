@@ -932,12 +932,17 @@ public sealed partial class FeatureManagementService(SwSession session)
                 scope.Add(f);
                 scope.AddRange(Tree.Children(f)); // the absorbed sketch carries the profile's dimensions
             }
-            if (scope.Count == 0) scope.AddRange(Tree.WalkAll(d).Where(f => !Tree.SystemTypes.Contains(f.GetTypeName2())));
+            bool whole = scope.Count == 0;
+            if (whole) scope.AddRange(Tree.WalkAll(d).Where(f => !Tree.SystemTypes.Contains(f.GetTypeName2())));
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var all = new List<DimensionInfo>();
             var equations = ActiveEquations(d);
             foreach (var f in scope)
                 foreach (var di in FeatureVerifier.Dimensions(f))
+                    if (seen.Add(di.Name)) all.Add(FeatureManagementLogic.WithEquation(di, equations));
+            // S115: the whole assembly also lists its part components' dimensions, by the names dimension_set takes there.
+            if (whole && !IsPart(d))
+                foreach (var di in ComponentDimensions(ctx, d))
                     if (seen.Add(di.Name)) all.Add(FeatureManagementLogic.WithEquation(di, equations));
             var page = all.Skip(offset).Take(limit).ToList();
             return new DimensionListResult
@@ -948,6 +953,43 @@ public sealed partial class FeatureManagementService(SwSession session)
                 Truncated = offset + page.Count < all.Count ? true : null,
             };
         }, RunOptions.Read(doc), ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// S115: each part component's dimensions as 'D1@Boss-Extrude1@cube-1' (the name dimension_set takes in the assembly), the
+    /// value read through the assembly, so a configuration of the component shows. A name the assembly does not resolve is left
+    /// out (a part inside a subassembly); a suppressed or lightweight component is warned of, not listed.
+    /// </summary>
+    private static List<DimensionInfo> ComponentDimensions(SwContext ctx, IModelDoc2 asm)
+    {
+        var rows = new List<DimensionInfo>();
+        var skipped = new List<string>();
+        var byPart = new Dictionary<string, List<DimensionInfo>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in ((IAssemblyDoc)asm).Components(false))
+        {
+            string name = TryRef(() => c.Name2) ?? "";
+            if (name.Length == 0) continue;
+            if (TryRef(() => c.GetModelDoc2() as IModelDoc2) is not { } md)
+            {
+                skipped.Add(name);
+                continue;
+            }
+            if (md.GetType() != (int)swDocumentTypes_e.swDocPART) continue;
+            string key = TryRef(() => md.GetPathName()) is { Length: > 0 } path ? path : md.GetTitle();
+            if (!byPart.TryGetValue(key, out var own))
+                byPart[key] = own = Tree.WalkAll(md).Where(f => !Tree.SystemTypes.Contains(f.GetTypeName2()))
+                    .SelectMany(FeatureVerifier.Dimensions).DistinctBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var di in own)
+            {
+                string full = $"{di.Name}@{name}";
+                if (asm.DimensionNamed(full) is not { } dim) continue;
+                var row = FeatureVerifier.Dimension(dim);
+                rows.Add(new DimensionInfo { Name = full, Value = row.Value, Unit = row.Unit, Driven = row.Driven, Tolerance = row.Tolerance, Role = di.Role });
+            }
+        }
+        if (skipped.Count > 0)
+            ctx.Warn($"{skipped.Count} component(s) not listed, suppressed or lightweight (their parts are not loaded): {Quote(skipped, 8)}.");
+        return rows;
     }
 
     // ------------------------------------------------------------------ dimension_set

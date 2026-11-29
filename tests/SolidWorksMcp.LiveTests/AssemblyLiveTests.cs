@@ -2584,6 +2584,38 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Dimension_list_on_an_assembly_lists_the_components_dimensions_by_the_names_dimension_set_takes()
+    {
+        // S115: dimension_list on an assembly answered an empty list, though dimension_set sets a component's dimension from there
+        // by 'D1@<feature>@<component>'. It now lists each part component's dimensions by those names, beside the assembly's own
+        // (a mate's), capped by limit with the rest counted.
+        var a = await CubeAsync("dlistA");
+        var b = await CubeAsync("dlistB", 30);
+        string asm = await NewAssemblyAsync("dlist_asm");
+        string ca = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;
+        string cb = (await InsertAsync(asm, b.Path, [100, 0, 0])).Component.Name;
+        string mateDim = (await Mate(asm, "distance", Plane(ca, "right"), Plane(cb, "right"), 50)).Mate.Dimension!;
+        var fm = new FeatureManagementService(S);
+
+        var r = await fm.DimensionListAsync(asm);
+        string na = $"D1@Boss-Extrude1@{ca}", nb = $"D1@Boss-Extrude1@{cb}";
+        Assert.Equal(20, r.Dimensions.Single(x => x.Name == na).Value, 1e-6);
+        Assert.Equal(30, r.Dimensions.Single(x => x.Name == nb).Value, 1e-6);
+        Assert.Contains(r.Dimensions, x => x.Name == mateDim); // the assembly's own
+        Assert.Equal(r.Dimensions.Count, r.Total);
+
+        // A listed name is the one dimension_set takes.
+        var set = await fm.DimensionSetAsync(asm, [new DimensionValue { Name = nb, Value = 35 }]);
+        Assert.Equal(35, set.Changes.Single().Value, 1e-6);
+
+        // Capped: the rest is counted.
+        var one = await fm.DimensionListAsync(asm, limit: 1);
+        Assert.Single(one.Dimensions);
+        Assert.Equal(r.Total, one.Total);
+        Assert.True(one.Truncated);
+    }
+
+    [Fact]
     public async Task Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension()
     {
         // S114 (b): a component's dimension set from the assembly leaves no undo step the assembly's undo reaches; doc_undo

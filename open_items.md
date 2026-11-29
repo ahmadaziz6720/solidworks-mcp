@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S115, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S165 to S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S165 to S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -558,8 +558,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S148 (b): committed (S170, S148 closed, 85320b4; Sonnet, 131k tokens, 7 min, 51 calls)
 - [x] S153 (a): probed (S171, fixed, 9ad7c73; default model, 144k tokens, 10.5 min, 56 calls)
 - [x] S153 (b): committed (S172, S153 closed, 93039a3; model_measure's description changed; Sonnet, 156k tokens, 9 min, 52 calls)
-- [x] S111: committed (Sonnet, 131k tokens, 16.5 min, 73 calls; its live run as a background task was ended for low memory, its test part left open and dirty, SOLIDWORKS restarted by the run)
-- [ ] S115: committed
+- [x] S111: committed (88dc9c9; Sonnet, 131k tokens, 16.5 min, 73 calls; its live run as a background task was ended for low memory, its test part left open and dirty, SOLIDWORKS restarted by the run)
+- [x] S115: committed (Sonnet, 119k tokens, 9 min, 47 calls)
 - [ ] S165: committed
 - [ ] S166: committed
 - [ ] S167: committed
@@ -1957,18 +1957,6 @@ sequence (as S81's), because it is the only live case of moves and rebuilds besi
 parent and costs one test's time in the area.
 Parked 2026-11-27 by the owner (the opening answer of the run of 2026-11-27): probed 2026-11-22 in the run of 2026-11-21 and not reproduced, its guard test kept, not met since; taken up when met again.
 
-### S115 - `dimension_list` on an assembly lists no dimensions, though a component's dimension is set from there - OPEN 2026-11-22
-
-Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-002030`), point 6.
-`dimension_list` on a two-part assembly returned `"dimensions":[], "total":0`, though
-`dimension_set` sets a component's dimension from there by `D1@<feature>@<component>-1.Part`;
-the name had to be known beforehand. A missing option, not reported `ok` while wrong.
-
-Proposed: `dimension_list` on an assembly lists the components' dimensions by the names
-`dimension_set` takes there (all, or one component's), beside the assembly's own. Local,
-small: not in this run, for the next plan. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the components' dimensions by the names `dimension_set` takes, capped, no new option (`## Run 2026-11-27`).
-
 ### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - OPEN 2026-11-22
 
 Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-194424`), point
@@ -2880,6 +2868,45 @@ Decided 2026-11-29 by the run, not the owner: a mate has limits only when its mi
 its maximum, because a plain distance or angle mate reads no range and a field of 0 would
 read as a limit; the tool description is left as it is, because the list is at its byte
 budget and a field in a result costs none of it.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S115 - `dimension_list` on an assembly lists no dimensions, though a component's dimension is set from there - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-002030`), point 6.
+`dimension_list` on a two-part assembly returned `"dimensions":[], "total":0`, though
+`dimension_set` sets a component's dimension from there by `D1@<feature>@<component>-1.Part`;
+the name had to be known beforehand. A missing option, not reported `ok` while wrong.
+
+Proposed: `dimension_list` on an assembly lists the components' dimensions by the names
+`dimension_set` takes there (all, or one component's), beside the assembly's own. Local,
+small: not in this run, for the next plan. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the components' dimensions by the names `dimension_set` takes, capped, no new option (`## Run 2026-11-27`).
+Cause: `dimension_list` listed the features' display dimensions of the assembly's own tree
+only; a component's features are in its part's document, so no 'D1@<feature>@<component>'
+name came up, though `dimension_set` resolves one there (`IModelDoc2.Parameter` on the
+assembly).
+Fix: on an assembly without `feature` or `sketch`, `FeatureManagementService.ComponentDimensions`
+adds each part component's dimensions, as `<name>@<component>`, after the assembly's own; each
+name is looked up in the assembly first and the value read there, so a name the assembly does
+not take is left out (a part in a subassembly may be one: its component name is a path, not tried) and a
+configuration of the component shows. A suppressed or lightweight component is warned of. Paging
+is the tool's: `limit` and `offset` cap the rows, `total` and `truncated` count the rest. No new
+option, no description changed (rows in an existing result).
+Before: the new `AssemblyLiveTests.Dimension_list_on_an_assembly_lists_the_components_dimensions_by_the_names_dimension_set_takes`
+(two cubes and a distance mate) failed, "Sequence contains no matching element" at the
+component's `D1@Boss-Extrude1@<component>`: only the mate's `D1@Distance1` was listed.
+After: it passes, 1/1 live (the component names with their values, the mate's, a listed name set
+by `dimension_set`, `limit` 1 with `total` kept and `truncated`); with the live tests that list
+or set dimensions (`FeatureManagementLiveTests.Dimension_list*` x3,
+`Dimension_set_through_an_assembly_names_the_component_...`,
+`Dimension_set_of_a_limit_mates_nominal_...`), 6/6 live; unit tests 379/379; `check_repo` ok.
+Made stricter: nothing; a part's own listing and any listing by `feature` or `sketch` are as before.
+Decided 2026-11-29 by the run, not the owner: a part inside a subassembly is not listed from the
+top assembly when its name does not resolve there, because every name listed is one
+`dimension_set` takes, and listing a guessed one would not be true; list the subassembly itself.
+Decided 2026-11-29 by the run, not the owner: a component's value is read through the assembly,
+not from its part's document, because the component may use another configuration.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
 
