@@ -3202,3 +3202,84 @@ Build `0.1.0-sw2023-20261127-085502+51b6387`.
 1. **`sketch_constrain` refuses a linear dimension between two parallel lines**: a new line made `parallel` to a construction line through a fixed point (the step held), then `{"dimension":"linear","entities":[{"name":"Line4"},{"name":"Line3"}],"valueMm":4.5}`, with `textAt` and without, and the same from the construction line's fixed end point to the line: each `FEATURE_FAILED: ... SOLIDWORKS created no linear dimension on sketch segment Line4 and sketch segment Line3`, hint "Check that the entities can carry this dimension". Both are lines, parallel, 4.5 apart was the target; the geometry was 0 apart (collinear) at the call, which may be the cause: SOLIDWORKS takes no distance between collinear lines. Workaround, 3 calls: a construction line from the fixed point, `perpendicular` to the line, then its length dimensioned **before** `coincident` of its end on the line (the other order: `VERIFY_FAILED ... conflicts with existing relations`, since the solver shortens the new line to 0 rather than move the arcs' ends). Proposal: on a parallel pair at distance 0, the hint names it and suggests drawing the line off first. No open item covers it.
 2. **Lesson: `asm_mate_add` `at` on a component placed with its Z reversed is in the part's frame**, so the hole at part Z +60 is the one at assembly Z -60. Paired crosswise, the second concentric solved `ok`, "solved without errors, axes coincide", with the other component turned 180° about the first hole's axis, 120 off in Z; only the result's `box` showed it. Remade in the right pairs, the second mate turned it back. A result line comparing the moved component's box before and after would flag a move of that size.
 3. **Lesson, held: `feature_delete` of a through cut keeps its sketch** (`keptAbsorbed`), its equations on the sketch kept and still driving; the sketch's diameter set by `dimension_set` while unused (0 volume change), then `feature_extrude {sketch, cut, blind 5}` read -61.575 against π 1.4² 5 × 2 = 61.575, `floor at 5 mm`. The new cut lands last in the tree; the mates on the old cut's faces go into error 51 and are remade.
+
+**2026-11-29: scenario test of S156, S125, S124, S146, S163 and S164, with part E rebuilt in full and a short regression run**
+
+Build `bin\0.1.0-20261129-201751` (`serverVersion` `0.1.0-sw2023-20261129-201751+f89653a`).
+
+1. **S156, held.** A 100 × 20 × 60 block, a Ø6 through hole at x 40, z -20, patterned 1 × 2
+   (direction 1 `+x` 20 unused, direction 2 `+z` 30); `dimension_set D1 = 2`: `volumeDeltaMm3`
+   0 with both warnings, "instance(s) (2, 1), (2, 2) formed nothing ... Direction 1 runs off
+   the body in SOLIDWORKS' own sense ..." and "went from 1 to 2 and the volume did not change".
+   Back to 1 with direction 2 raised to 3 rows 20 apart in one batch: -565.487, no warning. The
+   finding's own case also reproduced: the pattern made with `direction:"-x"`, count 1, then
+   `D1 = 2`: the new column went to +x, off the block, and was warned the same way.
+2. **S156, new point: with count 1 in direction 1, `feature_pattern_linear` reports a sense
+   SOLIDWORKS does not use, and the way out the warning names does not work for that case.**
+   The `-x`, count 1 pattern above read `directionModel [-1, 0, 0]` and "instance faces at the
+   expected positions: 1/1 (1 x 20 mm along [-1, 0, 0] ...)", reported `ok`, while SOLIDWORKS'
+   own sense was +x (shown by the count raised to 2). The warning says to make the pattern again
+   "by feature_pattern_linear with the direction's sign ..., which checks each instance and flips
+   the direction itself": done with count 1 again, it came out the same (no instance to check,
+   so no flip). Only with count 2 at once was it flipped ("direction flipped (SOLIDWORKS' default
+   ran the other way)"), and a later `D1 = 3` then formed (-1 130.973). Proposed: a direction of
+   count 1 is set to the requested sense when the pattern is made (its definition's reverse flag
+   read and set), or the result says the sense is not proven and the warning's way names a count
+   of 2 or more. Bears on S41.
+3. **S156, new point: a spacing that pushes a column off the body is blamed on the direction.**
+   A 2 × 3 pattern (direction 1 `-x` 30, made flipped by the server and proven), `D3` (spacing 1)
+   set 30 → 100: the warning reads "Direction 1 runs off the body in SOLIDWORKS' own sense;
+   flipped, it would run the other way: set the count back, or feature_delete ... and make it
+   again ... with the direction's sign". The direction was the one asked for; the new spacing put
+   the column at x -60, off a block ending at -50, and flipped it would be at x 140, off it as
+   well. Volume +1 696.46, the three instances gone, so the instance list was right. Proposed:
+   when the batch set a spacing, the warning names the spacing; the flip line only when the
+   flipped sense would put the instances on the body (both senses are tried, per the fix).
+4. **S125, held.** A 10 × 10 × 3 boss at x 10..20 on the block's top patterned `-x`, 4 × 30:
+   "volume change per instance 300 mm³ (2 of 3 instance(s); place 4 formed nothing and is left
+   out)", volume +600.
+5. **S125, small: the same result's area line still counts the empty instance.** Beside it:
+   "The new faces' area is 2.485 x 3 seed copies: instances overlap, merge or are clipped" and
+   "2 of 15 instance faces were not found", both from the one instance that formed nothing,
+   with SOLIDWORKS' rebuild warning 51 on the pattern. Three lines for one cause, and the area
+   ratio is against 3 copies where the volume line now uses 2. Proposed: the area ratio over the
+   instances that formed, and the not-found line naming the empty place as the volume line does.
+6. **S124, held.** A bar x ±50, y 0..10, z ±5: R1 on the top back edge (`propagate:false`), no
+   warning; R20 on the bottom front edge: -4 702.984, `faceCountDelta` -1, and the warning naming
+   F43 (normal [0, 0, 1]) and F39 (normal [0, -1, 0]), each 10 mm wide, the round reaching 20 mm,
+   gone. R8 on a plate's four vertical corners (faces 80 and 120 wide) in part E: no warning.
+7. **S146, held.** A 2 × 3 pattern, 30 and 20 mm: `D1` count 2 `count1`, `D2` 3 `count2`, `D3`
+   30 `spacing1`, `D4` 20 `spacing2`, in the result and in `dimension_list {feature}`; the same in
+   a 1 × 2 pattern and in a part saved by an older build (opened read-only, `D3` 90 `spacing1`,
+   `D4` 50 `spacing2`).
+8. **S163, held.** The U-shaped body (50 × 20 × 10 with a 10 × 10 notch) and a 20 × 20 plate on
+   the front plane, mid-plane 20: `FEATURE_FAILED`, the hint now ending "... and that the boss
+   does not meet a body it merges into along an edge only (a line, no face shared: non-manifold;
+   overlap a face instead)"; volume 9 000 after.
+9. **S164, held.** A groove 4 wide and 1 deep across a block's top, `angle_distance` 1 / 60°,
+   `flipEdges [0, 1]`: -103.923, "edge E3: 1 mm along a face taken whole (plane [1, 0, 0]; the leg
+   ends on F66 (plane [0, 1, 0])), 1.732051 mm along F67 (plane [0, 1, 0])", E4 with plane [-1, 0,
+   0], no mixed-sides warning. A second groove 3 deep (the side kept), unflipped: each edge's
+   legs on two different planes by id, no warning.
+10. **S95, met again in another tool: `feature_rename` marks equation-driven dimensions `driven:
+    true`.** A Hole Wizard placement sketch whose two dimensions are driven by equations
+    (`"HolePitchX" / 2`): renaming the sketch, and then the hole, listed both as
+    `{"name":"D1@<sketch>","value":45,"driven":true}` with no `equation`, where `dimension_list`
+    of the same sketch gives them with `equation` and no `driven`. Reported `ok`. A caller reading
+    the rename result would take them for reference dimensions. Proposed: the rename result reads
+    the dimensions as `dimension_list` does (S95's fix).
+11. **Part E rebuilt in full, held**: 10 globals in one `equation_set`, every sketch fully defined
+    by one `sketch_constrain` each, no "turned"/"moved" warning; Hole Wizard M6 placement `under`
+    with its warning, fully after `sketch_edit` + one `sketch_constrain`; pattern 4 holes
+    "direction flipped", -1 026.358, roles given; fillet with `faceDetail` full, 108 553.103 =
+    reference; 13 links in one `equation_set`; `model_review` clean after the material; intent
+    173 487.816 then 108 553.103, 1 body each; chamfer `equal` 2 on the bore's bottom edge
+    -134.041 with the legs line. Pattern count 2 → 3 (a column off the plate): `REBUILD_ERROR`
+    (SOLIDWORKS' own error 51), restored, as it should.
+12. **Regression, held**: part A read-only, forced rebuild 174 346.977, 221.42 g, area
+    116 546.84, box 233 × 68.28 × 174. STEP export and open: 16 surface bodies (S5, as before).
+    Hinge assembly: interference 0. Hand-mated assembly: 2 components, plate fixed, 127 402.659.
+    Drawing with the owner's template at 1:2: both sections right (1 and 3 hatched faces).
+
+121 calls, 59.9k characters of results, 2 errors (S163's `FEATURE_FAILED` on purpose, the
+`REBUILD_ERROR` of point 11); no `sw_help`.
