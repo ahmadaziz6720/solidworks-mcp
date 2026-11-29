@@ -569,6 +569,34 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Two_parallel_holes_measure_parallel_from_their_axes()
+    {
+        // S145: two holes along y, Ø5.5 at x = -20 and Ø5.2 at x = 20. SOLIDWORKS' Measure reads IsParallel false for two
+        // cylinders (no angle); the axes are parallel, 40 mm apart.
+        string doc = await BlockAsync("measure_holes");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [
+            new SketchEntity { Kind = "circle", Center = [-20, 0], DiameterMm = 5.5 },
+            new SketchEntity { Kind = "circle", Center = [20, 0], DiameterMm = 5.2 },
+        ]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" });
+        var r = await Measure.MeasureAsync(doc, Face(-17.25, 10, 0), Face(22.6, 10, 0));
+        Assert.True(r.Parallel == true, $"parallel {r.Parallel}");
+        Assert.False(r.Perpendicular);
+        Assert.Equal(40, r.AxisDistanceMm!.Value, L);
+        // Their top circles: the same axes.
+        var circles = await Measure.MeasureAsync(doc, Edge(-17.25, 20, 0), Edge(22.6, 20, 0));
+        Assert.True(circles.Parallel == true, $"parallel {circles.Parallel}");
+        Assert.Equal(40, circles.AxisDistanceMm!.Value, L);
+        // A hole and a side face: Measure gives no angle and reads false whatever the geometry, so neither field is given.
+        var side = await Measure.MeasureAsync(doc, Face(-17.25, 10, 0), Face(0, 10, 30));
+        Assert.Null(side.Parallel);
+        Assert.Null(side.Perpendicular);
+        Assert.Null(side.AxisDistanceMm);
+    }
+
+    [Fact]
     public async Task Edge_length_face_area_and_vertex_point()
     {
         string doc = await BlockAsync("measure_single");

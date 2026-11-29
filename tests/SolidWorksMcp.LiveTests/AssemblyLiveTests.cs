@@ -278,6 +278,46 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
             "[110, -40, 20] would mean ArrayData holds the rotation for column vectors (Xform must transpose it).");
     }
 
+    /// <summary>A 40 × 10 × 40 plate (y 0..10, centred in x and z) with a hole of <paramref name="diameterMm"/> along y through its origin.</summary>
+    private async Task<PartFile> HolePlateAsync(string name, double diameterMm)
+    {
+        string doc = await NewPartAsync(name);
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [
+            new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 40, HeightMm = 40 },
+            new SketchEntity { Kind = "circle", Center = [0, 0], DiameterMm = diameterMm },
+        ]);
+        var r = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        Assert.Equal(16000 - Math.PI * diameterMm * diameterMm / 4 * 10, r.Verified.VolumeDeltaMm3, 0.05);
+        return await SaveAsync(doc, name);
+    }
+
+    [Fact]
+    public async Task Two_parallel_holes_in_an_assembly_measure_parallel_from_their_axes()
+    {
+        // S145: a Ø5.5 and a Ø5.2 hole on one axis (the second plate turned 90° about it, 20 mm up), and a third plate
+        // turned 90° about x, its hole along z. SOLIDWORKS' Measure read IsParallel false for the coaxial pair; the axes
+        // are read in assembly space (part space alone would make the third parallel too).
+        var big = await HolePlateAsync("hole55", 5.5);
+        var small = await HolePlateAsync("hole52", 5.2);
+        string asm = await NewAssemblyAsync("asm_holes");
+        string a = (await InsertAsync(asm, big.Path, [0, 0, 0])).Component.Name;
+        string b = (await InsertAsync(asm, small.Path, [0, 20, 0], Rot([0, 1, 0], 90))).Component.Name;
+        string c = (await InsertAsync(asm, small.Path, [100, 0, 0], Rot([1, 0, 0], 90))).Component.Name;
+        var measure = new MeasureService(S);
+        EntityRef Wall(string comp, double r) => new() { Type = "face", Component = comp, At = [r, 5, 0] };
+
+        var ab = await measure.MeasureAsync(asm, Wall(a, 2.75), Wall(b, 2.6));
+        Assert.True(ab.Parallel == true, $"parallel {ab.Parallel}");
+        Assert.False(ab.Perpendicular);
+        Assert.Equal(0, ab.AxisDistanceMm!.Value, P);
+        // The third hole runs along z through (100, 0, 0): perpendicular to the first, 100 mm from its axis.
+        var ac = await measure.MeasureAsync(asm, Wall(a, 2.75), Wall(c, 2.6));
+        Assert.False(ac.Parallel);
+        Assert.True(ac.Perpendicular);
+        Assert.Equal(100, ac.AxisDistanceMm!.Value, P);
+    }
+
     [Fact]
     public async Task A_tilted_component_s_box_is_its_body_s_extremes()
     {

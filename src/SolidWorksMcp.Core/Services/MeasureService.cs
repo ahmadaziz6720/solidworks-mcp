@@ -46,6 +46,10 @@ public sealed class MeasureResult : ToolResult
 
     public double? NormalDistanceMm { get; init; }
     public double? CenterDistanceMm { get; init; }
+
+    /// <summary>Two cylinders, cones or circles: the shortest distance between their axes (0 when coaxial).</summary>
+    public double? AxisDistanceMm { get; init; }
+
     public double? AngleDeg { get; init; }
 
     /// <summary>Two entities: [dx, dy, dz] between the measured points.</summary>
@@ -61,7 +65,12 @@ public sealed class MeasureResult : ToolResult
     /// <summary>One vertex or point: its coordinates.</summary>
     public double[]? PointMm { get; init; }
 
+    /// <summary>
+    /// Two entities with an angle (planes, lines), as SOLIDWORKS reports it; two cylinders, cones or circles, from their
+    /// axes; otherwise omitted (Measure reads false there whatever the geometry, S145).
+    /// </summary>
     public bool? Parallel { get; init; }
+
     public bool? Perpendicular { get; init; }
 
     /// <summary>How arcs and circles are measured: center_to_center | minimum | maximum | custom (only when one is involved).</summary>
@@ -237,13 +246,19 @@ public sealed class MeasureService(SwSession session)
                     point = (own ?? reported) is Vec3 p ? Clean(Units.Mm(p)) : null;
                 }
                 double dx = m.DeltaX, dy = m.DeltaY, dz = m.DeltaZ;
+                double? angle = two ? Ang(m.Angle) : null;
+                // S145: Measure reads IsParallel and IsPerpendicular false for two cylinders (no angle), whatever their axes.
+                // Two axes are compared here; a pair with neither an angle nor two axes gets neither field.
+                (bool Parallel, bool Perpendicular, double Distance)? axes =
+                    two && AxisOf(ra) is { } la && AxisOf(rb!) is { } lb ? AsmMath.LineToLine(la.P, la.D, lb.P, lb.D) : null;
                 var r = new MeasureResult
                 {
                     Doc = ctx.Title(d),
                     DistanceMm = two ? Len(m.Distance) : null,
                     NormalDistanceMm = two ? Len(m.NormalDistance) : null,
                     CenterDistanceMm = two ? Len(m.CenterDistance) ?? (arcs ? CenterReading(d) : null) : null,
-                    AngleDeg = two ? Ang(m.Angle) : null,
+                    AxisDistanceMm = axes is { } ax ? Mm(ax.Distance) : null,
+                    AngleDeg = angle,
                     DeltaMm = two && Applies(dx) && Applies(dy) && Applies(dz) ? [Mm(dx), Mm(dy), Mm(dz)] : null,
                     LengthMm = Len(m.Length),
                     AreaMm2 = Area(m.Area),
@@ -252,8 +267,8 @@ public sealed class MeasureService(SwSession session)
                     DiameterMm = Len(m.Diameter),
                     ArcLengthMm = Len(m.ArcLength),
                     PointMm = point,
-                    Parallel = two ? m.IsParallel : null,
-                    Perpendicular = two ? m.IsPerpendicular : null,
+                    Parallel = axes is { } ap ? ap.Parallel : angle is not null ? m.IsParallel : null,
+                    Perpendicular = axes is { } aq ? aq.Perpendicular : angle is not null ? m.IsPerpendicular : null,
                     ArcOption = IsArcLike(ra) || (rb is not null && IsArcLike(rb)) ? ArcOptionName(m.ArcOption) : null,
                     Resolved = resolved,
                 };
@@ -274,6 +289,27 @@ public sealed class MeasureService(SwSession session)
             if (m is null) return null;
             m.ArcOption = (int)swMeasureArcCircleOption_e.swMeasureArcCircle_CenterToCenter;
             return m.Calculate(ComArgs.Nothing) || m.Calculate(ComArgs.Empty) ? Len(m.Distance) : null;
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
+
+    /// <summary>
+    /// The axis of a cylindrical or conical face or a circular edge in the document's coordinates (a component's geometry
+    /// reads in its part's space and is mapped through the component transform); null for anything else.
+    /// </summary>
+    private static (Vec3 P, Vec3 D)? AxisOf(Resolved r)
+    {
+        try
+        {
+            (Vec3 P, Vec3 D)? local = r.Obj switch
+            {
+                IFace2 f when Topology.Describe(f) is { Surface: "cylinder" or "cone", AxisOrigin: Vec3 o, Axis: Vec3 a } => (o, a),
+                IEdge e when Topology.CurveKind(e.Curve()) == "circle" && Topology.Describe(e) is { Center: Vec3 c, Axis: Vec3 a } => (c, a),
+                _ => null,
+            };
+            if (local is not { } l) return null;
+            var xf = ReferenceService.ToDoc(r);
+            return (xf.ApplyPoint(l.P), xf.ApplyVector(l.D).Normalized());
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
     }

@@ -183,6 +183,26 @@ public class AssemblyMathTests
         Assert.Equal(Math.PI, AsmMath.Angle(Vec3.UnitY, -Vec3.UnitY), 12);
         Assert.Equal(Math.PI / 4, AsmMath.LineAngle(new Vec3(1, 1, 0), Vec3.UnitX), 12);
     }
+
+    [Fact]
+    public void Two_axes_are_parallel_perpendicular_or_skew_with_their_distance()
+    {
+        // S145: anti-parallel axes are parallel; their distance is that of one point from the other line.
+        var par = AsmMath.LineToLine(new Vec3(-0.02, 0, 0), Vec3.UnitY, new Vec3(0.02, 5, 0), -Vec3.UnitY * 3);
+        Assert.True(par.Parallel);
+        Assert.False(par.Perpendicular);
+        Assert.Equal(0.04, par.Distance, 12);
+        // Coaxial: distance 0.
+        Assert.Equal(0, AsmMath.LineToLine(Vec3.Zero, Vec3.UnitZ, new Vec3(0, 0, 7), Vec3.UnitZ).Distance, 12);
+        // Skew and perpendicular: the common perpendicular's length.
+        var skew = AsmMath.LineToLine(Vec3.Zero, Vec3.UnitY, new Vec3(0.1, 0, 0), Vec3.UnitZ);
+        Assert.False(skew.Parallel);
+        Assert.True(skew.Perpendicular);
+        Assert.Equal(0.1, skew.Distance, 12);
+        // 1e-5 rad apart is not parallel at the default tolerance, 1e-7 rad is.
+        Assert.False(AsmMath.LineToLine(Vec3.Zero, Vec3.UnitY, Vec3.UnitX, new Vec3(1e-5, 1, 0)).Parallel);
+        Assert.True(AsmMath.LineToLine(Vec3.Zero, Vec3.UnitY, Vec3.UnitX, new Vec3(1e-7, 1, 0)).Parallel);
+    }
 }
 
 /// <summary>Tier B of asm_mate_add (AsmMateIntent): solved geometry against the mate's intent, in meters.</summary>

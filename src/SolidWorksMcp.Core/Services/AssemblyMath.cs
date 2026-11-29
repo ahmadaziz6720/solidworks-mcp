@@ -161,6 +161,22 @@ internal static class AsmMath
         return (v - d * v.Dot(d)).Length;
     }
 
+    /// <summary>
+    /// Two lines (points p1, p2, directions d1, d2): parallel and perpendicular within <paramref name="angleTolRad"/>, and
+    /// the shortest distance between them (for parallel lines the distance of p2 from the first line) (S145).
+    /// </summary>
+    public static (bool Parallel, bool Perpendicular, double Distance) LineToLine(Vec3 p1, Vec3 d1, Vec3 p2, Vec3 d2,
+        double angleTolRad = 1e-6)
+    {
+        Vec3 a = d1.Normalized(), b = d2.Normalized();
+        var n = a.Cross(b);
+        double tol = Math.Sin(angleTolRad);
+        bool parallel = n.Length <= tol;
+        bool perpendicular = Math.Abs(a.Dot(b)) <= tol;
+        double distance = parallel ? PointToLine(p1, a, p2) : Math.Abs((p2 - p1).Dot(n)) / n.Length;
+        return (parallel, perpendicular, distance);
+    }
+
     /// <summary>The angle between two directions, 0..π.</summary>
     public static double Angle(Vec3 a, Vec3 b) => Math.Acos(Math.Clamp(a.Normalized().Dot(b.Normalized()), -1, 1));
 

@@ -31,7 +31,7 @@ public sealed partial class ReferenceService
     }
 
     /// <summary>From the reference's own coordinates to the document's: identity unless it is a component's.</summary>
-    private static Xform ToDoc(Resolved r) =>
+    internal static Xform ToDoc(Resolved r) =>
         OwnerOf(r) is IComponent2 c && c.AsmXformData() is { Length: >= 13 } t ? new Xform(t) : Xform.Identity;
 
     /// <summary>
