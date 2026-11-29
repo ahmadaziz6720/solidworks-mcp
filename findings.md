@@ -3283,3 +3283,5 @@ Build `bin\0.1.0-20261129-201751` (`serverVersion` `0.1.0-sw2023-20261129-201751
 
 121 calls, 59.9k characters of results, 2 errors (S163's `FEATURE_FAILED` on purpose, the
 `REBUILD_ERROR` of point 11); no `sw_help`.
+
+Sorted into S165 (2), new, the run's group 3; S166 (3), new, the run's group 3; S167 (5), new, the run's group 3; S168 (10), new, S95 again; S5 (12), met again, the rest of the regression held. Held: S156 (1), S125 (4), S124 (6), S146 (7), S163 (8), S164 (9). Not filed (11): held, no item.

@@ -5646,6 +5646,354 @@ frame of another shape (an L outline 132 to 142 mm in front, corners at its join
 by SOLIDWORKS as a corner rectangle, with "coincident: a model entity", so the four lines
 were not needed there, as the probe's record says.
 
+### S156 - `dimension_set` of a linear pattern's count adds instances that form nothing, reported `ok` with a volume change of 0 - CLOSED 2026-11-29
+
+Sorted out of the entry of 2026-11-26 ("a printed plate revised: a bolt pattern grown"),
+point 1, on build `20261124-174916`. `dimension_set` of a linear pattern's direction-1 count
+from 1 to 2 (a 1 x 2 pattern of a through hole, made with direction 1 unused) reported `ok`,
+`volumeDeltaMm3: 0`, no warning: the new column went along SOLIDWORKS' default sense of
+direction 1, off the body, and formed nothing, where two Ø5.5 x 6 holes (-285.1) were meant.
+Caught only by the hand figure. Workaround: the pattern deleted and made again by
+`feature_pattern_linear {direction:"-x", direction2:"-y"}`, which checked the instance faces
+and flipped direction 1 itself ("SOLIDWORKS' default ran the other way"); 3 calls with the
+rollback. Reported `ok` while wrong. Bears on S125 (an instance that formed nothing) and S7
+(`dimension_set`'s checks).
+
+Proposed by the session: `dimension_set` on a pattern's count checks what
+`feature_pattern_linear` checks (instance faces formed), or at least warns when a count
+change leaves the volume unchanged. Local. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 2: `dimension_set` of a pattern's count checks each instance formed and warns (a warning, as S42), the empty instances and the flip named (`## Run 2026-11-27`).
+
+Cause: `dimension_set` checked a changed value's read-back, rebuild errors and sketches it
+shrank, and gave the volume change, but nothing of a pattern's instances: a count raised
+along a direction whose sense SOLIDWORKS picks itself (the pattern made with direction 1
+unused, so never proven) put the new column off the body, where cuts form nothing, and the
+call came back `ok` with `volumeDeltaMm3: 0`.
+Fix: `dimension_set` checks each linear pattern whose dimension the batch set, instance by
+instance, as `feature_pattern_linear` checks a new one: the seed's face signatures against
+the pattern's faces at each grid place, both senses of each direction tried (the
+definition's seeds and direction references read, through `AccessSelections` released at
+once when a plain read gives none). The instances that formed nothing are named 1-based
+(along direction 1, direction 2), and a direction none of whose instances formed anything is
+named as running off the body in SOLIDWORKS' own sense, its flip the way (`feature_delete`
+and `feature_pattern_linear` with the direction's sign, which flips it itself), or the count
+set back; otherwise "past the body's edge or merge". Any count dimension raised whose
+rebuild leaves the part's volume unchanged warns as well. Warnings only (S42). The check is
+`PartFeatureService.CheckLinearInstances` over a shared `EmptyInstances` (new
+`PartFeatureService.Instances.cs`), for S125's volume per instance to use; the text is
+`FeatureManagementLogic.EmptyInstancesWarning` and `CountVolumeUnchanged`. No description
+changed.
+Before: the new `PartFeatureLiveTests.Dimension_set_of_a_pattern_count_warns_of_instances_that_formed_nothing`
+(a hole at x 40, z -20 in the 100 x 20 x 60 block, patterned 1 x 2 with direction 1 `+x`
+unused and direction 2 `+z` 30; `D1@LPattern1` set 1 to 2, the new column at x 60, off the
+block) failed: "Assert.Contains() Failure: Filter not matched in collection Collection: []"
+(`volumeDeltaMm3` 0 passed, no warning).
+After: it passes, with a case where every instance forms (direction 2 raised to 3 rows 20
+apart: one hole's volume, no warning); the live tests that call `dimension_set` on a part
+(two of `AdvancedFeatureLiveTests`, five of `FeatureManagementLiveTests`, one each of
+`M0LiveTests`, `ReferenceLiveTests` and `TopDownLiveTests`, two of `SketchEditLiveTests`)
+and S41's `Linear_pattern_runs_direction_2_the_requested_way_when_its_own_way_leaves_the_part`,
+14/14; unit tests 370/370; the LiveTests project offline 125/125 (606 live skipped), the new
+`FeatureManagementLogicTests.Empty_pattern_instances_are_named_with_the_way_out` among them;
+`check_repo` ok.
+Made stricter: `dimension_set` on a part warns of a linear pattern's instances that formed
+nothing and of a count raised with the volume unchanged; nothing that passed is refused.
+Decided 2026-11-27 by the run, not the owner: the instance check runs for any dimension of a
+linear pattern the batch sets, a spacing as well as a count, because a spacing moves
+instances off the body the same way and the check is the same; other patterns (circular,
+curve, fill) get the volume warning only, because the plan names the linear pattern's check
+and the volume warning covers the rest.
+Decided 2026-11-27 by the run, not the owner: the flip is named, not made, by
+`dimension_set`, because no tool flips an existing pattern's direction and the plan adds no
+option; `feature_pattern_linear` with the direction's sign is the way it names.
+Decided 2026-11-27 by the run, not the owner: both warnings stand when both apply, because
+the volume line also covers a pattern the instance check cannot read, and both are true.
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
+decided.
+Held 2026-11-29: the scenario test of build `20261129-201751` (findings 2026-11-29, point 1):
+a 1 x 2 pattern of a through hole made with direction 1 unused, `dimension_set D1 = 2` gave
+`volumeDeltaMm3` 0 with both warnings (instances (2, 1) and (2, 2) formed nothing, direction 1
+running off the body in SOLIDWORKS' own sense; the count raised with the volume unchanged), a
+count raised where every instance formed gave -565.487 and no warning, and the finding's own
+case (`-x`, count 1, then `D1 = 2`) was warned the same way; the test's new points 2 and 3 are
+S165 and S166.
+
+### S125 - `feature_pattern_linear`'s volume per instance averages over an instance that formed nothing - CLOSED 2026-11-29
+
+Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-142805`), point
+10, in point 2's second case (S84 (b)): a 10 x 10 x 3 block patterned toward -x, 4 x 30,
+the last instance off the block. The result read "volume change per instance 200 mm³ (3
+instance(s))", where two instances added 300 each and the one off the block added nothing.
+The warnings said that 2 of 15 instance faces were not found, so nothing was hidden, but the
+per-instance figure names no instance's real volume. Small; reported `ok`.
+
+Cause: `PerInstance` divided the volume change by every instance of the pattern. A second
+cause showed when the fix was made: `EmptyInstances` (S156's instance check) counted an
+instance as formed when any of its seed faces matched, and a plane matches by plane alone, so
+the off-block instance's two side faces parallel to the shift matched the seed's own and the
+other instances' (3 of its 5 faces "found"), and it was not seen as empty.
+Fix: the per-instance figure is averaged over the instances that formed, the others named:
+"volume change per instance 300 mm³ (2 of 3 instance(s); place 4 formed nothing and is left
+out)", places counted as S156's warning counts them (the seed is place 1; a grid as (i, j)).
+`feature_pattern_linear` takes the empty instances from the shared
+`PartFeatureService.EmptyInstances` (S156), which now counts only the seed faces the
+instance's shift moves (a plane parallel to the shift lies where another instance's face
+lies), falling back to all the seed's faces when the shift moves none (a cut along its own
+axis). The result's text only; the circular pattern's line is as it was. No description
+changed.
+Before: the new `PartFeatureLiveTests.Linear_pattern_volume_per_instance_leaves_out_an_instance_that_formed_nothing`
+failed: "Assert.Contains() Failure: Sub-string not found; String: "volume change per
+instance 200 mm³ (3 instance(s))"; Not found: "300 mm³"". With only `PerInstance` changed it
+still failed with the same message (the off-block instance not seen as empty), which showed
+the second cause.
+After: it passes; the live tests that call `feature_pattern_linear` or the shared check
+(ten of `PartFeatureLiveTests` with S156's `Dimension_set_of_a_pattern_count_warns_of_instances_that_formed_nothing`,
+and `AdvancedFeatureLiveTests.A_rib_and_its_own_pattern_take_a_second_pattern_for_uneven_spacing`),
+12/12; unit tests 370/370; `check_repo` ok.
+Made stricter: an instance off the body is not counted as formed because some of its planes
+coincide with other instances' planes, so `dimension_set`'s S156 warning also names such an
+instance; the per-instance volume line is no longer an average over an instance that formed
+nothing; nothing that passed is refused.
+Decided 2026-11-27 by the run, not the owner: the instance that formed nothing is left out
+of the average and named beside it (the item's preferred form), because the figure then
+stays the real volume of an instance and the omission is said.
+Decided 2026-11-27 by the run, not the owner: the shared `EmptyInstances` is made stricter
+rather than a second check written for this line, because the item and the plan say to share
+S156's, and the coincident-plane miss would otherwise make the two warnings disagree.
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
+decided.
+Held 2026-11-29: the scenario test of build `20261129-201751` (findings 2026-11-29, point 4):
+a 10 x 10 x 3 boss patterned `-x`, 4 x 30, read "volume change per instance 300 mm³ (2 of 3
+instance(s); place 4 formed nothing and is left out)", volume +600; the area and not-found
+lines of the same result, which still count the empty instance (point 5), are S167.
+
+### S124 - `feature_fillet` builds a radius twice the width of the faces it blends, consuming a face, reported `ok` with no warning - CLOSED 2026-11-29
+
+Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-142805`), point
+9; the entry named it a new point of S64, filed as an item of its own. On a plate of a 10 x
+10 section, a constant R20 fillet of the long bottom front edge, `propagate` off, meant as a
+probe of the radius hint, built: −4 675.894 mm³ (42 % of the part), `faceCountDelta` −1,
+the box's bottom rising from y −5 to −3.84; `checks` only "volume" and "round face r 20 mm".
+The round runs across most of the front and bottom faces (from the side, a quarter of the
+section cut off by the arc): SOLIDWORKS overflowed the fillet. A session would expect a
+refusal or at least a warning. Reported `ok` while wrong.
+
+Local, in group 4's fillet files (`FeatureService.Fillets.cs`, `FeatureVerifier.cs`).
+Decided 2026-11-22 by the run, not the owner: a constant fillet warns when a face of the
+edge is gone after the fillet, or when the radius exceeds the width of a face it blends,
+naming that face; a warning, as the owner decided warnings for S42, and no new option.
+Test to start from: point 9's case, R20 on the edge of the 10 x 10 section: a warning naming
+the consumed face (fails now: none). Default model.
+Decided 2026-11-22 by the run, not the owner: taken into group 7, by the run's rule "a new
+point, small and in the group's files, a later step of this run ... taken into the next
+group", because it is a
+warning in the fillet checks group 4 changed (S122), needing no choice of the owner's, found
+by group 4's check.
+Carried 2026-11-27 into the run of 2026-11-27, group 2, its decision as written: the run of 2026-11-21 closed on the owner's word (`## Run 2026-11-27`).
+
+Cause: a constant fillet was checked for its volume and a round face of the radius, both of
+which an overflowed round passes, and nothing compared the radius with the faces it blends.
+Fix: `feature_fillet` (constant) reads, before the fillet, each face beside an edge of the
+call (and beside the edges of faces in it): its persistent reference, its width (the
+farthest of five points on each edge of its boundary from the edge) and how far the round
+reaches into it, r·tan(α/2) with α the angle between the two faces' outward normals (r at a
+right angle). After the fillet it warns, naming each face, when the round reaches past a
+face or the face is gone (its reference no longer resolves, or a plane's resolves off that
+plane): "The R20 mm fillet reaches past faces it blends: F3 (plane, normal [0, 0, 1]) is 10
+mm wide beside E2, the round reaching 20 mm into it and is gone after the fillet; ...
+SOLIDWORKS may have run the round over them: check the shape (view_screenshot) or use a
+smaller radius." Ids are given only to the faces warned of (`EntityRegistry.IdFor` by a
+persistent reference, for a face gone after). The text and the reach are interop-free
+(`FilletOverflow` in `Verify/FilletJoints.cs`). A warning only (S42). No description changed.
+Before: the new `ModellingLiveTests.A_fillet_whose_round_reaches_past_the_faces_it_blends_warns_naming_them_and_an_ordinary_one_does_not`
+(a bar x ±50, y 0..10, z ±5; R1 on the top back edge, then R20 on the bottom front edge,
+`propagate` off) failed: "Assert.Single() Failure: The collection did not contain any
+matching items ... Collection: []" (R20 built, −4 703 mm³, no warning at all).
+After: it passes: the R1 fillet gives no such warning; the R20 one names both faces of the
+edge, each 10 mm wide and gone (a face listing after it finds no face at z = 5 or y = 0).
+With it the live tests that call the constant fillet (S64 (c)'s tangent-joint test, five of
+`M0LiveTests`, two of `PartFeatureLiveTests`, two of `FeatureManagementLiveTests`, one of
+`ReferenceLiveTests`), 12/12; unit tests 372/372, the new `FilletJointsTests` cases of the
+reach and the text among them; the LiveTests project offline 125/125 (608 live skipped);
+`check_repo` ok.
+Made stricter: a constant fillet whose round reaches past a face it blends, or consumes it,
+warns naming the face; nothing that passed is refused.
+Decided 2026-11-27 by the run, not the owner: "the radius exceeds the width" is read as the
+round's reach into the face, r·tan(α/2), not the bare radius, because at an edge other than
+a right angle the round meets the face farther (acute) or nearer (obtuse) than r, and the
+bare radius would warn wrongly at an obtuse edge and miss an acute one.
+Decided 2026-11-27 by the run, not the owner: a face's width is its farthest boundary point
+from the edge, because that never warns of a face the round does not pass; a face that is
+narrow only near the edge (an L-shaped face) is caught by the gone check when consumed.
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
+decided.
+Held 2026-11-29: the scenario test of build `20261129-201751` (findings 2026-11-29, point 6):
+on a bar x ±50, y 0..10, z ±5, R1 on the top back edge gave no warning, R20 on the bottom
+front edge (-4 702.984, `faceCountDelta` -1) warned naming F43 and F39, each 10 mm wide, the
+round reaching 20 mm, gone, and R8 on a plate's four vertical corners (faces 80 and 120 wide)
+gave none.
+
+### S146 - A two-direction linear pattern's dimensions do not say which direction each belongs to - CLOSED 2026-11-29
+
+Sorted out of the entry of 2026-11-25 ("two printed plates trimmed and their bolt pattern cut
+from 2 x 2 to 1 x 2", point 2) and the entry of 2026-11-26 ("two printed parts from a written
+plan", point 2), on build `20261124-174916`. `dimension_list {feature:<linear pattern>}` gives
+two counts and two spacings (`D1` to `D4`), and `feature_pattern_linear`'s own result lists
+`dimensions` as `D4`, `D2`, `D3`, `D1` (the counts marked `count`), with nothing saying which
+spacing or count is direction 1 and which direction 2. Told apart by a `dimension_set` probe
+and `face_list` of the instance cylinders (the volume the same for either direction), or
+guessed and checked only at a second set of variables. Reported `ok`. Bears on S65 (j) (a
+sketch dimension's entities not given).
+
+Proposed by the sessions: each row labelled with its role and direction (`spacing1`,
+`count2`, and the direction's reference), as `sketch_offset` names its distance. Local. Not
+decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 2: each row of a linear pattern's dimensions carries its role and direction (`count1`, `spacing2`), a field in the result (`## Run 2026-11-27`).
+
+Cause: a linear pattern's dimensions are D1 and D2 (the counts of direction 1 and 2) and D3
+and D4 (their spacings), and nothing in a result said so: `FeatureVerifier.Dimensions` read
+the display dimensions by name and value only.
+Fix: each row of a linear pattern's dimensions carries `role`: `count1`, `spacing1`,
+`count2` or `spacing2`, in `feature_pattern_linear`'s result, `dimension_list {feature}`,
+`feature_info` and `feature_rename` (all through `FeatureVerifier.Dimensions`, for an
+`LPattern`). A field of the result, no description changed (the catalog's bytes untouched).
+The role comes from the dimension's name (counts by number: D1 is direction 1's, D2 direction
+2's; spacings likewise, D3 and D4; probed live on a 2 x 3 and a 1 x 2 pattern, and a pattern
+of one direction has D1 and D3 only) and is checked against the pattern's definition
+(`ILinearPatternFeatureData`: counts and spacings of both directions); a row whose value the
+definition does not bear out in either order gets no role. The rule is interop-free
+(`Model/LinearPatternRoles.cs`).
+Before: the new `PartFeatureLiveTests.Linear_pattern_dimensions_say_which_direction_each_belongs_to`
+(a 2 x 3 pattern, 30 and 20 mm; then 2 x 2 at 20 and 20 mm; then one direction) failed:
+"Assert.Single() Failure: The collection did not contain any matching items ... Collection:
+[DimensionInfo { ... Name = "D4@LPattern1", Role = null ...}, ...]".
+After: it passes, with the live tests that call the changed code (the two-direction grid, the
+S156 `dimension_set` pattern test, `Dimension_list_returns_the_depth_...`,
+`Dimension_list_gives_the_equation_...`, `Rename_reads_back_...`,
+`Feature_info_reads_the_extrude_and_fillet_definitions`), 6/6; unit tests 377/377, the new
+`LinearPatternRolesTests` (five cases) among them; `check_repo` ok. No catalog check: no
+description changed.
+Made stricter: nothing refused; a role is left out rather than guessed.
+Decided 2026-11-27 by the run, not the owner: the field is named `role` and holds the role
+with its direction in one word (`spacing2`), because the owner's decision names those
+values, and a second field for the direction would only repeat the digit.
+Decided 2026-11-27 by the run, not the owner: the role is read from the dimension's name
+order and checked against the definition, rather than matched by value alone, because equal
+counts or spacings (2 x 2 at the same spacing) cannot be told apart by value.
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
+decided.
+Held 2026-11-29: the scenario test of build `20261129-201751` (findings 2026-11-29, point 7):
+a 2 x 3 pattern, 30 and 20 mm, gave `D1` `count1`, `D2` `count2`, `D3` `spacing1` and `D4`
+`spacing2` in the result and in `dimension_list {feature}`, the same in a 1 x 2 pattern and in
+a part saved by an older build.
+
+### S163 - A boss that merges into a body and meets it along an edge only fails `FEATURE_FAILED`, the hint naming profile closure and depth only - CLOSED 2026-11-29
+
+Split out of S64 (q), sorted from the entry of 2026-11-24 ("a multi-body envelope part from a
+vendor drawing", point 3), build `20261124-174916`: a mid-plane boss of a plate whose end edge
+met another body's edge along a line only (edge to edge, no face shared) failed
+`FEATURE_FAILED: SOLIDWORKS created no feature (the API returned nothing)`, the hint naming
+profile closure and depth. The cause was the line contact (non-manifold); the unused sketch
+had to be deleted after. Proposed by the session: the hint names edge-only contact with an
+existing body as a cause.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 2, the hint naming
+edge-only contact (`## Run 2026-11-27`).
+
+Cause: `FeatureVerifier.Hint` gave an extrude's failure two causes only, a cut pointing away
+from the material, and for a boss a profile not closed or a depth not positive. SOLIDWORKS
+refuses a boss that would join a body by a face and meet another part of the same body along
+an edge only (the result is non-manifold) and returns nothing.
+Fix: the hint of `feature_extrude`'s failures (`FeatureVerifier.Hint`) adds, for a boss, "and
+that the boss does not meet a body it merges into along an edge only (a line, no face shared:
+non-manifold; overlap a face instead)". A text in a result: no description changed, the
+catalog's bytes untouched. Reproduced by hand first: a U-shaped body (50 x 20 x 10, a 10 x 10
+notch) and a plate 20 x 20 on the front plane, mid-plane 20, its bottom face on one arm and
+its edge on the other arm's top edge along 10 mm: `FEATURE_FAILED ... created no feature`. A
+boss that touched a separate body by an edge only was not refused (a second body, 2 bodies).
+Before: the new
+`PartFeatureLiveTests.A_boss_that_meets_its_body_along_an_edge_only_fails_and_the_hint_names_that`
+failed: "the hint names no edge-only contact: FEATURE_FAILED: feature_extrude: SOLIDWORKS
+created no feature (the API returned nothing). Hint: For a cut, the direction may point away
+from the material (use direction 'auto', the default, or through_all_both); for a boss, check
+that the profile is closed and the depth positive."
+After: it passes (the failure code, the hint naming "along an edge", the volume unchanged at
+9 000 mm3 after the rollback), with the live tests that read an extrude failure
+(`The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users`,
+`Mirror_into_the_body_or_about_a_curved_face_is_rejected`), 3/3; unit tests 377/377;
+`check_repo` ok. No catalog check: no description changed.
+Made stricter: nothing refused or newly failed; only the hint's text grows.
+Decided 2026-11-27 by the run, not the owner: the hint lists edge-only contact among the
+causes rather than the server telling it, because telling it needs the new body's geometry
+before SOLIDWORKS refuses (the call returns nothing, and the rollback leaves no body to
+read), and the hint is read only after a failure, where a cause named beside the others costs
+nothing.
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
+decided.
+Held 2026-11-29: the scenario test of build `20261129-201751` (findings 2026-11-29, point 8):
+the U-shaped body and a 20 x 20 plate on the front plane, mid-plane 20, failed
+`FEATURE_FAILED` with the hint ending "... and that the boss does not meet a body it merges
+into along an edge only (a line, no face shared: non-manifold; overlap a face instead)", the
+volume 9 000 after.
+
+### S164 - A chamfer leg that takes a face whole is named by the face beyond it: both legs of an edge on one plane, and a side swap warned that did not happen - CLOSED 2026-11-29
+
+Split out of S64 (k), sorted from the entry of 2026-11-16 ("an edit to three printed parts",
+point 2), build `20261116-124830`: the leg check of an `angle_distance` 1 / 60° chamfer on
+two edges where a groove's side meets a flat wall, with `flipEdges`, gave both faces of each
+edge the same plane, "edge E24: 1 mm along F252 (plane [-0.866, 0, -0.5]), 1.732051 mm along
+F253 (plane [-0.866, 0, -0.5])", where one of the two is a face square to the axis. The volume
+matched, so the chamfer was right and the reported faces were not. Proposed: a probe of that
+case; each face's own normal read.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 2, a probe first,
+each face's own normal read (`## Run 2026-11-27`).
+
+Probe (2026-11-28, build `20261127-085502`): a block with a groove 4 wide and 1 deep, the
+chamfer 1 / 60° on its two top edges. Unflipped, or one edge flipped, an edge put the 1.73 leg
+on the 1 mm side and failed `VERIFY_FAILED` (S64 (j)); both flipped, it built (-34.641 mm3,
+as figured) and read "edge E1: 1 mm along F70 (plane [0, 1, 0]), 1.732051 mm along F71 (plane
+[0, 1, 0])", the same for E2 with F70 again, and warned "The first distance went on plane [0,
+1, 0] for edge E1 but on the other face for edge E2", which was not so.
+Cause: the 1 mm leg took the 1 mm side face whole. The leg check names the face beside each
+leg's end edge (`ReadEdge`: the other face of the chamfer face's boundary edge); with the side
+gone, that is the groove's floor, parallel to the top face, so both legs read one plane, and
+the side key (`SideKey`, the same reading) made both edges' sides look swapped. Normals were
+read right; the face was the wrong one.
+Fix (`PartFeatureService.cs`): each chamfer edge keeps its two faces as they were before the
+chamfer (`ChamferEdge.Faces`: geometry, side key, description). A leg whose face beside its
+end does not hold it (a plane not containing the leg beside a line; beside a circle, a plane
+square to the axis for a radial leg or a cylinder on the axis for an axial one; other faces
+not decided, read as before) is named by the original face that holds it: "1 mm along a face
+taken whole (plane [1, 0, 0]; the leg ends on F70 (plane [0, 1, 0]))". The side key of that
+leg is the original face's, for the mixed-sides warning and for `flipEdges`' side reading
+(`HoldFlips`), which compared the same keys. A text in a result: no description changed.
+Before: the new
+`PartFeatureLiveTests.A_chamfer_leg_that_takes_a_face_whole_names_that_face_not_the_one_beyond`
+failed: "both legs of an edge on one plane: volume | legs measured on 2 edge(s) | edge E1: 1
+mm along F10 (plane [0, 1, 0]), 1,732051 mm along F11 (plane [0, 1, 0]); the chamfer face meets
+the first at 60° and the second at 30° | edge E2: 1 mm along F10 (plane [0, 1, 0]), 1,732051
+mm along F12 (plane [0, 1, 0]); ...".
+After: it passes (the volume -103.923, each edge's 1 mm leg on plane [±1, 0, 0] and its
+1.732051 leg on plane [0, 1, 0], no mixed-sides warning), with the live tests that make a
+chamfer (`PartFeatureLiveTests`' ten chamfer tests and
+`Linear_pattern_along_a_slanted_edge_takes_the_side_the_axis_names`, two auxiliary-view tests
+of `DrawingLiveTests`, two `Sketch_finish_...` tests of `FeatureManagementLiveTests`), 15/15;
+unit tests 377/377; `check_repo` ok. No catalog check: no description changed.
+Made stricter: nothing refused or newly failed; a leg's face is named by the face it took, and
+a mixed-sides warning is no longer given where the sides were not mixed.
+Decided 2026-11-27 by the run, not the owner: a leg that took its face whole names that face
+by its plane as it was, with no id, and the face beyond by its id, because the face is gone
+(an id would point at nothing) and the face beyond is the one a caller can still pick.
+Decided 2026-11-27 by the run, not the owner: a face beside the leg that the check cannot
+decide (a cone, a spline, a cylinder beside a line) keeps the reading as before, because
+naming an original face there would be a guess.
+Local: on `sw2023`, in build `20261129-201751`. Upstream: not yet
+decided.
+Held 2026-11-29: the scenario test of build `20261129-201751` (findings 2026-11-29, point 9):
+a groove 4 wide and 1 deep, `angle_distance` 1 / 60° with `flipEdges [0, 1]`, gave -103.923,
+each edge's 1 mm leg "along a face taken whole" (plane [±1, 0, 0]) ending on the face beyond
+and its 1.732051 mm leg on plane [0, 1, 0], no mixed-sides warning, and a groove 3 deep
+unflipped gave each edge's legs on two different planes by id, no warning.
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,
