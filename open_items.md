@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S167, S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168.**
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -561,8 +561,8 @@ line in `part_derive`'s description, not an `into`).
 - [x] S111: committed (88dc9c9; Sonnet, 131k tokens, 16.5 min, 73 calls; its live run as a background task was ended for low memory, its test part left open and dirty, SOLIDWORKS restarted by the run)
 - [x] S115: committed (04d2a63; Sonnet, 119k tokens, 9 min, 47 calls)
 - [x] S165: committed (5a2f9fe; default model, 138k tokens, 11.5 min, 50 calls)
-- [x] S166: committed (default model, 123k tokens, 13 min, 41 calls)
-- [ ] S167: committed
+- [x] S166: committed (6f0b2a8; default model, 123k tokens, 13 min, 41 calls)
+- [x] S167: committed (Sonnet, 228k tokens, 26 min, 88 calls over two rounds; the second made its numbers culture-invariant, "2,485" read in the host's locale)
 - [ ] Group 3: full live tests and release (build: )
 - [ ] Group 3: scenario test (session id: ), its entry committed and sorted
 - [ ] S143: probed
@@ -2285,24 +2285,6 @@ Decided 2026-11-27 by the run, not the owner: left out of the run, by the run's 
 point needing the owner (a choice, a new option, a large change), a new Open item, not in
 this run", because the result's shape is the owner's choice: for the next plan.
 
-### S167 - `feature_pattern_linear`'s area line and not-found line still count an instance that formed nothing - OPEN 2026-11-29
-
-Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 5;
-a small point beside S125's fix. A 10 x 10 x 3 boss patterned `-x`, 4 x 30, its last instance
-off the block: the volume line now read "volume change per instance 300 mm³ (2 of 3
-instance(s); place 4 formed nothing and is left out)", but beside it "The new faces' area is
-2.485 x 3 seed copies: instances overlap, merge or are clipped" and "2 of 15 instance faces
-were not found", both from the one instance that formed nothing, with SOLIDWORKS' rebuild
-warning 51 on the pattern. Three lines for one cause, and the area ratio is against 3 copies
-where the volume line uses 2. Bears on S125.
-
-Proposed by the session: the area ratio over the instances that formed, and the not-found line
-naming the empty place as the volume line does. Local. Not decided.
-Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
-Sonnet, test first, because it is a small point in group 2's files (the result S125 changed),
-needing no choice of the owner's. Test to start from: point 4 and 5's case (fails now: "x 3
-seed copies").
-
 ### S168 - `feature_rename`'s result marks equation-driven dimensions `driven: true` with no `equation`, reported `ok` - OPEN 2026-11-29
 
 Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point
@@ -2988,5 +2970,58 @@ Decided 2026-11-29 by the run, not the owner: every spacing of the pattern the b
 named, not only the lost direction's, because the dimensions don't say which direction a
 spacing belongs to (S146) and naming one set is never wrong; the no-direction-lost text names
 it too and keeps its "flip the direction", as this item is about the lost direction's line.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S167 - `feature_pattern_linear`'s area line and not-found line still count an instance that formed nothing - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+
+Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 5;
+a small point beside S125's fix. A 10 x 10 x 3 boss patterned `-x`, 4 x 30, its last instance
+off the block: the volume line now read "volume change per instance 300 mm³ (2 of 3
+instance(s); place 4 formed nothing and is left out)", but beside it "The new faces' area is
+2.485 x 3 seed copies: instances overlap, merge or are clipped" and "2 of 15 instance faces
+were not found", both from the one instance that formed nothing, with SOLIDWORKS' rebuild
+warning 51 on the pattern. Three lines for one cause, and the area ratio is against 3 copies
+where the volume line uses 2. Bears on S125.
+
+Proposed by the session: the area ratio over the instances that formed, and the not-found line
+naming the empty place as the volume line does. Local. Not decided.
+Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
+Sonnet, test first, because it is a small point in group 2's files (the result S125 changed),
+needing no choice of the owner's. Test to start from: point 4 and 5's case (fails now: "x 3
+seed copies").
+Cause: `feature_pattern_linear` handed `AreaCheck` every instance of the pattern and
+`PositionsCheck`'s not-found warning no instance names, though the empty places were already
+known (S125) when both ran.
+Fix: the empty places are read before the two lines and named in both: the area ratio is over
+the instances that formed, "The new faces' area is about 3.7 x 2 seed copies (place 4 formed
+nothing and is left out): instances overlap, merge or are clipped", and the not-found line
+reads "2 of 15 instance faces were not found where expected (place 4 formed nothing; other
+instances may merge with each other or the body)." (places as S125's volume line names them; a
+grid as (i, j)). The lines are built by interop-free `AreaWarning`, `NotFoundWarning` and
+`EmptyNote`; the circular pattern and the mirror, which have no such check, are as they were.
+Text in results only: no description changed.
+Before: the new `PartFeatureLiveTests.Linear_pattern_area_and_not_found_lines_leave_out_an_instance_that_formed_nothing`
+(S125's block and pattern) failed: "the area line counts the empty instance: The new faces'
+area is 2,485 x 3 seed copies: instances overlap, merge or are clipped. | 2 of 15 instance
+faces were not found where expected (instances may merge with each other or the body). |
+'LPattern2' has rebuild warning 51 (swSketchErrorExtRefFail)."
+After: it passes, with the new interop-free
+`FeatureManagementLogicTests.A_linear_patterns_area_and_not_found_lines_name_an_instance_that_formed_nothing`
+and the live tests that call `feature_pattern_linear` (thirteen of `PartFeatureLiveTests`, S125's
+and S156's among them, and `AdvancedFeatureLiveTests.A_rib_and_its_own_pattern_take_a_second_pattern_for_uneven_spacing`):
+16/16 live; unit tests 379/379; the LiveTests project offline 127/127 (624 live skipped);
+`check_repo` ok. No catalog check: no description changed.
+Made stricter: the area ratio is no longer read against an instance that formed nothing, so
+a pattern whose empty instance was hiding a real overlap in the others shows it; nothing that
+passed is refused.
+Decided 2026-11-29 by the run, not the owner: the not-found line keeps its count and its "may
+merge" reason for the other instances and adds the empty places, because the missing faces of
+an instance that formed nothing are not all counted (a plane parallel to the shift is found),
+so the line cannot say the empty place accounts for all of them.
+Decided 2026-11-29 by the run: the numbers in the three lines are formatted with the
+invariant culture, as `EmptyInstancesWarning` does, because the ratio read "2,485" under the
+host's locale (a decimal comma a reader takes for two thousand); the unit test runs under
+`id-ID` and failed without it ("2,25 x 2 seed copies").
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

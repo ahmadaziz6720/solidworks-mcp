@@ -1485,9 +1485,11 @@ public sealed partial class PartFeatureService(SwSession session)
                             }
                         }
                         if (h.Matched < h.Total) empty = EmptyInstances(seedSigs, res, h, dir1.U, s1, n1, dir2?.U, s2, n2);
-                        AreaCheck(ctx, seedArea, resArea, instances);
+                        // S167: the area ratio is over the instances that formed, and the empty places are named in both lines.
+                        string? nothing = empty.Count == 0 ? null : EmptyNote(empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1);
+                        AreaCheck(ctx, seedArea, resArea, instances - empty.Count, nothing);
                         PositionsCheck(ctx, h, checks, $"{n1} x {Units.Mm(s1)} mm along [{Dir(dir1.U * h.S1)}]" +
-                                                       (dir2 is null ? "" : $" and {n2} x {Units.Mm(s2)} mm along [{Dir(dir2.U * h.S2)}]"));
+                                                       (dir2 is null ? "" : $" and {n2} x {Units.Mm(s2)} mm along [{Dir(dir2.U * h.S2)}]"), nothing);
                         return [];
                     }, q.KeepOnFailure, api, hint);
                 }
@@ -2096,12 +2098,20 @@ public sealed partial class PartFeatureService(SwSession session)
     /// <summary>The best-scoring hypothesis; ties keep the earlier (the intended) one.</summary>
     private static Hypothesis BestOf(List<Hypothesis> hs) => hs.Aggregate((best, h) => h.Matched > best.Matched ? h : best);
 
-    private static void PositionsCheck(SwContext ctx, Hypothesis h, List<string> checks, string what)
+    private static void PositionsCheck(SwContext ctx, Hypothesis h, List<string> checks, string what, string? emptyNote = null)
     {
         checks.Add($"instance faces at the expected positions: {h.Matched}/{h.Total} ({what})");
-        if (h.Matched < h.Total)
-            ctx.Warn($"{h.Total - h.Matched} of {h.Total} instance faces were not found where expected (instances may merge with each other or the body).");
+        if (h.Matched < h.Total) ctx.Warn(NotFoundWarning(h.Matched, h.Total, emptyNote));
     }
+
+    /// <summary>S167: the not-found line; <paramref name="emptyNote"/> (<see cref="EmptyNote"/>) names the instances that formed nothing.</summary>
+    internal static string NotFoundWarning(int matched, int total, string? emptyNote = null) =>
+        FormattableString.Invariant($"{total - matched} of {total} instance faces were not found where expected ") +
+        (emptyNote is null ? "(instances may merge with each other or the body)." : $"({emptyNote}; other instances may merge with each other or the body).");
+
+    /// <summary>S167: the instance places (1-based; a grid as (i, j)) that formed nothing, as a phrase for the check lines.</summary>
+    internal static string EmptyNote(IReadOnlyList<(int I, int J)> places, bool grid) =>
+        $"{(places.Count == 1 ? "place" : "places")} {EmptyPlaces(places, grid)} formed nothing"; // places are ints: no culture in them
 
     /// <summary>The volume change per pattern instance (compare it with the seed's own change).</summary>
     private static string PerInstance(FeatureOutcome o, int instances, IReadOnlyList<(int I, int J)>? empty = null, bool grid = false)
@@ -2116,12 +2126,20 @@ public sealed partial class PartFeatureService(SwSession session)
     }
 
     /// <summary>Instances are congruent copies of the seed, so their faces' total area is (instances × the seed's) unless they merge.</summary>
-    private static void AreaCheck(SwContext ctx, double seedArea, double resArea, int instances)
+    private static void AreaCheck(SwContext ctx, double seedArea, double resArea, int instances, string? emptyNote = null)
     {
-        if (seedArea <= 0 || instances <= 0) return;
+        if (AreaWarning(seedArea, resArea, instances, emptyNote) is { } w) ctx.Warn(w);
+    }
+
+    /// <summary>S167: the area line over the instances that formed (<paramref name="instances"/>), the empty ones named; null when the area is as many copies as that.</summary>
+    internal static string? AreaWarning(double seedArea, double resArea, int instances, string? emptyNote = null)
+    {
+        if (seedArea <= 0 || instances <= 0) return null;
         double ratio = resArea / (seedArea * instances);
-        if (Math.Abs(ratio - 1) > 1e-3)
-            ctx.Warn($"The new faces' area is {Math.Round(ratio, 3)} x {instances} seed copies: instances overlap, merge or are clipped.");
+        return Math.Abs(ratio - 1) > 1e-3
+            ? FormattableString.Invariant($"The new faces' area is {Math.Round(ratio, 3)} x {instances} seed copies") +
+              (emptyNote is null ? "" : $" ({emptyNote} and is left out)") + ": instances overlap, merge or are clipped."
+            : null;
     }
 
     /// <summary>A mirror whose faces all matched: the copy's area against the seed's, as a check rather than a warning.</summary>

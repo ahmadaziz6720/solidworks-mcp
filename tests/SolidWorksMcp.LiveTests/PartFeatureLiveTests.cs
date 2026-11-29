@@ -1251,6 +1251,28 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Linear_pattern_area_and_not_found_lines_leave_out_an_instance_that_formed_nothing()
+    {
+        // S167: the same block and pattern as S125's. Beside the volume line the area line read "x 3 seed copies" (the
+        // instance that formed nothing counted) and the not-found line named no place.
+        string doc = await BlockAsync("lpat_area_empty");
+        await Sk.StartAsync(doc, new EntityRef { At = [15, 20, 10] }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Corners = [[10, 20, 5], [20, 20, 15]] }]);
+        var seed = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 3 });
+        var r = await Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = doc, Features = [seed.Feature.Name], Direction = "-x", Count = 4, SpacingMm = 30,
+        });
+        var warnings = r.Warnings ?? [];
+        string all = string.Join(" | ", warnings);
+        Assert.False(warnings.Any(w => w.Contains("x 3 seed copies")), "the area line counts the empty instance: " + all);
+        var area = warnings.SingleOrDefault(w => w.Contains("seed copies"));
+        if (area is not null) Assert.Contains("x 2 seed copies", area);
+        string notFound = Assert.Single(warnings, w => w.Contains("instance faces were not found"));
+        Assert.Contains("place 4 formed nothing", notFound);
+    }
+
+    [Fact]
     public async Task Linear_pattern_rejects_bad_input_and_rolls_back_instances_off_the_part()
     {
         string doc = await BlockAsync("lpat_bad");

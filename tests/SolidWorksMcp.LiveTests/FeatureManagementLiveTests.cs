@@ -1005,6 +1005,34 @@ public class FeatureManagementLogicTests
     }
 
     [Fact]
+    public void A_linear_patterns_area_and_not_found_lines_name_an_instance_that_formed_nothing()
+    {
+        // S167: place 4 of 4 formed nothing, so the area is read against 2 copies and the missing faces are named. The
+        // ratio has a decimal point whatever the thread's culture (a comma read "2,485" as two thousand).
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("id-ID");
+        try { Checks(); }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved; }
+
+        static void Checks()
+        {
+            string note = PartFeatureService.EmptyNote([(4, 1)], false);
+            Assert.Equal("place 4 formed nothing", note);
+            Assert.Equal("places (2, 1), (2, 2) formed nothing", PartFeatureService.EmptyNote([(2, 1), (2, 2)], true));
+            string area = PartFeatureService.AreaWarning(100, 450, 2, note)!;
+            Assert.Contains("x 2 seed copies (place 4 formed nothing and is left out):", area);
+            Assert.Contains(" 2.25 x 2 seed copies", area);
+            Assert.Contains("is 2.485 x 3 seed", PartFeatureService.AreaWarning(100, 745.5, 3)!);
+            Assert.Null(PartFeatureService.AreaWarning(100, 200, 2, note)); // as many copies as formed: no line
+            Assert.DoesNotContain("left out", PartFeatureService.AreaWarning(100, 450, 3)!);
+            Assert.Contains("2 of 15 instance faces were not found where expected (place 4 formed nothing;",
+                PartFeatureService.NotFoundWarning(13, 15, note));
+            Assert.Equal("2 of 15 instance faces were not found where expected (instances may merge with each other or the body).",
+                PartFeatureService.NotFoundWarning(13, 15));
+        }
+    }
+
+    [Fact]
     public void Configuration_names_are_not_supported() =>
         Assert.Equal(ErrorCodes.InvalidArgument, Code(() => FeatureManagementLogic.ParseConfigs("Default")));
 

@@ -40,7 +40,8 @@ public sealed partial class PartFeatureService
 
     /// <summary>S125: instance places (1-based, the seed's (1, 1) left out) named for a message: "4" along one direction, "(2, 3)" in a grid; the first 8.</summary>
     private static string EmptyPlaces(IReadOnlyList<(int I, int J)> places, bool grid) =>
-        string.Join(", ", places.Take(8).Select(p => grid ? $"({p.I}, {p.J})" : $"{p.I}")) + (places.Count > 8 ? $" and {places.Count - 8} more" : "");
+        string.Join(", ", places.Take(8).Select(p => grid ? FormattableString.Invariant($"({p.I}, {p.J})") : FormattableString.Invariant($"{p.I}"))) +
+        (places.Count > 8 ? FormattableString.Invariant($" and {places.Count - 8} more") : "");
 
     /// <summary>
     /// S156: checks an existing linear pattern's instances as feature_pattern_linear checks a new one, both senses of each
