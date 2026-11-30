@@ -563,7 +563,7 @@ line in `part_derive`'s description, not an `into`).
 - [x] S165: committed (5a2f9fe; default model, 138k tokens, 11.5 min, 50 calls)
 - [x] S166: committed (6f0b2a8; default model, 123k tokens, 13 min, 41 calls)
 - [x] S167: committed (a743b98; Sonnet, 228k tokens, 26 min, 88 calls over two rounds; the second made its numbers culture-invariant, "2,485" read in the host's locale)
-- [ ] Group 3: full live tests and release (build: ; live tests on a743b98 started 2026-11-29 23:03 by `run-1127\group3-launch.ps1`, pid 13604, 1.46 GB free before, every class as group 2's list, output `group3.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP3-1127 START`; the commits from 60a0de0 on not pushed yet; the session's watcher ended by Claude Code for low memory at about 23:20, the run going on detached). **Live tests done on a743b98**, `END 0` 2026-11-30 02:57: SketchEdit 89/89, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 50/50, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 and 2), Molding 4/4, Properties 26/27 (S72, as in group 2), Assembly 71/72 (one guard stop after 24 tests, the rest one by one; the failure `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, SOLIDWORKS refusing every equation until restarted, as in group 1, rerun alone after a restart 09:06 and passed: a flake), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in 93039a3 (S172). Next: the release
+- [x] Group 3: full live tests and release (build: 20261130-090728, tag build-20261130-090728 at e614682, pushed, registered in the three projects, release page with no files; release subagent Sonnet 75k tokens, 2 min, 16 calls; live tests on a743b98 started 2026-11-29 23:03 by `run-1127\group3-launch.ps1`, pid 13604, 1.46 GB free before, every class as group 2's list, output `group3.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP3-1127 START`; the commits from 60a0de0 on not pushed yet; the session's watcher ended by Claude Code for low memory at about 23:20, the run going on detached). **Live tests done on a743b98**, `END 0` 2026-11-30 02:57: SketchEdit 89/89, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 50/50, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 and 2), Molding 4/4, Properties 26/27 (S72, as in group 2), Assembly 71/72 (one guard stop after 24 tests, the rest one by one; the failure `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, SOLIDWORKS refusing every equation until restarted, as in group 1, rerun alone after a restart 09:06 and passed: a flake), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in 93039a3 (S172). Next: the release
 - [ ] Group 3: scenario test (session id: ), its entry committed and sorted
 - [ ] S143: probed
 - [ ] S147: probed
@@ -2483,7 +2483,7 @@ both the negative globals read 0, so S112's own sign fired as well, and in the f
 derived rows read their literal part, not 0, which this sign does not judge. The widened sign
 alone was not seen live; the proof stays a session in the state whose globals read right.
 
-### S145 - `model_measure` of two parallel cylinders reads `parallel: false`, reported `ok` - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S145 - `model_measure` of two parallel cylinders reads `parallel: false`, reported `ok` - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Sorted out of the entry of 2026-11-25 ("two printed plates trimmed and their bolt pattern cut
 from 2 x 2 to 1 x 2"), point 1, on build `20261124-174916`. Between two cylindrical faces in
@@ -2533,10 +2533,10 @@ Decided 2026-11-29 by the run, not the owner: a pair Measure gives no angle for 
 not two axes gets neither `parallel` nor `perpendicular`, not Measure's false, because the
 probe showed the false there whatever the geometry; a pair with an angle keeps Measure's
 reading, right in every case probed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S152 - `asm_interference` on a component inside a subassembly answers "0 touching" without saying the subassembly's inner pairs are not checked - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S152 - `asm_interference` on a component inside a subassembly answers "0 touching" without saying the subassembly's inner pairs are not checked - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Sorted out of two entries of 2026-11-25 on build `20261124-174916` ("a new part from a face
 sketch", point 5; "two plain plates with a hole cut each", point 1). `asm_interference
@@ -2572,10 +2572,10 @@ count or row changes.
 Decided 2026-11-29 by the run, not the owner: a warning in the result, not a new option or
 description text, naming the immediate subassembly of each component named, because the tool
 list is at its byte budget and the owner's decision asks for the subassembly named and the way.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S169 - S148 (a): a subassembly changed unsaved in its open document reads stale from its parent, listing and interference saying nothing - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S169 - S148 (a): a subassembly changed unsaved in its open document reads stale from its parent, listing and interference saying nothing - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Point (a) of S148 (closed 2026-11-29; its (b) is S170) (finding 2026-11-25, on build `20261124-174916`):
 three components inserted and mated in an open subassembly, unsaved; on its open parent
@@ -2616,10 +2616,10 @@ the parent leaves the subassembly dirty, so a dirty-alone warning would follow e
 and survive its own way out.
 Decided 2026-11-29 by the run, not the owner: a warning in the result, one shared helper for
 both tools, not a new option or description text, because the tool list is at its byte budget.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S170 - S148 (b): a rebuild left every document the parent references unsaved, owned and the user's alike, and the result named none - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S170 - S148 (b): a rebuild left every document the parent references unsaved, owned and the user's alike, and the result named none - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Point (b) of S148 (closed 2026-11-29; its (a) is S169) (finding 2026-11-25, on build
 `20261124-174916`): after a forced rebuild of a parent, `model_review` gave `needs_rebuild`
@@ -2655,10 +2655,10 @@ every unsaved document would name work that was already open before it.
 Decided 2026-11-29 by the run, not the owner: two result fields, not a warning and not a new
 option or description text, because the tool list is at its byte budget and a list the
 session acts on (what to save, what to leave) is better a field than a sentence.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S171 - S153 (a): `model_measure` gave nothing for a curve crossing a face, where the distance is 0 - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S171 - S153 (a): `model_measure` gave nothing for a curve crossing a face, where the distance is 0 - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Point (a) of S153 (its (b) stays Open there) (finding 2026-11-25, on build
 `20261124-174916`): between a sketch spline and a cylindrical face it crosses,
@@ -2700,10 +2700,10 @@ its byte budget.
 Decided 2026-11-29 by the run, not the owner: no minimum distance computed for a curve that
 misses the face where Measure gives nothing (the error kept), because sampling proves a
 crossing (distance 0) but not that a local minimum is the least.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S172 - S153 (b): `model_measure` took no body, refused twice, its hint pointing at a form it refused - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S172 - S153 (b): `model_measure` took no body, refused twice, its hint pointing at a form it refused - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Point (b) of S153 (closed 2026-11-29; its (a) is S171) (finding 2026-11-25, on build
 `20261124-174916`): to a whole body, `b: {type:'body', at:[...]}` was refused "'at' works for
@@ -2759,10 +2759,10 @@ Decided 2026-11-29 by the run, not the owner: the entity's own face and faces wi
 left out of the minimum, and a body none of whose faces gives a distance refused
 `NOT_SUPPORTED` as before, because a touching face has no distance in Measure, and 0 would be
 invented.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S111 - `asm_mate_list` gives a limit mate's distance and dimension but not its limits - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S111 - `asm_mate_list` gives a limit mate's distance and dimension but not its limits - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Sorted out of the entry of 2026-11-21 (the scenario test of build `20261121-205309`), point 5.
 `asm_mate_list` on an assembly with a limit distance mate gave its distance and its
@@ -2805,10 +2805,10 @@ Decided 2026-11-29 by the run, not the owner: a mate has limits only when its mi
 its maximum, because a plain distance or angle mate reads no range and a field of 0 would
 read as a limit; the tool description is left as it is, because the list is at its byte
 budget and a field in a result costs none of it.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S115 - `dimension_list` on an assembly lists no dimensions, though a component's dimension is set from there - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S115 - `dimension_list` on an assembly lists no dimensions, though a component's dimension is set from there - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-002030`), point 6.
 `dimension_list` on a two-part assembly returned `"dimensions":[], "total":0`, though
@@ -2844,10 +2844,10 @@ top assembly when its name does not resolve there, because every name listed is 
 `dimension_set` takes, and listing a guessed one would not be true; list the subassembly itself.
 Decided 2026-11-29 by the run, not the owner: a component's value is read through the assembly,
 not from its part's document, because the component may use another configuration.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S165 - `feature_pattern_linear` with count 1 in a direction reports a sense SOLIDWORKS does not use, and the warning's way out does not work at count 1 - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S165 - `feature_pattern_linear` with count 1 in a direction reports a sense SOLIDWORKS does not use, and the warning's way out does not work at count 1 - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 2;
 a new point of S156, in a case its test never had. A hole patterned by `feature_pattern_linear
@@ -2912,10 +2912,10 @@ axis without an instance to check it by.
 Decided 2026-11-29 by the run, not the owner: no probe (the count raised to 2 and set back)
 to prove a reference's sense at count 1, because it adds two rebuilds of the pattern and
 still proves nothing when both senses fall off the body; the warning names the way.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S166 - `dimension_set` of a linear pattern's spacing that puts a column off the body blames the direction - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S166 - `dimension_set` of a linear pattern's spacing that puts a column off the body blames the direction - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 3;
 a new point of S156. A 2 x 3 pattern (direction 1 `-x` 30, made flipped by the server and
@@ -2970,10 +2970,10 @@ Decided 2026-11-29 by the run, not the owner: every spacing of the pattern the b
 named, not only the lost direction's, because the dimensions don't say which direction a
 spacing belongs to (S146) and naming one set is never wrong; the no-direction-lost text names
 it too and keeps its "flip the direction", as this item is about the lost direction's line.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
 
-### S167 - `feature_pattern_linear`'s area line and not-found line still count an instance that formed nothing - BUILT 2026-11-29, proof: the scenario test of the group 3 build
+### S167 - `feature_pattern_linear`'s area line and not-found line still count an instance that formed nothing - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
 
 Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 5;
 a small point beside S125's fix. A 10 x 10 x 3 boss patterned `-x`, 4 x 30, its last instance
@@ -3023,5 +3023,5 @@ Decided 2026-11-29 by the run: the numbers in the three lines are formatted with
 invariant culture, as `EmptyInstancesWarning` does, because the ratio read "2,485" under the
 host's locale (a decimal comma a reader takes for two thousand); the unit test runs under
 `id-ID` and failed without it ("2,25 x 2 seed copies").
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
 decided.
