@@ -17,7 +17,13 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S176.**
+Sorted 2026-11-30, the scenario test of build `20261130-090728` (findings 2026-11-30): S145,
+S152, S169 to S172, S111, S115 and S165 to S167 held and closed; S173 and S174 new, small
+points in group 3's files, taken into the run's group 4 (S173 reported `ok` while wrong); S175
+new (equations rebound by name to a remade pattern not driving it, reported `ok`; bears on
+S54) and S176 new (`doc_pack` `VERIFY_FAILED` for copies that are right; bears on S18), not in
+this run; S92 and S5 met again. The run goes on with group 4.
 Sorted 2026-11-29, the scenario test of build `20261129-201751` (findings 2026-11-29): S156,
 S125, S124, S146, S163 and S164 held and closed; S165 to S167 new, small points in group 2's
 files, taken into the run's group 3 (S165 reported `ok` while wrong); S168 new (S95 again in
@@ -412,6 +418,15 @@ line in `part_derive`'s description, not an `into`).
     entity, as SOLIDWORKS does, its value read back. Test: a horizontal dimension from a
     sketch circle's centre to a model vertex (fails now: refused "needs sketch_segment or
     sketch_point or origin").
+  - **S173** (default model), filed 2026-11-30 from group 3's scenario test: `model_measure`'s
+    `crossingsMm` gives every point where the curve meets the face, both walls for a line
+    through a hole. Test: the level line at y 10 from x -30 to -10 across the Ø5.5 hole at
+    x -20, both crossings expected (fails now: [-17.25, 10, 0] only).
+  - **S174** (Sonnet), filed 2026-11-30 from group 3's scenario test: `model_measure`'s
+    refusal of a name that resolved to a feature names `{type:'body', name}` when a body of
+    that name exists; no new option. Test: `b: {name:'Box'}` where the body and the feature
+    that made it are both named Box (fails now: refused "resolved to feature 'Box' ...", no
+    word of `type:'body'`).
 - **Group 5, documents, session and drawings** (`DocumentService.cs`, `SessionService.cs`,
   `PartFeatureService.Mirror.cs`, `BodyService.cs`, `FeatureManagementService.cs`
   `feature_delete`, `DrawingService*.cs`), with the owner's extras:
@@ -502,7 +517,7 @@ line in `part_derive`'s description, not an `into`).
   2026-11-21's leftovers, filed at its closing: the next plan); S161 and S162 (filed
   2026-11-27 from group 1's scenario test: the next plan, S162 the owner's choice of a
   result's shape); S168 (filed 2026-11-29 from group 2's scenario test: the next plan);
-  S89 and S118 (Waiting, proved by a session that meets their case).
+  S175 and S176 (filed 2026-11-30 from group 3's scenario test: the next plan); S89 and S118 (Waiting, proved by a session that meets their case).
 
 ### Lessons
 
@@ -564,13 +579,15 @@ line in `part_derive`'s description, not an `into`).
 - [x] S166: committed (6f0b2a8; default model, 123k tokens, 13 min, 41 calls)
 - [x] S167: committed (a743b98; Sonnet, 228k tokens, 26 min, 88 calls over two rounds; the second made its numbers culture-invariant, "2,485" read in the host's locale)
 - [x] Group 3: full live tests and release (build: 20261130-090728, tag build-20261130-090728 at e614682, pushed, registered in the three projects, release page with no files; release subagent Sonnet 75k tokens, 2 min, 16 calls; live tests on a743b98 started 2026-11-29 23:03 by `run-1127\group3-launch.ps1`, pid 13604, 1.46 GB free before, every class as group 2's list, output `group3.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP3-1127 START`; the commits from 60a0de0 on not pushed yet; the session's watcher ended by Claude Code for low memory at about 23:20, the run going on detached). **Live tests done on a743b98**, `END 0` 2026-11-30 02:57: SketchEdit 89/89, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 50/50, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 and 2), Molding 4/4, Properties 26/27 (S72, as in group 2), Assembly 71/72 (one guard stop after 24 tests, the rest one by one; the failure `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, SOLIDWORKS refusing every equation until restarted, as in group 1, rerun alone after a restart 09:06 and passed: a flake), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in 93039a3 (S172). Next: the release
-- [ ] Group 3: scenario test (session id: aa782178-5dbd-49f8-be0b-02e044752a7c; launcher `run-1127\check3.ps1`, output `check3.out.txt`; 1.0 GB free with SOLIDWORKS restarted from its exe at 09:12, the rest held by the owner's apps), its entry committed and sorted
+- [x] Group 3: scenario test (session id: aa782178-5dbd-49f8-be0b-02e044752a7c; launcher `run-1127\check3.ps1`, output `check3.out.txt`; 1.0 GB free with SOLIDWORKS restarted from its exe at 09:12, the rest held by the owner's apps; check session about 14 min (09:10 to 09:24), 158 calls, entry 10a755c; all eleven held, closed; S173 and S174 into group 4, S175 and S176 filed; S92 met mid-check, SOLIDWORKS restarted after; sort subagent default model 175k tokens, 4 min, 40 calls), its entry committed and sorted
 - [ ] S143: probed
 - [ ] S147: probed
 - [ ] S154: committed
 - [ ] S65 (p): committed
 - [ ] S65 (q): committed
 - [ ] S65 (n): committed
+- [ ] S173: committed
+- [ ] S174: committed
 - [ ] Group 4: full live tests and release (build: )
 - [ ] Group 4: scenario test (session id: ), its entry committed and sorted
 - [ ] S134: committed
@@ -652,6 +669,8 @@ Met again 2026-11-27 (findings 2026-11-27, the scenario test of build `20261127-
 point 11): a STEP export opened by `doc_open`, 16 surface bodies, as before.
 Met again 2026-11-29 (findings 2026-11-29, the scenario test of build `20261129-201751`,
 point 12): a STEP export opened by `doc_open`, 16 surface bodies, as before.
+Met again 2026-11-30 (findings 2026-11-30, the scenario test of build `20261130-090728`,
+point 15): a STEP export opened by `doc_open`, 16 surface bodies, as before.
 
 **Upstream: issue #2, open.**
 
@@ -1848,6 +1867,16 @@ figure (+38 764.1, -190.852): in the state the reads are wrong and the writes re
 the stored values hold through rebuilds. For (c): in both entries of the day the state was
 met about two hours into the process, after sketch edits, mates and saves, no restart
 between. Workaround: no equations, every size typed.
+Met again 2026-11-30 (findings 2026-11-30, the scenario test of build `20261130-090728`, point
+13), mid-session: about 25 calls after point 12 (the globals set back fine, then a read-only
+part rebuilt, a STEP exported and imported, a drawing with two sections, the same part
+reopened, a pattern deleted and made again), rewriting two pattern equations failed
+`VERIFY_FAILED` with the state's message (13 rows read 0, restart), a plain two-global change
+likewise, and `"T" = 15mm` on a new part `FEATURE_FAILED` with the restart hint: the messages
+were right. A second server process was in `otherServerPids` throughout; not restarted (the
+owner's call). Whether point 12 (S175, equations rebound to a remade pattern not driving it)
+was an early stage of the state is not known: every other equation still drove its dimension
+then.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -2302,6 +2331,94 @@ because the plan takes into a later group only new points in the group's own fil
 `feature_rename`'s result is not in group 2's (S149 (a) in group 6 touches its input only):
 for the next plan.
 
+### S173 - `model_measure` of a straight line through a hole's wall twice gives one point in `crossingsMm`, reported `ok` - OPEN 2026-11-30
+
+Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point 2;
+a new point of S171, in a case its test never had (its spline crossed once, its circle twice).
+Four straight sketch lines on the front plane, each passing through a hole's wall twice, each
+read `distanceMm` 0 with **one** point in `crossingsMm`: a level line at y 10 from x -30 to -10
+across the Ø5.5 hole at x -20 gave [-17.25, 10, 0] only (not [-22.75, 10, 0]); a line (10, 3)
+to (30, 17) across the Ø5.2 hole at x 20 gave [17.4, 8.18, 0] only (not [22.6, 11.82, 0]), the
+same with a and b swapped; another sloped line its far crossing only. A spline through the same
+hole gave both crossings. Distance 0 is right; the list is short, while the field reads as every
+point where the curve meets the face (S171's decision). Reported `ok` while wrong. Bears on
+S171.
+
+Proposed by the sort: `crossingsMm` holds every point where the curve meets the face, both
+walls for a line through a hole; why the sampling keeps one minimum of a line's two not yet
+known. Local. Not decided.
+Decided 2026-11-30 by the run, not the owner: taken into the run of 2026-11-27, group 4,
+default model, test first, because it is a small point in group 3's files (S171's crossings in
+`MeasureService.cs`), a case S171's test never had, needing no choice of the owner's. Test to
+start from: the level line at y 10 from x -30 to -10 across the Ø5.5 hole at x -20, both
+crossings [-22.75, 10, 0] and [-17.25, 10, 0] expected (fails now: [-17.25, 10, 0] only).
+
+### S174 - `model_measure` takes a body's name alone for the feature of that name, refused with no word of `type:'body'` - OPEN 2026-11-30
+
+Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point 3;
+a small point beside S172's fix. `b: {name:'Box'}`, meant for the body named after the feature
+that made it (as SOLIDWORKS names bodies), was refused "resolved to feature 'Box', but this
+parameter needs face or ... or body", with no word of adding `type:'body'`, while the tool's
+description reads "a body (id, name or {type:'body',at})". A body's name is nearly always a
+feature's name too, so the name form works only with the type (`{type:'body', name}` read
+right). Not reported `ok`: a refusal whose hint does not name the form that works (S64's kind).
+Bears on S172.
+
+Proposed by the session: the hint names `{type:'body', name}`. Local. Not decided.
+Decided 2026-11-30 by the run, not the owner: taken into the run of 2026-11-27, group 4,
+Sonnet, test first, because it is a small point in group 3's files (S172's body entity in
+`model_measure`), needing no choice of the owner's: the refusal's hint names `{type:'body',
+name}` when a body of that name exists, no new option. Test to start from: `b: {name:'Box'}`
+where the body and the feature that made it are both named Box (fails now: refused "resolved to
+feature 'Box' ...", no word of `type:'body'`).
+
+### S175 - Equations rebound by name to a remade pattern do not drive it, and `equation_set` reports `ok` - OPEN 2026-11-30
+
+Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point
+12; bears on S54 (closed 2026-11-14: "a feature given that name later takes them over"). A part
+whose linear pattern's two spacings are driven by globals (`"D3@<pattern>" = "PitchX"`,
+`"D4@<pattern>" = "PitchZ"`, the seed's placement sketch by `"PitchX" / 2` and `"PitchZ" / 2`):
+the pattern deleted (`feature_delete`, equations kept, "'Equations' now has rebuild error 51")
+and made again by `feature_pattern_linear` under the same name, which warned "2 equation(s) ...
+now bind by name to '<pattern>'", the volume equal to the original. Then ten globals in one
+`equation_set` (the pitches 90/50 to 110/60): `ok`, the volume equal to the reference, only
+"The rebuild reported problems"; `doc_rebuild`, plain and forced, gave error 51 on the
+Equations folder each time; `dimension_list` showed the spacings at 90 and 50 with the
+equations attached, and `face_list` put the holes at x 55 and -35, z 30 and -20 (the seed moved,
+the instances did not follow) where ±55, ±30 were meant. Hole positions do not change the
+volume, so no volume check could see it, and `equation_set` verified the globals it wrote, not
+the dimensions that depend on them. Reported `ok` while wrong. Whether it was an early stage of
+S92's state, met about 25 calls later in the same session (point 13), is not known: every other
+equation still drove its dimension then.
+
+Proposed by the session: after a pick-up the server reads each picked-up dimension against its
+equation and warns where they differ (or where error 51 stays on the Equations folder), and
+`equation_set` checks every equation-driven dimension, not only the rows it wrote. Local. Not
+decided.
+Decided 2026-11-30 by the run, not the owner: left out of the run, by the run's rule "a new
+point needing the owner (a choice, a new option, a large change), a new Open item, not in this
+run", because it is a larger change (a check across every equation-driven dimension): for the
+next plan.
+
+### S176 - `doc_pack` reports `VERIFY_FAILED` for copies that are right - OPEN 2026-11-30
+
+Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point
+14; bears on S18 (closed 2026-11-12, whose (1) was copies of a read-only source still
+referencing the originals). An assembly mated by hand in SOLIDWORKS (two parts in its folder),
+opened editable, packed to a new folder: `VERIFY_FAILED` "Some copies still reference other
+files: <asm> → <original folder>\<part> (twice) ... The copies were written". With the original
+closed, the copied assembly opened and loaded both parts from the copy folder
+(`asm_component_list` paths, `doc_list`), 2 mates without error, the same volume. A failure
+reported for a pack that worked; the session's guess: the check reads the references while the
+originals are still open.
+
+Proposed by the sort: a probe first (the copies' references read with the originals open and
+closed); then the check reads what the copies hold on disk. Local. Not decided.
+Decided 2026-11-30 by the run, not the owner: filed Open, out of the run of 2026-11-27, because
+the plan takes into a later group only new points in the checked group's own files, and
+`doc_pack` is not in group 3's (`DocumentService.cs` there for `doc_rebuild` only): for the
+next plan.
+
 ## Waiting
 
 ### S89 - SOLIDWORKS started by `sw_connect launch` cannot be reached from a later server process - BUILT 2026-11-22, proof: a session that runs `sw_connect {launch:true}` with SOLIDWORKS closed
@@ -2482,546 +2599,3 @@ parts the owner had edited by hand", point 1; "a swept shell part with mirrored 
 both the negative globals read 0, so S112's own sign fired as well, and in the first the
 derived rows read their literal part, not 0, which this sign does not judge. The widened sign
 alone was not seen live; the proof stays a session in the state whose globals read right.
-
-### S145 - `model_measure` of two parallel cylinders reads `parallel: false`, reported `ok` - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Sorted out of the entry of 2026-11-25 ("two printed plates trimmed and their bolt pattern cut
-from 2 x 2 to 1 x 2"), point 1, on build `20261124-174916`. Between two cylindrical faces in
-an assembly (a Ø5.5 and a Ø5.2 hole, `face_list` giving both axes `[0,0,1]`, and on the other
-side both `[0,0,-1]`) `model_measure` returned `centerDistanceMm: 0.00497` and `parallel:
-false`, four pairs alike. The axes are parallel; a reader taking the field at its word would
-think the holes skewed. Reported `ok` while wrong.
-
-Proposed by the session: for two cylinders (or cones) `parallel` computed from their axes,
-or left out where the tool did not compute it. Local. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: `parallel` from the axes of two cylinders or cones, or left out where not computed (`## Run 2026-11-27`).
-Probe 2026-11-29 (live, before the fix): Measure gives `parallel` and `perpendicular` with an
-angle only (two planes, two lines, a line and a plane read them right); where it gives no
-angle it reads both false whatever the geometry: two holes along y, their top circles, a
-hole and a side face parallel to its axis, a hole and a vertical line edge, a vertex and a
-face. A hole and the top face across its axis gave no measurement at all.
-Cause: `model_measure` passed `IMeasure.IsParallel` and `IsPerpendicular` on for every pair,
-and Measure computes them only for pairs it gives an angle for.
-Fix: `MeasureService.MeasureAsync` reads the axis of a cylindrical or conical face or a
-circular edge (`AxisOf`, a component's geometry mapped through its transform with
-`ReferenceService.ToDoc`); for two axes `parallel` and `perpendicular` come from them
-(`AsmMath.LineToLine`, 1e-6 rad, an interop-free function with a unit test), and a new
-result field `axisDistanceMm` gives the shortest distance between the axes (0 coaxial). A
-pair with an angle keeps Measure's reading; any other pair gets neither field. No
-description changed (a field in the result).
-Before: the new `ReferenceLiveTests.Two_parallel_holes_measure_parallel_from_their_axes`
-(Ø5.5 and Ø5.2 holes in a part) and
-`AssemblyLiveTests.Two_parallel_holes_in_an_assembly_measure_parallel_from_their_axes` (the
-same in two plates, the second turned 90° about the axis) failed, "parallel False", both.
-After: both pass, with the part's top circles parallel and 40 mm apart, a hole and a side
-face giving neither field, and in the assembly a third plate turned 90° about x
-perpendicular, not parallel, 100 mm between the axes (read in part space it would be
-parallel); with the measure tests of `ReferenceLiveTests` (5), the rotated insert of
-`AssemblyLiveTests` and the eleven of `ModellingLiveTests`, 19/19 live; the new
-`AssemblyMathTests.Two_axes_are_parallel_perpendicular_or_skew_with_their_distance`, unit
-tests 378/378; `check_repo` ok.
-Made stricter: `parallel` and `perpendicular` are left out for a pair that has neither an
-angle nor two axes, where they read false before; nothing that passed is refused.
-Decided 2026-11-29 by the run, not the owner: the axis rule covers circular edges as well as
-cylindrical and conical faces, and gives `perpendicular` with `parallel`, because Measure
-reads both false for them alike and one axis reader serves all three.
-Decided 2026-11-29 by the run, not the owner: "the axes' distance" is a new result field,
-`axisDistanceMm`, the shortest distance between the two axis lines, given for every pair of
-axes, because `centerDistanceMm` is Measure's own reading by its arc option, and a field in
-the result costs none of the tool list's budget.
-Decided 2026-11-29 by the run, not the owner: a pair Measure gives no angle for and that has
-not two axes gets neither `parallel` nor `perpendicular`, not Measure's false, because the
-probe showed the false there whatever the geometry; a pair with an angle keeps Measure's
-reading, right in every case probed.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S152 - `asm_interference` on a component inside a subassembly answers "0 touching" without saying the subassembly's inner pairs are not checked - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Sorted out of two entries of 2026-11-25 on build `20261124-174916` ("a new part from a face
-sketch", point 5; "two plain plates with a hole cut each", point 1). `asm_interference
-{components:[<one part inside a subassembly>], includeCoincident:true}` in the assembly that
-holds the subassembly answered `count 0`, `touching 0`, the check line "listed 2 pair(s): 2
-overlapping, 0 touching ...; 0 of the 2 involve <the part>". The part touches three to five
-neighbours inside its own subassembly (the same call there listed them): the parent does not
-check components of one subassembly against each other, and the result does not say so. A
-reader takes "0 touching" for a part that rests on nothing. Reported `ok`, true for what it
-checked.
-
-Proposed by the sessions: when a component named is inside a subassembly, the result says
-that pairs inside it are not checked and names the subassembly. Local. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the result says pairs inside a subassembly are not checked from the parent, naming it (`## Run 2026-11-27`).
-Cause: with `TreatSubAssembliesAsComponents` on, SOLIDWORKS checks the parent's components
-against each other and never the parts inside one subassembly; the result gave no sign of it,
-so a part named from inside a subassembly read "0 touching". Probe 2026-11-29 (live): the
-pairs of a part inside a subassembly with a component outside it are listed, each child
-under its own name, so only the pairs inside the one subassembly are missing.
-Fix: `AssemblyService.Interference` warns when a component named has a "/" in its name
-(`AsmMath.SubassembliesOf`): "Pairs of parts inside the same subassembly are not checked
-from here: <subassembly> holds the component named; run asm_interference in the
-subassembly's own document to check them." A component at the top level draws no warning.
-No description changed (a warning in the result).
-Before: the new `AssemblyLiveTests.Interference_of_a_component_inside_a_subassembly_says_its_inner_pairs_are_not_checked`
-(two touching cubes in a subassembly, one named from the parent, `includeCoincident`) failed,
-"no warning naming sbi_sub_2d7b41-1: ''" (touching 0, the pair listed 1 in the subassembly).
-After: it passes, and with it the two interference tests of `AssemblyLiveTests` (cubes
-overlapping, S62 (e)'s) and the concentric/tangent test that names top-level components,
-4/4 live; unit tests 378/378; `check_repo` ok.
-Made stricter: a result for a component inside a subassembly now carries a warning; no
-count or row changes.
-Decided 2026-11-29 by the run, not the owner: a warning in the result, not a new option or
-description text, naming the immediate subassembly of each component named, because the tool
-list is at its byte budget and the owner's decision asks for the subassembly named and the way.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S169 - S148 (a): a subassembly changed unsaved in its open document reads stale from its parent, listing and interference saying nothing - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Point (a) of S148 (closed 2026-11-29; its (b) is S170) (finding 2026-11-25, on build `20261124-174916`):
-three components inserted and mated in an open subassembly, unsaved; on its open parent
-`asm_component_list {allLevels}` listed the subassembly with its old 9 children and
-`asm_interference` ran over those 9, both `ok`, with no word. Only after `doc_save` of the
-subassembly and `doc_rebuild {force:true}` of the parent did the parent read 12: a check that
-can pass on stale data.
-Decided 2026-11-27 by the owner: (a) taken into the run of 2026-11-27, group 3: the parent's listing and interference warn of a subassembly open and dirty or with another child count (`## Run 2026-11-27`).
-Probe 2026-11-29 (live, before the fix): a component moved in the subassembly, unsaved, reads
-at once from the parent at its new place, and the subassembly's save flag stays off; a plain
-`doc_rebuild` of the parent (as a forced one, S148 (b)) then leaves the subassembly dirty.
-Components added there are not read until it is saved and the parent rebuilt with force.
-Cause: the parent reads the subassembly's components as last saved until that save and forced
-rebuild; neither tool compared what it read with the subassembly's open document.
-Fix: `AssemblyService.WarnStaleSubassemblies`, called by `asm_component_list` and
-`asm_interference`: for each subassembly (any level, not suppressed) whose document is open,
-the top-level component names of that document against the children the parent reads for
-each instance (`AsmMath.StaleSubassembly`, interop-free, with a unit test); where they differ,
-a warning: "Subassembly <instances> reads stale here: its document '<doc>', open[ with unsaved
-changes], holds N component(s), this assembly reads M (not read: …) (no longer in it: …).
-doc_save it, then doc_rebuild {force:true} this assembly, and read again." No description
-changed (a warning in the result).
-Before: the new `AssemblyLiveTests.A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference`
-(a subassembly of 2 cubes in a parent, 3 more inserted in it unsaved) failed, "no warning
-naming s148_sub_1ebc72-1 (the parent reads 2 children of 5, total 3): ''".
-After: it passes, with a move in the subassembly and a rebuild of the parent drawing no
-warning before, and none after `doc_save` and the forced rebuild (5 children read); with it
-the listing of subassemblies, the four interference tests (S152's included), S109's
-subassembly open beside its parent, and the flexible and rigid subassembly tests, 9/9 live;
-the new `AssemblyMathTests.A_subassembly_reads_stale_when_its_open_document_holds_other_components`,
-unit tests 379/379; `check_repo` ok.
-Made stricter: a parent's listing and interference now warn where an open subassembly holds
-other components than they read; no count or row changes.
-Decided 2026-11-29 by the run, not the owner: the warning fires on the children differing by
-name (a replace keeps the count), the unsaved changes named in it, not on a dirty subassembly
-alone, because the probe showed an unsaved move reads right from the parent and any rebuild of
-the parent leaves the subassembly dirty, so a dirty-alone warning would follow every rebuild
-and survive its own way out.
-Decided 2026-11-29 by the run, not the owner: a warning in the result, one shared helper for
-both tools, not a new option or description text, because the tool list is at its byte budget.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S170 - S148 (b): a rebuild left every document the parent references unsaved, owned and the user's alike, and the result named none - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Point (b) of S148 (closed 2026-11-29; its (a) is S169) (finding 2026-11-25, on build
-`20261124-174916`): after a forced rebuild of a parent, `model_review` gave `needs_rebuild`
-(a plain `doc_rebuild` of 0.27 s cleared it), and the forced rebuild left every document the
-parent references unsaved, read-only and foreign ones included (about 30), so a session had
-to take care to save only its own and had no list of them.
-Decided 2026-11-27 by the owner: (b) taken into the run of 2026-11-27, group 3: the forced rebuild names the documents it left dirty, owned and foreign apart (`## Run 2026-11-27`).
-Cause: `doc_rebuild` returned the rebuilt document's own state only; the other open documents
-it marked unsaved (SOLIDWORKS sets their save flag at a forced rebuild, a part the user
-opened as well as one the server owns, seen live) were not read.
-Fix: `FeatureManagementService.RebuildAsync` reads the save flag of every other open document
-before and after the rebuild; the ones clean before and unsaved after are named in two new
-fields of `RebuildResult`, `leftDirtyOwned` (owned, adopted: the server's to save) and
-`leftDirtyForeign` (the user's, read-only: not its to save), each entry `<title> (<handle>)`,
-a field left out when empty. A document unsaved before the call is not named (not this call's).
-No description changed (fields of the result).
-Before: the new `AssemblyLiveTests.A_forced_rebuild_names_the_documents_it_left_unsaved_owned_and_foreign_apart`
-(a parent of an owned cube and a cube the user opened, forced rebuild) failed, "Assert.Equal()
-Failure: Collections differ ... Expected: ["s148bA_1b45aa.SLDPRT (D1)"] Actual: []": the
-rebuild left both unsaved and the result named none.
-After: it passes; with `Rebuild_of_a_clean_part_reports_no_errors`,
-`Rebuild_refuses_while_a_sketch_is_open`,
-`The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users` and S169's
-test, 5/5 live; unit tests 379/379; `check_repo` ok.
-Made stricter: a rebuild's result now says which other documents it left unsaved; nothing
-else in it changes.
-Decided 2026-11-29 by the run, not the owner: the plain rebuild names them too, not only the
-forced one, because S169's probe showed a plain `doc_rebuild` of the parent also leaves an
-open subassembly dirty, and the same read serves both.
-Decided 2026-11-29 by the run, not the owner: the documents the call itself made unsaved,
-not every unsaved one, because the fault is what the rebuild leaves behind, and a list of
-every unsaved document would name work that was already open before it.
-Decided 2026-11-29 by the run, not the owner: two result fields, not a warning and not a new
-option or description text, because the tool list is at its byte budget and a list the
-session acts on (what to save, what to leave) is better a field than a sentence.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S171 - S153 (a): `model_measure` gave nothing for a curve crossing a face, where the distance is 0 - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Point (a) of S153 (its (b) stays Open there) (finding 2026-11-25, on build
-`20261124-174916`): between a sketch spline and a cylindrical face it crosses,
-`NOT_SUPPORTED` "SOLIDWORKS reported no applicable measurement", twice, where a distance of 0
-(or the crossing point) was expected; worked round with sketch points either side, 6 calls
-where 2 were meant.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (a) a probe first, distance 0 and the crossing point where the curve crosses the face (`## Run 2026-11-27`).
-Probe 2026-11-29 (live, a block with a Ø10 hole along y, front-plane sketches against the
-hole's wall): SOLIDWORKS' Measure gives nothing (every value "not applicable") for any curve
-that crosses the face, a spline (once or twice), a line and a circle alike, and measures the
-same curves right when they miss it (a spline and a line 15 from the wall: distance 15,
-center distance 20). Where the curve meets the face can be read: the curve sampled by its
-parameter (`ICurve.GetEndParams`, `Evaluate2`, the sketch's transform; an edge's
-`GetCurveParams2` and `Evaluate2`) against `IFace2.GetClosestPointOn`.
-Cause: Measure has no reading for a curve that passes through a face, and the tool reported
-that as no measurement.
-Fix: `MeasureService.Crossings`: where Measure gives nothing for an edge or sketch segment
-and a face, the curve is sampled at 256 parameters against the face's closest points, each
-local minimum refined by a golden section and kept when it reaches 1e-8 m (SOLIDWORKS'
-modelling tolerance); with one or more, the result is `distanceMm: 0` and a new field
-`crossingsMm` (the points, mm, document space; a component's geometry mapped by its
-transform). A curve lying along the face, or none met, keeps the `NOT_SUPPORTED`. No
-description changed (a field of the result).
-Before: the new `ReferenceLiveTests.A_sketch_spline_crossing_a_hole_measures_0_at_the_crossing`
-failed, "SOLIDWORKS reported no applicable measurement for sketch segment Spline1 and face
-F7." (NOT_SUPPORTED).
-After: it passes (the spline's crossing at [5, 8.612415, 0]; a Ø4 circle's two at y 13 and
-17; a spline that misses measured 15 by SOLIDWORKS, no crossings); with the six other
-`model_measure` tests of `ReferenceLiveTests`, the plane edit that measures, the split-line
-disc and the two assembly measures, 11/11 live; unit tests 379/379; `check_repo` ok.
-Made stricter: none; a pair that was refused now reads distance 0 with its crossing points.
-Decided 2026-11-29 by the run, not the owner: the crossings read by the server only where
-Measure gives nothing, its own values kept wherever it gives any, because the probe showed
-Measure right for the same curves when they miss the face, and sampling is the weaker reading.
-Decided 2026-11-29 by the run, not the owner: every point where the curve meets the face, in
-a result field `crossingsMm` beside `distanceMm` 0, not a warning or description text,
-because a curve can cross a face more than once (the circle, twice) and the tool list is at
-its byte budget.
-Decided 2026-11-29 by the run, not the owner: no minimum distance computed for a curve that
-misses the face where Measure gives nothing (the error kept), because sampling proves a
-crossing (distance 0) but not that a local minimum is the least.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S172 - S153 (b): `model_measure` took no body, refused twice, its hint pointing at a form it refused - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Point (b) of S153 (closed 2026-11-29; its (a) is S171) (finding 2026-11-25, on build
-`20261124-174916`): to a whole body, `b: {type:'body', at:[...]}` was refused "'at' works for
-face, edge, vertex and sketch_point; use 'name' for body", then `b: {type:'body', id:'B13'}`
-refused "needs face or edge or vertex or plane or axis or point or sketch_segment or
-sketch_point or origin or coordsys": the first hint pointed at a form the tool did not take
-(S64's kind), and the distance from an entity to a body, the plain way to read a clearance, was
-measured face by face instead.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: (b) a body taken as an entity (by name or id), the distance the minimum over its faces with that face named, the hint fixed (`## Run 2026-11-27`; "the cheapest form" for this new option, the owner).
-Cause: `model_measure` resolved its entities against a list of kinds that left out a body, and the
-resolver's `at` refusal for a body named a form (`name`) that the same list then refused.
-Fix: `MeasureService`: `body` joins the kinds a measure takes, resolved by id, by name or by
-`{type:'body', at}` (a point on one of its faces, as `model_mass` takes it); with a body on one
-side and a face, edge, vertex, plane, axis, point or sketch entity on the other, each of the
-body's faces is measured against that entity as a pair (the existing pair measure, the
-crossings of S171 included) and the least distance is the result, its full pair reading, with
-a new result field `nearestFace` naming the face by id. The pair measure became its own method
-(`MeasurePair`) so a body's faces and a plain pair share it. A body alone, two bodies, and a
-body in an assembly are refused (`INVALID_ARGUMENT`) with a word of what to use; the entity's
-own face and faces that give no distance (touching ones) are left out of the minimum. The
-tool's description gained a clause for it (below).
-Description changed: `model_measure` gains "a body (id, name or {type:'body',at}) against one of
-them: the least over its faces, nearestFace"; paid for by trimming `model_measure` itself
-("(SOLIDWORKS Measure)", "between", "the values that apply" to "what applies", "needs a type
-here" to "needs a type") and `model_compare`'s last sentence ("SOLIDWORKS opens one document
-per file name" dropped, two clauses shortened, the meaning kept). `--check-catalog` ok (165 tools, 247.6 KB), `docs/tools.md`
-regenerated for both, `ContractTests.Tool_catalog_follows_the_conventions` passes.
-Before: the new `ReferenceLiveTests.A_point_measures_its_distance_to_a_body_by_the_nearest_face`
-(a point at (150, 5, 0) between a block and a small box; the box by id, the block by name, the
-box by a point on its top face; a body alone and two bodies refused) failed, "SwException :
-'b' resolved to body B1, but this parameter needs face or edge or vertex or plane or axis or
-point or sketch_segment or sketch_point or origin or coordsys." (run on the code before, with
-its `nearestFace` line left out as the field did not exist yet).
-After: it passes (40 to the box's x = 190 face, named by `nearestFace`, equal to the face
-measured alone; 100 to the block by name; 40 by the point on the box; both refusals); with the
-spline-crossing test of S171, the two-holes, distance, angle, single-entity, hole-edge and
-bad-reference measure tests, the assembly two-holes test, the rotated-insert measure and the
-split-line disc, 11/11 live; unit tests 379/379; `check_repo` ok.
-Made stricter: none; pairs that were refused (a body at one end) now read a distance, and the
-other pairs run the same code as before.
-Decided 2026-11-29 by the run, not the owner: the least distance over the body's faces, each
-face measured as an ordinary pair, not Measure's own reading of a selected body, because the
-owner chose the cheapest form and the pair measure is the one already verified; its price is
-one Measure per face (about 0.1 s each), so a body of hundreds of faces takes seconds.
-Decided 2026-11-29 by the run, not the owner: the nearest face named in a result field
-`nearestFace`, not a warning or description text, because a field costs none of the tool
-list's byte budget and a session reads it where it acts.
-Decided 2026-11-29 by the run, not the owner: a body alone, two bodies and a body in an
-assembly refused with a hint, not guessed at, because the owner's step names a point and a
-body, and a minimum over faces of two bodies, or over components' bodies in assembly space, is
-not what the single-entity form verified.
-Decided 2026-11-29 by the run, not the owner: the entity's own face and faces with no distance
-left out of the minimum, and a body none of whose faces gives a distance refused
-`NOT_SUPPORTED` as before, because a touching face has no distance in Measure, and 0 would be
-invented.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S111 - `asm_mate_list` gives a limit mate's distance and dimension but not its limits - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Sorted out of the entry of 2026-11-21 (the scenario test of build `20261121-205309`), point 5.
-`asm_mate_list` on an assembly with a limit distance mate gave its distance and its
-dimension but not its limits (minimum and maximum); they were readable only through
-`dimension_tolerance_set`'s `previous` or a refused `dimension_set` (S110's message). A
-missing field, not reported `ok` while wrong.
-
-Proposed: `asm_mate_list` gives a limit mate's limits beside its distance (the distance
-mate's `MinimumDistance` and `MaximumDistance`, an angle mate's `MinimumAngle` and
-`MaximumAngle`, which S110's refusal already reads). Local, small: not in this run, for
-the next plan. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the limits beside the distance, as proposed (`## Run 2026-11-27`).
-Cause: `MateRow` read the mate's dimension only; the minimum and maximum live in the mate's
-definition (`IDistanceMateFeatureData.MinimumDistance` and `MaximumDistance`,
-`IAngleMateFeatureData.MinimumAngle` and `MaximumAngle`), which only S110's refusal read.
-Fix: `AssemblyService.MateLimits` reads them from the definition; `asm_mate_list` (and the
-mate rows of `asm_mate_add` and `model_review`, one row type) give `minMm` and `maxMm` for a
-limit distance mate, `minDeg` and `maxDeg` for a limit angle mate, in mm and degrees, and
-none for any other mate (a range only: minimum below maximum). No new option, no
-description changed (fields in the result).
-Before: the new `AssemblyLiveTests.Mate_list_gives_a_limit_distance_mates_limits_beside_its_distance`
-(limit distance mate 5 to 20, beside a plain distance mate) failed, "the limits 5 and 20 are
-not listed: {..."distanceMm":10,"dimension":"D1@LimitDistance1"}", and
-`Mate_list_gives_a_limit_angle_mates_limits_in_degrees` (30 to 50) failed alike.
-After: both pass, 2/2 live, the plain distance mate listing no limits; with the seven
-live tests that read mate rows or limit mates (`Plane_mates_coincident_and_distance_...`,
-`Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes`,
-`Parallel_perpendicular_and_angle_mates_orient_the_component`,
-`A_mate_s_row_reads_an_origin_as_one`,
-`Setting_a_subassembly_rigid_names_the_mates_it_puts_in_error`,
-`Limit_distance_and_symmetric_mates_hold_their_geometry_and_read_back`,
-`Dimension_set_of_a_limit_mates_nominal_outside_its_limits_...`), 9/9 live; unit tests
-379/379; `check_repo` ok.
-Made stricter: nothing; a field is added to a mate's row only where the mate is a limit mate.
-Decided 2026-11-29 by the run, not the owner: the limits are fields `minMm`, `maxMm`,
-`minDeg` and `maxDeg` on every mate row, as `AsmMateRequest` names its inputs (`MinMm`,
-`MaxMm`, `MinDeg`, `MaxDeg`), not a nested object, because the row is flat and the add and
-list rows are one type.
-Decided 2026-11-29 by the run, not the owner: a mate has limits only when its minimum is below
-its maximum, because a plain distance or angle mate reads no range and a field of 0 would
-read as a limit; the tool description is left as it is, because the list is at its byte
-budget and a field in a result costs none of it.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S115 - `dimension_list` on an assembly lists no dimensions, though a component's dimension is set from there - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-002030`), point 6.
-`dimension_list` on a two-part assembly returned `"dimensions":[], "total":0`, though
-`dimension_set` sets a component's dimension from there by `D1@<feature>@<component>-1.Part`;
-the name had to be known beforehand. A missing option, not reported `ok` while wrong.
-
-Proposed: `dimension_list` on an assembly lists the components' dimensions by the names
-`dimension_set` takes there (all, or one component's), beside the assembly's own. Local,
-small: not in this run, for the next plan. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 3: the components' dimensions by the names `dimension_set` takes, capped, no new option (`## Run 2026-11-27`).
-Cause: `dimension_list` listed the features' display dimensions of the assembly's own tree
-only; a component's features are in its part's document, so no 'D1@<feature>@<component>'
-name came up, though `dimension_set` resolves one there (`IModelDoc2.Parameter` on the
-assembly).
-Fix: on an assembly without `feature` or `sketch`, `FeatureManagementService.ComponentDimensions`
-adds each part component's dimensions, as `<name>@<component>`, after the assembly's own; each
-name is looked up in the assembly first and the value read there, so a name the assembly does
-not take is left out (a part in a subassembly may be one: its component name is a path, not tried) and a
-configuration of the component shows. A suppressed or lightweight component is warned of. Paging
-is the tool's: `limit` and `offset` cap the rows, `total` and `truncated` count the rest. No new
-option, no description changed (rows in an existing result).
-Before: the new `AssemblyLiveTests.Dimension_list_on_an_assembly_lists_the_components_dimensions_by_the_names_dimension_set_takes`
-(two cubes and a distance mate) failed, "Sequence contains no matching element" at the
-component's `D1@Boss-Extrude1@<component>`: only the mate's `D1@Distance1` was listed.
-After: it passes, 1/1 live (the component names with their values, the mate's, a listed name set
-by `dimension_set`, `limit` 1 with `total` kept and `truncated`); with the live tests that list
-or set dimensions (`FeatureManagementLiveTests.Dimension_list*` x3,
-`Dimension_set_through_an_assembly_names_the_component_...`,
-`Dimension_set_of_a_limit_mates_nominal_...`), 6/6 live; unit tests 379/379; `check_repo` ok.
-Made stricter: nothing; a part's own listing and any listing by `feature` or `sketch` are as before.
-Decided 2026-11-29 by the run, not the owner: a part inside a subassembly is not listed from the
-top assembly when its name does not resolve there, because every name listed is one
-`dimension_set` takes, and listing a guessed one would not be true; list the subassembly itself.
-Decided 2026-11-29 by the run, not the owner: a component's value is read through the assembly,
-not from its part's document, because the component may use another configuration.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S165 - `feature_pattern_linear` with count 1 in a direction reports a sense SOLIDWORKS does not use, and the warning's way out does not work at count 1 - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 2;
-a new point of S156, in a case its test never had. A hole patterned by `feature_pattern_linear
-{direction:"-x"}` with count 1 in direction 1, on a block whose +x side is off the body, read
-`directionModel [-1, 0, 0]` and "instance faces at the expected positions: 1/1 (1 x 20 mm
-along [-1, 0, 0] ...)", reported `ok`, while SOLIDWORKS' own sense was +x: the count raised to
-2 by `dimension_set` put the new column at +x, off the block (S156's warning then fired,
-rightly). The way out that warning names (make the pattern again by `feature_pattern_linear`
-with the direction's sign, which checks each instance and flips the direction itself) does not
-work at count 1: made again with count 1, it came out the same, there being no instance to
-check and so no flip. Only made with count 2 at once was it flipped ("direction flipped
-(SOLIDWORKS' default ran the other way)"), and a later `D1 = 3` then formed (-1 130.973).
-Reported `ok` while wrong. Bears on S41 (a direction run the way its sign asks) and S156.
-
-Proposed by the session: a direction of count 1 is set to the requested sense when the pattern
-is made (its definition's reverse flag read and set), or the result says the sense is not
-proven and the warning's way names a count of 2 or more. Local. Not decided.
-Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
-default model, test first, because it is a small point in group 2's files (the pattern check
-S156 added), a case S156's test never had, needing no choice of the owner's. Test to start
-from: a pattern made with direction `-x` count 1 on a block whose +x side is off the body, its
-result's sense against SOLIDWORKS' own (fails now: `directionModel [-1, 0, 0]` reported, the
-count raised to 2 forms at +x).
-Cause: a direction of count 1 has no instance, so the instance positions that prove a
-direction's sense (S41) proved nothing there: the pattern was made with SOLIDWORKS' own sense
-along the reference (a standard plane's normal runs +), the result giving the requested sign,
-and the definition kept that flag for a count raised later. Made again with count 1, the same.
-Fix: `feature_pattern_linear` sets a count-1 direction given as a model axis to its sign when
-the pattern is made (the reverse flag set for a negative axis, as the API notes give it for
-component patterns), leaves it out of the flip retries, reads the flag back from the
-definition and says so: "direction 1 (count 1) set to run along [-1, 0, 0] when its count is
-raised". A count-1 direction along a reference (edge, face, axis, plane), or a flag not read
-back, warns: "Direction 1 has count 1, so no instance proves which way SOLIDWORKS runs it
-along ...: a count raised later (dimension_set) may go the other way. Make the pattern with a
-count of 2 or more there to have it checked." "direction flipped (SOLIDWORKS' default ran the
-other way)" is given only for a flip the retries made. S156's warning in `dimension_set` now
-names the way as "... with the direction's sign (+x, -y, ...), which runs it that way (along
-an edge or face reference only with a count of 2 or more there: its instances prove the
-sense)". Text in results only: no description changed.
-Before: the new `PartFeatureLiveTests.Linear_pattern_runs_a_direction_of_count_1_the_requested_way_when_its_count_is_raised`
-(a hole at x 40, z -20 in the 100 x 20 x 60 block, patterned `-x` count 1 and `+z` 2 x 30;
-`count1` set 1 to 2) failed: "Assert.Null() Failure: Value is not null; Expected: null;
-Actual: ["'LPattern1' (2 x 2): instance(s) (2, 1), (2, 2) fo"···, "'D1@LPattern1' went from 1
-to 2 and the volume did"···]" (the new column at x 70, off the block).
-After: it passes: the column at x 10 (two holes' volume, no warning), the check line and no
-flip line; direction 2 `-z` of count 1 raised to 2 puts the row at z -10 (three holes'
-volume); along an edge reference count 1 warns. With the live tests that call
-`feature_pattern_linear` (twelve of `PartFeatureLiveTests`, S156's
-`Dimension_set_of_a_pattern_count_warns_of_instances_that_formed_nothing` among them, and
-`AdvancedFeatureLiveTests.A_rib_and_its_own_pattern_take_a_second_pattern_for_uneven_spacing`),
-14/14 live; unit tests 379/379; the LiveTests project offline 125/125 (622 live skipped),
-`Empty_pattern_instances_are_named_with_the_way_out` with the new text among them;
-`check_repo` ok. No catalog check: no description changed.
-Made stricter: a count-1 direction along a reference warns that its sense is unproven;
-nothing that passed is refused.
-Decided 2026-11-29 by the run, not the owner: the first form (the sense set when the pattern
-is made) for a direction given as a model axis, because SOLIDWORKS keeps the flag at count 1
-(read back, and a count raised by `dimension_set` formed on the requested side, live, for
-`-x` and `-z`); the second form (the sense said unproven, a count of 2 or more named) for a
-direction along a reference, because no rule gives SOLIDWORKS' sense along an edge, face or
-axis without an instance to check it by.
-Decided 2026-11-29 by the run, not the owner: no probe (the count raised to 2 and set back)
-to prove a reference's sense at count 1, because it adds two rebuilds of the pattern and
-still proves nothing when both senses fall off the body; the warning names the way.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S166 - `dimension_set` of a linear pattern's spacing that puts a column off the body blames the direction - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 3;
-a new point of S156. A 2 x 3 pattern (direction 1 `-x` 30, made flipped by the server and
-proven), `D3` (spacing 1) set 30 to 100: the warning read "Direction 1 runs off the body in
-SOLIDWORKS' own sense; flipped, it would run the other way: set the count back, or
-feature_delete ... and make it again ... with the direction's sign". The direction was the one
-asked for; the new spacing put the column at x -60, off a block ending at -50, and flipped it
-would be at x 140, off it as well. The volume (+1 696.46, the three instances gone) and the
-instance list were right; the way the warning names was wrong. Bears on S156.
-
-Proposed by the session: when the batch set a spacing, the warning names the spacing; the flip
-line only when the flipped sense would put the instances on the body (both senses are tried,
-per S156's fix). Local. Not decided.
-Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
-default model, test first, because it is a small point in group 2's files (S156's warning text
-and its instance check), needing no choice of the owner's. Test to start from: a 2 x 3
-pattern, its spacing 1 set so the column runs off the body in both senses (fails now: the flip
-line).
-Cause: S156's warning blamed a direction none of whose instances formed anything as running
-off the body in SOLIDWORKS' own sense and named its flip as the way, without asking where the
-flipped instances would lie, nor what the batch had set: a spacing that puts the column past
-the body in both senses got the flip line and "set the count back".
-Fix: the instance check (`PartFeatureService.CheckLinearInstances`) also asks, for a lost
-direction, whether its flip could put the instances on the body: the seed's face box moved to
-each empty instance in both senses of each lost direction, against each solid body's box
-(`BoxOnAnyBody`, interop-free; boxes loose, so it errs toward the flip; true when a box can't be
-read), as `LinearInstances.FlipFits`. `dimension_set` passes the spacings the batch set on the
-pattern; `FeatureManagementLogic.EmptyInstancesWarning` names them ("... at the spacing set
-('D3@LPattern2' 30 to 100 mm)"), says "set the spacing back or lower it" in place of "set the
-count back" when one was set, and, when the flip can't fit, "Direction 1 runs off the body in
-either sense ...", with no flip line. Text in results only: no description changed.
-Before: the new `PartFeatureLiveTests.Dimension_set_of_a_pattern_spacing_off_the_body_both_ways_names_the_spacing_not_the_flip`
-(a hole at x 40, z -20 in the 100 x 20 x 60 block, patterned `-x` 2 x 30 and `+z` 3 x 20;
-`spacing1` set 30 to 100, the column at x -60, flipped x 140, both off the block) failed:
-"Assert.Contains() Failure: Sub-string not found; String: "'LPattern2' (2 x 3): instance(s)
-(2, 1), (2, 2), ("···; Not found: "'D3@LPattern2'"" (the volume, three holes gone, right).
-After: it passes (the spacing named, "in either sense", no flip line, no `feature_delete`);
-S156's `Dimension_set_of_a_pattern_count_warns_of_instances_that_formed_nothing` keeps its flip
-line (flipped, the column lies on the block). With the live tests that call `dimension_set` on
-a part (two of `AdvancedFeatureLiveTests`, five of `FeatureManagementLiveTests`, one each of
-`M0LiveTests`, `ReferenceLiveTests` and `TopDownLiveTests`, two of `SketchEditLiveTests`, S165's
-and S41's pattern tests), 16/16 live; unit tests 379/379; the LiveTests project offline
-126/126 (623 live skipped), `Empty_pattern_instances_are_named_with_the_way_out` with the new
-cases and the new `A_flipped_instance_box_is_on_the_body_only_when_it_overlaps_a_body_box`
-among them; `check_repo` ok. No catalog check: no description changed.
-Made stricter: nothing refused; the warning's way out is now one that can work.
-Decided 2026-11-29 by the run, not the owner: the flip is judged by boxes (the seed's face box
-moved, against each solid body's box), both senses of a lost direction tried, the flip line
-kept unless no box overlaps, because SOLIDWORKS' own sense is unknown when nothing formed and a
-loose box errs toward the old text, never toward dropping a way out that works.
-Decided 2026-11-29 by the run, not the owner: every spacing of the pattern the batch changed is
-named, not only the lost direction's, because the dimensions don't say which direction a
-spacing belongs to (S146) and naming one set is never wrong; the no-direction-lost text names
-it too and keeps its "flip the direction", as this item is about the lost direction's line.
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.
-
-### S167 - `feature_pattern_linear`'s area line and not-found line still count an instance that formed nothing - BUILT 2026-11-29 in build 20261130-090728, proof: the scenario test of build 20261130-090728
-
-Sorted out of the entry of 2026-11-29 (the scenario test of build `20261129-201751`), point 5;
-a small point beside S125's fix. A 10 x 10 x 3 boss patterned `-x`, 4 x 30, its last instance
-off the block: the volume line now read "volume change per instance 300 mm³ (2 of 3
-instance(s); place 4 formed nothing and is left out)", but beside it "The new faces' area is
-2.485 x 3 seed copies: instances overlap, merge or are clipped" and "2 of 15 instance faces
-were not found", both from the one instance that formed nothing, with SOLIDWORKS' rebuild
-warning 51 on the pattern. Three lines for one cause, and the area ratio is against 3 copies
-where the volume line uses 2. Bears on S125.
-
-Proposed by the session: the area ratio over the instances that formed, and the not-found line
-naming the empty place as the volume line does. Local. Not decided.
-Decided 2026-11-29 by the run, not the owner: taken into the run of 2026-11-27, group 3,
-Sonnet, test first, because it is a small point in group 2's files (the result S125 changed),
-needing no choice of the owner's. Test to start from: point 4 and 5's case (fails now: "x 3
-seed copies").
-Cause: `feature_pattern_linear` handed `AreaCheck` every instance of the pattern and
-`PositionsCheck`'s not-found warning no instance names, though the empty places were already
-known (S125) when both ran.
-Fix: the empty places are read before the two lines and named in both: the area ratio is over
-the instances that formed, "The new faces' area is about 3.7 x 2 seed copies (place 4 formed
-nothing and is left out): instances overlap, merge or are clipped", and the not-found line
-reads "2 of 15 instance faces were not found where expected (place 4 formed nothing; other
-instances may merge with each other or the body)." (places as S125's volume line names them; a
-grid as (i, j)). The lines are built by interop-free `AreaWarning`, `NotFoundWarning` and
-`EmptyNote`; the circular pattern and the mirror, which have no such check, are as they were.
-Text in results only: no description changed.
-Before: the new `PartFeatureLiveTests.Linear_pattern_area_and_not_found_lines_leave_out_an_instance_that_formed_nothing`
-(S125's block and pattern) failed: "the area line counts the empty instance: The new faces'
-area is 2,485 x 3 seed copies: instances overlap, merge or are clipped. | 2 of 15 instance
-faces were not found where expected (instances may merge with each other or the body). |
-'LPattern2' has rebuild warning 51 (swSketchErrorExtRefFail)."
-After: it passes, with the new interop-free
-`FeatureManagementLogicTests.A_linear_patterns_area_and_not_found_lines_name_an_instance_that_formed_nothing`
-and the live tests that call `feature_pattern_linear` (thirteen of `PartFeatureLiveTests`, S125's
-and S156's among them, and `AdvancedFeatureLiveTests.A_rib_and_its_own_pattern_take_a_second_pattern_for_uneven_spacing`):
-16/16 live; unit tests 379/379; the LiveTests project offline 127/127 (624 live skipped);
-`check_repo` ok. No catalog check: no description changed.
-Made stricter: the area ratio is no longer read against an instance that formed nothing, so
-a pattern whose empty instance was hiding a real overlap in the others shows it; nothing that
-passed is refused.
-Decided 2026-11-29 by the run, not the owner: the not-found line keeps its count and its "may
-merge" reason for the other instances and adds the empty places, because the missing faces of
-an instance that formed nothing are not all counted (a plane parallel to the shift is found),
-so the line cannot say the empty place accounts for all of them.
-Decided 2026-11-29 by the run: the numbers in the three lines are formatted with the
-invariant culture, as `EmptyInstancesWarning` does, because the ratio read "2,485" under the
-host's locale (a decimal comma a reader takes for two thousand); the unit test runs under
-`id-ID` and failed without it ("2,25 x 2 seed copies").
-Local: on `sw2023`, in build `20261130-090728`. Upstream: not yet
-decided.

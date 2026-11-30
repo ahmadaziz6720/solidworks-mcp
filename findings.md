@@ -3382,3 +3382,5 @@ Build `bin\0.1.0-20261130-090728` (`serverVersion` `0.1.0-sw2023-20261130-090728
 158 calls, 76.2k characters of results, 8 errors (two body refusals on purpose; one
 `SKETCH_STATE` of mine, a sketch point without `sketch`; point 3's refusal; point 14's
 `VERIFY_FAILED`; three in point 13's state); no `sw_help`.
+
+Sorted into S173 (2), new, the run's group 4; S174 (3), new, the run's group 4; S175 (12), new, bearing on S54; S92 (13), met again; S176 (14), new, bearing on S18; S5 (15), met again, the rest of the regression held. Held: S145 (1), S171 (2), S172 (3), S152 (4), S169 (5), S170 (6), S111 (7), S115 (8), S165 (9), S166 (10), S167 (11).
