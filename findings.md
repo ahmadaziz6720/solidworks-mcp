@@ -3285,3 +3285,100 @@ Build `bin\0.1.0-20261129-201751` (`serverVersion` `0.1.0-sw2023-20261129-201751
 `REBUILD_ERROR` of point 11); no `sw_help`.
 
 Sorted into S165 (2), new, the run's group 3; S166 (3), new, the run's group 3; S167 (5), new, the run's group 3; S168 (10), new, S95 again; S5 (12), met again, the rest of the regression held. Held: S156 (1), S125 (4), S124 (6), S146 (7), S163 (8), S164 (9). Not filed (11): held, no item.
+
+**2026-11-30: scenario test of S145, S152, S169, S170, S171, S172, S111, S115, S165, S166 and S167, with a hand-mated assembly changed from a parent and a short regression run**
+
+Build `bin\0.1.0-20261130-090728` (`serverVersion` `0.1.0-sw2023-20261130-090728+e614682`).
+
+1. **S145, held.** A 100 × 20 × 60 block with a Ø5.5 and a Ø5.2 hole along y, 40 apart, and a
+   Ø4 hole along z: the two y holes `parallel: true`, `axisDistanceMm` 40, their top circular
+   edges the same; a y hole and the z hole `perpendicular: true`, `axisDistanceMm` 20; a hole and
+   a side face parallel to its axis give neither field. In a hinge assembly opened read-only, a
+   Ø5 pin in a Ø5.2 hole: distance 0.1, `axisDistanceMm` 0, `parallel: true`.
+2. **S171, held for a spline; new point: a straight line through a hole reports one crossing,
+   not two.** A front-plane spline through the Ø5.5 hole: `distanceMm` 0 and both crossings
+   ([-22.75, 10.497, 0] and [-17.25, 13.101, 0]); a spline that misses: 12.25 by SOLIDWORKS. Four
+   straight sketch lines, each passing through a hole's wall twice (one level at y 10 from x -30
+   to -10 across the Ø5.5 hole at x -20; three sloped), each read `distanceMm` 0 with **one**
+   point in `crossingsMm`: the level line [-17.25, 10, 0] only (not -22.75); a line (10, 3) →
+   (30, 17) across the Ø5.2 hole at x 20 [17.4, 8.18, 0] only (not [22.6, 11.82, 0]), the same
+   with a and b swapped; another sloped line its far crossing only. Reported `ok`; the field
+   reads as every point where the curve meets the face. Distance 0 is right, the list is short.
+3. **S172, held; small: a body by `name` alone is taken for the feature of that name.** A sketch
+   point 8 from one body and 12 from another: by id 8 with `nearestFace`, by `{type:'body', at}`
+   12, by `{type:'body', name}` both right; a body alone and two bodies refused with a useful
+   hint. `b: {name:'Box'}` (the body named after the feature that made it, as SOLIDWORKS names
+   bodies) was refused "resolved to feature 'Box', but this parameter needs face or ... or body",
+   with no word of adding `type:'body'`, while the description reads "a body (id, name or
+   {type:'body',at})". A body's name is nearly always a feature's name too, so the name form works
+   only with the type. Bears on S64's kind (a hint that does not name the form that works).
+4. **S152, held.** A parent holding a hand-mated two-part assembly as a subassembly (a shaft
+   concentric in a plate's bore and on its face) and a cube: `asm_interference
+   {components:[<sub>/shaft-1], includeCoincident}` from the parent, 0 touching with the warning
+   naming the subassembly; the same call in the subassembly listed the touching pair; a top-level
+   component drew no warning.
+5. **S169, held.** A cube inserted into the open subassembly, unsaved: the parent's
+   `asm_component_list {allLevels}` and `asm_interference` both warned "reads stale here ... holds
+   3 component(s), this assembly reads 2 (not read: cube-1)"; after `doc_save` of the subassembly
+   and `doc_rebuild {force:true}` of the parent, 5 components and no warning.
+6. **S170, held.** That forced rebuild: `leftDirtyOwned` the cube part and the subassembly,
+   `leftDirtyForeign` the plate; the shaft, unsaved before the call, not named (as designed). A
+   forced rebuild of the hinge assembly opened read-only: `leftDirtyForeign` its two parts.
+7. **S111, held.** The hinge assembly's limit angle mate reads `angleDeg` 110, `minDeg` 0,
+   `maxDeg` 110; the hinge mate no limit fields.
+8. **S115, held.** `dimension_list` on the hinge assembly: 8 rows (the limit mate's and the
+   components'); on the hand-mated assembly 21. A listed `D1@Boss-Extrude1@shaft-1` set 60 → 80
+   by `dimension_set`: +6 283.185, mates without error, 133 685.844; set back.
+9. **S165, held.** A Ø6 hole patterned `-x` count 1 and `+z` 2 × 30 on a block whose +x side is
+   off the body: "direction 1 (count 1) set to run along [-1, 0, 0] when its count is raised", no
+   flip line; `D1` 1 → 2 formed the new column (-1 130.973). Along an edge reference with count 1:
+   the "no instance proves which way" warning; raised to 2 it formed nothing and the warning named
+   the way ("along an edge or face reference only with a count of 2 or more there").
+10. **S166, held.** A 2 × 3 pattern (`-x` 30, made flipped), `D3` 30 → 100: "Direction 1 runs off
+    the body in either sense at the spacing set ('D3@LPattern2' 30 to 100 mm): set the spacing back
+    or lower it", no flip line, +1 696.46.
+11. **S167, held.** A 10 × 10 × 3 boss patterned `-x` 4 × 30, place 4 off the block: "volume
+    change per instance 300 mm³ (2 of 3 ...; place 4 formed nothing ...)", the not-found line
+    "2 of 15 ... (place 4 formed nothing; other instances may merge ...)", and no area line (240 =
+    2 copies: the empty place no longer counted).
+12. **New: equations rebound by name to a remade pattern do not drive it, and `equation_set`
+    reports `ok`.** A part whose linear pattern's two spacings are driven by globals
+    (`"D3@<pattern>" = "PitchX"`, `"D4@<pattern>" = "PitchZ"`, the seed's placement sketch by
+    `"PitchX" / 2` and `"PitchZ" / 2`): the pattern deleted (`feature_delete`, equations kept,
+    "'Equations' now has rebuild error 51") and made again by `feature_pattern_linear` under the
+    same name, which warned "2 equation(s) ... now bind by name to '<pattern>'", the volume equal
+    to the original. Then ten globals in one `equation_set` (the pitches 90/50 → 110/60): `ok`, the
+    volume equal to the reference, only "The rebuild reported problems"; `doc_rebuild`, plain and
+    forced, gave error 51 on the Equations folder each time; `dimension_list` showed the spacings
+    at 90 and 50 with the equations attached, and `face_list` put the holes at x 55 and -35, z 30
+    and -20 (the seed moved, the instances did not follow) where ±55, ±30 were meant. Hole
+    positions do not change the volume, so no volume check could see it, and `equation_set`
+    verified the globals it wrote, not the dimensions that depend on them. Bears on S54 (closed:
+    "a feature given that name later takes them over"). Proposed: after a pick-up the server reads
+    each picked-up dimension against its equation and warns where they differ (or where error 51
+    stays on the Equations folder), and `equation_set` checks every equation-driven dimension,
+    not only the rows it wrote.
+13. **S92 met again, mid-session.** About 25 calls after point 12 (the globals set back fine,
+    then a read-only part rebuilt, a STEP exported and imported, a drawing with two sections, the
+    same part reopened, the pattern deleted and remade again), rewriting the two pattern equations
+    failed `VERIFY_FAILED` with S92's message (13 rows read 0, restart), a plain two-global change
+    likewise, and `"T" = 15mm` on a new part `FEATURE_FAILED` with the restart hint: the messages
+    were right. A second server process was in `otherServerPids` throughout. Not restarted (the
+    owner's call). Whether point 12 was an early stage of this state is not known: then every other
+    equation still drove its dimension.
+14. **New: `doc_pack` reports `VERIFY_FAILED` for copies that are right.** An assembly mated by
+    hand in SOLIDWORKS (two parts in its folder), opened editable, packed to a new folder: "Some
+    copies still reference other files: <asm> → <original folder>\<part> (twice) ... The copies were
+    written". With the original closed, the copied assembly opened and loaded both parts from the
+    copy folder (`asm_component_list` paths, `doc_list`), 2 mates without error, the same volume.
+    A failure reported for a pack that worked; perhaps the check reads the references while the
+    originals are still open. Bears on S18 (closed).
+15. **Regression, held.** Part A read-only: forced rebuild 174 346.977, 221.42 g, area
+    116 546.84, box 233 × 68.28 × 174. STEP export and open: 16 surface bodies (S5, as before).
+    Hinge assembly: interference 0. Hand-mated assembly (a copy): 2 components, plate fixed, shaft
+    2 mates, 127 402.659, shaft 60 → 80 → 60 from the assembly. Drawing with the owner's template
+    at 1:2: both sections right (1 and 3 hatched faces).
+
+158 calls, 76.2k characters of results, 8 errors (two body refusals on purpose; one
+`SKETCH_STATE` of mine, a sketch point without `sketch`; point 3's refusal; point 14's
+`VERIFY_FAILED`; three in point 13's state); no `sw_help`.
