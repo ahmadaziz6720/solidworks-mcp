@@ -3384,3 +3384,564 @@ Build `bin\0.1.0-20261130-090728` (`serverVersion` `0.1.0-sw2023-20261130-090728
 `VERIFY_FAILED`; three in point 13's state); no `sw_help`.
 
 Sorted into S173 (2), new, the run's group 4; S174 (3), new, the run's group 4; S175 (12), new, bearing on S54; S92 (13), met again; S176 (14), new, bearing on S18; S5 (15), met again, the rest of the regression held. Held: S145 (1), S171 (2), S172 (3), S152 (4), S169 (5), S170 (6), S111 (7), S115 (8), S165 (9), S166 (10), S167 (11).
+
+**2026-12-01: a vendor STEP assembly imported, one nested part swapped for a new one, a second part added, the assembly exported to STEP**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `asm_replace` on a part inside an imported STEP's subassembly: refused,
+   `INVALID_ARGUMENT: '<sub>-1/<part>-1' is inside subassembly '<sub>-1'. Hint: Replace it
+   inside that subassembly, or replace the subassembly.` The subassembly is virtual (the
+   import's, no file of its own yet), so "inside that subassembly" had no document to open.
+   Workaround, 2 calls, both held: `asm_component_set {suppressed:true}` on the nested name
+   (accepted, read back `suppressed`), then `asm_insert` of the new part at the old part's
+   `originMm` with the rotation its `asm_component_list` row gave (`[[1,0,0],[0,0,-1],[0,1,0]]`
+   as `{axis:[1,0,0], angleDeg:90}`), read back within 0.001 mm, box equal to the old part's
+   along the two unchanged axes. Missing: a replace of a nested component in place, or an
+   `asm_insert` option taking another component's transform. No open item found for it.
+2. `sw_connect {launch:true}`: the client's call was rejected by the user mid-call, yet the
+   next `sw_status` showed SOLIDWORKS started that second and `recentOps`
+   `"sw_connect" ... "completed (after the caller gave up)"`, `succeeded: true`. A launch the
+   client cancelled still ran to the end. Worth a line in the tool's description, or a check
+   that the caller is still there before starting SOLIDWORKS.
+3. `doc_open` of a STEP written by a newer SOLIDWORKS: an assembly of 33 components, 60 solid
+   bodies, no surfaces (S5, not met this time), the components' paths already pointing into
+   the STEP's folder before any save. It left an empty part and a second assembly open; the
+   message named both and how to close the empty one, which held.
+4. Held: `asm_interference {components:[a,b]}` reported `0 of the 7 involve` them, the 7 being
+   overlaps among the import's own parts; `model_export` STEP of the unsaved imported assembly
+   left the suppressed nested part out and took the inserted ones (52 - 1 + 2 = 53 solids,
+   read in the file). No `sw_help`.
+5. Same session, later: `doc_save {mode:"as"}` of the imported assembly saved the top file
+   only and warned, per component, `which is not on disk (its document is not the server's to
+   save)`: the import's own parts and subassemblies (21 documents) are listed `foreign` by
+   `doc_list`, though the import made them. Saving them by tools would have taken a
+   `doc_activate {allowEdit}` and a `doc_save` each, ~42 calls. Workaround: one `vba_run`,
+   `swDoc.Save3(5, e, w)` (silent + save referenced) on the assembly, `ok=True errors=0
+   warnings=0`, all 21 written beside the STEP. Missing: a save-with-references option, and the
+   import's documents counted as the server's own. Also: the nested part suppressed in point 1,
+   asked back to resolved to save it, refused `VERIFY_FAILED ... SetSuppression2 returned 2`;
+   it stays suppressed with no file.
+6. Same session, later: `equation_set` on a new part, its first equation a global set to a
+   number, refused `FEATURE_FAILED: SOLIDWORKS rejected the equation ... though the equation is
+   valid`, after two earlier parts in the same SOLIDWORKS process had taken 26 equations
+   without fault (S92, met again: it came on the third part of a process ~1 h old, after an
+   import of 33 components and a `vba_run` save). Workaround: sizes typed, the equations left
+   for after a restart.
+
+**2026-12-02: reading two printed parts' joint in an assembly, read-only**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `sw_status`, then `sw_connect` three times over about 8 minutes: `NOT_CONNECTED: SOLIDWORKS
+   is running (pid …) but can't be reached over COM: it may still be starting, or it runs with
+   different privileges …`. Neither cause held: SOLIDWORKS had been started by the user from
+   its exe (parent the Windows shell, command line without `-Embedding`), its main window
+   titled, `Responding: True`, readable from the non-elevated session (so not elevated), no
+   window of it up but the main one and a hidden helper; one `solidworks-mcp` process, started
+   1.5 min after SOLIDWORKS. An outside client's
+   `[Runtime.InteropServices.Marshal]::GetActiveObject('SldWorks.Application')` (Windows
+   PowerShell 5.1) failed `MK_E_UNAVAILABLE`: the instance never entered the running object
+   table. Workaround: the user closed SOLIDWORKS, `sw_connect {launch:true}` started it and
+   attached at once; 5 calls and two user round trips lost. S89's and S150's cases do not fit
+   (no `-Embedding`, not windowless, not a leftover); S109 met again in kind (responding, out
+   of reach, hint fits neither). Proposed: past 3 minutes with a main window and no
+   `-Embedding`, the server tries the running object table itself and the hint says "not in
+   the running object table: restart SOLIDWORKS", not "still starting".
+2. A lesson, with an inconsistency: in an assembly, `model_measure {a:{type:"face", at,
+   component}}` reads `at` in that part's coordinates (as the server's instructions say: an
+   `at` 0.6 into a part whose origin sits 149 along Y came back `pickMm` at 298.6), while
+   `face_list {where:{component, near}}` reads `near` in the assembly's: the part-coordinate
+   point found no face, the assembly-coordinate one found it. The measure returned `ok`,
+   parallel, distance 0.0003, right only because the face it took runs the part's whole
+   length; on a short face the same input would have measured the wrong face or none. The two
+   tools could read a component's point the same way, or each result could say which frame it
+   used.
+3. Held: `asm_interference {components:[five], includeCoincident:true}` told the five's
+   touching pairs (0 mm³) from overlaps elsewhere in the assembly; `face_list {surface:
+   "cylinder", radiusMm, radiusTolMm, parallelTo}` on each of two components gave four bolt
+   holes each with their axes, which compared exactly. No `sw_help`.
+
+**2026-12-02: a vendor STEP assembly imported, one part cut, materials on 16 parts, the assembly swapped into a machine assembly for a rough model**
+
+Build `0.1.0-20261130-090728`.
+
+1. `asm_interference {components:["<a top-level subassembly>"]}` returned `count: 0` with
+   "SOLIDWORKS listed 44 pair(s): 44 overlapping; 0 of the 44 involve <it>", reported `ok`.
+   The same call with no filter gave all 44, every one a part inside that subassembly
+   against another top-level component: 96 473 mm³ of real clash. Expected: a pair whose
+   component is `<sub>-1/<child>` counts as involving `<sub>-1`. Bears on S152 (a different
+   case: there a component inside a subassembly is named). Workaround: no filter, read the
+   pairs. The filtered call alone would have passed a clash.
+2. `asm_mate_add` distance, plane to plane, on a subassembly inserted by `asm_insert` at its
+   exact place (origin and a 120° rotation read back within 0.001): three mates with the
+   distances that keep it there, each needed two tries. Without `flip` the first two moved
+   the component to the mirror side (warned), with `flip` the third did; which one keeps
+   the inserted side could not be told from `alignment`. After a wrong mate was deleted the
+   component stayed where it had moved, so the next try's warning ("put a on the other
+   side ... If it should stay on the side it was on ...") compared with that wrong place
+   and read as an error on the right result. Cost: 3 extra mates and 3 `feature_delete`.
+   Proposed: an optional `expectOriginMm` (or "keep the side it is on") so the tool picks
+   the flip itself.
+3. Parts written by the server's own STEP import (paths set at `doc_open`, files written
+   by `doc_save {mode:"as"}` of the assembly) were listed `access: "foreign"` when opened
+   again, "the user's document": each needed `doc_activate {allowEdit:true}` and a backup
+   before `material_set`, 17 extra calls. Expected: `owned`, as the assembly was.
+4. `doc_close {save:true}` on that assembly closed six subassemblies it loaded, each
+   listed dirty and `foreign` just before (dirty from the parts' material change), with
+   "SOLIDWORKS also closed: ..." and no word whether they were saved.
+5. Wasteful pattern: two calls sent together (`asm_component_list` with `asm_mate_list`,
+   then three `model_measure`) dropped all but the first with `BUSY ... could not start
+   within 20 s`; `asm_component_list` on an assembly of 83 components ran past 20 s. One
+   call at a time on a large assembly.
+6. `NOT_CONNECTED` met with S150's neighbour case: SOLIDWORKS had been started by another
+   session's server process (its parent; command line without `-Embedding`). The note named
+   that process and said not to end it; on the owner's word both were stopped and
+   SOLIDWORKS started from its exe, and `sw_connect` attached at once. The note held.
+7. Held: `doc_open` of a STEP assembly in a folder of its own put every component's file
+   there (its parts share names with an earlier import elsewhere); `feature_extrude {cut,
+   through_all_both}` -778.521 against -778.57 figured; `equation_set` of four globals and
+   three driven dimensions in two calls, no refusal (S92 not met); `material_set` on 16
+   parts, each density read back. Two empty documents (`Part1`, `Assem2`) the import left
+   were closed with the assembly they came with.
+8. Missing tool: no way to clear an appearance. After `material_set` on parts imported
+   from STEP, their colours stayed the STEP's (part, body and face appearances override the
+   material's), and `appearance_set` only sets a colour. Wanted: `appearance_set {clear:
+   true}` (or a `appearance_clear`) on a part, body, face or assembly component, so the
+   material's appearance shows. Left for a `vba_run` macro.
+
+**2026-12-02: STEP-imported parts made to show their material's appearance, by `vba_run`**
+
+Build `0.1.0-20261130-090728`.
+
+1. The missing tool of the entry before (point 8, not sorted yet), done by `vba_run` on 17
+   parts imported from STEP, each with a material set. Where the colours sat: one render
+   material (`color.p2m`) per part on the part, and one on every imported feature
+   (`Imported1` ... `ImportedN`, type `BaseBody`, one per body), plus the legacy
+   `MaterialPropertyValues` flag on every body; no face had one. What cleared them, in API
+   terms: `ModelDocExtension.RemoveMaterialProperty(2, Empty)` (the part's), then
+   `Body2.RemoveMaterialProperty(2, Empty)` on each body (the flag), then
+   `Feature.RemoveMaterialProperty2(2, Empty)` on every feature (the imported features'
+   `color.p2m`). Volumes and materials read the same after, to 0.1 mm3.
+2. Traps on the way, 4 macros spent: `Body2.RemoveMaterialProperty2` does not exist
+   ("Object doesn't support this property or method"; the body's is
+   `RemoveMaterialProperty`). After the part and body calls, `Body2.HasMaterialPropertyValues`
+   read False on every body while `GetRenderMaterialsCount2` still read 1, the render
+   material's entities the imported features; `DeleteDisplayStateSpecificRenderMaterial`
+   with its ids returned False, and `RemoveMaterialProperty` with all bodies selected
+   returned True and removed nothing. `HasMaterialPropertyValues` is no check that a colour
+   is gone: the render-material count is. On a single-body part where the part's call ran
+   before the body's, the part's call removed both render materials at once.
+3. Wanted, so it is one call: `appearance_set {clear: true}` on a part (part, bodies,
+   features and faces, every display state) or an assembly (component overrides), its
+   result the render-material count before and after.
+4. Correction to point 1, the same day: the owner looked at the assembly after the save and
+   the parts all showed one grey, no different from before, not their materials'
+   appearances. The render-material count 0 was taken as the check and was not one. Not
+   found why; likely the part-level render material removed (a `polished steel.p2m` on a
+   stainless part) was the material's own appearance. A screenshot of two parts of
+   different materials, before and after, would have caught it.
+
+**2026-12-02: a printed part edited (a plane's offset, a boss, five fillets) and its assembly's mate made again**
+
+Build `0.1.0-20261130-090728`.
+
+1. `doc_activate {doc:"D56"}` (an assembly the session had targeted, still listed by `sw_status` under that handle, `active:true`) failed `DOC_CLOSED: Document D56 ... is not open any more`. The same call by its title, a few seconds later, worked and returned handle D56. The owner had used the document in SOLIDWORKS in between (`doc_rebuild` warned it was "modified outside this server"). Workaround: activate by title. Reported as failure, so no harm; the hint (doc_list) points away from the cause.
+2. `model_review` on the assembly, called right after a `doc_rebuild {force:true}` that returned `errors: []`, reported the warning `needs_rebuild` ("the model needs a rebuild"), twice in the session, once after a second plain rebuild too. The rebuild also left a part dirty (`leftDirtyOwned`). Either the review's flag reads a part's dirty state as the assembly's, or the rebuild does not clear it; a session may loop on rebuilds chasing it.
+3. A mate on a face that a part edit moved 6 mm (a plane's offset changed in the part) solved without error by moving the component: `asm_mate_list` `inError: 0`, `model_review` clean, `constrained: fully`. Not a server fault, but no tool reports that a fully constrained component moved since the last save; only `asm_component_list`'s `originMm` showed it. A check that compares components' placements against the saved file, or a `moved` list in `doc_rebuild`'s result, would have caught it.
+
+**2026-12-03: a multibody part's broken feature traced to in-context references, the fix abandoned for a rebuild**
+
+Build `0.1.0-20261130-090728`.
+
+1. S154, met again: a sketch whose position came from in-context references to an assembly (the assembly had moved, the sketch with it, 21.74 mm) read `constrained: "fully"` in `sketch_info`, nothing said about external references. `sketch_info` lists only the sketch's own segments; the model edges its relations hold (four, here) appear only as relation type counts. Finding which relation set the position took `vba_run` over `RelationManager.GetRelations` (entities by `GetEntities`, external lines by their end points). No tool lists a relation's entities, says a sketch or feature has external references, or deletes one relation: `vba_run` `RelationManager.DeleteRelation` did, returning True.
+2. With that one coincident deleted and the sketch still open, `sketch_info` still read `fully` and the relation count one fewer, and `sketch_constrain` refused a horizontal dimension as over-defining twice (on two different line pairs). After `sketch_finish` the sketch read `under`. Either the open sketch's status is not re-solved after a relation is deleted by the API, or the refusal came from a relation not yet found; not told apart.
+3. `doc_undo {steps:1}` right after that `sketch_finish` did not undo the sketch's change: it reopened the sketch (warning "an undone step was leaving it") and reported `volumeDeltaMm3: -29265.271`, the features after the sketch rolled back while it is open. A session that means to drop a sketch edit has no tool to leave a sketch discarding its changes; `sketch_finish` then `doc_undo` is not that.
+4. Lesson: read-only calls sent in parallel serialize; one returned `BUSY: ... could not start within 20 s` while another ran 2 s. Send them one at a time.
+
+**2026-12-03: a multibody part's one body removed by its features, and an imported part mated in its place**
+
+Build `0.1.0-20261130-090728`.
+
+1. S5, met again: `doc_open {path:<a .STEP>, readOnly:true}` imported 12 surface bodies and no solid (`solidBodies: 0`, `surfaceBodies: 12`), reported as success with the counts stated, and the warning that `readOnly` applies to SOLIDWORKS files only. The same STEP opened by the owner through File > Open gave one solid of the expected volume (81 218.657 mm3, the box equal).
+2. Lesson: `feature_delete {dryRun:true, deleteAbsorbed:true}` on the 18 features that built one body of a five-body part listed them and their 12 sketches, nothing else depending on them; run for real, `volumeDeltaMm3` was exactly that body's volume (-65 445.167) and the four other bodies summed to the new total. The way to remove a body together with the features (and the in-context references) behind it, where a Delete Body feature would keep them.
+3. `model_review` after that edit reported `error` "2 geometry fault(s)"; `model_check` put both (`GeomStateSelfIntersect`) on a body no deleted feature touched, its volume unchanged. Not a server fault, but the review cannot say whether a fault is new: a session must run `model_check` before its first edit to tell.
+
+**2026-12-03: an assembly with in-context virtual parts re-mated (a frame moved onto a bracket, a conveyor onto a part's face, legs lengthened)**
+
+Build `0.1.0-20261130-090728`.
+
+1. `asm_mate_add` that moved a component whose in-context features are referenced by other parts reported success, `moved: [<frame>]`, nothing else. Two other virtual parts with unlocked in-context references followed the moved geometry and changed shape on that solve: one body +34 781.7 mm3 (four members each 21.74 longer), another +9 007.8 mm3 (59.43 tall where it was 37.69). Neither the mate's result nor `model_review` (no error) said so; found by `body_list` on the frame, and by the owner on the other. Wanted: the mate's (and `doc_rebuild`'s) result names every part whose volume or box changed in that solve, in-context parts especially.
+2. Missing tool: no way to list a component's external references with their status, or to lock them. `vba_run` `ModelDoc2.LockAllExternalReferences()` returned `False` on the virtual part, on the assembly, and after `ActivateDoc3` of the part; `Feature.ListExternalFileReferences2` with nine Variants gave `13: Type mismatch`. `Feature.ListExternalFileReferencesCount` worked (counts per feature). The owner locked them by hand (External References > Lock All), after which the same move left the part unchanged.
+3. Lesson: `asm_component_move` of a component back to its old place, then `doc_rebuild`, was pulled back again by a mate to another component that had been moved with it; that one had to be moved back first. The move's warning named the mates, which was enough.
+4. A coincident mate whose face was covered by a later boss in the part (the face became internal) failed at the next rebuild `swSketchErrorExtRefFail` / "mate not satisfied", as a warning on the mate group; deleted and made again on the new face.
+
+**2026-12-03: a sloped printed cover part, then placed and mated in an assembly**
+
+Build `0.1.0-sw2023-20261130-090728`. No open item names these.
+
+1. `edge_list {where:{ofFace:"F97"}}` on a face of a component, in an assembly of 47
+   components, hit `TIMEOUT` at 50 s and finished at 108 s; the next `view_screenshot`
+   was refused `BUSY`. `model_measure {a:{id}}` (area, perimeter) and a two-face
+   `model_measure` (distance) gave what was needed in 4 s each. Lesson: in a large
+   assembly, size a face by `model_measure`, not by its edges.
+2. `equation_set` with a value that made a side-wall outline cross itself (its bend
+   raised above a fixed top line) reported `error 51 swSketchErrorExtRefFail` on that
+   sketch and the features after it. The sketch holds collinear relations to model
+   edges, so the name read as a lost reference; the cause was the outline folding. One
+   value back (48 for 45) rebuilt clean. Wanted: when a driven sketch fails, say whether
+   its contour is still a valid loop.
+3. `feature_extrude` of a boss whose region met an earlier feature only along a line
+   (a lip's end against a wedge's corner) returned `FEATURE_FAILED ... the API returned
+   nothing`; the hint's non-manifold line was the cause. Ending the lip 0.5 short held.
+   Two calls, both direction variants, before the hint was read.
+4. `sketch_add` of a `rectangle` on the Top plane snapped one corner to a projected
+   model edge (`coincident: a model edge, Line3 end`), so a later horizontal dimension
+   on that side was refused as over-defining. Reported in the result; read it before
+   dimensioning.
+5. `asm_interference` listed overlaps with a body that is hidden in its part (two of
+   3 164 mm³), with nothing saying it is hidden; found by `face_list {near}` naming the
+   body, then the part's `body_list` (`hidden: true`). Wanted: a `hidden` flag per pair.
+
+**2026-12-03: a printed sloped cover edited (a cut's outline redrawn, a feature removed, its plate lowered) and a subassembly moved in an assembly**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `sketch_constrain` (horizontal dimension, origin to a line) refused: "would over-define
+   the sketch (SOLIDWORKS made it a driven reference dimension)", hint "Delete the dimension
+   or relation that already fixes this size (sketch_info lists them)". The size was fixed by
+   a coincident relation from a line's endpoint to a model edge, left after `sketch_delete`
+   of the line beside it. `sketch_info` lists relations by type and count only
+   (`"coincident":1`), not which entity holds one, and no tool deletes a relation, so the
+   hint could not be followed. Workaround, 4 calls: a line drawn across the two side lines,
+   `sketch_trim` of each side line's piece beyond it (the endpoint went with its relation, the
+   segment kept, so a later sketch on the face it cuts stayed attached), the new line's ends
+   trimmed. Wanted: relations listed per entity, and a relation delete. Not reported `ok`.
+2. `sketch_finish` on an open sketch with no segments: result `"sketch":"<name>",
+   "segments":0`, nothing more; SOLIDWORKS had dropped the empty sketch, and the next
+   `feature_delete` of that name failed `ENTITY_NOT_FOUND`. Wanted: the result says the empty
+   sketch is gone.
+3. Seven `sketch_info` calls sent in one turn: six ran, one came back `BUSY: 'sketch_info'
+   could not start within 20 s because 'sketch_info' (running for 0 s) is still in progress`
+   and was dropped. Lesson: calls run one at a time; a batch of reads longer than about 20 s
+   in all loses its tail.
+4. S174, met again: `model_measure {a:{type:"body", name:"<body>", component}}` refused
+   "'a' resolved to feature '<body>' ... but this parameter needs body", with `type:"body"`
+   given, the body named after the feature that made it.
+5. `asm_interference` on a 13-component assembly with a part holding a hidden body: 40 pairs,
+   about 30 of them against the hidden body, with nothing saying so (met before, the entry of
+   the same day on a sloped cover, point 5). Telling the real pairs apart took `face_list
+   {component, near, withinMm}` at the overlap centre (it named the hidden body) and the
+   part's `body_list` for its box.
+
+**2026-12-03: two printed parts edited (Hole Wizard diameters changed, a cut and a ledge added before a mirror, the mirror remade) and an assembly that mates them rebuilt**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `dimension_set` on a Hole Wizard hole's `Hole Dia.@<placement-cut sketch>` (an M5
+   clearance, 5.5 to 5.2) worked and was verified: the volume change matched
+   pi/4 x (5.5² - 5.2²) x depth x holes exactly (+30.254 mm³), and the pattern and mirror of
+   the hole followed. No tool edits a Hole Wizard hole's size; this is the way until one
+   does. Reported `ok`, correctly.
+2. `feature_delete` of a mirror in a part, then `feature_mirror` remade over the same seeds
+   plus new ones, broke a mate in an assembly that held a face of the old mirror instance:
+   the assembly's `doc_rebuild {force:true}` then listed `Mates` error 51
+   (`swSketchErrorExtRefFail`) and the coincident `mate not satisfied`. Neither the delete
+   nor the mirror can know of the assembly, but neither result warned that the deleted
+   feature's faces might be referenced from outside the part. A lesson: before remaking a
+   mirror or pattern in a part an open assembly mates, list that assembly's mates on the
+   part (`asm_mate_list`) and plan their remake.
+3. `doc_rebuild {force:true}` of the assembly returned `leftDirtyOwned` naming both parts
+   just saved (no change made to them since): a second `doc_save` of each was needed. The
+   result said so, which is right; it costs two calls after any parent rebuild.
+
+**2026-12-03: an edit to a part in an open assembly: a sketch redrawn, a mirror remade, a one-sided cut**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. Six `sketch_info` calls sent in parallel, read-only: five returned, one failed `BUSY:
+   'sketch_info' could not start within 20 s because another operation is still in
+   progress`, the request dropped. Calls serialise; parallel read-only calls are not a
+   saving and can be dropped. Retried alone, it held. A lesson for sessions (send reads
+   one at a time) or a longer wait for read-only tools; no open item names it.
+2. `sketch_constrain` refused a length dimension on a new line as over-defining: a
+   dimension of a deleted line had stayed on the kept line's endpoint. Right, and the
+   hint pointed at it ("Delete the dimension or relation that already fixes this size").
+   There is no tool to delete one sketch dimension by name, so the kept one was driven by
+   an equation instead. Missing: a dimension delete in the open sketch.
+3. `feature_mirror` remade over a face an assembly mate used (a mirror instance face): the
+   mate re-resolved with no error, read by `model_review` of the assembly with no rebuild
+   call. The same remake broke a mate in an earlier session (entry above): not certain
+   either way.
+
+**2026-12-03: an assembly's lost mate remade, suppressed components deleted, a part sketch's broken in-context reference replaced**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. S154, met again, in-context form: a part sketch with one relation to a sketch point of
+   another component (made in context in the assembly) read `constrained: "fully"` and 13
+   relations in `sketch_info`, with no word of the external entity; `model_review` of the
+   part gave only `swFeatureErrorUnknown` on the sketch and its extrude, and of the
+   assembly `swSketchErrorExtRefFail` placed on `MateGroup` while the referenced component
+   was suppressed, then on the part's component once it was deleted. Found only by
+   `vba_run`: `Feature.ListExternalFileReferences2` named the referenced entity
+   (`SketchEntity of <component><1>`, status 4), and the relation manager's entities read
+   three segments (`Arc3`, `Line2`, `Line6`) that `GetSketchSegments` and `sketch_info`
+   leave out: the hidden reference curves of converted entities and model-edge relations.
+   Proposed: `sketch_info` and `feature_info` name a feature's external references, the
+   component and entity and their status (in context, out of context, broken), and
+   `model_review` lists a broken one by the feature that holds it.
+2. Missing tool: deleting one sketch relation. Workaround in `vba_run`: the point selected,
+   `SketchConstraintsDelAll` (it took a second relation with it), the second added back
+   with `sketch_constrain`; 3 calls.
+3. `feature_delete {dryRun:true}` on assembly components listed their dependents (an
+   in-place mate, mates, six suppressed `InContextFeatHolder`s) but not that a part
+   elsewhere in the assembly held an in-context reference to one of them: the delete went
+   through clean and left that part's sketch reference broken (it was failing already, the
+   component suppressed). Proposed: the dry run names parts with external references into
+   the components to delete.
+4. `asm_mate_add` with `b:{id:"F117"}`, an id read from `asm_mate_list` of a mate in error,
+   took the face with no pick point and solved with 0 mm: worked as hoped.
+
+**2026-12-03: an assembly edited: components deleted, two parts mated on a motor shaft, a subassembly placed on a frame**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `asm_mate_add` (a concentric, then a plain parallel of two planes) to a floating
+   subassembly, in a parent of about 25 mates: `REBUILD_ERROR` "SOLIDWORKS reported an
+   over-defined assembly", hint "Nothing can move to satisfy it: both sides are fixed or
+   already constrained". The cause was elsewhere: two existing mates on other components
+   (an in-place mate of a virtual part and a face coincident to a bracket) disagreed by
+   21.74 mm. A forced `doc_rebuild` read clean until any new mate made SOLIDWORKS solve the
+   whole set; then 8 to 10 mates with no part in the new one went to error 51. Found by
+   suppressing one of the pair and reading which components moved (four moved 21.74).
+   Proposed: on over-defined, the hint lists the other mates that went into error, and
+   says a conflict among existing mates is likely when none of them touches the new
+   mate's components.
+2. The first failed concentric's rollback said "Rolled back: deleted Concentric3" and left
+   the subassembly moved 21.74 mm (origin z 37.587 to 59.326), with no word of it; the
+   next `asm_component_list` showed the new place. A failed distance mate in the same
+   session said "moved back". Reported as failed, correctly; the move was not undone.
+3. `asm_component_move {absolute:true}` on that floating subassembly read the new origin
+   back within 0.001 mm; the next forced `doc_rebuild` (clean) put it back at the place
+   item 2 left. Twice. `fixed:true` right after the move held it.
+4. No tool deletes an assembly component: `feature_delete` does it, the dry run listing
+   its mates as dependents, `deleteChildren` removing them. Worked; no description says
+   so.
+5. `model_measure` of two parallel planar faces of two components returned `angleDeg: 0,
+   parallel: true` and no distance. Expected the normal distance.
+6. `asm_mate_add` angle, `alignment:"aligned"`, between a part's plane and the assembly's
+   plane: the arm landed on the mirror side of the one wanted, twice (two parts inserted
+   with opposite axes); `flip:true` on a second call gave the right one. The result's
+   rotation told it at once: one wasted call each.
+7. No tool saves a virtual (in-assembly) part to its own file. `vba_run` on the assembly,
+   `GetComponentByName(...)` then `Component2.SaveVirtualComponent(<path>)`, did it in one
+   call: true, the component renamed to the file's name, its mates kept, a forced rebuild
+   clean; the assembly and the new part each needed a `doc_save` after. Proposed: an
+   option on `asm_component_set` or `doc_save`.
+
+**2026-12-03: an existing hand-made part edited (an arc's centre moved by a new dimension, features added, holes moved), and its assemblies rebuilt**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `sketch_constrain`, a horizontal dimension from the origin to an arc's centre after
+   deleting the construction line that had set it: `ok`, and a warning "'Arc2' moved 7.44
+   mm for a value that changed by 2.837 mm ... The sketch may have solved to the mirrored
+   shape". It had not: freed of the line, the centre slid along the circle through the
+   arc's fixed start point, so the arc's move was bound to exceed the value's change. A
+   false alarm; the next `sketch_info` showed the intended shape. Proposed: the warning
+   compares a moved segment against the change only where the segment is not one the
+   dimension itself places (here the arc owns the centre point).
+2. `doc_rebuild {force:true}` on an assembly listed under `errors` an entry
+   `{"feature":"<subassembly>-1","type":"Reference","code":51,"error":"swSketchErrorExtRefFail","warning":true}`:
+   a warning filed under errors, and named by the subassembly. `model_review` on that
+   subassembly named the component inside it (an in-context part whose external
+   reference had moved). Two calls where one would do. Proposed: report the component
+   path inside the subassembly, and list warnings apart from errors.
+
+**2026-12-03: an in-context part's sketch redrawn without its external references; every open document saved**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. **No tool saves every dirty document.** Asked to save everything open, the session had
+   37 dirty documents, most of them `foreign` (dirty from an assembly rebuild only, the
+   user's own files). `doc_save` saves one target per call, and a `foreign` one needs a
+   `doc_activate {allowEdit:true}` first: about 74 calls. Workaround: one `vba_run`
+   looping `swApp.GetDocuments`, parts first then assemblies, `Save3(1, e, w)` on each
+   whose `GetSaveFlag` is set and not `IsOpenedReadOnly`: 36 saved with `err=0 warn=0`,
+   one read-only skipped, and a second `vba_run` read one dirty left, the read-only one.
+   Proposed: `doc_save {all:true}`, the same order (parts, then assemblies bottom-up), the
+   read-only ones listed as skipped, the dirty ones left after it read back.
+2. **Redrawing a sketch whose external references broke held in five calls**, no fault:
+   `sketch_edit`, `sketch_delete` of every segment (the result read `relations 11 → 0`,
+   the external ones with them), `sketch_add`, one `sketch_constrain` to fully defined,
+   `sketch_finish`; the extrude over it rebuilt with no repair and the assembly's
+   `swSketchErrorExtRefFail` warning was gone after a forced `doc_rebuild`.
+
+**2026-12-03: a material's appearance lost with a STEP's colours, brought back**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. **`material_set` with the material the part already has reports `ok` and changes
+   nothing**, its appearance included: on a part whose render materials had all been
+   removed (count 0, so the default colour shows), `material_set {name:"AISI 304"}` read
+   back "AISI 304" and the density, and the part stayed default blue-grey. Workaround, one
+   `vba_run`: `SetMaterialPropertyName2("Default","","")`, then the material again;
+   `Extension.GetRenderMaterialsCount2(2, Nothing)` then reads 1, the file the database
+   names (`polished steel.p2m`). Proposed: `material_set` reports the render material it
+   leaves (file, count) and, given the same material, re-applies it when the count is 0,
+   or says the call was a no-op.
+2. **No tool lists a part's or an assembly's render materials** (appearances), nor removes
+   or re-applies one; `appearance_set` only colours. Reading them took `vba_run` on
+   `GetRenderMaterials2` and, per component, `GetMaterialPropertyValues2(2, Nothing)`.
+   Proposed: `appearance_list {doc}` giving each render material's file and its entities,
+   and the components with an appearance of their own.
+3. **`swApp.CloseAllDocuments(False)` in `vba_run` closes the target too, and the call
+   ends `ENTITY_STALE`**, its `Echo` lines lost; `doc_list` then read empty. Harmless here
+   (every document was saved), but the output said nothing of what was closed.
+4. **Applying a library appearance (`.p2m`) needs `vba_run`**: `appearance_set` takes an
+   RGB only. Held in one macro for 6 parts: `Extension.CreateRenderMaterial(<p2m>)`,
+   `AddEntity` (the part, a body, or faces picked by `GetBox`), then
+   `AddDisplayStateSpecificRenderMaterial(rm, 1, names, id1, id2)`. A part-level one
+   replaced the material's (count stayed 1); body and face ones stack over it (count 2).
+   The document's save flag stayed clear after it, so `SetSaveFlag` before `Save3`, or
+   the save writes nothing. Proposed: `appearance_set {appearance:"<p2m name or path>"}`
+   beside `colorRgb`, with the same targets.
+
+**2026-12-03: a subassembly inserted into a large assembly and mated to a part two levels down**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. **`asm_interference {components:["<sub>-1"]}` with a top-level subassembly named
+   reported `count: 0` while eight pairs involved its children.** Its check line: "SOLIDWORKS
+   listed 10 pair(s): 10 overlapping; 0 of the 10 involve <sub>-1". The same call without
+   `components` listed the ten, eight of them `<sub>-1/<part>-1` against a part of the
+   parent or a part inside another subassembly (8 806 mm³ and 2 005 mm³). The filter matches
+   the pair's component names exactly, so a name with `<sub>-1/` before it is missed. Reported
+   as success; the result was wrong. Near S152 (a component inside a subassembly named), not
+   the same: here the subassembly itself is named and its children are outside the match.
+   Proposed: a named component matches its descendants too (`<name>/` as a prefix), and the
+   check line counts them. Test: a subassembly whose child overlaps a part of the parent, the
+   subassembly named (fails now: `count: 0`).
+2. **Held: a mate between a part inside an inserted subassembly and a part two levels down in
+   another**, by face ids from `face_list {near}` in the parent's coordinates (`coincident`
+   anti-aligned, two `concentric`): each verified, the subassembly fully constrained, no
+   redundancy warning with two concentric holes 0.005 off their nominal before the mate.
+   `face_list` with `parallelTo:"z"` on planar faces returned nothing where `surface:"plane"`
+   alone found both faces with normal ±z; `normal` is the filter for a planar face.
+3. **No tool sets one body's material in a multibody part**, and `vba_run` cannot reach it:
+   `IBody2.SetMaterialPropertyName2(cfg, "SOLIDWORKS Materials", "5052-H32")` and
+   `SetMaterialPropertyName` raise 438 "Object doesn't support this property or method", on a
+   body from `GetBodies2` and on one from `Feature.GetFaces()(0).GetBody` alike;
+   `GetMaterialPropertyName2` the same. `material_set` sets the part's only. Left to the owner
+   by hand. Proposed: `material_set {body}` (a body id or name), read back per body, the cut
+   list's MATERIAL with it.
+4. **An extrude's start offset cannot be set back to the sketch plane** by `dimension_set`
+   ("the value must be > 0 mm (got 0)"); `vba_run` on `ExtrudeFeatureData2.FromType = 0` and
+   `ModifyDefinition` held, one call. Proposed: `feature_extrude`'s definition editable
+   (`startOffsetMm: 0` meaning from the sketch plane), or `dimension_set` turning 0 there into
+   that.
+
+**2026-12-03: a check before an export, SOLIDWORKS already running with another server process attached**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. **`sw_status` timed out twice**, though its description says it never hangs and works
+   while SOLIDWORKS is busy, with 88 documents open (the user's, nearly all foreign), one pid
+   in `otherServerPids`. The first call returned `TIMEOUT` at its 15 s limit with
+   `attached:false`; `recentOps` later showed it completed after 28 s, succeeded. The second
+   returned `attached:true` and its fields, yet carried the same `TIMEOUT` note in `note`,
+   so it read as both an answer and a timeout. S149 (b) met again (`sw_status` reading every
+   document in full), now as a timeout and not only a cost. `doc_list` afterwards returned
+   all 88 in full to check one document's `dirty` flag. Proposed, beside S149 (b): a
+   `doc_list {doc}` reading one document, and `sw_status` answering within its limit from
+   what it can read, with no stale `TIMEOUT` note on a call that answered.
+2. **Held: `model_export` of a foreign, clean part to STEP AP214** by its path, the part open
+   in the user's session: one call, verified from the file (header, schema, 1 solid).
+9. Point 5 again, later the same day: the four-edge `sheetmetal_edge_flange` kept with
+   `keepOnFailure` carried a rebuild warning 51 (swSketchErrorExtRefFail) and `model_review`
+   found 6 geometry faults in the body; the call had reported only the volume. Remade as two
+   flanges of two opposite edges each: no warning, no fault (volume +544 085 against
+   2 × 455.2 × 498.8 × 1.2 = 544 920). Proposed: `sheetmetal_edge_flange` reads the feature's
+   rebuild state and the body check before it reports, and refuses edges that meet at a corner
+   until it handles them.
+10. `doc_rebuild {force:true}` on an assembly leaves every part and subassembly under it dirty
+    (`leftDirtyOwned` lists them), with no edit; so does placing a saved part in a new assembly.
+    A session that saves its parts before building the assemblies leaves them dirty for the user.
+    Workaround: save bottom-up after the last forced rebuild.
+
+**2026-12-03: an envelope block placed and mated in a large assembly; a vendor STEP import abandoned**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `doc_open` of a 4.3 MB AP242 STEP (an assembly written by another CAD system): after
+   120 s the call went to the background and failed `DIALOG_BLOCKING` on SOLIDWORKS'
+   "The file being read in is not a STEP AP203 or AP214 file. Do you want to continue ?"
+   [Yes, No]. `dialog_respond {handle, button:"Yes"}` a moment later: `ENTITY_NOT_FOUND`,
+   only the "Progress..." dialog left, the import going on. `sw_status` then read
+   `doc_open` "completed (after the caller gave up)", 308 s, `lateCompletions`
+   `succeeded: true`; yet `doc_list` showed no imported document, and a 7.5 MB `.err`
+   file was left beside the STEP. Expected: the AP242 question answered by the server or
+   named before the import starts, and a late-completed import's document listed (or
+   its absence said). The import was cancelled by the owner; the `.err` deleted by hand.
+2. `asm_mate_add` distance, a component's Top plane to a face of another with normal -Y,
+   `alignment: aligned`: the component turned 180° about Z and landed above the face. The
+   warning named the side, not the turn. Redone `anti_aligned`, right. Then the
+   component's Right plane to the assembly's Right plane, `aligned`, 100: the result read
+   the assembly plane's normal as [-1, 0, 0] and put the component at X -100, warned;
+   right only with `flip: true`. Each wrong side cost three calls (`feature_delete` the
+   mate, `asm_component_move` absolute back, the mate again). Proposed: `distance` takes
+   the side wanted (the component's current side by default), so the first call lands.
+3. S81, met again: `doc_save` in place of an adopted assembly warned "modified outside
+   this server since its last change (by the user?)"; the owner may have saved it by hand
+   in the hour before, not known.
+4. `sw_status` hit its 15 s limit twice with about 90 documents open (`doc_list` alone
+   took 21 s); its document details are what take the time. A lean form without them
+   would answer in time.
+
+**2026-12-03: a STEP export of one part with an assembly session left open**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `sw_status`, the first call of the session, about 80 documents open: it returned with the note "TIMEOUT: 'sw_status' has been running for 15 s and exceeded its 15 s limit", its `recentOps` showing two earlier `sw_status` calls of 28 and 34 s, both "completed (after the caller gave up)". Its description says it never hangs. `doc_list` then answered in full; `model_export` (STEP AP214, overwrite, backup made) went through and verified. S149 (b), the lean `sw_status`, met again, as point 4 of the entry before.
+2. `body_list` sent in parallel with `equation_list` on the same part: "BUSY: 'body_list' could not start within 20 s because 'equation_list' (running for 3 s) is still in progress". The two durations disagree (20 s waited, the blocker 3 s old); the retry alone went through. Not covered by an open item found.
+
+**2026-12-03: a weldment frame's member with a lost path segment, two members added, stock parts placed in an assembly**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `equation_set` of six sketch dimensions (`equations`, one rebuild) after two lines were added to a weldment path sketch: the result read `"volumeDeltaMm3":0` while its own `model` read 5 861 414.134 mm³ and 17 bodies against 5 726 418.879 and 16 just before (the same `model` block of the previous `equation_set`). A structural member feature whose path segment had been deleted earlier (rebuild warning 51, `swSketchErrorExtRefFail`) took one of the new lines on the rebuild and made a body along it, +134 995.255. Reported as success; the delta was wrong, the change seen only by setting the two `model` blocks side by side. Expected: the delta from the volume before the call, whatever made the change.
+2. No tool edits the segments of an existing structural member (`weldment_member` only creates). The member's lost segment was cleared without one: a line added to the same path sketch was taken into the empty slot at the next rebuild, warning 51 gone (`model_review` 0 warnings). Lesson: a member's lost segment can be refilled by a new line in its sketch, so a deleted path line is better replaced than left. Reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked; `.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438.
+3. `sw_status` and `doc_list` with a large assembly open and about 850 MB of physical memory free: `sw_status` ran 65 to 90 s, every other call "BUSY: ... could not start within 20 s", then `doc_list` "TIMEOUT ... 50 s"; the process was at about 1 CPU s/s and a 400 MB working set against 1.3 GB private (paging). The owner ended SOLIDWORKS; after a restart, with the part opened alone first and the assembly last, calls took 1 to 20 s. Met again: the first point of the entry above. Proposed: `sw_status` reports free physical memory and SOLIDWORKS' working set against its private bytes, so the cause is named.
+
+**2026-12-03: two mirrored printed brackets built as native parts and mated into an existing assembly**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. S81, met again. `doc_save {mode:"inPlace"}` of an assembly adopted with `doc_activate {allowEdit:true}` (loaded earlier as a child of another assembly, `dirty:false`, not touched by the user in the session; the server's own two inserts and six mates the only changes) saved, and warned "'….SLDASM' was modified outside this server since its last change (by the user?)." Reported ok; the warning was false.
+2. `asm_mate_add {type:"distance"}` of a part's plane to a face, the part inserted at the right place: the mate moved it to the far side (origin 148 → 299 along the face normal), and said so in `warnings` ("put a … on the other side of b … If it should stay on the side it was on, delete the mate and add it again with flip"). `feature_delete` of the mate, then the same call with `flip:true`, put it back at 148. The warning worked; the second, mirror-image mate was given `flip:true` at once and landed right. Cost: two calls.
+3. Call pattern: three read-only calls sent together (`asm_component_list`, two `body_list`; later three `face_list`) - the first ran, the others came back "BUSY: … could not start within 20 s … The request was dropped and will not run." Calls run one at a time; sending them in parallel only costs a retry each.
+4. S81 again, the same session: a second `doc_save` of the same adopted assembly after only `dimension_set` of two mate distances by the server gave the same "modified outside this server" warning.
+5. Calls the client moved to the background while one ran (two `feature_fillet`, a `face_list`) went on in order; the `face_list` queued behind them failed "BUSY: … could not start within 20 s" and was dropped. With fillets of ~25 s each, any call queued behind two of them is lost; send the next only after the last result.
+
+**2026-12-04: a read-only check of SOLIDWORKS' state before measuring a vendor part**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `sw_status`, the session's only call, SOLIDWORKS up since the evening before with the owner's assemblies open: it came back with the note "TIMEOUT: 'sw_status' has been running for 15 s and exceeded its 15 s limit", its `lateCompletions` listing eight earlier `sw_status` calls of 22 to 124 s, all succeeded. Met again: the 2026-12-03 entry's points on `sw_status` timing out, its description still saying it never hangs. Workaround: the part's volume was measured offline from its STEP with build123d, no further call to the server.
+
+**2026-12-04: reading three printed parts against their models, then planning an equation edit on one**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. S92, met again, before any write: `equation_list` on a part opened read-only, the first equation call of the session, warned that globals read rounded (`103.278mm` as 103, `43.85mm` as 43) and all 24 derived rows read 0. The server reported it in its warning, as it should. The edit was held for a restart, which the owner's dirty assemblies left to the owner. The SOLIDWORKS process had started 02:22:51 the same night, so the state came within hours of a start with no `equation_set` in this session.
+2. `sw_status` came back with "TIMEOUT: 'sw_status' has been running for 15 s and exceeded its 15 s limit" again, the same night as the entry above, after reads only (`asm_component_list`, `face_list`, `model_export`).
+3. Worked well: `model_export` of three parts the owner had open (read-only, `doc_activate` without `allowEdit`) to the scratchpad, 22 to 28 s each, then an OCCT boolean diff against the print STEPs. "Is the model what was printed" was answered without reading features, one of the parts being an imported body with none.
+
+**2026-12-04: shortening a frame's legs and changing a printed part's globals, then reading interference in the parent assembly**
+
+Build `0.1.0-sw2023-20261130-090728+e614682`.
+
+1. `asm_interference {components:[<six top-level parts>, "<subassembly>-1"]}` in an assembly holding that subassembly: "SOLIDWORKS listed 33 pair(s): 33 overlapping; 5 of the 33 involve …", and none of the 5 with the subassembly, while the unfiltered call listed 28 pairs as `["<part>-1","<subassembly>-1/<child>-1"]`. Naming the subassembly does not match its children's pairs, and nothing says so; read as a clearance check, the filtered result says "no overlap with" the subassembly by omission. Reported ok. Bears on S152 (a component inside a subassembly named), not the same case. Expected: a subassembly named matches every pair with one of its children, or a warning names the pairs left out. Workaround: the unfiltered call, read pair by pair (33 rows, ~6k characters).
+2. `model_measure` of two assembly components: refused, "'a' resolved to component …, but this parameter needs face or edge or … body"; `{type:"body", component, id:"B1"}` refused as an unknown id (no `body_list` gives a component's body ids in an assembly). Wanted: the least distance between two components, or a component's body by its name. Workaround: `face_list {component, near, withinMm}` for the faces facing each other, then `model_measure` face to face, 3 calls. Bears on S153 (b).
+3. S92: after `sw_connect {launch:true}` (no process running), the first `equation_list` on two parts read globals and derived rows true; `equation_set` and `dimension_set` held for the session. Nothing new; the clean start held.
