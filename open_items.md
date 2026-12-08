@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S199.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -831,8 +831,8 @@ groups too):
 - [x] S167: committed (a743b98; Sonnet, 228k tokens, 26 min, 88 calls over two rounds; the second made its numbers culture-invariant, "2,485" read in the host's locale)
 - [x] Group 3: full live tests and release (build: 20261130-090728, tag build-20261130-090728 at e614682, pushed, registered in the three projects, release page with no files; release subagent Sonnet 75k tokens, 2 min, 16 calls; live tests on a743b98 started 2026-11-29 23:03 by `run-1127\group3-launch.ps1`, pid 13604, 1.46 GB free before, every class as group 2's list, output `group3.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP3-1127 START`; the commits from 60a0de0 on not pushed yet; the session's watcher ended by Claude Code for low memory at about 23:20, the run going on detached). **Live tests done on a743b98**, `END 0` 2026-11-30 02:57: SketchEdit 89/89, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 50/50, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 and 2), Molding 4/4, Properties 26/27 (S72, as in group 2), Assembly 71/72 (one guard stop after 24 tests, the rest one by one; the failure `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, SOLIDWORKS refusing every equation until restarted, as in group 1, rerun alone after a restart 09:06 and passed: a flake), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in 93039a3 (S172). Next: the release
 - [x] Group 3: scenario test (session id: aa782178-5dbd-49f8-be0b-02e044752a7c; launcher `run-1127\check3.ps1`, output `check3.out.txt`; 1.0 GB free with SOLIDWORKS restarted from its exe at 09:12, the rest held by the owner's apps; check session about 14 min (09:10 to 09:24), 158 calls, entry 10a755c; all eleven held, closed; S173 and S174 into group 4, S175 and S176 filed; S92 met mid-check, SOLIDWORKS restarted after; sort subagent default model 175k tokens, 4 min, 40 calls), its entry committed and sorted
-- [x] S190: committed (Sonnet, 83k tokens, 8 min, 28 calls)
-- [ ] S199: committed
+- [x] S190: committed (ceefc0a; Sonnet, 83k tokens, 8 min, 28 calls)
+- [x] S199: committed (the fault was `sketch_finish`'s: it now reports the body its rebuild added; default model, 162k tokens, 11 min, 124 calls)
 - [ ] S143: probed
 - [ ] S147: probed
 - [ ] S154: committed
@@ -3259,20 +3259,6 @@ Proposed by the session: the tool reads the feature's rebuild state and the body
 reports, and refuses edges meeting at a corner until it handles them. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-05 in the plan, not the owner: the feature's rebuild state and the body check read and warned of, no refusal of corner edges, because a warning keeps a case SOLIDWORKS may build and a refusal would need its own proof (`## Run 2026-11-27`).
 
-### S199 - `equation_set` reports `volumeDeltaMm3: 0` when its rebuild added a body, reported `ok` - OPEN 2026-12-05
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-03 ("a weldment
-frame's member with a lost path segment", point 1), build `20261130-090728`. `equation_set` of six sketch
-dimensions after two lines were added to a weldment path sketch read `"volumeDeltaMm3":0`, while
-its own `model` read 5 861 414.134 mm³ and 17 bodies against 5 726 418.879 and 16 in the
-previous call's: a structural member whose path segment had been deleted earlier took one of the
-new lines at the rebuild and made a body along it (+134 995.255). The change was seen only by
-setting the two `model` blocks side by side.
-
-Proposed by the session: the delta from the volume read before the call, whatever made the
-change. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, second in group 4: the delta from the volume read before the call (`## Run 2026-11-27`).
-
 ## Waiting
 
 ### S89 - SOLIDWORKS started by `sw_connect launch` cannot be reached from a later server process - BUILT 2026-11-22, proof: a session that runs `sw_connect {launch:true}` with SOLIDWORKS closed
@@ -3497,3 +3483,26 @@ Tests after: that test 1/1 (the subassembly named: count 1, 4000 mm³, the check
 Made stricter: none; a filter that matched a pair before still does.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
 
+### S199 - `equation_set` reports `volumeDeltaMm3: 0` when its rebuild added a body, reported `ok` - BUILT 2026-12-09, proof: the scenario test of the group 4 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-03 ("a weldment
+frame's member with a lost path segment", point 1), build `20261130-090728`. `equation_set` of six sketch
+dimensions after two lines were added to a weldment path sketch read `"volumeDeltaMm3":0`, while
+its own `model` read 5 861 414.134 mm³ and 17 bodies against 5 726 418.879 and 16 in the
+previous call's: a structural member whose path segment had been deleted earlier took one of the
+new lines at the rebuild and made a body along it (+134 995.255). The change was seen only by
+setting the two `model` blocks side by side.
+
+Proposed by the session: the delta from the volume read before the call, whatever made the
+change. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, second in group 4: the delta from the volume read before the call (`## Run 2026-11-27`).
+
+Probe 2026-12-09, live: the refill was not met (a weldment member whose path line was deleted kept warning 51 with a new line drawn in its place, or joining its neighbours, through `sketch_finish`, `equation_set` and a forced rebuild). A boss's sketch reopened with a circle added apart made a second body, and the `equation_set` after it read `volumeDeltaMm3: 0` with `model` 15 141.593 mm³ and 2 bodies against the extrude's 12 000 and 1: the finding's case.
+Cause: `equation_set`'s delta is already the whole model's (every body's volume, read at the call's start and after it). The body came at `sketch_finish`'s rebuild, before `equation_set` started, and `sketch_finish` reported neither volume nor bodies, so no result held the change. Inside an edited sketch the features that use it read as rolled back (0 mm³), so that state can't be read there.
+Decided 2026-12-09 by the run, not the owner: `equation_set`'s delta stays its own call's and the change is reported by `sketch_finish`, whose rebuild made it, because the probe shows the body was there before `equation_set` started; a delta from an earlier call's reading would credit `equation_set` with a change it did not drive.
+Decided 2026-12-09 by the run, not the owner: `sketch_finish` gives `volumeDeltaMm3` and `model` only for a part's sketch that `sketch_edit` reopened, only when the volume or the body count changed, with a warning when the body count did; the tool description is left alone (the catalog is at its byte budget), because a new sketch's finish changes no body and a result field costs no catalog bytes.
+Fix: `sketch_edit` reads the part's volume and bodies before it opens a finished sketch (`DocEntry.SketchEditedOver`, cleared by `sketch_start`); `sketch_finish` of that sketch reads them again after its rebuild and reports a change as `volumeDeltaMm3` and `model`, with "Closing '<sketch>' rebuilt the features that use it: the part went from N to M bodies" when the count changed.
+Test before: live `SketchEditLiveTests.Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change` (a 40 × 30 × 10 boss, its sketch reopened with a Ø20 circle apart, then `equation_set`) failed: "sketch_finish gave no volumeDeltaMm3 for the body its rebuild added".
+Tests after: that test 1/1 (`sketch_finish`: +3141.593 mm³, 2 bodies, the warning; `equation_set` after it: delta 0, its `model` `sketch_finish`'s; a new sketch's finish: no `model`); the live tests that call `sketch_edit` and `sketch_finish` on an edited sketch (`SketchEditLiveTests` 5, `FeatureManagementLiveTests` 2, `WeldmentLiveTests` 1) 8/8; unit tests 379/379; `check_repo` ok.
+Made stricter: none; `sketch_finish` refuses nothing new.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -222,6 +222,9 @@ public sealed class SketchEditService(SwSession session)
                 throw new SwException(ErrorCodes.SketchState, $"Sketch '{openName}' is open.",
                     ours ? "Finish it with sketch_finish first." : "The user is editing it; ask them to exit the sketch.");
             }
+            // S199: the model as it stands before the sketch opens, for sketch_finish to report what its rebuild changed.
+            entry.SketchEditedOver = d.GetType() == (int)swDocumentTypes_e.swDocPART && Snapshot.Take(d) is { } over
+                ? (name, over.Volume, over.Bodies) : null;
             d.ClearSelection2(true);
             if (!feat.Select2(false, 0))
                 throw new SwException(ErrorCodes.FeatureFailed, $"Could not select sketch '{name}'.");

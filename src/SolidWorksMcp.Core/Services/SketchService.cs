@@ -79,6 +79,9 @@ public sealed class SketchFinishResult : ToolResult
     public required string Constrained { get; init; }
     public required ContourStatus Contours { get; init; }
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
+    /// <summary>S199: a part whose rebuild on closing changed the volume or the bodies (an edited sketch features use).</summary>
+    public double? VolumeDeltaMm3 { get; init; }
+    public ModelState? Model { get; init; }
 }
 
 /// <summary>Opening, drawing in and closing sketches (inference off while the server draws, though SOLIDWORKS still snaps some: S80).</summary>
@@ -131,6 +134,7 @@ public sealed class SketchService(SwSession session)
                          ?? throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS did not open a sketch on {label}.");
             string name = ((IFeature)sketch).Name;
             entry.ServerSketch = name;
+            entry.SketchEditedOver = null; // a new sketch: no feature uses it yet
             d.ClearSelection2(true);
 
             SketchFrame? frame = null;
@@ -278,6 +282,12 @@ public sealed class SketchService(SwSession session)
             bool is3D = sketch.Is3D();
             // S93: closing a redrawn sketch rebuilds the features after it; one far from the change may lose an edge.
             var errorsBefore = FeatureManagementService.ErrorMap(d);
+            // S199: that rebuild may also change the volume or the bodies (a weldment member taking a new line), which no
+            // later call's delta covers. Against the model sketch_edit read before it opened the sketch: inside it, the
+            // features that use the sketch read as rolled back.
+            var over = entry.SketchEditedOver is { } o && string.Equals(o.Sketch, name, StringComparison.OrdinalIgnoreCase)
+                ? entry.SketchEditedOver : null;
+            entry.SketchEditedOver = null;
             using (var prefs = ctx.SystemPrefs())
             {
                 prefs.Toggle(Prefs.SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
@@ -288,6 +298,11 @@ public sealed class SketchService(SwSession session)
                 FeatureManagementService.RebuildIfNeeded(d);
             }
             FeatureManagementService.WarnNewErrors(ctx, d, errorsBefore);
+            var after = over is null ? null : Verify.Snapshot.Take(d);
+            bool changed = over is { } b && after is not null && (after.Bodies != b.Bodies || ModelChanged(b.Volume, after.Volume));
+            if (changed && after!.Bodies != over!.Value.Bodies)
+                ctx.Warn(FormattableString.Invariant(
+                    $"Closing '{name}' rebuilt the features that use it: the part went from {over.Value.Bodies} to {after.Bodies} bodies (volumeDeltaMm3, model)."));
             entry.ServerSketch = null;
             entry.LastSketch = name;
             var feat = EntityResolver.FeatureByName(d, name);
@@ -304,8 +319,14 @@ public sealed class SketchService(SwSession session)
                 Constrained = ConstrainedName(closed.GetConstrainedStatus()),
                 Contours = Contours(closed),
                 Dimensions = feat is null ? null : Verify.FeatureVerifier.Dimensions(feat) is { Count: > 0 } dims ? dims : null,
+                VolumeDeltaMm3 = changed ? Units.Mm3(after!.Volume - over!.Value.Volume) : null,
+                Model = changed ? after!.ToState() : null,
             };
         }, RunOptions.Write(doc), ct);
+
+    /// <summary>A volume change past rounding: 1e-9 of the volume, or 1e-12 m³ (0.001 mm³) on an empty part.</summary>
+    private static bool ModelChanged(double before, double after) =>
+        Math.Abs(after - before) > 1e-12 + 1e-9 * Math.Max(Math.Abs(before), Math.Abs(after));
 
     // ------------------------------------------------------------------ helpers
 

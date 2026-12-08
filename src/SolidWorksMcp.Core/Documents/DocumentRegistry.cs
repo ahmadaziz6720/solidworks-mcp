@@ -63,6 +63,11 @@ internal sealed class DocumentRegistry
         public UndoLedger Undo { get; } = new();
         /// <summary>The sketch the server opened and is editing (null when none).</summary>
         public string? ServerSketch { get; set; }
+        /// <summary>
+        /// S199: a part's solid volume (m³) and bodies read by sketch_edit before it opened a finished sketch, against which
+        /// sketch_finish reports what its rebuild changed (inside the sketch the features that use it read as rolled back).
+        /// </summary>
+        public (string Sketch, double Volume, int Bodies)? SketchEditedOver { get; set; }
         /// <summary>The last sketch the server finished in this document (feature tools default to it).</summary>
         public string? LastSketch { get; set; }
         public string? BackupPath { get; set; }

@@ -2021,6 +2021,38 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change()
+    {
+        // S199: a 40 × 30 × 10 boss; a Ø20 circle apart added to its sketch makes a second body at sketch_finish's rebuild.
+        // That change was reported by no call: equation_set after it read volumeDeltaMm3 0 against a model it had not made.
+        var (doc, sketch, _) = await SketchAsync("finish_body", "top", Rect(40, 30));
+        var boss = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        Assert.Equal(12_000, boss.Verified.VolumeDeltaMm3, 1e-2);
+        await Ed.EditAsync(doc, sketch);
+        await Sk.AddAsync(doc, [Circle([100, 0], 10)]);
+        var fin = await Sk.FinishAsync(doc);
+        double disc = Math.PI * 100 * 10;
+        Assert.True(fin.VolumeDeltaMm3 is not null, "sketch_finish gave no volumeDeltaMm3 for the body its rebuild added");
+        Assert.Equal(disc, fin.VolumeDeltaMm3!.Value, 1e-2);
+        Assert.Equal(2, fin.Model!.Bodies);
+        Assert.Equal(12_000 + disc, fin.Model.VolumeMm3, 1e-2);
+        Assert.Contains(fin.Warnings ?? [], w => w.Contains("from 1 to 2 bodies", StringComparison.Ordinal));
+
+        // equation_set's delta is its own call's: nothing it drove changed the model, and its model is sketch_finish's.
+        var eq = await new PropertiesService(S).EquationSetAsync(doc, "W", "10mm");
+        Assert.Equal(0, eq.VolumeDeltaMm3!.Value, 1e-6);
+        Assert.Equal(fin.Model.VolumeMm3, eq.Model!.VolumeMm3, 1e-6);
+        Assert.Equal(2, eq.Model.Bodies);
+
+        // A new sketch that no feature uses changes nothing, and its finish carries no model.
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [Circle([0, 50], 5)]);
+        var plain = await Sk.FinishAsync(doc);
+        Assert.Null(plain.VolumeDeltaMm3);
+        Assert.Null(plain.Model);
+    }
+
+    [Fact]
     public async Task Editing_tools_need_the_servers_open_sketch()
     {
         string doc = await NewPartAsync("no_sketch");
