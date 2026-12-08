@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S199.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S199.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -831,7 +831,7 @@ groups too):
 - [x] S167: committed (a743b98; Sonnet, 228k tokens, 26 min, 88 calls over two rounds; the second made its numbers culture-invariant, "2,485" read in the host's locale)
 - [x] Group 3: full live tests and release (build: 20261130-090728, tag build-20261130-090728 at e614682, pushed, registered in the three projects, release page with no files; release subagent Sonnet 75k tokens, 2 min, 16 calls; live tests on a743b98 started 2026-11-29 23:03 by `run-1127\group3-launch.ps1`, pid 13604, 1.46 GB free before, every class as group 2's list, output `group3.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP3-1127 START`; the commits from 60a0de0 on not pushed yet; the session's watcher ended by Claude Code for low memory at about 23:20, the run going on detached). **Live tests done on a743b98**, `END 0` 2026-11-30 02:57: SketchEdit 89/89, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 50/50, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 and 2), Molding 4/4, Properties 26/27 (S72, as in group 2), Assembly 71/72 (one guard stop after 24 tests, the rest one by one; the failure `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, SOLIDWORKS refusing every equation until restarted, as in group 1, rerun alone after a restart 09:06 and passed: a flake), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in 93039a3 (S172). Next: the release
 - [x] Group 3: scenario test (session id: aa782178-5dbd-49f8-be0b-02e044752a7c; launcher `run-1127\check3.ps1`, output `check3.out.txt`; 1.0 GB free with SOLIDWORKS restarted from its exe at 09:12, the rest held by the owner's apps; check session about 14 min (09:10 to 09:24), 158 calls, entry 10a755c; all eleven held, closed; S173 and S174 into group 4, S175 and S176 filed; S92 met mid-check, SOLIDWORKS restarted after; sort subagent default model 175k tokens, 4 min, 40 calls), its entry committed and sorted
-- [ ] S190: committed
+- [x] S190: committed (Sonnet, 83k tokens, 8 min, 28 calls)
 - [ ] S199: committed
 - [ ] S143: probed
 - [ ] S147: probed
@@ -3126,25 +3126,6 @@ SOLIDWORKS", not "still starting". A probe of when SOLIDWORKS 2023 registers, or
 first. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5, a probe first, beside S150 (a) in the same rule (`## Run 2026-11-27`).
 
-### S190 - `asm_interference` with a subassembly named misses its children's pairs: `count: 0`, reported `ok` - OPEN 2026-12-05
-
-**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-02 ("a vendor STEP
-assembly imported, one part cut", point 1), 2026-12-03 ("a subassembly inserted into a large
-assembly", point 1) and 2026-12-04 ("shortening a frame's legs", point 1), build `20261130-090728`.
-`asm_interference {components:["<sub>-1"]}`: "SOLIDWORKS listed 44 pair(s): 44 overlapping; 0
-of the 44 involve <sub>-1", `count: 0`; unfiltered, all 44 were `<sub>-1/<child>` against a
-top-level component, 96 473 mm³ of real clash. Met three times: 10 pairs, 8 of them its
-children's (8 806 and 2 005 mm³); 33 pairs with six parts and the subassembly named, 5 found and
-none of the 28 that held its children. The filter matches the pair's names exactly, so
-`<sub>-1/...` is missed; read as a clearance check, the filtered call passes a clash. Near S152
-(closed: a component inside a subassembly named), not the same case.
-
-Proposed by the sessions: a named component matches its descendants (`<name>/` as a prefix)
-and the check line counts them, or a warning names the pairs left out. Test: a subassembly whose
-child overlaps a part of the parent, the subassembly named (fails now: `count: 0`). Local. Not
-decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, first in group 4: a named component matches its descendants and the check line counts them (`## Run 2026-11-27`).
-
 ### S191 - A mate's side: the first call often lands on the far side, and no option keeps the side the component is on - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-02 ("a vendor STEP assembly imported, one part cut",
@@ -3488,3 +3469,31 @@ printed parts against their models", point 1), build `20261130-090728`: globals 
 as 103) and all 24 derived rows read 0, and the warning fired, right; but the decimal globals
 reading wrong fire S112's own sign too, so the widened sign alone was again not seen live. The
 proof stays a session in the state whose globals read right.
+
+### S190 - `asm_interference` with a subassembly named misses its children's pairs: `count: 0`, reported `ok` - BUILT 2026-12-09, proof: the scenario test of the group 4 build
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-02 ("a vendor STEP
+assembly imported, one part cut", point 1), 2026-12-03 ("a subassembly inserted into a large
+assembly", point 1) and 2026-12-04 ("shortening a frame's legs", point 1), build `20261130-090728`.
+`asm_interference {components:["<sub>-1"]}`: "SOLIDWORKS listed 44 pair(s): 44 overlapping; 0
+of the 44 involve <sub>-1", `count: 0`; unfiltered, all 44 were `<sub>-1/<child>` against a
+top-level component, 96 473 mm³ of real clash. Met three times: 10 pairs, 8 of them its
+children's (8 806 and 2 005 mm³); 33 pairs with six parts and the subassembly named, 5 found and
+none of the 28 that held its children. The filter matches the pair's names exactly, so
+`<sub>-1/...` is missed; read as a clearance check, the filtered call passes a clash. Near S152
+(closed: a component inside a subassembly named), not the same case.
+
+Proposed by the sessions: a named component matches its descendants (`<name>/` as a prefix)
+and the check line counts them, or a warning names the pairs left out. Test: a subassembly whose
+child overlaps a part of the parent, the subassembly named (fails now: `count: 0`). Local. Not
+decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, first in group 4: a named component matches its descendants and the check line counts them (`## Run 2026-11-27`).
+Decided 2026-12-09 by the run, not the owner: the check line stays as it is ("N of the M involve <name>"), which already counts the pairs kept and now counts the children's, because it needs no new text, and the tool description is left alone (the catalog is at its byte budget).
+Decided 2026-12-09 by the run, not the owner: with several names a pair counts when its two components fall under two different names; two children of the same named subassembly are not "among" two names, because SOLIDWORKS does not check them against each other from the parent (S152) and a count of them would be a false clash.
+Cause: `AsmMath.Involves` matched the pair's component names exactly against the names asked for; with `TreatSubAssembliesAsComponents` SOLIDWORKS lists a subassembly's part as `<sub>-1/<child>`, so a named subassembly matched none of them.
+Fix: `AsmMath.Involves` reads a name as itself and its descendants (`<name>/` as a prefix, at any depth, case-insensitive, not `sub-10/` for `sub-1`); with several names the pair's matched components must be at least two and under at least two different names.
+Test before: live `AssemblyLiveTests.Interference_with_a_subassembly_named_counts_the_pairs_of_its_children` (a subassembly of two cubes in a parent with a cube overlapping its first child by 4000 mm³, and a clear cube) failed: "asm_interference [s190_sub_8af58c-1] counted 0: SOLIDWORKS listed 1 pair(s): 1 overlapping; 0 of the 1 involve s190_sub_8af58c-1".
+Tests after: that test 1/1 (the subassembly named: count 1, 4000 mm³, the check line "1 of the 1 involve <sub>"; `[sub, part]` 1; `[sub, clear part]` 0; `[part, clear part]` 0; `[part]` 1); the other `asm_interference` live tests (two overlapping cubes, coincident faces, S152's subassembly, S148 (a)'s stale subassembly) 4/4, `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes` 1/1; unit tests 379/379 (`AssemblyMathTests.Transform_changes_and_interference_filters` with seven new cases); `check_repo` ok.
+Made stricter: none; a filter that matched a pair before still does.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+

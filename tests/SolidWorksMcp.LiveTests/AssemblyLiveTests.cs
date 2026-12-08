@@ -871,6 +871,44 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Interference_with_a_subassembly_named_counts_the_pairs_of_its_children()
+    {
+        // S190: asm_interference {components:[<subassembly>]} answered "0 of the N involve <sub>-1", count 0, while every
+        // pair SOLIDWORKS listed was <sub>-1/<child> against a top-level part: the filter matched names exactly. A named
+        // component now stands for its descendants too (<name>/ as a prefix).
+        var a = await CubeAsync("s190A");
+        var b = await CubeAsync("s190B");
+        var c = await CubeAsync("s190C");
+        var d = await CubeAsync("s190D");
+        string sub = await NewAssemblyAsync("s190_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0], fixedState: true);
+        await InsertAsync(sub, b.Path, [100, 0, 0], fixedState: true);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s190_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("s190_top");
+        string ns = (await InsertAsync(top, saved.SavedTo!, [0, 0, 100], fixedState: true)).Component.Name;
+        string nc = (await InsertAsync(top, c.Path, [10, 0, 100], fixedState: true)).Component.Name;   // overlaps the child of A by 10 mm in x
+        string nd = (await InsertAsync(top, d.Path, [0, 300, 100], fixedState: true)).Component.Name;  // clear of everything
+
+        var all = await Asm.InterferenceAsync(top);
+        var pair = Assert.Single(all.Interferences);
+        Assert.Equal(4000, pair.VolumeMm3, V);
+        Assert.Contains(nc, pair.Components);
+        Assert.Contains(pair.Components, n => n.StartsWith(ns + "/", StringComparison.OrdinalIgnoreCase));
+
+        // The subassembly named: its child's pair with the part is counted, and the check line says so.
+        var r = await Asm.InterferenceAsync(top, [ns]);
+        Assert.True(r.Count == 1, $"asm_interference [{ns}] counted {r.Count}: {string.Join(" | ", r.Checks ?? [])}");
+        Assert.Equal(4000, r.TotalVolumeMm3, V);
+        Assert.Contains(r.Checks ?? [], x => x.Contains($"1 of the {all.Listed} involve {ns}", StringComparison.Ordinal));
+
+        // Several names: a child of the named subassembly against another named part counts; against one not named it does not.
+        Assert.Equal(1, (await Asm.InterferenceAsync(top, [ns, nc])).Count);
+        Assert.Equal(0, (await Asm.InterferenceAsync(top, [ns, nd])).Count);
+        Assert.Equal(0, (await Asm.InterferenceAsync(top, [nc, nd])).Count);
+        Assert.Equal(1, (await Asm.InterferenceAsync(top, [nc])).Count);
+    }
+
+    [Fact]
     public async Task A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference()
     {
         // S148 (a): three components inserted in a subassembly open beside its parent, unsaved; the parent's

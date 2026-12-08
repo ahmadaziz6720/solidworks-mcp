@@ -137,6 +137,15 @@ public class AssemblyMathTests
         Assert.False(AsmMath.Involves(["base-1", "lid-1"], ["pin-1"]));
         Assert.True(AsmMath.Involves(["base-1", "lid-1"], ["base-1", "lid-1", "pin-1"]));
         Assert.False(AsmMath.Involves(["base-1", "pin-2"], ["base-1", "lid-1"]));
+
+        // S190: a named component stands for its descendants ("<name>/" as a prefix), at any depth, and not for a longer name.
+        Assert.True(AsmMath.Involves(["sub-1/part-1", "base-1"], ["SUB-1"]));
+        Assert.True(AsmMath.Involves(["sub-1/inner-1/part-1", "base-1"], ["sub-1"]));
+        Assert.False(AsmMath.Involves(["sub-10/part-1", "base-1"], ["sub-1"]));
+        Assert.True(AsmMath.Involves(["sub-1/part-1", "base-1"], ["sub-1", "base-1"]));
+        Assert.False(AsmMath.Involves(["sub-1/part-1", "base-1"], ["sub-1", "pin-1"]));
+        Assert.False(AsmMath.Involves(["sub-1/part-1", "sub-1/part-2"], ["sub-1", "pin-1"])); // one name matched twice is not two
+        Assert.True(AsmMath.Involves(["sub-1/part-1", "sub-1/part-2"], ["sub-1"]));
     }
 
     [Fact]

@@ -153,11 +153,19 @@ internal static class AsmMath
                ". doc_save it, then doc_rebuild {force:true} this assembly, and read again.";
     }
 
-    /// <summary>asm_interference's filter: with one name, anything that involves it; with more, interferences among them.</summary>
+    /// <summary>
+    /// asm_interference's filter: with one name, anything that involves it; with more, interferences among them. A named
+    /// component stands for its descendants too (S190: a pair reads "sub-1/part-1", and "sub-1" named matches it); a pair
+    /// whose two components both fall under the same name is one hit on one name, so it is not "among" two.
+    /// </summary>
     public static bool Involves(IReadOnlyList<string> components, IReadOnlyList<string> among)
     {
-        int hits = components.Count(n => among.Contains(n, StringComparer.OrdinalIgnoreCase));
-        return among.Count == 1 ? hits >= 1 : hits >= 2;
+        static bool Under(string n, string name) =>
+            n.Equals(name, StringComparison.OrdinalIgnoreCase) || n.StartsWith(name + "/", StringComparison.OrdinalIgnoreCase);
+        var matched = components.Select(n => among.Where(a => Under(n, a)).ToList()).Where(m => m.Count > 0).ToList();
+        return among.Count == 1
+            ? matched.Count >= 1
+            : matched.Count >= 2 && matched.SelectMany(m => m).Distinct(StringComparer.OrdinalIgnoreCase).Count() >= 2;
     }
 
     /// <summary>
