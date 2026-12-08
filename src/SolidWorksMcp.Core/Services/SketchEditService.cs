@@ -144,7 +144,8 @@ public sealed class SketchChangeResult : ToolResult
     public IReadOnlyList<string>? Checks { get; init; }
     public required ContourStatus Contours { get; init; }
     public string? Constrained { get; init; }
-    /// <summary>offset: the dimension(s) SOLIDWORKS added for the distance, by the name dimension_set and equation_set take.</summary>
+    /// <summary>offset: the dimension(s) SOLIDWORKS added for the distance, by the name dimension_set and equation_set take; convert:
+    /// a face's hidden offset of 0 (role convert_offset, S147).</summary>
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
     public IReadOnlyList<ResolvedInfo>? Resolved { get; init; }
 }
@@ -2054,6 +2055,7 @@ public sealed class SketchEditService(SwSession session)
             double edgeLength = refs.Where(r => r.Obj is IEdge).Sum(r => Topology.Describe((IEdge)r.Obj).Length);
             bool edgesOnly = refs.All(r => r.Obj is IEdge);
             var before = SkState.Take(sketch);
+            var dimsBefore = FeatureVerifier.Dimensions((IFeature)sketch).Select(x => x.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             d.ClearSelection2(true);
             SelectAll(d, refs, 0);
             bool ok = d.SketchManager.SketchUseEdge3(false, false); // verified
@@ -2073,7 +2075,9 @@ public sealed class SketchEditService(SwSession session)
                 if (Math.Abs(made - edgeLength) < 1e-6) checks.Add("total length equals the edges' length");
                 else checks.Add($"projected: the edges are {Units.Mm(edgeLength)} mm long");
             }
-            return Change(ctx, d, sketch, "convert", before, after, diff, checks, refs.Select(r => r.Info("entities")).ToList());
+            // S147: a face's loop comes tied to the face's edges by an offset of 0 whose dimension SOLIDWORKS adds and hides.
+            var dims = FeatureVerifier.Dimensions((IFeature)sketch).Where(x => !dimsBefore.Contains(x.Name)).ToList();
+            return Change(ctx, d, sketch, "convert", before, after, diff, checks, refs.Select(r => r.Info("entities")).ToList(), dims: dims);
         }, RunOptions.Write(doc), ct);
     }
 

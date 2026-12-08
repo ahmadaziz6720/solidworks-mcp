@@ -1920,6 +1920,47 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed()
+    {
+        // S147: Convert Entities of a face ties its loop to the face's edges by an offset-edge relation of 0 whose dimension
+        // SOLIDWORKS makes and hides. It came up unexplained in sketch_info and the extrude's dimensions.
+        string doc = await NewPartAsync("convert_offset0");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [Rect(100, 60)]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        var st = await Sk.StartAsync(doc, new EntityRef { At = [0, 10, 30] }, false); // the front face: sketch [x, y] = model [x, y, 30]
+
+        var conv = await Ed.ConvertAsync(doc, [new EntityRef { Type = "face", At = [0, 10, 30] }]);
+        string top = Assert.Single(conv.Created!, c => c.StartMm![1] > 19.99 && c.EndMm![1] > 19.99).Name;
+        string left = Assert.Single(conv.Created!, c => c.StartMm![0] < -49.99 && c.EndMm![0] < -49.99).Name;
+        await Ed.ConstructionSetAsync(doc, conv.Created!.Select(c => Seg(c.Name)).ToArray(), true);
+
+        await Sk.AddAsync(doc, [Circle([-20, 8], 3), Circle([20, 10], 3)]);
+        var r = await Ed.ConstrainAsync(doc,
+        [
+            Rel("horizontal", At(-20, 8), At(20, 10)),
+            Dim("vertical", 8, At(-20, 8), Seg(top)), // points as drawn: the call follows them as steps move them
+            Dim("horizontal", 30, At(-20, 8), Seg(left)),
+        ]);
+        var made = r.Steps.Where(s => s.Dimension is not null).Select(s => s.Dimension!.Name).ToHashSet();
+        Assert.Equal(2, made.Count);
+
+        var info = await Ed.InfoAsync(doc, null);
+        var zero = Assert.Single(info.Dimensions!, d => !made.Contains(d.Name)); // made by no constrain step
+        Assert.Equal(0, zero.Value, L);
+        Assert.True(zero.Role == "convert_offset", $"sketch_info lists {zero.Name} = {zero.Value} {zero.Unit} with role '{zero.Role}'");
+        var named = Assert.Single(conv.Dimensions ?? []); // sketch_convert says it made it
+        Assert.Equal(zero.Name, named.Name);
+        Assert.Equal("convert_offset", named.Role);
+
+        await Sk.FinishAsync(doc);
+        var cut = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, Sketch = st.Sketch, Cut = true, DepthMm = 5 });
+        var inCut = Assert.Single(cut.Dimensions!, d => d.Name == zero.Name);
+        Assert.True(inCut.Role == "convert_offset", $"the cut lists {inCut.Name} = {inCut.Value} with role '{inCut.Role}'");
+        Assert.All(cut.Dimensions!.Where(d => d.Name != zero.Name), d => Assert.Null(d.Role));
+    }
+
+    [Fact]
     public async Task Convert_needs_model_edges()
     {
         var (doc, _, added) = await SketchAsync("convert_neg", "front", Line([0, 0], [50, 0]));

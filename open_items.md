@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -833,8 +833,8 @@ groups too):
 - [x] Group 3: scenario test (session id: aa782178-5dbd-49f8-be0b-02e044752a7c; launcher `run-1127\check3.ps1`, output `check3.out.txt`; 1.0 GB free with SOLIDWORKS restarted from its exe at 09:12, the rest held by the owner's apps; check session about 14 min (09:10 to 09:24), 158 calls, entry 10a755c; all eleven held, closed; S173 and S174 into group 4, S175 and S176 filed; S92 met mid-check, SOLIDWORKS restarted after; sort subagent default model 175k tokens, 4 min, 40 calls), its entry committed and sorted
 - [x] S190: committed (ceefc0a; Sonnet, 83k tokens, 8 min, 28 calls)
 - [x] S199: committed (the fault was `sketch_finish`'s: it now reports the body its rebuild added; 358201c; default model, 162k tokens, 11 min, 124 calls)
-- [x] S143: probed (both reads true; the refusal now names what defines the entities; default model, 176k tokens, 13 min, 99 calls)
-- [ ] S147: probed
+- [x] S143: probed (both reads true; the refusal now names what defines the entities; 9b5eb19; default model, 176k tokens, 13 min, 99 calls)
+- [x] S147: probed (a converted face's hidden offset of 0, now named `convert_offset`; default model, 157k tokens, 11.5 min, 93 calls)
 - [ ] S154: committed
 - [ ] S65 (p): committed
 - [ ] S65 (q): committed
@@ -2507,24 +2507,6 @@ Likely the drawing's rebuild updating the cut list. New: a part a drawing uses, 
 drawing, reads dirty after calls that edited nothing in it.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first of which call sets the flag (an extra the owner chose) (`## Run 2026-11-27`).
 
-### S147 - A sketch dimension `D1` of value 0 that no step made appears in the sketch's and its feature's dimensions - OPEN 2026-11-27
-
-Sorted out of three entries on build `20261124-174916`: 2026-11-25 ("a printed nozzle with a
-tilted slot", point 2), 2026-11-25 ("a new part from a face sketch", point 4) and 2026-11-26
-("two printed parts from a written plan", point 3). `sketch_info` and `sketch_finish` list a
-dimension `D1@<sketch>` of value 0 that no call made, and it is in the extrude's
-`dimensions` after. Met: after a `sketch_add` rectangle that SOLIDWORKS related to a model
-edge (it stayed after the four lines were deleted and redrawn); after a `horizontal` relation
-between two circle centres and dimensions to a converted line (in both sketches, and in a
-second part); beside a `sketch_offset`'s `D2 = 2 mm` after a `sketch_convert` of a face's
-outer loop. Nothing reads it, `model_review` says nothing of it, and the geometry was right
-every time. Reported `ok`. Bears on S123 (a) (`sketch_finish` lists a dimension twice).
-
-Proposed: a probe of what `D1` is (an offset's or a converted entity's own parameter, or a
-dimension SOLIDWORKS makes and hides); then the results say what it is, or leave it out.
-Local. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: a probe first, the results then saying what the dimension is or leaving it out (`## Run 2026-11-27`).
-
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
 Sorted out of the entry of 2026-11-25 ("a printed nozzle with a tilted slot"), point 5, the
@@ -3515,4 +3497,31 @@ Fix: `SketchRelations.Defining` (new), added to both over-defining refusals of `
 Test before: live `SketchEditLiveTests.A_dimension_redundant_to_fixed_lines_in_an_under_defined_sketch_names_what_defines_it` (the U above) failed: "Assert.Contains() Failure: Sub-string not found ... Not found: 'Line1 is fully defined'" (constrained `under`, the horizontal dimension refused naming nothing but itself).
 Tests after: that test 1/1 (`under`; Line1 fully defined with the three fixes; the sketch under for Line6, Line7; both points of the vertical fully defined, the midpoint named; 3 dimensions left); `An_over_defining_dimension_is_refused_and_removed`, `Constrain_stops_at_a_failing_step_and_keeps_the_ones_before`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Dimension_80_on_a_100_wide_rectangle_makes_the_side_80`, `Constrain_reads_a_relation_the_sketch_already_has_as_held_and_runs_the_next_steps`, `The_origin_takes_dimensions_and_relations` 6/6; unit tests 379/379; `check_repo` ok.
 Made stricter: none; the refusals refuse what they did, with more said.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S147 - A sketch dimension `D1` of value 0 that no step made appears in the sketch's and its feature's dimensions - BUILT 2026-12-09, proof: the scenario test of the group 4 build
+
+Sorted out of three entries on build `20261124-174916`: 2026-11-25 ("a printed nozzle with a
+tilted slot", point 2), 2026-11-25 ("a new part from a face sketch", point 4) and 2026-11-26
+("two printed parts from a written plan", point 3). `sketch_info` and `sketch_finish` list a
+dimension `D1@<sketch>` of value 0 that no call made, and it is in the extrude's
+`dimensions` after. Met: after a `sketch_add` rectangle that SOLIDWORKS related to a model
+edge (it stayed after the four lines were deleted and redrawn); after a `horizontal` relation
+between two circle centres and dimensions to a converted line (in both sketches, and in a
+second part); beside a `sketch_offset`'s `D2 = 2 mm` after a `sketch_convert` of a face's
+outer loop. Nothing reads it, `model_review` says nothing of it, and the geometry was right
+every time. Reported `ok`. Bears on S123 (a) (`sketch_finish` lists a dimension twice).
+
+Proposed: a probe of what `D1` is (an offset's or a converted entity's own parameter, or a
+dimension SOLIDWORKS makes and hides); then the results say what it is, or leave it out.
+Local. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: a probe first, the results then saying what the dimension is or leaving it out (`## Run 2026-11-27`).
+
+Probe 2026-12-09, live: a block, a sketch on its front face. A converted edge gets a `useedge` relation and no dimension; two circles, a `horizontal` between their centres and dimensions to that line add only the dimensions made. `sketch_convert` of the face itself adds four `offsetedge` relations and a fifth with no entities whose `ISketchRelation.GetDisplayDimension` is a new `D<n>@<sketch>` of 0, owned by the sketch, its annotation hidden (`swAnnotationHidden`), driving; a `sketch_offset` after it adds `sketchoffset` relations with visible dimensions of their own. All three meetings had a face's loop converted in the sketch (the slot's floor, the face sketch, the outer loop before the offset), so the `D1` of 0 is that offset, and it stays while the converted lines stay.
+Cause: Convert Entities of a face ties the loop to the face's edges by an offset-edge relation of 0, its dimension made and hidden by SOLIDWORKS; the server listed it as a plain dimension with nothing to say what it is.
+Decided 2026-12-09 by the run, not the owner: the results say what it is, `role: "convert_offset"` on the dimension wherever it is listed (`sketch_info`, `sketch_finish`, a feature's `dimensions`, `dimension_list`), and `sketch_convert`'s `dimensions` names it when it is made, rather than leaving it out, because it is a real driving dimension of the sketch that `dimension_set` and equations reach by that name, and a listing that hid it would not be true; the tool descriptions are left alone (the catalog is at its byte budget).
+Fix: `FeatureVerifier.Dimensions` gives a dimension whose annotation is hidden and whose sketch's offset-edge relation carries it the role `convert_offset` (the relations read once per sketch, only for a hidden dimension); `sketch_convert` returns the dimensions it added. Noted in `docs/solidworks-api-notes.md`.
+Test before: live `SketchEditLiveTests.A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed` (a face converted as construction, two circles, a `horizontal` between their centres, a vertical and a horizontal dimension to the converted lines, then a cut) failed: "sketch_info lists D1@Sketch2 = 0 mm with role ''".
+Tests after: that test 1/1 (`D1` 0 with role `convert_offset` in `sketch_info`, `sketch_convert`'s and the cut's `dimensions`, the two dimensions made with none); `Info_lists_segments_contours_frame_and_dimensions`, `Convert_turns_a_100_mm_block_edge_into_a_100_mm_line`, `Convert_of_a_face_gives_its_closed_outline`, `Convert_needs_model_edges`, `Offset_names_its_dimension_and_leaves_a_defined_sketch_defined`, `Offset_both_sides_makes_the_outer_and_inner_loops`, `Constrain_defines_a_rectangle_fully_in_one_call`, `PartFeatureLiveTests.Linear_pattern_dimensions_say_which_direction_each_belongs_to`, `FeatureManagementLiveTests.Dimension_list_returns_the_depth_in_mm_as_a_driving_dimension`, `Dimension_list_gives_the_equation_of_a_dimension_it_drives_and_marks_only_a_reference_dimension_driven` 10/10; unit tests 379/379; `check_repo` ok.
+Made stricter: none; the listings say more of what they list.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

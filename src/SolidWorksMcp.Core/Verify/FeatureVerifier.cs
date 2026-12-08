@@ -270,14 +270,45 @@ internal static class FeatureVerifier
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         object? dd = f.GetFirstDisplayDimension();
         int guard = 0;
+        Dictionary<string, HashSet<string>>? offsets = null;
         while (dd is IDisplayDimension disp && guard++ < 200)
         {
             // S123: a dimension can come up twice in the feature's chain of display dimensions (a sketch chamfer's); list it once.
             var dim = disp.GetDimension2(0);
-            if (dim is not null && seen.Add(dim.FullName)) list.Add(Dimension(dim));
+            if (dim is not null && seen.Add(dim.FullName))
+                list.Add(Dimension(dim, IsConvertOffset(disp, dim, ref offsets) ? ConvertOffsetRole : null));
             dd = f.GetNextDisplayDimension(disp);
         }
         return list.Count > 0 && f.GetTypeName2() == "LPattern" ? PatternRoles(f, list) : list;
+    }
+
+    /// <summary>S147: the role of a converted face loop's offset from the face's edges.</summary>
+    public const string ConvertOffsetRole = "convert_offset";
+
+    /// <summary>
+    /// S147: Convert Entities of a face ties the loop to the face's edges by an offset-edge relation of 0, with a dimension
+    /// SOLIDWORKS makes and hides (VERIFIED 2026-12-09: the relation's GetDisplayDimension, its annotation hidden; a converted
+    /// edge gets a use-edge relation and none). Only a hidden dimension is looked up, the relations read once per sketch.
+    /// </summary>
+    private static bool IsConvertOffset(IDisplayDimension disp, IDimension dim, ref Dictionary<string, HashSet<string>>? offsets)
+    {
+        try
+        {
+            if (disp.SkAnnotation() is not { } ann || ann.Visible != (int)swAnnotationVisibilityState_e.swAnnotationHidden) return false;
+            if ((object?)dim.GetFeatureOwner() is not IFeature owner || owner.Specific() is not ISketch sk) return false;
+            offsets ??= new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            if (!offsets.TryGetValue(owner.Name, out var names))
+            {
+                offsets[owner.Name] = names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (sk.RelationManager is ISketchRelationManager rm)
+                    foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swAll))
+                        if (r.GetRelationType() == (int)swConstraintType_e.swConstraintType_OFFSETEDGE &&
+                            (object?)r.GetDisplayDimension() is IDisplayDimension rd && rd.GetDimension2(0) is { } rdim)
+                            names.Add(rdim.FullName);
+            }
+            return names.Contains(dim.FullName);
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return false; }
     }
 
     /// <summary>S146: a linear pattern's dimensions with their roles (count1, spacing1, count2, spacing2), read from its definition.</summary>
@@ -293,7 +324,7 @@ internal static class FeatureVerifier
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return dims; }
     }
 
-    public static DimensionInfo Dimension(IDimension dim)
+    public static DimensionInfo Dimension(IDimension dim, string? role = null)
     {
         int type = dim.GetType();
         var tol = Services.FeatureManagementService.ReadTolerance(dim, type);
@@ -304,6 +335,7 @@ internal static class FeatureVerifier
             Unit = Services.FeatureManagementLogic.UnitOf(type),
             Driven = dim.DrivenState == (int)swDimensionDrivenState_e.swDimensionDriven ? true : null,
             Tolerance = tol is { Type: not "none" } ? tol : null,
+            Role = role,
         };
     }
 
