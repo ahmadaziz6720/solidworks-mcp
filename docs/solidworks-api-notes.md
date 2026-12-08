@@ -886,6 +886,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   state; `IComponent2.GetConstrainedStatus()` floating components. Walking the tree with sub-features meets an absorbed
   sketch twice (in the tree and under its feature). SOLIDWORKS lets a fillet overflow its faces (r200 on a 60 mm face
   rebuilds without an error); a shell thicker than the part fails.
+- **A sketch entity's own status** (VERIFIED 2026-12-09, 2023, S143). `ISketchSegment.Status` and `ISketchPoint.Status`
+  read one below swConstrainedStatus_e: 1 still free, 2 fully defined, while `ISketch.GetConstrainedStatus()` read 2
+  (under). A fixed line's ends slide along it: a dimension of a fixed line's length is taken, unless its ends sit where
+  other fixed lines meet it; then SOLIDWORKS makes it driven while the sketch still reads under for the segments left
+  free. A relation deleted through `ISketchRelationManager.DeleteRelation` in the open sketch is solved at once (a
+  horizontal or the corner's coincident to the origin: `GetConstrainedStatus` 3 → 2 in the same call).
 - **Measure with arcs/circles** (VERIFIED). `IMeasure.Distance` follows `ArcOption`, default 0 = center: a hole's top circle
   to the Top Plane under it read 20.62 (center to the hole's bottom circle on that plane), 1 = minimum gave the true 20,
   2 = maximum 22.36. Set `ArcOption = 1` before `Calculate` for "the distance".

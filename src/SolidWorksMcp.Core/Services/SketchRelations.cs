@@ -300,6 +300,79 @@ internal static class SketchRelations
         return (list, merged);
     }
 
+    // ------------------------------------------------------------------ an over-defining dimension
+
+    /// <summary>
+    /// S143: what already sets a dimension SOLIDWORKS made driven, for its refusal. Each entity of this sketch it was on, with
+    /// its own solve status (ISketchSegment/ISketchPoint.Status) and the relations on it, its ends and the segments that
+    /// share them; then, while the sketch reads under, its segments still under-defined. Verified (2023): a sketch reads
+    /// under while a dimension on fully defined entities is refused (a fixed line's ends slide along it, so a segment
+    /// ending on one can stay free), so neither read is wrong and the refusal has to say which entities are set and by what.
+    /// </summary>
+    public static string Defining(IReadOnlyList<Resolved> refs, ISketch sketch)
+    {
+        try
+        {
+            string sk = NameOf(sketch);
+            var segs = sketch.Segments();
+            var owners = Owners(segs);
+            var byName = new Dictionary<string, ISketchSegment>(StringComparer.Ordinal);
+            foreach (var s in segs) byName.TryAdd(s.GetName(), s);
+            string Label(string k, object o) => k switch
+            {
+                _ when k.StartsWith("s:", StringComparison.Ordinal) => k[2..],
+                _ when k.StartsWith("p:", StringComparison.Ordinal) =>
+                    owners.TryGetValue(k, out var ow) && ow.Count > 0 ? ow[0] : o is ISketchPoint p ? $"point [{Fmt(p, false)}]" : "a point",
+                "origin" => "origin",
+                _ when k.StartsWith("x:", StringComparison.Ordinal) => k[2..],
+                _ when k.StartsWith("f:", StringComparison.Ordinal) => k[2..],
+                _ => "a model entity",
+            };
+            var parts = new List<string>();
+            foreach (var r in refs)
+            {
+                string key = r.Kind == EntityKind.Origin ? "origin" : Key(r.Obj, sk);
+                if (!key.StartsWith("s:", StringComparison.Ordinal) && !key.StartsWith("p:", StringComparison.Ordinal)) continue;
+                var objs = new List<object> { r.Obj };
+                int status = r.Obj switch { ISketchSegment s => s.Status, ISketchPoint p => p.Status, _ => 0 };
+                if (r.Obj is ISketchSegment seg) objs.AddRange(Ends(seg).Select(e => (object)e.P));
+                foreach (var pt in objs.OfType<ISketchPoint>().ToList())
+                    if (owners.TryGetValue(PointKey(pt), out var ow))
+                        foreach (var o in ow)
+                            if (byName.TryGetValue(o[..o.LastIndexOf(' ')], out var other) && !objs.Contains(other)) objs.Add(other);
+                var rels = RelationsOn(objs, sk);
+                string by = rels.Count == 0 ? "no relation on it or what meets it"
+                    : "relations on it and what meets it: " + string.Join("; ", rels.Take(ListMax).Select(x => Describe(x, Label))) +
+                      (rels.Count > ListMax ? $"; {rels.Count - ListMax} more" : "");
+                parts.Add($"{r.Label} is {StatusName(status)} ({by})");
+            }
+            string text = parts.Count == 0 ? "" : string.Join(". ", parts) + ".";
+            if (sketch.GetConstrainedStatus() == (int)swConstrainedStatus_e.swUnderConstrained)
+            {
+                var under = segs.Where(s => s.Status == EntityUnder).Select(s => s.GetName()).ToList();
+                if (under.Count > 0)
+                    text += $" The sketch reads under for its under-defined segments: {string.Join(", ", under.Take(ListMax))}" +
+                            (under.Count > ListMax ? $" and {under.Count - ListMax} more" : "") + ".";
+            }
+            return text.Trim();
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return ""; /* informational */ }
+    }
+
+    /// <summary>
+    /// ISketchSegment.Status and ISketchPoint.Status as SOLIDWORKS 2023 gives them, one below swConstrainedStatus_e: 1 for
+    /// an entity still free (Line7 between two loose ends), 2 for one fully defined (a fixed line's ends where fixed lines
+    /// meet), while ISketch.GetConstrainedStatus read 2, under (verified S143). Other values are named by number.
+    /// </summary>
+    private const int EntityUnder = 1, EntityFully = 2;
+
+    private static string StatusName(int s) => s switch
+    {
+        EntityUnder => "under-defined",
+        EntityFully => "fully defined",
+        _ => $"of solve status {s}",
+    };
+
     // ------------------------------------------------------------------ an ignored relation
 
     private static readonly Dictionary<string, swConstraintType_e[]> Equivalent = new(StringComparer.Ordinal)

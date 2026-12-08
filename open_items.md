@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S143, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S147, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -832,8 +832,8 @@ groups too):
 - [x] Group 3: full live tests and release (build: 20261130-090728, tag build-20261130-090728 at e614682, pushed, registered in the three projects, release page with no files; release subagent Sonnet 75k tokens, 2 min, 16 calls; live tests on a743b98 started 2026-11-29 23:03 by `run-1127\group3-launch.ps1`, pid 13604, 1.46 GB free before, every class as group 2's list, output `group3.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP3-1127 START`; the commits from 60a0de0 on not pushed yet; the session's watcher ended by Claude Code for low memory at about 23:20, the run going on detached). **Live tests done on a743b98**, `END 0` 2026-11-30 02:57: SketchEdit 89/89, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 50/50, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 and 2), Molding 4/4, Properties 26/27 (S72, as in group 2), Assembly 71/72 (one guard stop after 24 tests, the rest one by one; the failure `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, SOLIDWORKS refusing every equation until restarted, as in group 1, rerun alone after a restart 09:06 and passed: a flake), Drawing 65/65, Export 21/21, M0 25/25, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 6/6, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in 93039a3 (S172). Next: the release
 - [x] Group 3: scenario test (session id: aa782178-5dbd-49f8-be0b-02e044752a7c; launcher `run-1127\check3.ps1`, output `check3.out.txt`; 1.0 GB free with SOLIDWORKS restarted from its exe at 09:12, the rest held by the owner's apps; check session about 14 min (09:10 to 09:24), 158 calls, entry 10a755c; all eleven held, closed; S173 and S174 into group 4, S175 and S176 filed; S92 met mid-check, SOLIDWORKS restarted after; sort subagent default model 175k tokens, 4 min, 40 calls), its entry committed and sorted
 - [x] S190: committed (ceefc0a; Sonnet, 83k tokens, 8 min, 28 calls)
-- [x] S199: committed (the fault was `sketch_finish`'s: it now reports the body its rebuild added; default model, 162k tokens, 11 min, 124 calls)
-- [ ] S143: probed
+- [x] S199: committed (the fault was `sketch_finish`'s: it now reports the body its rebuild added; 358201c; default model, 162k tokens, 11 min, 124 calls)
+- [x] S143: probed (both reads true; the refusal now names what defines the entities; default model, 176k tokens, 13 min, 99 calls)
 - [ ] S147: probed
 - [ ] S154: committed
 - [ ] S65 (p): committed
@@ -2507,28 +2507,6 @@ Likely the drawing's rebuild updating the cut list. New: a part a drawing uses, 
 drawing, reads dirty after calls that edited nothing in it.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first of which call sets the flag (an extra the owner chose) (`## Run 2026-11-27`).
 
-### S143 - `sketch_constrain` reads a sketch under-defined, then refuses its dimensions as over-defining - OPEN 2026-11-27
-
-Sorted out of the entry of 2026-11-24 ("a multi-body envelope part from a vendor drawing"),
-point 4, on build `20261124-174916`. A closed 8-line profile (3 lines fixed, 2 horizontal, 1
-vertical, a midpoint to the origin, 3 lengths) came back from `sketch_constrain` with
-`constrained: "under"`; a horizontal and a vertical dimension after it were each refused as
-over-defining ("SOLIDWORKS made it a driven reference dimension"). `sketch_info` and
-`model_review` still read under; the geometry was right. Either the status or the refusal is
-wrong, and nothing said which.
-
-Proposed: a probe of the case: which read gives "under" (the sketch's solve status against
-its points' and segments' own), and whether the refused dimensions were redundant to the
-fixed lines. Local. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: a probe first, the status read right or the refusal naming what already defines the entity (`## Run 2026-11-27`).
-Met again 2026-12-03 (findings 2026-12-03, "a multibody part's broken feature", point 2),
-build `20261130-090728`, the other way: one coincident deleted by `vba_run`
-(`RelationManager.DeleteRelation`) with the sketch open, `sketch_info` still read `fully` with
-one relation fewer, and `sketch_constrain` refused a horizontal dimension as over-defining
-twice, on two different line pairs; after `sketch_finish` the sketch read `under`. Either the
-open sketch's status is not solved again after a relation is deleted through the API, or the
-refusal came from a relation not found; not told apart.
-
 ### S147 - A sketch dimension `D1` of value 0 that no step made appears in the sketch's and its feature's dimensions - OPEN 2026-11-27
 
 Sorted out of three entries on build `20261124-174916`: 2026-11-25 ("a printed nozzle with a
@@ -3505,4 +3483,36 @@ Fix: `sketch_edit` reads the part's volume and bodies before it opens a finished
 Test before: live `SketchEditLiveTests.Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change` (a 40 × 30 × 10 boss, its sketch reopened with a Ø20 circle apart, then `equation_set`) failed: "sketch_finish gave no volumeDeltaMm3 for the body its rebuild added".
 Tests after: that test 1/1 (`sketch_finish`: +3141.593 mm³, 2 bodies, the warning; `equation_set` after it: delta 0, its `model` `sketch_finish`'s; a new sketch's finish: no `model`); the live tests that call `sketch_edit` and `sketch_finish` on an edited sketch (`SketchEditLiveTests` 5, `FeatureManagementLiveTests` 2, `WeldmentLiveTests` 1) 8/8; unit tests 379/379; `check_repo` ok.
 Made stricter: none; `sketch_finish` refuses nothing new.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S143 - `sketch_constrain` reads a sketch under-defined, then refuses its dimensions as over-defining - BUILT 2026-12-09, proof: the scenario test of the group 4 build
+
+Sorted out of the entry of 2026-11-24 ("a multi-body envelope part from a vendor drawing"),
+point 4, on build `20261124-174916`. A closed 8-line profile (3 lines fixed, 2 horizontal, 1
+vertical, a midpoint to the origin, 3 lengths) came back from `sketch_constrain` with
+`constrained: "under"`; a horizontal and a vertical dimension after it were each refused as
+over-defining ("SOLIDWORKS made it a driven reference dimension"). `sketch_info` and
+`model_review` still read under; the geometry was right. Either the status or the refusal is
+wrong, and nothing said which.
+
+Proposed: a probe of the case: which read gives "under" (the sketch's solve status against
+its points' and segments' own), and whether the refused dimensions were redundant to the
+fixed lines. Local. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: a probe first, the status read right or the refusal naming what already defines the entity (`## Run 2026-11-27`).
+Met again 2026-12-03 (findings 2026-12-03, "a multibody part's broken feature", point 2),
+build `20261130-090728`, the other way: one coincident deleted by `vba_run`
+(`RelationManager.DeleteRelation`) with the sketch open, `sketch_info` still read `fully` with
+one relation fewer, and `sketch_constrain` refused a horizontal dimension as over-defining
+twice, on two different line pairs; after `sketch_finish` the sketch read `under`. Either the
+open sketch's status is not solved again after a relation is deleted through the API, or the
+refusal came from a relation not found; not told apart.
+
+Probe 2026-12-09, live: the finding's profile as an 8-line U, three lines fixed, two horizontal, one vertical, a midpoint to the origin and three lengths: `sketch_constrain` read `under`, then a horizontal dimension on a fixed line whose ends lie where the other two fixed lines meet it, and a vertical one from that line's end to an end of the midpoint line, were each refused as driven. Both reads are right: a fixed line's ends slide along it (a vertical dimension on a fixed line with one loose end was taken), so the two segments between the loose ends stayed free (`ISketchSegment.Status` 1 for them, 2 for the rest, the sketch 2, under), while both refused sizes were already set by the fixed lines and the midpoint. Nothing said so. The 2026-12-03 meeting was probed too: a horizontal, or the corner's coincident to the origin, deleted through `DeleteRelation` in a fully defined open rectangle read `under` at once, in `vba_run`'s own call and in `sketch_info`, and a vertical dimension after it was taken or refused by what was left; not reproduced.
+Cause: the refusal named only the dimension, not what already set it, and the sketch's `under` came from other segments; neither read was wrong.
+Decided 2026-12-09 by the run, not the owner: the status stays as SOLIDWORKS reads it and the refusal says, per entity of the dimension, its own solve status and the relations on it and what meets it, then the sketch's under-defined segments while it reads under, because both reads were true and a status bent to match the refusal would hide the free segments.
+Decided 2026-12-09 by the run, not the owner: the 2026-12-03 meeting moves with the item, not split out, because the probe did not reproduce it and the refusal now names each entity's status, which tells a stale status from a redundant dimension when it is met again; the tool description is left alone (the catalog is at its byte budget).
+Fix: `SketchRelations.Defining` (new), added to both over-defining refusals of `sketch_dimension_add` and `sketch_constrain` (driven, and the prompt answered): "<entity> is fully defined (relations on it and what meets it: fix: Line1; fix: Line8; fix: Line2). The sketch reads under for its under-defined segments: Line6, Line7." `ISketchSegment`/`ISketchPoint.Status` read one below `swConstrainedStatus_e` (1 free, 2 fully), noted in `docs/solidworks-api-notes.md`.
+Test before: live `SketchEditLiveTests.A_dimension_redundant_to_fixed_lines_in_an_under_defined_sketch_names_what_defines_it` (the U above) failed: "Assert.Contains() Failure: Sub-string not found ... Not found: 'Line1 is fully defined'" (constrained `under`, the horizontal dimension refused naming nothing but itself).
+Tests after: that test 1/1 (`under`; Line1 fully defined with the three fixes; the sketch under for Line6, Line7; both points of the vertical fully defined, the midpoint named; 3 dimensions left); `An_over_defining_dimension_is_refused_and_removed`, `Constrain_stops_at_a_failing_step_and_keeps_the_ones_before`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Dimension_80_on_a_100_wide_rectangle_makes_the_side_80`, `Constrain_reads_a_relation_the_sketch_already_has_as_held_and_runs_the_next_steps`, `The_origin_takes_dimensions_and_relations` 6/6; unit tests 379/379; `check_repo` ok.
+Made stricter: none; the refusals refuse what they did, with more said.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

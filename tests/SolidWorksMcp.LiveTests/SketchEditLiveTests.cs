@@ -860,6 +860,42 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_dimension_redundant_to_fixed_lines_in_an_under_defined_sketch_names_what_defines_it()
+    {
+        // S143: an 8-line U, three lines fixed (a fixed line's ends still slide along it), two horizontal, one vertical,
+        // a midpoint on the origin and three lengths. The sketch is under-defined (Line7's ends are free), yet Line1 (its
+        // ends where fixed lines meet) and the 10 mm from Line1's start up to Line5's end are already set.
+        var (doc, _, added) = await SketchAsync("con_s143", "front", new SketchEntity
+        {
+            Kind = "polyline", Closed = true,
+            Points = [[-50, -10], [50, -10], [50, 40], [40, 40], [40, 0], [-40, 0], [-40, 40], [-50, 40]],
+        });
+        var l = added.Entities[0].Segments;
+        var r = await Ed.ConstrainAsync(doc,
+        [
+            Rel("fix", Seg(l[0])), Rel("fix", Seg(l[1])), Rel("fix", Seg(l[7])),
+            Rel("horizontal", Seg(l[2])), Rel("horizontal", Seg(l[4])), Rel("vertical", Seg(l[3])),
+            Rel("midpoint", new EntityRef { Name = "origin" }, Seg(l[4])),
+            Dim("linear", 10, Seg(l[2])), Dim("linear", 40, Seg(l[3])), Dim("linear", 40, Seg(l[5])),
+        ]);
+        Assert.Equal("under", r.Constrained);
+        var h = await Fails(ErrorCodes.VerifyFailed, () => Ed.ConstrainAsync(doc,
+            [new SketchConstraint { Dimension = "horizontal", Entities = [Seg(l[0])] }]));
+        var v = await Fails(ErrorCodes.VerifyFailed, () => Ed.ConstrainAsync(doc,
+            [new SketchConstraint { Dimension = "vertical", Entities = [At(-50, -10), At(-40, 0)] }]));
+        // Line1 set by the fixed lines through its ends; the sketch under for Line6 and Line7 (Line7's ends are loose).
+        Assert.Contains($"{l[0]} is fully defined", h.Message);
+        Assert.Contains($"fix: {l[1]}", h.Message);
+        Assert.Contains($"under-defined segments: {l[5]}, {l[6]}.", h.Message);
+        Assert.Contains("[-50, -10] is fully defined", v.Message);
+        Assert.Contains("[-40, 0] is fully defined", v.Message);
+        Assert.Contains($"midpoint: origin, {l[4]}", v.Message);
+        var info = await Ed.InfoAsync(doc, null);
+        Assert.Equal(3, info.Dimensions!.Count); // both refused dimensions removed
+        Assert.Equal("under", info.Constrained);
+    }
+
+    [Fact]
     public async Task Sketch_add_lists_the_relations_and_merges_SOLIDWORKS_made()
     {
         // S56 (b): a rectangle drawn square came with an equal relation, a line drawn onto its corner was merged onto it,

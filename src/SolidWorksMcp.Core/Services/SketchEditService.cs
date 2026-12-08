@@ -407,7 +407,8 @@ public sealed class SketchEditService(SwSession session)
         {
             if (ctx.Op.HandledDialogs.Any(h => ReferenceEquals(h.Rule, DialogRules.OverdefiningDimension)))
                 throw new SwException(ErrorCodes.VerifyFailed,
-                    $"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS offered to make it driven); nothing was added.",
+                    ($"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS offered to make it driven); nothing was added. " +
+                     SketchRelations.Defining(refs, sketch)).TrimEnd(),
                     "Delete the dimension or relation that already fixes this size (sketch_info lists them), or dimension something else.");
             throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS created no {kind} dimension on {labels}.",
                 "Check that the entities can carry this dimension (sketch_info shows their kinds).");
@@ -422,7 +423,8 @@ public sealed class SketchEditService(SwSession session)
         {
             bool gone = DeleteDimension(d, disp, feat, dimsBefore);
             throw new SwException(ErrorCodes.VerifyFailed,
-                $"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS made it a driven reference dimension); {Removed(gone)}.",
+                ($"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS made it a driven reference dimension); {Removed(gone)}. " +
+                 SketchRelations.Defining(refs, sketch)).TrimEnd(),
                 "Delete the dimension or relation that already fixes this size (sketch_info lists them), or dimension something else.");
         }
         // Two lines make two angles: the one between the rays toward the segments (Measure), and across the vertex its
