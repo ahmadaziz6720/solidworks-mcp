@@ -36,6 +36,27 @@ public sealed class SketchSegmentInfo
     public double? AngleDeg { get; init; }
 }
 
+/// <summary>sketch_info: one relation of the sketch (S184 (a)).</summary>
+public sealed class SketchRelationInfo
+{
+    /// <summary>
+    /// "R" and 8 hex digits, from the relation's type and the entities it holds (hidden reference curves included): the same
+    /// while those entities stay, whatever else is added or deleted, open or closed; read again from the sketch to find it.
+    /// </summary>
+    public required string Id { get; init; }
+    /// <summary>coincident, collinear, useedge (a converted entity), offsetedge, ... as relationTypes names them.</summary>
+    public required string Type { get; init; }
+    /// <summary>
+    /// What it holds, in SOLIDWORKS' order: "Line1", "Line1 end", "point [x, y]", "origin", "edge E3" / "face F2" /
+    /// "vertex V1" (model geometry, ids as edge_list gives them), "Line3@Sketch1", "a point of Sketch1", a feature's name.
+    /// </summary>
+    public required IReadOnlyList<string> Entities { get; init; }
+    /// <summary>The dimension the relation carries (an offset's), e.g. D1@Sketch2.</summary>
+    public string? Dimension { get; init; }
+    /// <summary>True when its model reference is lost (S154).</summary>
+    public bool? Dangling { get; init; }
+}
+
 /// <summary>sketch_edit: the re-opened sketch.</summary>
 public sealed class SketchReopenResult : ToolResult
 {
@@ -62,6 +83,13 @@ public sealed class SketchInfoResult : ToolResult
     public int Points { get; init; }
     public int Relations { get; init; }
     public IReadOnlyDictionary<string, int>? RelationTypes { get; init; }
+    /// <summary>S184 (a): each relation with what it holds, in SOLIDWORKS' order (at most 300; <see cref="Relations"/> counts all).</summary>
+    public IReadOnlyList<SketchRelationInfo>? RelationList { get; init; }
+    /// <summary>
+    /// S184 (a): the hidden curves SOLIDWORKS keeps in the sketch for the model edges its relations and converted entities
+    /// hold (their relations name the model edge); not in <see cref="Segments"/> or <see cref="SegmentCount"/>.
+    /// </summary>
+    public int? ReferenceCurves { get; init; }
     /// <summary>S154: relations whose model reference is lost (SOLIDWORKS' dangling), e.g. "collinear: Line1, a model edge".</summary>
     public IReadOnlyList<string>? Dangling { get; init; }
     /// <summary>under | fully | over | dangling (fully but for <see cref="Dangling"/>) | unknown | no_solution | invalid | autosolve_off.</summary>
@@ -306,6 +334,25 @@ public sealed class SketchEditService(SwSession session)
             catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* relation listing is informational */ }
             var dims = FeatureVerifier.Dimensions(feat);
             var dangling = SketchRelations.Dangling(s);
+            // S184 (a): model geometry a relation holds by the id edge_list / face_list give it, for the tools that take {id}.
+            string? ModelId(object o)
+            {
+                try
+                {
+                    return o switch
+                    {
+                        IEdge e => ctx.Entities.IdFor(d, e, EntityResolver.Prefix(EntityKind.Edge), EntityResolver.KindName(EntityKind.Edge),
+                            Topology.CurveKind(e.Curve()), Topology.Describe(e).Mid),
+                        IFace2 f => ctx.Entities.IdFor(d, f, EntityResolver.Prefix(EntityKind.Face), EntityResolver.KindName(EntityKind.Face),
+                            Topology.SurfaceKind(f.Surface()), Topology.InteriorPoint(f)),
+                        IVertex v => ctx.Entities.IdFor(d, v, EntityResolver.Prefix(EntityKind.Vertex), EntityResolver.KindName(EntityKind.Vertex),
+                            null, Vec3.From(v.Point())),
+                        _ => null,
+                    };
+                }
+                catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+            }
+            var (rels, refCurves) = SketchRelations.List(s, ModelId, InfoMax);
             return new SketchInfoResult
             {
                 Doc = ctx.Title(d),
@@ -319,6 +366,11 @@ public sealed class SketchEditService(SwSession session)
                 Points = s.Points().Count,
                 Relations = RelationCount(s),
                 RelationTypes = types.Count == 0 ? null : types,
+                RelationList = rels.Count == 0 ? null : rels.Select(r => new SketchRelationInfo
+                {
+                    Id = r.Id, Type = r.Type, Entities = r.Entities, Dimension = r.Dimension, Dangling = r.Dangling ? true : null,
+                }).ToList(),
+                ReferenceCurves = refCurves == 0 ? null : refCurves,
                 Dangling = dangling.Count == 0 ? null : dangling,
                 Constrained = SketchRelations.Constrained(ConstrainedName(s.GetConstrainedStatus()), dangling.Count),
                 Contours = SafeContours(s),

@@ -2117,6 +2117,10 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         var named = Assert.Single(conv.Dimensions ?? []); // sketch_convert says it made it
         Assert.Equal(zero.Name, named.Name);
         Assert.Equal("convert_offset", named.Role);
+        // S184 (a): the relation list gives the relation that carries it, and each converted line's offset to the face.
+        Assert.True(info.RelationList!.Any(rel => rel.Dimension == zero.Name),
+            $"no relation carries {zero.Name}: {string.Join("; ", info.RelationList!.Select(rel => $"{rel.Type} [{string.Join(", ", rel.Entities)}] {rel.Dimension}"))}");
+        Assert.Contains(info.RelationList!, rel => rel.Type == "offsetedge" && rel.Entities.Contains(top) && rel.Entities.Any(e => e.StartsWith("face F", StringComparison.Ordinal)));
 
         await Sk.FinishAsync(doc);
         var cut = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, Sketch = st.Sketch, Cut = true, DepthMm = 5 });
@@ -2298,6 +2302,56 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains("a model edge", lost);
         Assert.Contains(fin.Warnings ?? [], w => w.Contains($"'{st.Sketch}'", StringComparison.Ordinal) && w.Contains("dangling relation", StringComparison.Ordinal)
                                                  && w.Contains(lost, StringComparison.Ordinal));
+        // S184 (a): the relation list marks it, its id the same as before the edge was lost.
+        var gone = Assert.Single(info.RelationList!, r => r.Dangling == true);
+        Assert.Equal("collinear", gone.Type);
+        Assert.Contains(line, gone.Entities);
+        Assert.Contains(before.RelationList!, r => r.Id == gone.Id && r.Type == "collinear" && r.Dangling is null);
+    }
+
+    [Fact]
+    public async Task Info_lists_each_relation_with_the_entities_it_holds_and_a_stable_id()
+    {
+        // S184 (a): a 100 × 60 × 20 block from the Top plane; a second Top-plane sketch, a line whose end is made coincident
+        // to the block's bottom front edge (z 30), and the right bottom edge converted. sketch_info read the relations by
+        // type and count only ("coincident":1), so the relation that fixed a size could not be found to delete. SOLIDWORKS
+        // keeps a hidden curve for each model edge held (not in GetSketchSegments): they are counted apart.
+        var (doc, _, _) = await SketchAsync("rel_list", "top", Rect(100, 60));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        var inspect = new InspectService(S);
+        string front = Assert.Single((await inspect.EdgeListAsync(doc, new EntityFilter { Near = [0, 0, 30], WithinMm = 0.001 }, 10, 0, false)).Edges).Id;
+        string right = Assert.Single((await inspect.EdgeListAsync(doc, new EntityFilter { Near = [50, 0, 0], WithinMm = 0.001 }, 10, 0, false)).Edges).Id;
+
+        var st = await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        string line = Name(await Sk.AddAsync(doc, [Line([0, 0], [0, -25])]), 0);
+        await Ed.RelationAddAsync(doc, "coincident", [At(0, -25), new EntityRef { Type = "edge", At = [20, 0, 30] }]);
+        string conv = Assert.Single((await Ed.ConvertAsync(doc, [new EntityRef { Type = "edge", At = [50, 0, 0] }])).Created!).Name;
+
+        var info = await Ed.InfoAsync(doc, null);
+        Assert.True(info.RelationList is not null,
+            $"sketch_info lists no relation with what it holds, only {string.Join(", ", info.RelationTypes?.Select(kv => $"{kv.Key}:{kv.Value}") ?? [])}");
+        Assert.Equal(info.Relations, info.RelationList!.Count);
+        var co = Assert.Single(info.RelationList, r => r.Type == "coincident");
+        Assert.Equal(new[] { $"edge {front}", $"{line} end" }.Order(StringComparer.Ordinal), co.Entities.Order(StringComparer.Ordinal));
+        var use = Assert.Single(info.RelationList, r => r.Type == "useedge");
+        Assert.Equal(new[] { $"edge {right}", conv }.Order(StringComparer.Ordinal), use.Entities.Order(StringComparer.Ordinal));
+        Assert.All(info.RelationList, r => Assert.Matches("^R[0-9a-f]{8}$", r.Id));
+        Assert.Equal(info.RelationList.Count, info.RelationList.Select(r => r.Id).Distinct().Count());
+        Assert.Equal(2, info.SegmentCount); // the line and the converted line; the two hidden curves apart
+        Assert.Equal(2, info.ReferenceCurves);
+
+        // The ids stay while what they hold stays: another relation added, and the sketch closed.
+        await Ed.RelationAddAsync(doc, "coincident", [At(0, -5), new EntityRef { Name = "origin" }]);
+        var more = await Ed.InfoAsync(doc, null);
+        Assert.Equal(3, more.RelationList!.Count);
+        Assert.Contains(more.RelationList, r => r.Id == co.Id && r.Type == "coincident");
+        Assert.Contains(more.RelationList, r => r.Id == use.Id && r.Type == "useedge");
+        var origin = Assert.Single(more.RelationList, r => r.Id != co.Id && r.Id != use.Id);
+        Assert.Equal(new[] { "origin", $"{line} start" }.Order(StringComparer.Ordinal), origin.Entities.Order(StringComparer.Ordinal));
+        await Sk.FinishAsync(doc);
+        var closed = await Ed.InfoAsync(doc, st.Sketch);
+        Assert.Equal(more.RelationList.Select(r => r.Id).Order(), closed.RelationList!.Select(r => r.Id).Order());
+        Assert.Equal(2, closed.ReferenceCurves);
     }
 
     [Fact]

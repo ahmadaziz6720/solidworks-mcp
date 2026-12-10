@@ -60,6 +60,8 @@ internal static class SketchRelations
                     return "?edge";
                 case IFace2:
                     return "?face";
+                case IVertex:
+                    return "?vertex";
             }
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* an entity that can't be read: told apart from nothing */ }
@@ -157,18 +159,19 @@ internal static class SketchRelations
         _ => [],
     };
 
+    private static List<object> Objs(object? v)
+    {
+        var list = new List<object>();
+        if (v is Array a)
+            foreach (var o in a)
+                if (o is not null) list.Add(o);
+        return list;
+    }
+
     private static Rel Read(ISketchRelation r, string sketch)
     {
         // Verified (2023): GetEntities gives model geometry as the sketch's own external point or segment (point type 10);
         // GetDefinitionEntities2 gives what it is, e.g. the origin's point (in the origin's sketch) for a corner on it.
-        static List<object> Objs(object? v)
-        {
-            var list = new List<object>();
-            if (v is Array a)
-                foreach (var o in a)
-                    if (o is not null) list.Add(o);
-            return list;
-        }
         var ents = Objs((object?)r.GetDefinitionEntities2());
         if (ents.Count == 0) ents = Objs((object?)r.GetEntities());
         return new Rel(r.GetRelationType(), ents.Select(e => Key(e, sketch)).ToList(), ents);
@@ -193,6 +196,104 @@ internal static class SketchRelations
 
     private static string Describe(Rel r, Func<string, object, string> label) =>
         $"{TypeName(r.Type)}: {string.Join(", ", r.Keys.Select((k, i) => label(k, r.Entities[i])))}";
+
+    /// <summary>
+    /// What a relation's entity is called in sketch_info's relation list and its dangling list: a segment's name, a point
+    /// by the ends it is ("Line1 end") or its place, "origin", another sketch's segment ("Line3@Sketch1") or point, a
+    /// feature's name, model geometry by the id <paramref name="modelId"/> gives it ("edge E3"), else "a model edge".
+    /// </summary>
+    private static string EntityLabel(string k, object o, IReadOnlyDictionary<string, List<string>> owners, bool is3D,
+        Func<object, string?>? modelId)
+    {
+        string Model(string kind) => modelId?.Invoke(o) is { } id ? $"{kind} {id}" : $"a model {kind}";
+        return k switch
+        {
+            _ when k.StartsWith("s:", StringComparison.Ordinal) => k[2..],
+            _ when k.StartsWith("p:", StringComparison.Ordinal) =>
+                owners.TryGetValue(k, out var ow) && ow.Count > 0 ? ow[0] : o is ISketchPoint p ? $"point [{Fmt(p, is3D)}]" : "a point",
+            "origin" => "origin",
+            _ when k.StartsWith("x:", StringComparison.Ordinal) && o is ISketchSegment => k[2..],
+            _ when k.StartsWith("x:", StringComparison.Ordinal) => $"a point of {k[(k.LastIndexOf('@') + 1)..]}",
+            _ when k.StartsWith("f:", StringComparison.Ordinal) => k[2..],
+            "?edge" => Model("edge"),
+            "?face" => Model("face"),
+            "?vertex" => Model("vertex"),
+            _ => "a model entity",
+        };
+    }
+
+    // ------------------------------------------------------------------ sketch_info's relation list
+
+    /// <summary>One relation as sketch_info lists it (S184 (a)).</summary>
+    internal sealed record Listed(string Id, string Type, List<string> Entities, string? Dimension, bool Dangling);
+
+    /// <summary>
+    /// S184 (a): the relation's own entities (GetEntities: this sketch's segments and points, the hidden reference curves
+    /// and points of model geometry included), its type and the dimension it carries: what its id is made from. Verified
+    /// (2023): they read the same with the sketch open and closed, and a relation added or deleted beside it changes none.
+    /// </summary>
+    private static string IdSource(ISketchRelation r, string sketch, out List<object> own, out string? dimension)
+    {
+        own = Objs((object?)r.GetEntities());
+        dimension = null;
+        try
+        {
+            if ((object?)r.GetDisplayDimension() is IDisplayDimension dd && dd.GetDimension2(0) is { } dim)
+                dimension = Verify.FeatureVerifier.ShortName(dim.FullName);
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* a relation without a dimension */ }
+        return $"{r.GetRelationType()}|{string.Join("|", own.Select(o => Key(o, sketch)))}|{dimension}";
+    }
+
+    /// <summary>"R" and the 32-bit FNV-1a hash of <paramref name="source"/> in hex: stable across sessions (string.GetHashCode is not).</summary>
+    internal static string RelationId(string source)
+    {
+        uint h = 2166136261;
+        foreach (char c in source) { h ^= c; h *= 16777619; }
+        return "R" + h.ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// S184 (a): every relation of the sketch (at most <paramref name="max"/>), each with an id (<see cref="RelationId"/>
+    /// of <see cref="IdSource"/>; a second relation of the same source gets the id of the source with "#2" added, so ids
+    /// stay unique), its type, what it holds (<see cref="EntityLabel"/>; model geometry by <paramref name="modelId"/>,
+    /// except in a dangling relation, whose model entity is gone), its dimension and whether it dangles; and the number of
+    /// hidden reference curves the relations hold (this sketch's segments GetSketchSegments leaves out).
+    /// </summary>
+    public static (List<Listed> Relations, int ReferenceCurves) List(ISketch s, Func<object, string?>? modelId, int max)
+    {
+        var list = new List<Listed>();
+        var hidden = new HashSet<string>(StringComparer.Ordinal);
+        try
+        {
+            if (s.RelationManager is not ISketchRelationManager rm) return (list, 0);
+            string sk = NameOf(s);
+            bool is3D = s.Is3D();
+            var segs = s.Segments();
+            var shown = segs.Select(x => x.GetName()).ToHashSet(StringComparer.Ordinal);
+            var owners = Owners(segs);
+            var dangling = new HashSet<string>(StringComparer.Ordinal);
+            if (rm.GetRelationsCount((int)swSketchRelationFilterType_e.swDangling) > 0)
+                foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swDangling))
+                    dangling.Add(IdSource(r, sk, out _, out _));
+            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swAll))
+            {
+                string src = IdSource(r, sk, out var own, out var dim);
+                foreach (var o in own)
+                    if (o is ISketchSegment g && Key(g, sk) is var k && k.StartsWith("s:", StringComparison.Ordinal) && !shown.Contains(k[2..]))
+                        hidden.Add(k[2..]);
+                if (list.Count >= max) continue;
+                int n = seen[src] = seen.GetValueOrDefault(src) + 1;
+                bool lost = dangling.Contains(src);
+                var rel = Read(r, sk);
+                list.Add(new Listed(RelationId(n == 1 ? src : $"{src}#{n}"), TypeName(rel.Type),
+                    rel.Keys.Select((key, i) => EntityLabel(key, rel.Entities[i], owners, is3D, lost ? null : modelId)).ToList(), dim, lost));
+            }
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* informational */ }
+        return (list, hidden.Count);
+    }
 
     // ------------------------------------------------------------------ sketch_delete
 
@@ -249,18 +350,8 @@ internal static class SketchRelations
                 rm.GetRelationsCount((int)swSketchRelationFilterType_e.swDangling) <= 0) return list;
             string sk = NameOf(s);
             var owners = Owners(s.Segments());
-            string Label(string k, object o) => k switch
-            {
-                _ when k.StartsWith("s:", StringComparison.Ordinal) => k[2..],
-                _ when k.StartsWith("p:", StringComparison.Ordinal) =>
-                    owners.TryGetValue(k, out var ow) && ow.Count > 0 ? ow[0] : o is ISketchPoint p ? $"point [{Fmt(p, s.Is3D())}]" : "a point",
-                "origin" => "origin",
-                _ when k.StartsWith("x:", StringComparison.Ordinal) => k[2..],
-                _ when k.StartsWith("f:", StringComparison.Ordinal) => k[2..],
-                "?edge" => "a model edge",
-                "?face" => "a model face",
-                _ => "a model entity",
-            };
+            bool is3D = s.Is3D();
+            string Label(string k, object o) => EntityLabel(k, o, owners, is3D, null); // the model entity is gone
             foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swDangling))
             {
                 var rel = Read(r, sk);

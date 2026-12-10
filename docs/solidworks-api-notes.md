@@ -166,6 +166,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     origin's point, whose `GetSketch()` is the origin feature, type `OriginProfileFeature`, and the corner point).
     `ISketchSegment.GetRelations` / `ISketchPoint.GetRelations` list the relations on one entity; `GetID` (two ints)
     tells points apart while the sketch is open. VERIFIED.
+  - **The two lists match by index** (VERIFIED 2026-12-11, 2023, S184 (a)): a line's end coincident to a model edge
+    gives `GetEntities` [`Line2`, the end point] and `GetDefinitionEntities2` [the `IEdge`, the end point]; a converted
+    edge's `useedge` [`Line3`, `Line4`] and [the `IEdge`, `Line4`]; a point on the origin [a type-10 point of the
+    sketch, the point] and [the origin's point, the point]. `Line2` and `Line3` are hidden reference curves of the
+    sketch, not in `GetSketchSegments`, nor the type-10 point in `GetSketchPoints2`. Both lists, and the names and ids
+    in them, read the same with the sketch open and closed. `ISketchRelation` has no id of its own.
   - Verify by counting with `ISketch.RelationManager.GetRelationsCount(0)`. Relation types (`swConstraintType_e`) include
     1 distance, 2 angle, 4 horizontal, 5 vertical, 6 tangent, 9 coincident, 11 symmetric (mirror copies), 12 midpoint,
     13 intersection, 47 sketch offset and 57 patterned.
