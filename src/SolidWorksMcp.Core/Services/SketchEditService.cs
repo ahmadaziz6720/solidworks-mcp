@@ -274,6 +274,7 @@ public sealed class SketchEditService(SwSession session)
                 throw new SwException(ErrorCodes.VerifyFailed, $"SOLIDWORKS opened '{nowName}' instead of '{name}'; it was closed again.");
             }
             entry.ServerSketch = nowName;
+            entry.SketchOpened = (nowName, false, now.Segments().Count()); // S65 (t): what sketch_finish {discard} goes back to
             return Reopened(ctx, d, now, nowName, alreadyOpen: false);
         }, RunOptions.Write(doc), ct);
     }

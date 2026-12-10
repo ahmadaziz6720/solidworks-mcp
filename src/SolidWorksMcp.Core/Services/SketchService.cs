@@ -1,8 +1,10 @@
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
+using SolidWorksMcp.Core.Documents;
 using SolidWorksMcp.Core.Geometry;
 using SolidWorksMcp.Core.Model;
+using SolidWorksMcp.Core.Win32;
 
 namespace SolidWorksMcp.Core.Services;
 
@@ -81,6 +83,8 @@ public sealed class SketchFinishResult : ToolResult
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
     /// <summary>S199: a part whose rebuild on closing changed the volume or the bodies (an edited sketch features use).</summary>
     public double? VolumeDeltaMm3 { get; init; }
+    /// <summary>S65 (t): the changes since sketch_start or sketch_edit were discarded (a new sketch is then gone).</summary>
+    public bool? Discarded { get; init; }
     public ModelState? Model { get; init; }
 }
 
@@ -135,6 +139,7 @@ public sealed class SketchService(SwSession session)
             string name = ((IFeature)sketch).Name;
             entry.ServerSketch = name;
             entry.SketchEditedOver = null; // a new sketch: no feature uses it yet
+            entry.SketchOpened = (name, true, 0);
             d.ClearSelection2(true);
 
             SketchFrame? frame = null;
@@ -272,7 +277,7 @@ public sealed class SketchService(SwSession session)
 
     // ------------------------------------------------------------------ finish
 
-    public Task<SketchFinishResult> FinishAsync(string? doc, CancellationToken ct = default) =>
+    public Task<SketchFinishResult> FinishAsync(string? doc, bool discard = false, CancellationToken ct = default) =>
         session.RunAsync("sketch_finish", ctx =>
         {
             var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
@@ -288,6 +293,10 @@ public sealed class SketchService(SwSession session)
             var over = entry.SketchEditedOver is { } o && string.Equals(o.Sketch, name, StringComparison.OrdinalIgnoreCase)
                 ? entry.SketchEditedOver : null;
             entry.SketchEditedOver = null;
+            var opened = entry.SketchOpened is { } op && string.Equals(op.Sketch, name, StringComparison.OrdinalIgnoreCase)
+                ? entry.SketchOpened : null;
+            entry.SketchOpened = null;
+            if (discard) return Discard(ctx, d, entry, name, opened, over, errorsBefore);
             using (var prefs = ctx.SystemPrefs())
             {
                 prefs.Toggle(Prefs.SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
@@ -325,7 +334,79 @@ public sealed class SketchService(SwSession session)
                 VolumeDeltaMm3 = changed ? Units.Mm3(after!.Volume - over!.Value.Volume) : null,
                 Model = changed ? after!.ToState() : null,
             };
-        }, RunOptions.Write(doc), ct);
+        }, RunOptions.Write(doc) with { DialogRules = discard ? [DialogRules.DiscardSketchYes] : null }, ct);
+
+    /// <summary>swCommands_e.swCommands_Skg_Cancel (the swcommands interop is not referenced).</summary>
+    private const int SkgCancel = 2027;
+
+    /// <summary>
+    /// S65 (t): SOLIDWORKS' exit sketch with its changes discarded, swCommands_Skg_Cancel, whose prompt ("Do you want to
+    /// discard all changes to the block?", Yes/No/Cancel, asked even with nothing changed) the watchdog answers Yes. Probed
+    /// on 2023 SP3: an edited sketch is back as sketch_edit opened it (segments, dimensions, the features after it, held
+    /// through a forced rebuild and a re-open), a new one is removed, a 3D sketch alike. InsertSketch(false) and
+    /// swCommands_Edit_Exit_No_Save (1787) keep the changes (1787 unrebuilt, the save flag cleared), and EditUndo2 in the
+    /// sketch closes it with them. EditUndo2 after the discard took back nothing, the extrude before it included.
+    /// </summary>
+    private static SketchFinishResult Discard(SwContext ctx, IModelDoc2 d, DocumentRegistry.Entry entry, string name,
+        (string Sketch, bool New, int Segments)? opened, (string Sketch, double Volume, int Bodies)? over,
+        Dictionary<int, FeatureManagementService.ErrorState> errorsBefore)
+    {
+        using (var prefs = ctx.SystemPrefs())
+        {
+            prefs.Toggle(Prefs.SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
+            ctx.App.RunCommand(SkgCancel, "");
+        }
+        if (d.SketchManager.ActiveSketch is not null)
+            throw new SwException(ErrorCodes.SketchState, $"Sketch '{name}' did not close: its changes were not discarded.",
+                "Check dialog_list; SOLIDWORKS' discard prompt may be open.");
+        entry.ServerSketch = null;
+        // No undo step is left, and none before it: nothing is the server's to undo (doc_undo then says so).
+        entry.ServerWrites = 0;
+        entry.Undo.Clear();
+        ctx.NoUndoStep(change: false);
+        FeatureManagementService.WarnNewErrors(ctx, d, errorsBefore);
+        var feat = EntityResolver.FeatureByName(d, name);
+        if (feat is null)
+        {
+            if (opened is { New: false })
+                throw new SwException(ErrorCodes.VerifyFailed, $"Discarding the changes to '{name}' removed the sketch from the feature tree.",
+                    "feature_list shows the tree; doc_undo can't take the discard back.");
+            if (string.Equals(entry.LastSketch, name, StringComparison.OrdinalIgnoreCase)) entry.LastSketch = null;
+            ctx.Warn(opened is null ? $"'{name}' is no longer in the feature tree after the discard." : $"'{name}' was new: the discard removed it.");
+            return new SketchFinishResult
+            {
+                Doc = ctx.Title(d), Sketch = name, Constrained = "unknown", Contours = new ContourStatus { Status = "empty" }, Discarded = true,
+            };
+        }
+        var closed = (ISketch)feat.Specific();
+        int all = closed.Segments().Count();
+        var after = over is null ? null : Verify.Snapshot.Take(d);
+        var wrong = new List<string>();
+        if (opened is { New: true }) wrong.Add("it was new, and SOLIDWORKS kept it");
+        else if (opened is { } o && all != o.Segments) wrong.Add($"it has {all} segments, {o.Segments} when sketch_edit opened it");
+        if (over is { } b && after is not null && (after.Bodies != b.Bodies || ModelChanged(b.Volume, after.Volume)))
+            wrong.Add(FormattableString.Invariant(
+                $"the part has {after.Bodies} bodies and {Units.Mm3(after.Volume)} mm³, {b.Bodies} and {Units.Mm3(b.Volume)} before sketch_edit"));
+        if (wrong.Count > 0)
+            throw new SwException(ErrorCodes.VerifyFailed, $"'{name}' closed, but not as it was opened: {string.Join("; ", wrong)}.",
+                "sketch_info and body_list show it now; doc_undo can't take the discard back.");
+        if (opened is null)
+            ctx.Warn($"'{name}' was re-opened by doc_undo, so what it held before is not known and the discard was not checked against it (sketch_info shows it now).");
+        int relations = 0;
+        try { relations = closed.RelationManager?.GetRelationsCount((int)swSketchRelationFilterType_e.swAll) ?? 0; }
+        catch { /* older API */ }
+        return new SketchFinishResult
+        {
+            Doc = ctx.Title(d),
+            Sketch = name,
+            Segments = closed.Segments().Count(s => !s.ConstructionGeometry),
+            Relations = relations,
+            Constrained = SketchRelations.Constrained(ConstrainedName(closed.GetConstrainedStatus()), SketchRelations.Dangling(closed).Count),
+            Contours = Contours(closed),
+            Dimensions = Verify.FeatureVerifier.Dimensions(feat) is { Count: > 0 } dims ? dims : null,
+            Discarded = true,
+        };
+    }
 
     /// <summary>A volume change past rounding: 1e-9 of the volume, or 1e-12 m³ (0.001 mm³) on an empty part.</summary>
     private static bool ModelChanged(double before, double after) =>

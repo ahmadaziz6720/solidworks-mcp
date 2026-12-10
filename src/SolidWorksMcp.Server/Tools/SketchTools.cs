@@ -15,7 +15,7 @@ public sealed class SketchTools(SwSession session)
 
     [McpServerTool(Name = "sketch_start", Title = "Start sketch", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Opens a new sketch on a plane ({name:'top'|'front'|'right'} or a plane's name) or on a planar face ({id:'F3'} or " +
-                 "{at:[x,y,z]}). Returns the sketch name and its frame in model space (origin, x axis, y axis, normal), and for a face " +
+                 "{at:[x,y,z]}). Returns the sketch name, its frame in model space (origin, axes, normal) and for a face " +
                  "its extents in sketch coordinates. SOLIDWORKS may still snap; sketch_add warns of it.")]
     public async Task<string> SketchStart(
         [Description("Plane or planar face to sketch on.")] EntityRef? on = null,
@@ -32,15 +32,15 @@ public sealed class SketchTools(SwSession session)
                  "spline {points}; point {at}. Any kind: construction, label. Returns per entity its segments (rectangle sides, a centre " +
                  "rectangle's diagonals), relations SOLIDWORKS made, ends merged where they meet, and the contour status (extrudes need closed loops).")]
     public async Task<string> SketchAdd(
-        [Description("Entities to draw, e.g. [{\"kind\":\"rectangle\",\"center\":[0,0],\"widthMm\":100,\"heightMm\":60}].")] SketchEntity[] entities,
+        [Description("Entities to draw, e.g. [{kind:'rectangle',center:[0,0],widthMm:100,heightMm:60}].")] SketchEntity[] entities,
         [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.AddAsync(doc, entities, cancellationToken));
 
     [McpServerTool(Name = "sketch_import", Title = "Import DXF/DWG", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("A DXF or DWG drawing into a new sketch on a plane or flat face of the part (legacy 2D data, laser profiles), with the " +
+    [Description("A DXF or DWG drawing into a new sketch on a plane or flat face of the part, with the " +
                  "drawing's coordinates and unit; coincident ends are merged. Returns the segments by type and their extents (mm, sketch " +
-                 "coordinates); it becomes the last sketch, so feature_extrude uses it.")]
+                 "coordinates); feature tools use it next.")]
     public Task<string> SketchImport(
         IProgress<ProgressNotificationValue> progress,
         [Description("The .dxf or .dwg file.")] string path,
@@ -52,10 +52,11 @@ public sealed class SketchTools(SwSession session)
             progress, "sketch_import");
 
     [McpServerTool(Name = "sketch_finish", Title = "Finish sketch", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Closes the open sketch. Returns its segment and relation counts, constrained status and contour status (closed/open " +
-                 "loops, regions). The next feature tool uses this sketch by default.")]
+    [Description("Closes the open sketch. Returns its segment and relation counts, constrained and contour status (closed/open " +
+                 "loops, regions). Feature tools use it by default.")]
     public async Task<string> SketchFinish(
+        [Description("Drop the changes since sketch_start/sketch_edit; a new sketch is removed.")] bool discard = false,
         [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
-        ResultJson.Serialize(await _svc.FinishAsync(doc, cancellationToken));
+        ResultJson.Serialize(await _svc.FinishAsync(doc, discard, cancellationToken));
 }

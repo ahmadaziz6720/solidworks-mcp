@@ -1550,6 +1550,7 @@ public sealed partial class FeatureManagementService(SwSession session)
             {
                 open = ((IFeature)sketch).Name;
                 entry.ServerSketch = open; // the server's own step was undone, so the sketch is the server's
+                entry.SketchOpened = null; // S65 (t): what it held on opening is not known here
                 ctx.Warn($"Sketch '{open}' is open again (an undone step was leaving it); finish it with sketch_finish.");
             }
             // The undone steps are no longer the server's to undo; this call itself is no new step (see SwContext.AfterWrite).

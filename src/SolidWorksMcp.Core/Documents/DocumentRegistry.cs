@@ -68,6 +68,11 @@ internal sealed class DocumentRegistry
         /// sketch_finish reports what its rebuild changed (inside the sketch the features that use it read as rolled back).
         /// </summary>
         public (string Sketch, double Volume, int Bodies)? SketchEditedOver { get; set; }
+        /// <summary>
+        /// S65 (t): the open sketch as sketch_start (New) or sketch_edit opened it, its segment count then (construction
+        /// included), against which sketch_finish {discard} checks what SOLIDWORKS left. Null for a sketch doc_undo re-opened.
+        /// </summary>
+        public (string Sketch, bool New, int Segments)? SketchOpened { get; set; }
         /// <summary>The last sketch the server finished in this document (feature tools default to it).</summary>
         public string? LastSketch { get; set; }
         public string? BackupPath { get; set; }

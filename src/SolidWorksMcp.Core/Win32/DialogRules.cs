@@ -17,6 +17,13 @@ public static class DialogRules
     public static readonly DialogRule SimulationSaveYes = new("Simulation", "save", "Yes", "Simulation save prompt (saving)");
 
     /// <summary>
+    /// "Do you want to discard all changes to the block?" (Yes/No/Cancel), asked by SOLIDWORKS' sketch cancel command on
+    /// every exit with discard: discard. A task dialog titled "SOLIDWORKS" whose text the Win32 read finds none of
+    /// (DirectUI), so the rule asks for no text; sketch_finish {discard} only. VERIFIED on 2023 SP3 (S65 t).
+    /// </summary>
+    public static readonly DialogRule DiscardSketchYes = new("^SOLIDWORKS$", "^$", "Yes", "discard-sketch-changes prompt (discarded)");
+
+    /// <summary>
     /// "Make Dimension Driven?" (a new sketch dimension would over-define the sketch; shown while system option 100
     /// "prompt to set driven state" is on): cancel, so the dimension is not added. sketch_dimension_add then reports
     /// the refusal. Title unverified live.

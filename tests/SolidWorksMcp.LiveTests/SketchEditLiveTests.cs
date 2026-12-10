@@ -2444,6 +2444,55 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Finishing_with_discard_leaves_an_edited_sketch_and_the_model_as_they_were_and_removes_a_new_one()
+    {
+        // S65 (t): no way to leave a sketch dropping its changes; doc_undo after sketch_finish re-opened the sketch, the
+        // features after it rolled back. A 40 × 30 × 10 boss; a Ø20 circle apart and a 50 mm dimension on its 40 mm side
+        // added in sketch_edit would make a second body and a 50 wide boss.
+        var (doc, sketch, _) = await SketchAsync("discard", "top", Rect(40, 30));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        var opened = await Ed.EditAsync(doc, sketch);
+        await Sk.AddAsync(doc, [Circle([100, 0], 10)]);
+        var side = Solid(await Ed.InfoAsync(doc, null), "line").First(l => Math.Abs((l.LengthMm ?? 0) - 40) < L);
+        await Ed.DimensionAddAsync(doc, [Seg(side.Name)], "linear", valueMm: 50);
+        var fin = await Sk.FinishAsync(doc, discard: true);
+        var bodies = await new MeasureService(S).BodyListAsync(doc);
+        Assert.True(bodies.Solids == 1 && Math.Abs(bodies.Bodies[0].VolumeMm3!.Value - 12_000) < 1e-2,
+            $"after sketch_finish {{discard}}: {bodies.Solids} solids, {bodies.Bodies.Sum(b => b.VolumeMm3 ?? 0):F3} mm³ (12000 before the edit)");
+        Assert.True(fin.Discarded);
+        Assert.Equal(sketch, fin.Sketch);
+        Assert.Equal(opened.Segments, fin.Segments);
+        Assert.Null(fin.VolumeDeltaMm3);
+        var info = await Ed.InfoAsync(doc, sketch);
+        Assert.False(info.Open);
+        Assert.DoesNotContain(info.Segments, s => s.Kind == "circle");
+        Assert.Empty(info.Dimensions ?? []);
+        Assert.Equal(2, Solid(info, "line").Count(l => Math.Abs((l.LengthMm ?? 0) - 40) < L));
+        // SOLIDWORKS keeps no undo step across the discard: doc_undo has nothing of the server's to take back.
+        await Fails(ErrorCodes.NotOwned, () => new FeatureManagementService(S).UndoAsync(doc));
+
+        // A new sketch discarded is gone, and the feature tools no longer take it as the last sketch.
+        var st = await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [Circle([0, 50], 5)]);
+        var gone = await Sk.FinishAsync(doc, discard: true);
+        Assert.True(gone.Discarded);
+        Assert.Equal(0, gone.Segments);
+        Assert.Contains(gone.Warnings ?? [], w => w.Contains(st.Sketch, StringComparison.Ordinal) && w.Contains("removed", StringComparison.Ordinal));
+        Assert.DoesNotContain((await new InspectService(S).FeatureListAsync(doc, false, 100, 0)).Features, f => f.Name == st.Sketch);
+        Assert.Equal(12_000, (await new MeasureService(S).BodyListAsync(doc)).Bodies.Single().VolumeMm3!.Value, 1e-2);
+
+        // A 3D sketch's added line is dropped too.
+        var three = await Sk.StartAsync(doc, null, true);
+        await Sk.AddAsync(doc, [Line([0, 0, 0], [10, 10, 10])]);
+        await Sk.FinishAsync(doc);
+        await Ed.EditAsync(doc, three.Sketch);
+        await Sk.AddAsync(doc, [Line([10, 10, 10], [20, 0, 0])]);
+        var fin3 = await Sk.FinishAsync(doc, discard: true);
+        Assert.True(fin3.Discarded);
+        Assert.Equal(1, fin3.Segments);
+    }
+
+    [Fact]
     public async Task Finishing_an_empty_sketch_says_solidworks_dropped_it()
     {
         // S195: SOLIDWORKS drops a sketch left with nothing drawn when it closes; sketch_finish said only "segments":0, and the

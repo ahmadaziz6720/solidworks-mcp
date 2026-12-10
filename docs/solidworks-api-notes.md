@@ -246,6 +246,16 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - VERIFIED on the trimmed lengths.
 - **Undo in a sketch.** `EditUndo2(1)` undoes one offset, chamfer, pattern, mirror, relation, merge or extend and keeps
   the sketch open. After a call that changed nothing it undoes an earlier step; once that closed the sketch. VERIFIED.
+- **Exit a sketch discarding its changes.** `ISldWorks.RunCommand(swCommands_Skg_Cancel = 2027, "")` with the sketch
+  open shows a task dialog titled "SOLIDWORKS", "Do you want to discard all changes to the block?" (Yes/No/Cancel), every
+  time, changes or none; its text is drawn by DirectUI, so a Win32 read of the dialog finds no text. Yes: an edited sketch
+  is back as it was opened (segments, dimensions, and the features after it), held through `ForceRebuild3` and a
+  re-open; a sketch new since `InsertSketch` is removed from the tree; a 3D sketch alike. `EditUndo2` after it takes
+  back nothing, the steps before it included. Not a discard: `InsertSketch(false)` (closes keeping the changes, no
+  rebuild), `swCommands_Edit_Exit_No_Save = 1787` (closes keeping them unrebuilt and clears the save flag),
+  `swCommands_Escape_Key_Down` (nothing), `IModelDoc2.SketchUndo` (nothing), `EditUndo2(1)` in an edited sketch
+  (closes it with the changes, the next re-opens it). No `ISketchManager` or `IModelDoc2` member discards. VERIFIED on
+  2023 SP3 (S65 t).
 - **Convert entities.** `ISketchManager.SketchUseEdge3(false, false)` with model edges (or a face, for its whole
   outline) selected. VERIFIED (a 120° r30 arc becomes Arc2, 62.832 mm; a 100×60 face gives 4 lines, 320 mm).
   A face's loop comes tied to the face's edges by `swConstraintType_OFFSETEDGE` relations, one of them with no entities
