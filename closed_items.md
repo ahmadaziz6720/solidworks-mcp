@@ -6636,6 +6636,33 @@ a 10 x 10 x 3 boss patterned `-x` 4 x 30, place 4 off the block: "volume change 
 formed nothing; other instances may merge ...)", and no area line (240 = 2 copies: the empty
 place no longer counted).
 
+### S184 - Sketch relations and dimensions: none listed by the entities they hold, none deleted alone - CLOSED 2026-12-11
+
+Sorted out of the entries of 2026-12-03 ("a multibody part's broken feature", point 1; "a
+printed sloped cover edited", point 1; "an edit to a part in an open assembly", point 2; "an
+assembly's lost mate remade", point 2), build `20261130-090728`; bears on S65 (j) (a dimension's
+entities not given) and S154. `sketch_info` lists relations by type and count only, and no
+tool deletes one relation, or one dimension of the open sketch. (1) `sketch_constrain` refused a
+dimension as over-defining, hint "Delete the dimension or relation that already fixes this size
+(sketch_info lists them)": a coincident from a line's end to a model edge, left after a
+`sketch_delete` beside it, fixed the size; `sketch_info` read `"coincident":1` and the hint
+could not be followed. Workaround, 4 calls: a line across, `sketch_trim` of the pieces beyond.
+(2) A length refused the same way, a dimension of a deleted line having stayed on the kept
+line's end: right, but with no delete of a dimension by name it was driven by an equation
+instead. (3) Which relation held a sketch's position took `vba_run` over
+`RelationManager.GetRelations` (entities by `GetEntities`); one relation was deleted by
+`RelationManager.DeleteRelation` (True), and elsewhere by `SketchConstraintsDelAll` on a
+point, which took a second relation with it, added back by `sketch_constrain` (3 calls). The
+relation manager reads segments `sketch_info` leaves out: the hidden reference curves of
+converted entities and of model-edge relations.
+
+Proposed by the sessions: relations listed per entity, with the model edges and external
+entities they hold; a delete of one relation, and of one dimension in the open sketch. Local,
+new options. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 4, in two steps: (a) relations listed per entity in `sketch_info`, (b) a delete of one relation or one dimension of the open sketch by `sketch_delete`, paid for by trimming (`## Run 2026-11-27`).
+(a) done in the run of 2026-11-27, group 4, split out as S205 (Waiting): `sketch_info`'s `relationList` gives each relation an `id` (`R` and 8 hex digits) that (b) takes; S205 says how it is made and found again.
+(b) done: moved to Waiting as S206, 2026-12-11 (the run of 2026-11-27, group 4). Closed 2026-12-11 by the run, not the owner: every point is split out to a Waiting item of its own (S205, S206) and nothing is left open here, as S148 and S153 were closed with their last point split out; the proof sits with S205 and S206.
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,

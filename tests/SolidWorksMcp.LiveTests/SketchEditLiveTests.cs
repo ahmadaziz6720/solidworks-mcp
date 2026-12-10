@@ -2247,6 +2247,63 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         await Fails(ErrorCodes.SketchState, () => Ed.DeleteAsync(doc, [Seg(Name(added, 0))]));
     }
 
+    [Fact]
+    public async Task Delete_takes_one_relation_by_its_id_or_one_dimension_by_its_name_alone()
+    {
+        // S184 (b): a 100 × 60 × 20 block from the Top plane; a Top-plane sketch with a vertical line from the origin whose end
+        // is coincident to the block's bottom front edge (z 30), so the coincident fixes its length at 30 and a length of 25
+        // is refused as over-defining. No tool deleted that one relation (SketchConstraintsDelAll on the point takes the
+        // others on it), nor one dimension of the open sketch.
+        var (doc, _, _) = await SketchAsync("rel_delete", "top", Rect(100, 60));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        var st = await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        string line = Name(await Sk.AddAsync(doc, [Line([0, 0], [0, -25])]), 0);
+        await Ed.ConstrainAsync(doc,
+        [
+            new SketchConstraint { Relation = "coincident", Entities = [At(0, 0), new EntityRef { Name = "origin" }] },
+            new SketchConstraint { Relation = "vertical", Entities = [Seg(line)] },
+            new SketchConstraint { Relation = "coincident", Entities = [At(0, -25), new EntityRef { Type = "edge", At = [20, 0, 30] }] },
+        ]);
+        await Fails(ErrorCodes.VerifyFailed, () => Ed.DimensionAddAsync(doc, [Seg(line)], "linear", valueMm: 25));
+        var info = await Ed.InfoAsync(doc, null);
+        var co = Assert.Single(info.RelationList!, r => r.Type == "coincident" && r.Entities.Any(e => e.StartsWith("edge ", StringComparison.Ordinal)));
+        var others = info.RelationList!.Where(r => r.Id != co.Id).Select(r => r.Id).Order().ToList();
+        Assert.NotEmpty(others);
+
+        var r1 = await Ed.DeleteAsync(doc, [new EntityRef { Id = co.Id }]);
+        Assert.Equal([co.Id], r1.Removed!);
+        Assert.True(r1.Warnings is null, string.Join(" | ", r1.Warnings ?? []));
+        Assert.Contains(r1.Checks!, c => c.Contains(co.Id, StringComparison.Ordinal) && c.Contains("coincident", StringComparison.Ordinal));
+        Assert.Contains(r1.Checks!, c => c.StartsWith("the other ", StringComparison.Ordinal));
+        var after = await Ed.InfoAsync(doc, null);
+        Assert.Equal(others, after.RelationList!.Select(r => r.Id).Order().ToList()); // the others kept, by the same ids
+        Assert.Equal(info.Relations - 1, after.Relations);
+        Assert.Equal(info.SegmentCount, after.SegmentCount);
+
+        // The length the coincident fixed now takes its dimension.
+        var dim = await Ed.DimensionAddAsync(doc, [Seg(line)], "linear", valueMm: 25);
+        Assert.Equal(25, (await Ed.InfoAsync(doc, null)).Segments.Single(s => s.Name == line).LengthMm!.Value, L);
+
+        // That dimension deleted by its name, alone: the relations stay.
+        var r2 = await Ed.DeleteAsync(doc, [new EntityRef { Name = dim.Dimension.Name }]);
+        Assert.Equal([dim.Dimension.Name], r2.Removed!);
+        Assert.Contains(r2.Checks!, c => c.StartsWith($"dimension {dim.Dimension.Name} = 25", StringComparison.Ordinal));
+        Assert.True(r2.Warnings is null, string.Join(" | ", r2.Warnings ?? []));
+        var noDim = await Ed.InfoAsync(doc, null);
+        Assert.Null(noDim.Dimensions);
+        Assert.Equal(others, noDim.RelationList!.Select(r => r.Id).Order().ToList());
+        Assert.Equal(25, noDim.Segments.Single(s => s.Name == line).LengthMm!.Value, L); // nothing moved
+
+        // Refused before anything changes: an id gone, a dimension of another sketch, a relation with a segment.
+        await Fails(ErrorCodes.EntityNotFound, () => Ed.DeleteAsync(doc, [new EntityRef { Id = co.Id }]));
+        await Fails(ErrorCodes.EntityNotFound, () => Ed.DeleteAsync(doc, [new EntityRef { Name = $"D9@{st.Sketch}" }]));
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.DeleteAsync(doc, [new EntityRef { Name = "D1@Sketch1" }]));
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.DeleteAsync(doc, [Seg(line), new EntityRef { Id = others[0] }]));
+        var kept = await Ed.InfoAsync(doc, null);
+        Assert.Equal(others, kept.RelationList!.Select(r => r.Id).Order().ToList());
+        Assert.Equal(info.SegmentCount, kept.SegmentCount);
+    }
+
     // ------------------------------------------------------------------ workflow and sketch state
 
     [Fact]

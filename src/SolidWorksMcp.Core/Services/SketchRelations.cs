@@ -276,23 +276,41 @@ internal static class SketchRelations
             if (rm.GetRelationsCount((int)swSketchRelationFilterType_e.swDangling) > 0)
                 foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swDangling))
                     dangling.Add(IdSource(r, sk, out _, out _));
-            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swAll))
+            foreach (var (id, src, r, own, dim) in Ided(rm, sk))
             {
-                string src = IdSource(r, sk, out var own, out var dim);
                 foreach (var o in own)
                     if (o is ISketchSegment g && Key(g, sk) is var k && k.StartsWith("s:", StringComparison.Ordinal) && !shown.Contains(k[2..]))
                         hidden.Add(k[2..]);
                 if (list.Count >= max) continue;
-                int n = seen[src] = seen.GetValueOrDefault(src) + 1;
                 bool lost = dangling.Contains(src);
                 var rel = Read(r, sk);
-                list.Add(new Listed(RelationId(n == 1 ? src : $"{src}#{n}"), TypeName(rel.Type),
+                list.Add(new Listed(id, TypeName(rel.Type),
                     rel.Keys.Select((key, i) => EntityLabel(key, rel.Entities[i], owners, is3D, lost ? null : modelId)).ToList(), dim, lost));
             }
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* informational */ }
         return (list, hidden.Count);
+    }
+
+    /// <summary>Every relation with its id as <see cref="List"/> gives it: a second of the same source gets "#2" added.</summary>
+    private static IEnumerable<(string Id, string Src, ISketchRelation R, List<object> Own, string? Dim)> Ided(ISketchRelationManager rm, string sk)
+    {
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swAll))
+        {
+            string src = IdSource(r, sk, out var own, out var dim);
+            int n = seen[src] = seen.GetValueOrDefault(src) + 1;
+            yield return (RelationId(n == 1 ? src : $"{src}#{n}"), src, r, own, dim);
+        }
+    }
+
+    /// <summary>S184 (b): the sketch's relations by the id sketch_info lists them by (<see cref="List"/>).</summary>
+    public static Dictionary<string, ISketchRelation> ById(ISketch s)
+    {
+        var map = new Dictionary<string, ISketchRelation>(StringComparer.OrdinalIgnoreCase);
+        if (s.RelationManager is ISketchRelationManager rm)
+            foreach (var (id, _, r, _, _) in Ided(rm, NameOf(s))) map[id] = r;
+        return map;
     }
 
     // ------------------------------------------------------------------ sketch_delete

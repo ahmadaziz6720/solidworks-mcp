@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182 to S189, S191 to S194, S196 to S198, S203.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -845,8 +845,8 @@ groups too):
 - [x] S195: committed (Sonnet, 94k tokens, 6 min, 35 calls; ba4f099)
 - [x] S64 (r): committed (S204; Sonnet, 117k tokens, 10.5 min, 49 calls; f38e07d)
 - [x] S181: committed (its first half needed no change, the check already read the geometry just before the dimension; default model, 144k tokens, 8.5 min, 49 calls; eacdad2)
-- [x] S184 (a): committed (S205; ids a hash of each relation's type, entities and dimension; default model, 192k tokens, 15 min, 92 calls)
-- [ ] S184 (b): committed
+- [x] S184 (a): committed (S205; ids a hash of each relation's type, entities and dimension; default model, 192k tokens, 15 min, 92 calls; eea8b90)
+- [x] S184 (b): committed (S206, S184 closed; sketch_delete's description changed, three others trimmed, `docs/tools.md` regenerated; default model, 217k tokens, 16 min, 97 calls)
 - [ ] S65 (t): probed
 - [ ] Group 4: full live tests and release (build: )
 - [ ] Group 4: scenario test (session id: ), its entry committed and sorted
@@ -2818,32 +2818,6 @@ name every component whose placement, volume or box changed in that solve, in-co
 above all, and warn when one moved by more than a share of its size. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-05 in the plan, not the owner: every component's transform read before and after, and the volume of parts with in-context features, a warning past 1 mm or 1 % of the box, because transforms are cheap to read for every component and volumes only matter where in-context features reshape a part (`## Run 2026-11-27`).
 
-### S184 - Sketch relations and dimensions: none listed by the entities they hold, none deleted alone - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-03 ("a multibody part's broken feature", point 1; "a
-printed sloped cover edited", point 1; "an edit to a part in an open assembly", point 2; "an
-assembly's lost mate remade", point 2), build `20261130-090728`; bears on S65 (j) (a dimension's
-entities not given) and S154. `sketch_info` lists relations by type and count only, and no
-tool deletes one relation, or one dimension of the open sketch. (1) `sketch_constrain` refused a
-dimension as over-defining, hint "Delete the dimension or relation that already fixes this size
-(sketch_info lists them)": a coincident from a line's end to a model edge, left after a
-`sketch_delete` beside it, fixed the size; `sketch_info` read `"coincident":1` and the hint
-could not be followed. Workaround, 4 calls: a line across, `sketch_trim` of the pieces beyond.
-(2) A length refused the same way, a dimension of a deleted line having stayed on the kept
-line's end: right, but with no delete of a dimension by name it was driven by an equation
-instead. (3) Which relation held a sketch's position took `vba_run` over
-`RelationManager.GetRelations` (entities by `GetEntities`); one relation was deleted by
-`RelationManager.DeleteRelation` (True), and elsewhere by `SketchConstraintsDelAll` on a
-point, which took a second relation with it, added back by `sketch_constrain` (3 calls). The
-relation manager reads segments `sketch_info` leaves out: the hidden reference curves of
-converted entities and of model-edge relations.
-
-Proposed by the sessions: relations listed per entity, with the model edges and external
-entities they hold; a delete of one relation, and of one dimension in the open sketch. Local,
-new options. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 4, in two steps: (a) relations listed per entity in `sketch_info`, (b) a delete of one relation or one dimension of the open sketch by `sketch_delete`, paid for by trimming (`## Run 2026-11-27`).
-(a) done in the run of 2026-11-27, group 4, split out as S205 (Waiting): `sketch_info`'s `relationList` gives each relation an `id` (`R` and 8 hex digits) that (b) takes; S205 says how it is made and found again.
-
 ### S185 - External references: none listed with their status, none locked, and deletes blind to references from outside - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-03 ("an assembly with in-context virtual parts
@@ -3660,4 +3634,20 @@ Decided 2026-12-11 by the run, not the owner: only hidden curves are counted (`r
 Test before: live `SketchEditLiveTests.Info_lists_each_relation_with_the_entities_it_holds_and_a_stable_id` (the probe's part: the coincident to the edge, the converted edge) failed: "sketch_info lists no relation with what it holds, only coincident:1, useedge:1".
 Tests after: that test 1/1 (the coincident [`Line1 end`, `edge E<n>`], the id `edge_list` gives that edge; the `useedge` [the converted line, the right edge's id]; ids `R` and 8 hex digits, unique; `segmentCount` 2 and `referenceCurves` 2; the two ids the same after a coincident to the origin was added, and all three after the sketch was closed); with `A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined` (now also: the collinear marked `dangling`, its id the one it had before the edge was lost) and `A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed` (now also: the relation carrying `D1`, and an `offsetedge` from the top line to the face), `Info_lists_segments_contours_frame_and_dimensions`, `Info_gives_a_texts_position_height_and_angle_where_it_was_added`, `Edit_reopens_a_finished_sketch_with_its_frame`, `Sketch_add_warns_when_SOLIDWORKS_moves_what_it_drew_onto_a_model_edge`, `A_dimension_takes_a_model_vertex_or_edge_and_drives_the_sketch_to_it`, `Delete_of_a_polygons_lines_warns_that_its_construction_circle_went_too`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Convert_turns_a_100_mm_block_edge_into_a_100_mm_line`, `FeatureManagementLiveTests.Sketch_finish_names_a_feature_the_redrawn_sketch_left_with_a_rebuild_warning`, 12 of 12 live (the converted face's alone after its new line was corrected: the test first asked an edge of the offset, which holds the face); unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: none; `sketch_info` says more of what it lists.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S206 - No tool deletes one relation, or one dimension of the open sketch, so the relation that fixes a size cannot be taken away alone - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Split out of S184 (b), sorted from the entries of 2026-12-03 ("a multibody part's broken feature", point 1; "a printed sloped cover edited", point 1; "an edit to a part in an open assembly", point 2; "an assembly's lost mate remade", point 2), build `20261130-090728`: `sketch_constrain` refused a dimension as over-defining, its hint "Delete the dimension or relation that already fixes this size"; a coincident from a line's end to a model edge fixed it, and no tool deleted that relation (workaround, 4 calls: a line across, `sketch_trim` of the pieces beyond). A length refused the same way, a dimension of a deleted line having stayed on the kept line's end, was driven by an equation instead, with no delete of a dimension by name. `vba_run` `RelationManager.DeleteRelation` deleted one relation (True); `SketchConstraintsDelAll` on a point took a second relation with it. Proposed by the sessions: a delete of one relation, and of one dimension in the open sketch. Local.
+Decided 2026-12-05 by the owner: (b) of S184, taken into the run of 2026-11-27, group 4: `sketch_delete` takes a relation (its id from `sketch_info`) or a dimension of the open sketch by name, deleting that one alone, read back; paid for by trimming (`## Run 2026-11-27`).
+
+Cause: `sketch_delete` resolved every entry of `segments` to a sketch segment or point; a relation's `sketch_info` id was an unknown entity id, and no other tool deletes a relation or a dimension.
+Fix: `sketch_delete`'s `segments` takes a relation as `{id:'R0a1b2c3d'}`, the id `sketch_info`'s `relationList` gives it (S205), and a dimension of the open sketch as `{name:'D1@Sketch2'}` (a name holding `@`). `SketchEditService.DeleteHeld` (new) finds them all before anything changes (`SketchRelations.ById`, new: the ids made as `List` makes them; the sketch's dimensions), deletes each relation by `ISketchRelationManager.DeleteRelation` and each dimension by its display dimension (`DeleteDimension`, as an over-defining one is removed), and reads back: the ids and names gone, else `VERIFY_FAILED` naming what was kept and what went. The result's `removed` names them, its checks each one gone ("relation R… (coincident: Line1 end, edge E3) gone", "dimension D1@Sketch2 = 25 mm gone"), the relation count and "the other n relation(s) and m dimension(s) kept"; a relation, dimension or segment not named that went too is named in a warning (`SketchRemoved.Others`, new, interop-free, unit-tested). A dimension and the relation SOLIDWORKS lists for it (a linear one as `distance` on the line's ends) go as one. Refused before anything changes: an id no relation has now (`ENTITY_NOT_FOUND`, listing the relations), a dimension the sketch does not have (`ENTITY_NOT_FOUND`, listing its dimensions), another sketch's dimension (`INVALID_ARGUMENT`), a relation or dimension in one call with segments or points (`INVALID_ARGUMENT`). The over-defining refusal's hint now adds "sketch_delete takes one by its id or name". Noted in `docs/solidworks-api-notes.md` (§3, One relation, or one dimension, deleted alone).
+Decided 2026-12-11 by the run, not the owner: the relation and the dimension go in `segments` as `{id}` and `{name}`, not a new parameter, because those are the forms every reference takes and they cost the catalog a few words, not a parameter's schema; a relation id is `R` and 8 hex digits, which no `face_list` / `edge_list` id has, and a dimension name holds `@`, which no segment name does.
+Decided 2026-12-11 by the run, not the owner: relations and dimensions are refused beside segments or points in one call, because a segment's delete takes its relations with it, so a mixed call's read-back could not tell what each part removed.
+Decided 2026-12-11 by the run, not the owner: what SOLIDWORKS removes beyond what was named is kept and named in a warning, not undone, as `sketch_delete` of segments does (S86 (a)), because the call did what was asked and an undo would leave no way to delete it; a relation or dimension SOLIDWORKS keeps is refused `VERIFY_FAILED` naming what was deleted before it, not undone, because whether `DeleteRelation` is on the undo stack was not probed.
+Decided 2026-12-11 by the run, not the owner: the catalog's added bytes (`sketch_delete`'s description and parameter, 74) were paid for by `sketch_constrain`'s example written as the other tools' are (`{relation:'horizontal',...}` instead of escaped double quotes, 84 fewer) and `sketch_relation_add`'s two "point +" written "point," (10 fewer); `sketch_info`'s description now names "relations (id, type, entities)" and "contours" (7 more); the list 15 bytes smaller, `docs/tools.md` regenerated.
+Test before: live `SketchEditLiveTests.Delete_takes_one_relation_by_its_id_or_one_dimension_by_its_name_alone` (a 100 × 60 × 20 block from the Top plane; a Top-plane sketch with a line from the origin, vertical, its end coincident to the bottom front edge; a length of 25 refused as over-defining; the coincident deleted by its id) failed: "SwException : Unknown entity id 'R0b6ba6a4'."
+Tests after: that test 1/1 (the coincident gone alone, the other relations by the same ids, the count one fewer; the length 25 then taken; that dimension deleted by its name with its `distance` relation and no warning, the line still 25; the id again and `D9@` the sketch refused `ENTITY_NOT_FOUND`, `D1@Sketch1` and a segment with a relation `INVALID_ARGUMENT`, nothing changed); with `Delete_removes_the_segment`, `Delete_of_a_polygons_lines_warns_that_its_construction_circle_went_too`, `Delete_needs_existing_segments_and_an_open_sketch`, `Info_lists_each_relation_with_the_entities_it_holds_and_a_stable_id`, `A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined`, `A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed`, `Construction_relation_and_delete_work_in_a_3D_sketch`, `Pierce_puts_a_point_where_a_model_edge_crosses_the_plane`, `Pierce_puts_a_point_where_a_line_of_another_sketch_crosses_the_plane`, `Mirror_about_a_slanted_centerline_reverses_an_arc_and_copies_a_point`, `Circular_pattern_rotates_lines_groups_and_points_about_the_center`, `An_over_defining_dimension_is_refused_and_removed`, `Info_lists_segments_contours_frame_and_dimensions` and `ContractTests.Tool_catalog_follows_the_conventions`, 15 of 15 live; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+Made stricter: none; `segments` takes two forms it refused, and a segment delete is unchanged.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

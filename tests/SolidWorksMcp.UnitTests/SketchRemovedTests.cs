@@ -3,7 +3,7 @@ using Xunit;
 
 namespace SolidWorksMcp.UnitTests;
 
-/// <summary>S86 (a): the warning that sketch_delete took a segment that was not named (a polygon's construction circle).</summary>
+/// <summary>S86 (a): the warning that sketch_delete took a segment that was not named (a polygon's construction circle); S184 (b): a relation or dimension.</summary>
 public class SketchRemovedTests
 {
     [Fact]
@@ -36,5 +36,15 @@ public class SketchRemovedTests
         string w = SketchRemoved.Warning(["Arc1 (circle)"], ["r1", "r2", "r3", "r4", "r5", "r6"], [])!;
         Assert.Contains("r4; and 2 more", w, StringComparison.Ordinal);
         Assert.DoesNotContain("r5;", w, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_relation_or_dimension_deleted_alone_warns_only_of_what_was_not_named()
+    {
+        // S184 (b): sketch_delete of a relation by its id or a dimension by its name.
+        Assert.Null(SketchRemoved.Others([]));
+        string w = SketchRemoved.Others(["relation R0a1b2c3d (offsetedge: Line1, face F2)", "dimension D1@Sketch2 = 0 mm"])!;
+        Assert.Equal("sketch_delete also removed what was not named in the call: relation R0a1b2c3d (offsetedge: Line1, face F2); " +
+                     "dimension D1@Sketch2 = 0 mm. What it sized or held may now be under-defined: sketch_info shows what is left.", w);
     }
 }

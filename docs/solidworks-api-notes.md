@@ -172,6 +172,13 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     sketch, the point] and [the origin's point, the point]. `Line2` and `Line3` are hidden reference curves of the
     sketch, not in `GetSketchSegments`, nor the type-10 point in `GetSketchPoints2`. Both lists, and the names and ids
     in them, read the same with the sketch open and closed. `ISketchRelation` has no id of its own.
+  - **One relation, or one dimension, deleted alone** (VERIFIED 2026-12-11, 2023, S184 (b)):
+    `ISketchRelationManager.DeleteRelation` (it takes the coclass `SketchRelation`) of a line end's coincident to a model
+    edge in the open sketch removes that relation only; the line's vertical and its start's coincident to the origin
+    stay, and a length the coincident had fixed then takes its dimension. A sketch dimension is listed among the
+    relations too, as the relation that carries it (a line's length as type 1 `distance` on the line's two ends,
+    `GetDisplayDimension` its dimension): deleting the dimension (its display dimension selected, `EditDelete`) takes
+    that relation with it, and nothing else.
   - Verify by counting with `ISketch.RelationManager.GetRelationsCount(0)`. Relation types (`swConstraintType_e`) include
     1 distance, 2 angle, 4 horizontal, 5 vertical, 6 tangent, 9 coincident, 11 symmetric (mirror copies), 12 midpoint,
     13 intersection, 47 sketch offset and 57 patterned.

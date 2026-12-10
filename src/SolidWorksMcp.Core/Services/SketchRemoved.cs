@@ -24,6 +24,14 @@ internal static class SketchRemoved
         return text + " What they sized or held may now be under-defined: sketch_info shows what is left.";
     }
 
+    /// <summary>
+    /// S184 (b): the warning for a sketch_delete of relations or dimensions after which something not named is gone
+    /// ("relation R0a1b2c3d (equal: Arc1, Arc2)", "dimension D2@Sketch1 = 10 mm", "segment Line3"), or null.
+    /// </summary>
+    public static string? Others(IReadOnlyList<string> unasked) =>
+        unasked.Count == 0 ? null
+            : $"sketch_delete also removed what was not named in the call: {List(unasked)}. What it sized or held may now be under-defined: sketch_info shows what is left.";
+
     private static string List(IReadOnlyList<string> items) =>
         string.Join("; ", items.Take(ListMax)) + (items.Count > ListMax ? $"; and {items.Count - ListMax} more" : "");
 }

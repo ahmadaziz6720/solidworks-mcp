@@ -28,7 +28,7 @@ public sealed class SketchEditTools(SwSession session)
 
     [McpServerTool(Name = "sketch_info", Title = "Sketch info", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Reads a sketch: segments (name, kind line/arc/circle/ellipse/spline/text, construction, geometry in sketch mm: line start/end, " +
-                 "arc center/radius/start/end, length), point and relation counts, constrained status (under/fully/over), contour status " +
+                 "arc center/radius/start/end, length), points, relations (id, type, entities), constrained status (under/fully/over), contours " +
                  "(closed/open loops, regions), frame and dimensions (D1@Sketch1 with values).")]
     public async Task<string> SketchInfo(
         [Description("Sketch name, e.g. Sketch1; default: the open sketch.")] string? sketch = null,
@@ -52,9 +52,9 @@ public sealed class SketchEditTools(SwSession session)
         ResultJson.Serialize(await _svc.DimensionAddAsync(doc, entities, kind, valueMm, valueDeg, textAt, cancellationToken));
 
     [McpServerTool(Name = "sketch_relation_add", Title = "Add sketch relation", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Adds a geometric relation in the open sketch. Takes: horizontal/vertical (lines, or points), coincident (point + point/line/arc; " +
+    [Description("Adds a geometric relation in the open sketch. Takes: horizontal/vertical (lines, or points), coincident (point, point/line/arc; " +
                  "two segment end points merge), collinear/parallel (lines), perpendicular (2 lines), tangent, concentric, equal, symmetric " +
-                 "(2 entities then the symmetry line), midpoint (point, line), intersection (point, 2 lines), fix, pierce (point + a model edge or " +
+                 "(2 entities then the symmetry line), midpoint (point, line), intersection (point, 2 lines), fix, pierce (point, a model edge or " +
                  "a segment of another sketch crossing the plane), merge (2 points). Verified: added (or merged) and the " +
                  "solved geometry satisfies it; an over-defining one is undone; one already held is said so.")]
     public async Task<string> SketchRelationAdd(
@@ -73,7 +73,7 @@ public sealed class SketchEditTools(SwSession session)
                  "durationS. ~2 s a step on 25 segments, growing with size.")]
     public Task<string> SketchConstrain(
         IProgress<ProgressNotificationValue> progress,
-        [Description("Steps, e.g. [{\"relation\":\"horizontal\",\"entities\":[{\"name\":\"Line1\"}]},{\"dimension\":\"linear\",\"entities\":[{\"name\":\"Line1\"}],\"valueMm\":100}].")] SketchConstraint[] steps,
+        [Description("Steps, e.g. [{relation:'horizontal',entities:[{name:'Line1'}]},{dimension:'linear',entities:[{name:'Line1'}],valueMm:100}].")] SketchConstraint[] steps,
         [Description(DocDescription)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.ConstrainAsync(doc, steps, cancellationToken), progress, "sketch_constrain");
@@ -191,9 +191,9 @@ public sealed class SketchEditTools(SwSession session)
         ResultJson.Serialize(await _svc.ConstructionSetAsync(doc, segments, construction, cancellationToken));
 
     [McpServerTool(Name = "sketch_delete", Title = "Delete sketch segments", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Deletes segments (or points) of the open sketch together with their relations. Verified: they are gone.")]
+    [Description("Deletes segments or points of the open sketch with their relations, or relations or dimensions alone. Verified: gone.")]
     public async Task<string> SketchDelete(
-        [Description("Segments or points, e.g. [{name:'Line3'}] or [{at:[x,y]}].")] EntityRef[] segments,
+        [Description("Segments or points [{name:'Line3'}], [{at:[x,y]}]; relations {id} and dimensions {name} (D1@Sketch1) from sketch_info.")] EntityRef[] segments,
         [Description(DocDescription)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.DeleteAsync(doc, segments, cancellationToken));

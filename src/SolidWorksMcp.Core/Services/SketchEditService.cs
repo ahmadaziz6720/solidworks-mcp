@@ -167,6 +167,7 @@ public sealed class SketchChangeResult : ToolResult
     /// <summary>Set when more segments were created than listed.</summary>
     public int? CreatedCount { get; init; }
     public IReadOnlyList<SketchSegmentInfo>? Changed { get; init; }
+    /// <summary>Segments gone; sketch_delete of relations and dimensions: their ids and names (S184 (b)).</summary>
     public IReadOnlyList<string>? Removed { get; init; }
     /// <summary>offset: outward | inward | both (closed loop), left | right | both (open chain).</summary>
     public string? Side { get; init; }
@@ -334,25 +335,7 @@ public sealed class SketchEditService(SwSession session)
             catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* relation listing is informational */ }
             var dims = FeatureVerifier.Dimensions(feat);
             var dangling = SketchRelations.Dangling(s);
-            // S184 (a): model geometry a relation holds by the id edge_list / face_list give it, for the tools that take {id}.
-            string? ModelId(object o)
-            {
-                try
-                {
-                    return o switch
-                    {
-                        IEdge e => ctx.Entities.IdFor(d, e, EntityResolver.Prefix(EntityKind.Edge), EntityResolver.KindName(EntityKind.Edge),
-                            Topology.CurveKind(e.Curve()), Topology.Describe(e).Mid),
-                        IFace2 f => ctx.Entities.IdFor(d, f, EntityResolver.Prefix(EntityKind.Face), EntityResolver.KindName(EntityKind.Face),
-                            Topology.SurfaceKind(f.Surface()), Topology.InteriorPoint(f)),
-                        IVertex v => ctx.Entities.IdFor(d, v, EntityResolver.Prefix(EntityKind.Vertex), EntityResolver.KindName(EntityKind.Vertex),
-                            null, Vec3.From(v.Point())),
-                        _ => null,
-                    };
-                }
-                catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
-            }
-            var (rels, refCurves) = SketchRelations.List(s, ModelId, InfoMax);
+            var (rels, refCurves) = SketchRelations.List(s, ModelIds(ctx, d), InfoMax);
             return new SketchInfoResult
             {
                 Doc = ctx.Title(d),
@@ -377,6 +360,25 @@ public sealed class SketchEditService(SwSession session)
                 Dimensions = dims.Count == 0 ? null : dims,
             };
         }, RunOptions.Read(doc), ct);
+
+    /// <summary>S184 (a): model geometry a relation holds by the id edge_list / face_list give it, for the tools that take {id}.</summary>
+    private static Func<object, string?> ModelIds(SwContext ctx, IModelDoc2 d) => o =>
+    {
+        try
+        {
+            return o switch
+            {
+                IEdge e => ctx.Entities.IdFor(d, e, EntityResolver.Prefix(EntityKind.Edge), EntityResolver.KindName(EntityKind.Edge),
+                    Topology.CurveKind(e.Curve()), Topology.Describe(e).Mid),
+                IFace2 f => ctx.Entities.IdFor(d, f, EntityResolver.Prefix(EntityKind.Face), EntityResolver.KindName(EntityKind.Face),
+                    Topology.SurfaceKind(f.Surface()), Topology.InteriorPoint(f)),
+                IVertex v => ctx.Entities.IdFor(d, v, EntityResolver.Prefix(EntityKind.Vertex), EntityResolver.KindName(EntityKind.Vertex),
+                    null, Vec3.From(v.Point())),
+                _ => null,
+            };
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+    };
 
     // ========================================================================================= sketch_dimension_add
 
@@ -469,7 +471,7 @@ public sealed class SketchEditService(SwSession session)
                 throw new SwException(ErrorCodes.VerifyFailed,
                     ($"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS offered to make it driven); nothing was added. " +
                      SketchRelations.Defining(refs, sketch)).TrimEnd(),
-                    "Delete the dimension or relation that already fixes this size (sketch_info lists them), or dimension something else.");
+                    "Delete the dimension or relation that already fixes this size (sketch_info lists them; sketch_delete takes one by its id or name), or dimension something else.");
             throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS created no {kind} dimension on {labels}.",
                 "Check that the entities can carry this dimension (sketch_info shows their kinds).");
         }
@@ -485,7 +487,7 @@ public sealed class SketchEditService(SwSession session)
             throw new SwException(ErrorCodes.VerifyFailed,
                 ($"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS made it a driven reference dimension); {Removed(gone)}. " +
                  SketchRelations.Defining(refs, sketch)).TrimEnd(),
-                "Delete the dimension or relation that already fixes this size (sketch_info lists them), or dimension something else.");
+                "Delete the dimension or relation that already fixes this size (sketch_info lists them; sketch_delete takes one by its id or name), or dimension something else.");
         }
         // Two lines make two angles: the one between the rays toward the segments (Measure), and across the vertex its
         // supplement. SOLIDWORKS dimensions the one whose sector holds the text point, so when textAt was put in the
@@ -2250,10 +2252,15 @@ public sealed class SketchEditService(SwSession session)
     public Task<SketchChangeResult> DeleteAsync(string? doc, IReadOnlyList<EntityRef>? segments, CancellationToken ct = default)
     {
         if (segments is null || segments.Count == 0) throw SwException.InvalidArgument("'segments' must name at least one segment (or point) to delete.");
+        int held = segments.Count(r => IsRelationRef(r) || IsDimensionRef(r));
+        if (held > 0 && held < segments.Count)
+            throw SwException.InvalidArgument("Relations and dimensions are deleted in a call of their own, not with segments or points.",
+                "A segment's delete takes its relations and dimensions with it.");
         return session.RunAsync("sketch_delete", ctx =>
         {
             var d = DocOf(ctx);
             var sketch = OpenSketch(ctx, d, "sketch_delete", twoD: false);
+            if (held > 0) return DeleteHeld(ctx, d, sketch, segments);
             string sketchName = ((IFeature)sketch).Name;
             bool is3D = sketch.Is3D();
             var m2s = is3D ? Xform.Identity : SketchService.SketchToModel(sketch).Inverse();
@@ -2295,6 +2302,109 @@ public sealed class SketchEditService(SwSession session)
             }
             return Change(ctx, d, sketch, "delete", before, after, diff, checks, refs.Select(r => r.Info("segments")).ToList());
         }, RunOptions.Write(doc), ct);
+    }
+
+    /// <summary>S184 (b): a relation by the id sketch_info lists it by, {id:'R0a1b2c3d'}.</summary>
+    private static readonly System.Text.RegularExpressions.Regex RelationIdForm =
+        new("^R[0-9a-fA-F]{8}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static bool IsRelationRef(EntityRef r) => r.Id is { } id && RelationIdForm.IsMatch(id);
+
+    /// <summary>S184 (b): a dimension by its name, {name:'D1@Sketch2'} (no segment's name holds an '@').</summary>
+    private static bool IsDimensionRef(EntityRef r) => r.Id is null && r.Name is { } n && n.Contains('@', StringComparison.Ordinal);
+
+    /// <summary>
+    /// S184 (b): deletes relations of the open sketch by their sketch_info id and dimensions of it by their name, each one
+    /// alone: a relation through ISketchRelationManager.DeleteRelation, a dimension by its display dimension selected and
+    /// deleted. Everything is found before anything changes; read back by the ids and names left, and whatever else went
+    /// (a relation, a dimension or a segment not named) is named in a warning.
+    /// </summary>
+    private static SketchChangeResult DeleteHeld(SwContext ctx, IModelDoc2 d, ISketch sketch, IReadOnlyList<EntityRef> refs)
+    {
+        var feat = (IFeature)sketch;
+        string sk = feat.Name;
+        var modelId = ModelIds(ctx, d);
+        var listed = SketchRelations.List(sketch, modelId, int.MaxValue).Relations;
+        var byId = SketchRelations.ById(sketch);
+        var dimsBefore = FeatureVerifier.Dimensions(feat);
+        static string Text(SketchRelations.Listed r) => $"{r.Id} ({r.Type}: {string.Join(", ", r.Entities)})";
+        static string DimText(DimensionInfo x) => $"{x.Name} = {Num(x.Value)} {x.Unit}";
+        var rels = new List<SketchRelations.Listed>();
+        var dims = new List<DimensionInfo>();
+        foreach (var r in refs)
+        {
+            if (IsRelationRef(r))
+            {
+                var hit = listed.FirstOrDefault(x => x.Id.Equals(r.Id, StringComparison.OrdinalIgnoreCase));
+                if (hit is null || !byId.ContainsKey(hit.Id))
+                    throw new SwException(ErrorCodes.EntityNotFound,
+                        $"Sketch '{sk}' has no relation {r.Id}: it was deleted, or what it held changed (an id lasts as long as its entities).",
+                        listed.Count == 0 ? "The sketch has no relations." : $"sketch_info lists them; now: {string.Join("; ", listed.Take(8).Select(Text))}{(listed.Count > 8 ? "; ..." : "")}.");
+                if (!rels.Contains(hit)) rels.Add(hit);
+                continue;
+            }
+            string n = r.Name!;
+            string owner = n.Split('@')[1];
+            if (!owner.Equals(sk, StringComparison.OrdinalIgnoreCase))
+                throw SwException.InvalidArgument($"'{n}' is not a dimension of the open sketch '{sk}'.",
+                    "sketch_delete deletes the open sketch's own; dimension_set changes another feature's.");
+            var dim = dimsBefore.FirstOrDefault(x => x.Name.Equals(n, StringComparison.OrdinalIgnoreCase))
+                ?? throw new SwException(ErrorCodes.EntityNotFound, $"Sketch '{sk}' has no dimension '{n}'.",
+                    dimsBefore.Count == 0 ? "It has no dimensions." : $"Its dimensions: {string.Join(", ", dimsBefore.Select(x => x.Name))}.");
+            if (!dims.Contains(dim)) dims.Add(dim);
+        }
+
+        var before = SkState.Take(sketch);
+        var rm = (ISketchRelationManager)sketch.RelationManager;
+        foreach (var r in rels)
+        {
+            try { rm.DeleteRelation((SketchRelation)byId[r.Id]); }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* read back below */ }
+        }
+        foreach (var x in dims)
+            if (DisplayDimension(feat, x.Name) is { } disp)
+                DeleteDimension(d, disp, feat, dimsBefore.Select(y => y.Name).Where(y => y != x.Name).ToHashSet(StringComparer.Ordinal));
+
+        var after = SkState.Take(sketch);
+        var listedAfter = SketchRelations.List(sketch, modelId, int.MaxValue).Relations;
+        var idsAfter = listedAfter.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+        var dimsAfter = FeatureVerifier.Dimensions(feat).Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+        var left = rels.Where(x => idsAfter.Contains(x.Id)).Select(Text).Concat(dims.Where(x => dimsAfter.Contains(x.Name)).Select(x => x.Name)).ToList();
+        var gone = rels.Where(x => !idsAfter.Contains(x.Id)).Select(Text).Concat(dims.Where(x => !dimsAfter.Contains(x.Name)).Select(x => x.Name)).ToList();
+        if (left.Count > 0)
+            throw new SwException(ErrorCodes.VerifyFailed,
+                $"Not deleted: {string.Join("; ", left)}." + (gone.Count > 0 ? $" Deleted: {string.Join("; ", gone)}." : " Nothing changed."),
+                "SOLIDWORKS kept it; sketch_info shows the sketch as it is now.");
+
+        var diff = Diff(before, after);
+        var checks = new List<string>();
+        checks.AddRange(rels.Select(x => $"relation {Text(x)} gone"));
+        checks.AddRange(dims.Select(x => $"dimension {DimText(x)} gone"));
+        if (after.Relations != before.Relations) checks.Add($"relations {before.Relations} → {after.Relations}");
+        // A dimension is listed as the relation that carries it (a linear one as "distance"): the two go as one.
+        var namedDims = dims.Select(x => x.Name).Concat(rels.Select(x => x.Dimension).OfType<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var namedRels = listed.Where(x => rels.Contains(x) || x.Dimension is { } dn && namedDims.Contains(dn)).ToList();
+        var otherRels = listed.Where(x => !namedRels.Contains(x) && !idsAfter.Contains(x.Id)).Select(x => $"relation {Text(x)}");
+        var otherDims = dimsBefore.Where(x => !namedDims.Contains(x.Name) && !dimsAfter.Contains(x.Name)).Select(x => $"dimension {DimText(x)}");
+        var others = otherRels.Concat(otherDims).Concat(diff.Removed.Select(x => $"segment {x}")).ToList();
+        if (SketchRemoved.Others(others) is { } w) ctx.Warn(w);
+        else checks.Add($"the other {listed.Count - namedRels.Count} relation(s) and {dimsBefore.Count(x => !namedDims.Contains(x.Name))} dimension(s) kept");
+        return Change(ctx, d, sketch, "delete", before, after, diff, checks,
+            removedAlso: rels.Select(x => x.Id).Concat(dims.Select(x => x.Name)).ToList());
+    }
+
+    /// <summary>The display dimension of the sketch's dimension <paramref name="name"/> (D1@Sketch2), or null.</summary>
+    private static IDisplayDimension? DisplayDimension(IFeature f, string name)
+    {
+        object? dd = f.GetFirstDisplayDimension();
+        int guard = 0;
+        while (dd is IDisplayDimension disp && guard++ < 200)
+        {
+            if (disp.GetDimension2(0) is { } dim && FeatureVerifier.ShortName(dim.FullName).Equals(name, StringComparison.OrdinalIgnoreCase))
+                return disp;
+            dd = f.GetNextDisplayDimension(disp);
+        }
+        return null;
     }
 
     // ================================================================================================= shared: state
@@ -2455,7 +2565,7 @@ public sealed class SketchEditService(SwSession session)
 
     private static SketchChangeResult Change(SwContext ctx, IModelDoc2 d, ISketch sketch, string op, SkState before, SkState after, SkDiff diff,
         List<string> checks, IReadOnlyList<ResolvedInfo>? resolved = null, string? side = null, double[]? box = null,
-        IReadOnlyList<DimensionInfo>? dims = null)
+        IReadOnlyList<DimensionInfo>? dims = null, IReadOnlyList<string>? removedAlso = null)
     {
         bool is3D = sketch.Is3D();
         return new SketchChangeResult
@@ -2466,7 +2576,7 @@ public sealed class SketchEditService(SwSession session)
             Created = NullIfEmpty(diff.Created.Take(ListMax).Select(n => Info(n, after.Segs[n], is3D)).ToList()),
             CreatedCount = diff.Created.Count > ListMax ? diff.Created.Count : null,
             Changed = ChangedList(diff, before, after, is3D),
-            Removed = NullIfEmpty(diff.Removed.Take(ListMax).ToList()),
+            Removed = NullIfEmpty((removedAlso ?? []).Concat(diff.Removed).Take(ListMax).ToList()),
             Side = side,
             BoxMm = box,
             Checks = checks.Count == 0 ? null : checks,
