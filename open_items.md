@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S154, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -834,8 +834,8 @@ groups too):
 - [x] S190: committed (ceefc0a; Sonnet, 83k tokens, 8 min, 28 calls)
 - [x] S199: committed (the fault was `sketch_finish`'s: it now reports the body its rebuild added; 358201c; default model, 162k tokens, 11 min, 124 calls)
 - [x] S143: probed (both reads true; the refusal now names what defines the entities; 9b5eb19; default model, 176k tokens, 13 min, 99 calls)
-- [x] S147: probed (a converted face's hidden offset of 0, now named `convert_offset`; default model, 157k tokens, 11.5 min, 93 calls)
-- [ ] S154: committed
+- [x] S147: probed (a converted face's hidden offset of 0, now named `convert_offset`; default model, 157k tokens, 11.5 min, 93 calls; e761cb0)
+- [x] S154: committed (the earlier subagent, cut off by a usage limit on 2026-12-09, left a right fix and a test that failed either way; finished by a fresh one on 2026-12-11: the edge made really gone, an arc for the side; default model, 130k tokens, 14 min, 61 calls)
 - [ ] S65 (p): committed
 - [ ] S65 (q): committed
 - [ ] S65 (n): committed
@@ -2589,32 +2589,6 @@ faces with normal ±z: `normal` is the filter for a planar face. Proposed: a cla
 the two descriptions, paid for by trimming. Usage. Not decided.
 Decided 2026-12-05 by the owner: (d) taken into the run of 2026-11-27, group 6, on S151's own step: a clause in `feature_delete`'s and in `face_list`'s descriptions (`## Run 2026-11-27`).
 
-### S154 - `sketch_info` reads a sketch fully defined with relations whose model edges changed under them - OPEN 2026-11-27
-
-Sorted out of the entry of 2026-11-25 ("a swept shell part with mirrored tabs"), point 4, on
-build `20261124-174916`. A sketch with `collinear` relations to a base feature's edges: after
-the base sketch's outline changed (those edges shortened, one cut back by 100), the dependent
-sketch and its cut came back with the rebuild warning `swFeatureErrorUnknown` (`sketch_finish`
-said so, right), while `sketch_info` of it read `constrained: "fully"` and the same relation
-counts, nothing about relations whose external reference was lost; the geometry had not
-moved. Workaround: the two related lines deleted and drawn again with dimensions to the
-origin at the same values, 4 calls a part, `model_review` then clean. Bears on S96
-(`sketch_constrain` does not check a relation to a model edge).
-
-Proposed by the session: `sketch_info` names relations whose external reference is lost
-(dangling), and the warning says "dangling relation" where SOLIDWORKS knows it. Local. Not
-decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: `sketch_info` names dangling relations and does not read such a sketch fully defined (`## Run 2026-11-27`).
-Met again 2026-12-03 (findings 2026-12-03, "a multibody part's broken feature", point 1;
-"an assembly's lost mate remade", point 1), build `20261130-090728`, in its in-context form: a sketch
-placed by in-context references to an assembly (the assembly moved, the sketch with it, 21.74
-mm) read `constrained: "fully"`, nothing about external references; and a part sketch with one
-relation to a sketch point of another component read `fully` and 13 relations, while
-`model_review` of the part gave only `swFeatureErrorUnknown` on the sketch and its extrude.
-`sketch_info` lists only the sketch's own segments; the model edges and external entities its
-relations hold show only as type counts. What each relation holds is S184; listing and
-locking external references is S185.
-
 ### S157 - Results met on the in-place mirror route: an insert names no body, a body delete is named `-1`, a mirror part's delete warns of its folders - OPEN 2026-11-27
 
 Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
@@ -3524,4 +3498,40 @@ Fix: `FeatureVerifier.Dimensions` gives a dimension whose annotation is hidden a
 Test before: live `SketchEditLiveTests.A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed` (a face converted as construction, two circles, a `horizontal` between their centres, a vertical and a horizontal dimension to the converted lines, then a cut) failed: "sketch_info lists D1@Sketch2 = 0 mm with role ''".
 Tests after: that test 1/1 (`D1` 0 with role `convert_offset` in `sketch_info`, `sketch_convert`'s and the cut's `dimensions`, the two dimensions made with none); `Info_lists_segments_contours_frame_and_dimensions`, `Convert_turns_a_100_mm_block_edge_into_a_100_mm_line`, `Convert_of_a_face_gives_its_closed_outline`, `Convert_needs_model_edges`, `Offset_names_its_dimension_and_leaves_a_defined_sketch_defined`, `Offset_both_sides_makes_the_outer_and_inner_loops`, `Constrain_defines_a_rectangle_fully_in_one_call`, `PartFeatureLiveTests.Linear_pattern_dimensions_say_which_direction_each_belongs_to`, `FeatureManagementLiveTests.Dimension_list_returns_the_depth_in_mm_as_a_driving_dimension`, `Dimension_list_gives_the_equation_of_a_dimension_it_drives_and_marks_only_a_reference_dimension_driven` 10/10; unit tests 379/379; `check_repo` ok.
 Made stricter: none; the listings say more of what they list.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S154 - `sketch_info` reads a sketch fully defined with relations whose model edges changed under them - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Sorted out of the entry of 2026-11-25 ("a swept shell part with mirrored tabs"), point 4, on
+build `20261124-174916`. A sketch with `collinear` relations to a base feature's edges: after
+the base sketch's outline changed (those edges shortened, one cut back by 100), the dependent
+sketch and its cut came back with the rebuild warning `swFeatureErrorUnknown` (`sketch_finish`
+said so, right), while `sketch_info` of it read `constrained: "fully"` and the same relation
+counts, nothing about relations whose external reference was lost; the geometry had not
+moved. Workaround: the two related lines deleted and drawn again with dimensions to the
+origin at the same values, 4 calls a part, `model_review` then clean. Bears on S96
+(`sketch_constrain` does not check a relation to a model edge).
+
+Proposed by the session: `sketch_info` names relations whose external reference is lost
+(dangling), and the warning says "dangling relation" where SOLIDWORKS knows it. Local. Not
+decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: `sketch_info` names dangling relations and does not read such a sketch fully defined (`## Run 2026-11-27`).
+Met again 2026-12-03 (findings 2026-12-03, "a multibody part's broken feature", point 1;
+"an assembly's lost mate remade", point 1), build `20261130-090728`, in its in-context form: a sketch
+placed by in-context references to an assembly (the assembly moved, the sketch with it, 21.74
+mm) read `constrained: "fully"`, nothing about external references; and a part sketch with one
+relation to a sketch point of another component read `fully` and 13 relations, while
+`model_review` of the part gave only `swFeatureErrorUnknown` on the sketch and its extrude.
+`sketch_info` lists only the sketch's own segments; the model edges and external entities its
+relations hold show only as type counts. What each relation holds is S184; listing and
+locking external references is S185.
+
+Probe 2026-12-11, live: a 100 × 60 × 20 block from the Top plane, a second Top-plane sketch with a line `collinear` to the block's bottom front edge, a length and a distance to the origin (`fully`). The base sketch's front side deleted and drawn again straight: no rebuild warning, the relation solved to the new edge, nothing dangling; the same with the side an arc and the line on the Front plane (the arc edge projects to the same line there). The side an arc, the line on the Top plane: the sketch got rebuild warning 1 (`swFeatureErrorUnknown`), `ISketch.GetConstrainedStatus()` still 3 (fully), `ISketchRelationManager.GetRelationsCount(swDangling)` 1 (0 before), the lost edge given back by `GetEntities` as a segment of the sketch itself that `GetSketchSegments` does not list.
+Cause: SOLIDWORKS keeps a sketch whose relation lost its model edge fully defined in `GetConstrainedStatus`; the server read only that status and counted relations by type, never the relation manager's dangling filter, so nothing said the relation held nothing.
+Decided 2026-12-11 by the run, not the owner: a sketch SOLIDWORKS reads fully defined while it holds dangling relations reads `constrained: "dangling"` (in `sketch_info`, `sketch_finish` and `sketch_edit`'s reopen), not `under` and not `fully` with a flag beside it, because its geometry is held, so `under` would be untrue, and `fully` alone hid the lost reference; a sketch under or over keeps its status, and `sketch_info`'s `dangling` lists the relations whatever the status.
+Decided 2026-12-11 by the run, not the owner: the 2026-12-03 in-context meetings move with the item, not split out, because what each relation holds and the external references are S184 and S185, and a relation SOLIDWORKS lists as dangling there is named by the same read; whether a reference out of date in context lists as dangling was not probed. The tool descriptions are left alone (the catalog is at its byte budget); the new value is in the results' own documentation.
+Fix: `SketchRelations.Dangling` (new) lists the relations under `swSketchRelationFilterType_e.swDangling`, each as "collinear: a model edge, Line1"; `SketchRelations.Constrained` gives "dangling" for fully with any. `sketch_info` gains `dangling` and the status; `sketch_finish` and `sketch_edit`'s reopen the status; a sketch's rebuild warning from `FeatureManagementService.WarnNewErrors` (`sketch_finish`, `feature_delete`, suppression) ends "; dangling relation, model reference lost: collinear: a model edge, Line1". Noted in `docs/solidworks-api-notes.md`.
+Test before: live `SketchEditLiveTests.A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined` (the Top-plane case above) failed: "sketch_info read 'fully' with its collinear to a lost edge" (`sketch_finish` warned only "'Sketch2' now has rebuild warning 1 (swFeatureErrorUnknown)").
+Tests after: that test 1/1 (`dangling`, one relation "collinear: a model edge, Line1", `sketch_finish`'s warning "'Sketch2' now has rebuild warning 1 (swFeatureErrorUnknown); dangling relation, model reference lost: collinear: a model edge, Line1"); `Edit_reopens_a_finished_sketch_with_its_frame`, `Info_lists_segments_contours_frame_and_dimensions`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Edit_dimension_finish_rebuilds_the_extrude`, `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change`, `Sketch_add_warns_when_SOLIDWORKS_moves_what_it_drew_onto_a_model_edge`, `FeatureManagementLiveTests.Sketch_finish_names_a_feature_the_redrawn_sketch_left_with_a_rebuild_warning`, `Sketch_finish_names_each_dimension_once_and_counts_segments_as_sketch_edit_does`, `Feature_delete_with_children_lists_a_child_s_sketch_without_a_warning`, `Suppress_and_unsuppress_round_trip_with_previous_states` 10/10; unit tests 379/379; `check_repo` ok.
+Made stricter: a sketch with a dangling relation no longer reads `fully` in `sketch_info`, `sketch_finish` or `sketch_edit`; it reads `dangling`.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

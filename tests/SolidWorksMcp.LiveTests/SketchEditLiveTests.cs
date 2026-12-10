@@ -2098,6 +2098,44 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined()
+    {
+        // S154: a 100 × 60 × 20 block from the Top plane; a second sketch on the Top plane, a line collinear to the block's
+        // bottom front edge (z 30), 40 long and 20 from the origin, fully defined. The base sketch's front side replaced by
+        // an arc: the edge is gone (a straight side redrawn, or an arc seen from the Front plane, still projects to the same
+        // line and the relation holds), the collinear relation dangles and SOLIDWORKS gives the sketch a rebuild warning.
+        // sketch_info read 'fully' and named nothing; sketch_finish named only the rebuild warning.
+        var (doc, baseSketch, _) = await SketchAsync("dangling_rel", "top", Rect(100, 60));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        var st = await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        var added = await Sk.AddAsync(doc, [Line([-20, -30], [20, -30])]);
+        string line = Name(added, 0);
+        await Ed.RelationAddAsync(doc, "collinear", [Seg(line), new EntityRef { Type = "edge", At = [0, 0, 30] }]);
+        await Ed.DimensionAddAsync(doc, [Seg(line)], "linear", valueMm: 40);
+        await Ed.DimensionAddAsync(doc, [new EntityRef { Name = "origin" }, At(-20, -30)], "horizontal", valueMm: 20);
+        var held = await Sk.FinishAsync(doc);
+        Assert.Equal("fully", held.Constrained);
+        var before = await Ed.InfoAsync(doc, st.Sketch);
+        Assert.Equal("fully", before.Constrained);
+        Assert.Null(before.Dangling);
+
+        await Ed.EditAsync(doc, baseSketch);
+        await Ed.DeleteAsync(doc, [At(0, -30)]);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "arc", Start = [-50, -30], Mid = [0, -40], End = [50, -30] }]);
+        var fin = await Sk.FinishAsync(doc);
+
+        var info = await Ed.InfoAsync(doc, st.Sketch);
+        Assert.True(info.Constrained != "fully", $"sketch_info read '{info.Constrained}' with its collinear to a lost edge");
+        Assert.Equal("dangling", info.Constrained);
+        var lost = Assert.Single(info.Dangling!);
+        Assert.StartsWith("collinear: ", lost);
+        Assert.Contains(line, lost);
+        Assert.Contains("a model edge", lost);
+        Assert.Contains(fin.Warnings ?? [], w => w.Contains($"'{st.Sketch}'", StringComparison.Ordinal) && w.Contains("dangling relation", StringComparison.Ordinal)
+                                                 && w.Contains(lost, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change()
     {
         // S199: a 40 × 30 × 10 boss; a Ø20 circle apart added to its sketch makes a second body at sketch_finish's rebuild.

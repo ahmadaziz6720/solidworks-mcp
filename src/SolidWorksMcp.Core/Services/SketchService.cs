@@ -75,7 +75,7 @@ public sealed class SketchFinishResult : ToolResult
     public required string Sketch { get; init; }
     public int Segments { get; init; }
     public int Relations { get; init; }
-    /// <summary>under | fully | over | unknown | no_solution | invalid | autosolve_off.</summary>
+    /// <summary>under | fully | over | dangling (S154: fully but for relations whose model reference is lost) | unknown | no_solution | invalid | autosolve_off.</summary>
     public required string Constrained { get; init; }
     public required ContourStatus Contours { get; init; }
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
@@ -316,7 +316,7 @@ public sealed class SketchService(SwSession session)
                 Sketch = name,
                 Segments = closed.Segments().Count(s => !s.ConstructionGeometry),
                 Relations = relations,
-                Constrained = ConstrainedName(closed.GetConstrainedStatus()),
+                Constrained = SketchRelations.Constrained(ConstrainedName(closed.GetConstrainedStatus()), SketchRelations.Dangling(closed).Count),
                 Contours = Contours(closed),
                 Dimensions = feat is null ? null : Verify.FeatureVerifier.Dimensions(feat) is { Count: > 0 } dims ? dims : null,
                 VolumeDeltaMm3 = changed ? Units.Mm3(after!.Volume - over!.Value.Volume) : null,

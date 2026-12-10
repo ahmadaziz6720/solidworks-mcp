@@ -44,7 +44,7 @@ public sealed class SketchReopenResult : ToolResult
     public bool? ThreeD { get; init; }
     public int Segments { get; init; }
     public int Relations { get; init; }
-    /// <summary>under | fully | over | unknown | no_solution | invalid | autosolve_off.</summary>
+    /// <summary>under | fully | over | dangling (S154) | unknown | no_solution | invalid | autosolve_off.</summary>
     public required string Constrained { get; init; }
     public bool? AlreadyOpen { get; init; }
 }
@@ -62,6 +62,9 @@ public sealed class SketchInfoResult : ToolResult
     public int Points { get; init; }
     public int Relations { get; init; }
     public IReadOnlyDictionary<string, int>? RelationTypes { get; init; }
+    /// <summary>S154: relations whose model reference is lost (SOLIDWORKS' dangling), e.g. "collinear: Line1, a model edge".</summary>
+    public IReadOnlyList<string>? Dangling { get; init; }
+    /// <summary>under | fully | over | dangling (fully but for <see cref="Dangling"/>) | unknown | no_solution | invalid | autosolve_off.</summary>
     public required string Constrained { get; init; }
     public required ContourStatus Contours { get; init; }
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
@@ -257,7 +260,7 @@ public sealed class SketchEditService(SwSession session)
             ThreeD = is3D ? true : null,
             Segments = s.Segments().Count(x => !x.ConstructionGeometry), // as sketch_finish and its contours count (S123)
             Relations = RelationCount(s),
-            Constrained = ConstrainedName(s.GetConstrainedStatus()),
+            Constrained = SketchRelations.Constrained(ConstrainedName(s.GetConstrainedStatus()), SketchRelations.Dangling(s).Count),
             AlreadyOpen = alreadyOpen ? true : null,
         };
     }
@@ -302,6 +305,7 @@ public sealed class SketchEditService(SwSession session)
             }
             catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* relation listing is informational */ }
             var dims = FeatureVerifier.Dimensions(feat);
+            var dangling = SketchRelations.Dangling(s);
             return new SketchInfoResult
             {
                 Doc = ctx.Title(d),
@@ -315,7 +319,8 @@ public sealed class SketchEditService(SwSession session)
                 Points = s.Points().Count,
                 Relations = RelationCount(s),
                 RelationTypes = types.Count == 0 ? null : types,
-                Constrained = ConstrainedName(s.GetConstrainedStatus()),
+                Dangling = dangling.Count == 0 ? null : dangling,
+                Constrained = SketchRelations.Constrained(ConstrainedName(s.GetConstrainedStatus()), dangling.Count),
                 Contours = SafeContours(s),
                 Dimensions = dims.Count == 0 ? null : dims,
             };

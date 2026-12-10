@@ -233,6 +233,50 @@ internal static class SketchRelations
                    .Distinct(StringComparer.Ordinal).ToList();
     }
 
+    // ------------------------------------------------------------------ a lost model reference
+
+    /// <summary>
+    /// S154: the relations SOLIDWORKS lists as dangling (swSketchRelationFilterType_e.swDangling): their model edge or face
+    /// is gone, a base sketch's line redrawn, so they hold nothing while ISketch.GetConstrainedStatus still reads fully.
+    /// Each as "collinear: Line1, a model edge"; empty when there are none or they can't be listed.
+    /// </summary>
+    public static List<string> Dangling(ISketch s)
+    {
+        var list = new List<string>();
+        try
+        {
+            if (s.RelationManager is not ISketchRelationManager rm ||
+                rm.GetRelationsCount((int)swSketchRelationFilterType_e.swDangling) <= 0) return list;
+            string sk = NameOf(s);
+            var owners = Owners(s.Segments());
+            string Label(string k, object o) => k switch
+            {
+                _ when k.StartsWith("s:", StringComparison.Ordinal) => k[2..],
+                _ when k.StartsWith("p:", StringComparison.Ordinal) =>
+                    owners.TryGetValue(k, out var ow) && ow.Count > 0 ? ow[0] : o is ISketchPoint p ? $"point [{Fmt(p, s.Is3D())}]" : "a point",
+                "origin" => "origin",
+                _ when k.StartsWith("x:", StringComparison.Ordinal) => k[2..],
+                _ when k.StartsWith("f:", StringComparison.Ordinal) => k[2..],
+                "?edge" => "a model edge",
+                "?face" => "a model face",
+                _ => "a model entity",
+            };
+            foreach (var r in rm.SkRelations((int)swSketchRelationFilterType_e.swDangling))
+            {
+                var rel = Read(r, sk);
+                list.Add(rel.Keys.Count == 0 ? TypeName(rel.Type) : Describe(rel, Label));
+            }
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* informational */ }
+        return list.Distinct(StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// S154: a sketch's constrained status as the tools give it: "dangling" where SOLIDWORKS reads it fully defined while
+    /// <paramref name="dangling"/> relations hold nothing; otherwise <paramref name="status"/>'s name.
+    /// </summary>
+    public static string Constrained(string status, int dangling) => status == "fully" && dangling > 0 ? "dangling" : status;
+
     // ------------------------------------------------------------------ sketch_add
 
     /// <summary>

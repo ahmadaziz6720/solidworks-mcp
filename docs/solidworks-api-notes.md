@@ -895,6 +895,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   other fixed lines meet it; then SOLIDWORKS makes it driven while the sketch still reads under for the segments left
   free. A relation deleted through `ISketchRelationManager.DeleteRelation` in the open sketch is solved at once (a
   horizontal or the corner's coincident to the origin: `GetConstrainedStatus` 3 → 2 in the same call).
+- **A relation whose model edge is gone** (VERIFIED 2026-12-11, 2023, S154). A line collinear to a block's bottom edge,
+  the base sketch's side under it replaced by an arc: the sketch gets rebuild warning 1 (`swFeatureErrorUnknown`),
+  `ISketch.GetConstrainedStatus()` still reads 3 (fully), and `ISketchRelationManager.GetRelationsCount(swDangling)`
+  reads 1 (0 before). The model edge comes back from `ISketchRelation.GetEntities` as an `ISketchSegment` of the sketch
+  itself (`Line2`, not in `GetSketchSegments`). A side redrawn straight, or an arc seen from a plane it projects to
+  a line on, keeps the relation solved (no warning, nothing dangling).
 - **Measure with arcs/circles** (VERIFIED). `IMeasure.Distance` follows `ArcOption`, default 0 = center: a hole's top circle
   to the Top Plane under it read 20.62 (center to the hole's bottom circle on that plane), 1 = minimum gave the true 20,
   2 = maximum 22.36. Set `ArcOption = 1` before `Calculate` for "the distance".

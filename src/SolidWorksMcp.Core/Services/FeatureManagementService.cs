@@ -1679,8 +1679,17 @@ public sealed partial class FeatureManagementService(SwSession session)
             if (ReferenceEquals(doc, d)) after.Remove(id);
         var errors = NewErrors(before, after);
         foreach (var e in errors)
-            ctx.Warn($"'{e.Feature}' now has rebuild {(e.Warning == true ? "warning" : "error")} {e.Code} ({e.Error}).");
+            ctx.Warn($"'{e.Feature}' now has rebuild {(e.Warning == true ? "warning" : "error")} {e.Code} ({e.Error}){DanglingIn(d, e)}.");
         return errors;
+    }
+
+    /// <summary>S154: a sketch's relations SOLIDWORKS knows as dangling, for its rebuild warning ("" for none, or not a sketch).</summary>
+    private static string DanglingIn(IModelDoc2 d, FeatureError e)
+    {
+        if (e.Type is not ("ProfileFeature" or "3DProfileFeature")) return "";
+        if (EntityResolver.FeatureByName(d, e.Feature)?.Specific() is not ISketch s) return "";
+        var list = SketchRelations.Dangling(s);
+        return list.Count == 0 ? "" : $"; dangling relation{(list.Count == 1 ? "" : "s")}, model reference lost: {string.Join("; ", list)}";
     }
 
     /// <summary>Errors that are new, or got worse (warning → error, another code), since <paramref name="before"/>.</summary>
