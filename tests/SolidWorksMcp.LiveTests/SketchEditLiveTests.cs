@@ -225,6 +225,52 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(2, info.Dimensions!.Count);
     }
 
+    /// <summary>
+    /// S65 (p): dimension_set of a dimension of the open sketch is set there, the sketch solved and the value read back, the
+    /// sketch left open, not refused; a batch that also holds another feature's dimension is refused, nothing set.
+    /// </summary>
+    [Fact]
+    public async Task Dimension_set_of_the_open_sketch_s_dimension_solves_it_and_leaves_it_open()
+    {
+        var (doc, _, _) = await SketchAsync("dimset_open", "top", Rect(100, 60));
+        var block = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        string depth = block.Dimensions!.First(x => x.Unit == "mm" && Math.Abs(x.Value - 20) < 1e-6).Name;
+
+        var st = await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        string line = Name(await Sk.AddAsync(doc, [Line([0, 40], [10, 40])]), 0);
+        var d1 = await Ed.DimensionAddAsync(doc, [Seg(line)], "linear", valueMm: 10);
+        var fm = new FeatureManagementService(S);
+
+        var r = await fm.DimensionSetAsync(doc, [new DimensionValue { Name = d1.Dimension.Name, Value = 12 }]);
+        var c = Assert.Single(r.Changes);
+        Assert.Equal(10, c.Previous, 1e-9);
+        Assert.Equal(12, c.Value, 1e-9);
+        Assert.Equal(12, (await SegmentAsync(doc, line)).LengthMm!.Value, L); // read in the sketch, still open
+        Assert.Equal(st.Sketch, r.Sketch);
+        Assert.Null(r.VolumeDeltaMm3); // no rebuild: sketch_finish gives the change
+
+        // With another feature's dimension in the batch: refused (its rebuild would close the sketch), nothing set.
+        var mixed = await Assert.ThrowsAsync<SwException>(() => fm.DimensionSetAsync(doc,
+            [new DimensionValue { Name = d1.Dimension.Name, Value = 15 }, new DimensionValue { Name = depth, Value = 30 }]));
+        Assert.Equal(ErrorCodes.SketchState, mixed.Code);
+        Assert.Contains(depth, mixed.Message);
+        Assert.Equal(12, (await SegmentAsync(doc, line)).LengthMm!.Value, L);
+
+        // A value the sketch cannot solve (a triangle's side longer than the other two): refused, the value set back.
+        var tri = await Sk.AddAsync(doc, [Line([0, 60], [10, 60]), Line([10, 60], [5, 68]), Line([5, 68], [0, 60])]);
+        var sides = new List<string>();
+        for (int i = 0; i < 3; i++)
+            sides.Add((await Ed.DimensionAddAsync(doc, [Seg(Name(tri, i))], "linear")).Dimension.Name);
+        var impossible = await Assert.ThrowsAsync<SwException>(() => fm.DimensionSetAsync(doc, [new DimensionValue { Name = sides[0], Value = 25 }]));
+        Assert.Equal(ErrorCodes.VerifyFailed, impossible.Code);
+        Assert.Contains("the sketch became no_solution. The previous values were restored.", impossible.Message);
+        Assert.Equal(10, (await SegmentAsync(doc, Name(tri, 0))).LengthMm!.Value, L);
+        Assert.Equal(12, (await SegmentAsync(doc, line)).LengthMm!.Value, L);
+
+        await Sk.FinishAsync(doc);
+        Assert.Equal(120000, (await new InspectService(S).ModelInfoAsync(doc)).VolumeMm3!.Value, 1e-3);
+    }
+
     [Fact]
     public async Task Diameter_and_angular_dimensions_drive_the_geometry()
     {

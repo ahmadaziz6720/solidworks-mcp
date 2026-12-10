@@ -98,9 +98,9 @@ public sealed class FeatureManagementTools(SwSession session)
         ResultJson.Serialize(await _svc.DimensionListAsync(doc, feature, sketch, limit, offset, cancellationToken));
 
     [McpServerTool(Name = "dimension_set", Title = "Set dimensions", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Sets dimension values in one batch with one rebuild: mm for lengths, degrees for angles, whole numbers for counts. " +
-                 "Refuses driven or equation-driven dimensions and an open sketch. Verified: every value reads back after the rebuild " +
-                 "and no feature fails, else all values are restored. Returns previous and new values and the volume change.")]
+    [Description("Sets dimension values in one batch with one rebuild, or solves the open sketch for its own: mm for lengths, degrees " +
+                 "for angles, whole numbers for counts. Refuses driven or equation-driven dimensions. Verified: every value reads back " +
+                 "and no feature fails, else all are restored. Returns previous and new values and the volume change.")]
     public Task<string> DimensionSet(
         IProgress<ProgressNotificationValue> progress,
         [Description("Values to set, e.g. [{name:'D1@Boss-Extrude1', value:30}].")] DimensionValue[] values,

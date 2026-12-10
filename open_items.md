@@ -835,8 +835,8 @@ groups too):
 - [x] S199: committed (the fault was `sketch_finish`'s: it now reports the body its rebuild added; 358201c; default model, 162k tokens, 11 min, 124 calls)
 - [x] S143: probed (both reads true; the refusal now names what defines the entities; 9b5eb19; default model, 176k tokens, 13 min, 99 calls)
 - [x] S147: probed (a converted face's hidden offset of 0, now named `convert_offset`; default model, 157k tokens, 11.5 min, 93 calls; e761cb0)
-- [x] S154: committed (the earlier subagent, cut off by a usage limit on 2026-12-09, left a right fix and a test that failed either way; finished by a fresh one on 2026-12-11: the edge made really gone, an arc for the side; default model, 130k tokens, 14 min, 61 calls)
-- [ ] S65 (p): committed
+- [x] S154: committed (the earlier subagent, cut off by a usage limit on 2026-12-09, left a right fix and a test that failed either way; finished by a fresh one on 2026-12-11: the edge made really gone, an arc for the side; default model, 130k tokens, 14 min, 61 calls; c694994)
+- [x] S65 (p): committed (S200; dimension_set's description changed; default model, 170k tokens, 11.5 min, 82 calls)
 - [ ] S65 (q): committed
 - [ ] S65 (n): committed
 - [ ] S173: committed
@@ -1798,12 +1798,7 @@ SOLIDWORKS allows. Local. Not decided.
 above 0, so a plane offset driven by a variable now at 0 is made `coincident` and must be
 replaced when the variable changes. Proposed by the session: a distance of 0 allowed, or the
 schema's hint says to use coincident. Local, small. Not decided.
-(p) Sorted out of the entry of 2026-11-25 ("a swept shell part with mirrored tabs", point
-5), the same build: no change to an existing sketch dimension while its sketch is open.
-`dimension_set` refuses an open sketch, and a new dimension on the same point was refused as
-over-defining (right); the line carrying the point was deleted and drawn again, 2 calls more.
-Proposed by the session: `sketch_constrain` takes an existing dimension by name with a new
-value. Local. Not decided.
+(p) done in the run of 2026-11-27, group 4, split out as S200 (Waiting).
 (q) Sorted out of the entry of 2026-11-26 ("a printed plate revised", point 2), the same
 build: `sketch_fillet` takes one corner a call: 9 corners of one closed outline cost 9 calls
 (about 1.2k characters each), every one `ok`. Proposed by the session: `corners: [{at,
@@ -3534,4 +3529,25 @@ Fix: `SketchRelations.Dangling` (new) lists the relations under `swSketchRelatio
 Test before: live `SketchEditLiveTests.A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined` (the Top-plane case above) failed: "sketch_info read 'fully' with its collinear to a lost edge" (`sketch_finish` warned only "'Sketch2' now has rebuild warning 1 (swFeatureErrorUnknown)").
 Tests after: that test 1/1 (`dangling`, one relation "collinear: a model edge, Line1", `sketch_finish`'s warning "'Sketch2' now has rebuild warning 1 (swFeatureErrorUnknown); dangling relation, model reference lost: collinear: a model edge, Line1"); `Edit_reopens_a_finished_sketch_with_its_frame`, `Info_lists_segments_contours_frame_and_dimensions`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Edit_dimension_finish_rebuilds_the_extrude`, `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change`, `Sketch_add_warns_when_SOLIDWORKS_moves_what_it_drew_onto_a_model_edge`, `FeatureManagementLiveTests.Sketch_finish_names_a_feature_the_redrawn_sketch_left_with_a_rebuild_warning`, `Sketch_finish_names_each_dimension_once_and_counts_segments_as_sketch_edit_does`, `Feature_delete_with_children_lists_a_child_s_sketch_without_a_warning`, `Suppress_and_unsuppress_round_trip_with_previous_states` 10/10; unit tests 379/379; `check_repo` ok.
 Made stricter: a sketch with a dangling relation no longer reads `fully` in `sketch_info`, `sketch_finish` or `sketch_edit`; it reads `dangling`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S200 - `dimension_set` refuses a dimension of the open sketch, so a sketch dimension cannot be changed while its sketch is open - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Split out of S65 (p), sorted from the entry of 2026-11-25 ("a swept shell part with mirrored
+tabs", point 5), build `20261124-174916`: no change to an existing sketch dimension while its
+sketch is open. `dimension_set` refuses an open sketch, and a new dimension on the same point
+was refused as over-defining (right); the line carrying the point was deleted and drawn again,
+2 calls more. Proposed by the session: `sketch_constrain` takes an existing dimension by name
+with a new value. Local.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: `dimension_set` of the open sketch's dimension made instead of refused, the sketch solved and the value read back, no new option (`## Run 2026-11-27`).
+
+Cause: `dimension_set` refused any open sketch first (`RequireNoOpenSketch`), as its path sets the values and rebuilds the model (`EditRebuild3`), which closes the sketch; a dimension of the open sketch itself needs no rebuild, as `sketch_dimension_add` with a value shows.
+Fix: `FeatureManagementService.SetInOpenSketch` (new). With the server's own sketch open, a batch whose dimensions are all that sketch's (`D1@<sketch>`) is set there by `SetSystemValue3` and no rebuild, the sketch left open: each value read back and the sketch not made over-defined, unsolvable or invalid, else all set back (`RestoreInSketch`, no rebuild either) and `VERIFY_FAILED` naming what went wrong; the shrunk-line warning (S82 (a)) as before. The result gains `sketch` and `constrained` (its status after the solve) and has no `volumeDeltaMm3` or `model`. A batch holding another feature's dimension is refused `SKETCH_STATE` before anything changes, naming those dimensions; the user's open sketch is refused as before. Noted in `docs/solidworks-api-notes.md` (an impossible value returns `swSetValue_Successful`; only the sketch's status reads `swNoSolution`).
+Decided 2026-12-11 by the run, not the owner: only the sketch the server opened takes them, the user's open sketch still refused, because the user is editing it, as every sketch tool refuses it.
+Decided 2026-12-11 by the run, not the owner: a batch that mixes the open sketch's dimensions with another feature's is refused whole before any change, not split and not the sketch closed, because that dimension needs the rebuild that would close the sketch, and a batch is set whole or not at all.
+Decided 2026-12-11 by the run, not the owner: the result names the sketch and its status and gives no volume change or model, because nothing is rebuilt; `sketch_finish` rebuilds and gives the change (S199). A value is checked by its read-back and the sketch's status, not by measuring the geometry, because `dimension_set` does not know what a dimension measures; a status turned `no_solution` is what an impossible value gives (the triangle in the test).
+Decided 2026-12-11 by the run, not the owner: the description's "Refuses ... and an open sketch" became "or solves the open sketch for its own", paid for by "after the rebuild" and "values" dropped (5 bytes fewer), because the catalog is at its byte budget.
+Test before: live `SketchEditLiveTests.Dimension_set_of_the_open_sketch_s_dimension_solves_it_and_leaves_it_open` (a block, then a Front-plane sketch with a line dimensioned 10, its `D1` set to 12 with the sketch open) failed: "SwException : Sketch 'Sketch2' is open; dimension_set rebuilds the model, which would close it."
+Tests after: that test 1/1 (`D1` 10 to 12, the line 12 read in the sketch still open, `sketch` Sketch2, no volume change; with the extrude's depth in the batch refused `SKETCH_STATE` naming it, the line still 12; a triangle's side set to 25 refused "VERIFY_FAILED: After solving sketch 'Sketch2', the sketch became no_solution. The previous values were restored.", the side 10 again; finished, the volume 120000 mm³ unchanged); `FeatureManagementLiveTests.Dimension_set_refuses_bad_values_unknown_names_and_an_open_sketch`, `Dimension_set_changes_the_depth_and_the_volume`, `Dimension_set_restores_the_value_when_a_feature_breaks`, `SketchEditLiveTests.Dimension_set_of_a_sketch_angle_that_turns_the_shape_inside_out_warns_of_the_line_it_shrank`, `Offset_names_its_dimension_and_leaves_a_defined_sketch_defined`, `AssemblyLiveTests.Dimension_set_through_an_assembly_names_the_component_the_volume_and_the_part_it_changed`, `ContractTests.Tool_catalog_follows_the_conventions` 8/8 with it; unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+Made stricter: none; a value set in the open sketch that it cannot solve is refused and set back, where before every open sketch was refused.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

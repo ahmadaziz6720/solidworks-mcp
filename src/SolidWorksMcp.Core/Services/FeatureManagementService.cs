@@ -186,6 +186,13 @@ public sealed class DimensionSetResult : ToolResult
     /// <summary>this | all.</summary>
     public required string Configs { get; init; }
     public required IReadOnlyList<DimensionChange> Changes { get; init; }
+    /// <summary>
+    /// S65 (p): the open sketch the values were set in, solved there with no rebuild (which would close it): no volume
+    /// change or model here; sketch_finish rebuilds and gives them.
+    /// </summary>
+    public string? Sketch { get; init; }
+    /// <summary>With <see cref="Sketch"/>: its status after the solve (under | fully | dangling).</summary>
+    public string? Constrained { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
     public ModelState? Model { get; init; }
 }
@@ -1004,7 +1011,10 @@ public sealed partial class FeatureManagementService(SwSession session)
         return await session.RunAsync("dimension_set", ctx =>
         {
             var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
-            RequireNoOpenSketch(ctx, d, "dimension_set rebuilds the model, which would close it");
+            // S65 (p): the server's open sketch takes its own dimensions (set there, below); the user's is still refused.
+            var open = d.SketchInEdit();
+            if (open is not null && ctx.DocEntry.ServerSketch != ((IFeature)open).Name)
+                RequireNoOpenSketch(ctx, d, "dimension_set rebuilds the model, which would close it");
 
             // Resolve and check everything before changing anything.
             var equations = ActiveEquations(d);
@@ -1035,6 +1045,7 @@ public sealed partial class FeatureManagementService(SwSession session)
                 int type = dim.GetType();
                 plan.Add(new PlannedValue(dim, full, type, dim.SystemValue, FeatureManagementLogic.ToApi(type, value, full)));
             }
+            if (open is not null) return SetInOpenSketch(ctx, d, open, plan, cfg);
 
             var before = Snapshot.Take(d);
             var sketchLines = part ? SketchLinesBefore(d, plan) : [];
@@ -1102,6 +1113,84 @@ public sealed partial class FeatureManagementService(SwSession session)
                 Model = part ? after.ToState() : null,
             };
         }, RunOptions.Write(doc) with { Timeout = LongTimeout }, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// S65 (p): a batch of the server's open sketch's own dimensions, set there: the sketch solves each value as SOLIDWORKS'
+    /// Modify box does, with no rebuild (which would close it). Verified: every value reads back and the sketch is not made
+    /// over-defined or unsolvable, else all values are set back. A batch that also holds another feature's dimension is
+    /// refused before anything changes, as that one needs the rebuild.
+    /// </summary>
+    private static DimensionSetResult SetInOpenSketch(SwContext ctx, IModelDoc2 d, ISketch sketch, List<PlannedValue> plan, int cfg)
+    {
+        string name = ((IFeature)sketch).Name;
+        var others = plan.Where(p => p.Name.Split('@') is not { Length: 2 } s || !s[1].Equals(name, StringComparison.OrdinalIgnoreCase))
+            .Select(p => p.Name).ToList();
+        if (others.Count > 0)
+            throw new SwException(ErrorCodes.SketchState,
+                $"Sketch '{name}' is open; {Quote(others)} {(others.Count == 1 ? "is not one of its dimensions" : "are not its dimensions")}, " +
+                "and setting them rebuilds the model, which would close it. Nothing was changed.",
+                $"Set the open sketch's own dimensions (D1@{name}) now, the others after sketch_finish.");
+
+        static bool Unsolved(int s) => s is (int)swConstrainedStatus_e.swOverConstrained or (int)swConstrainedStatus_e.swNoSolution
+            or (int)swConstrainedStatus_e.swInvalidSolution;
+        int statusBefore = sketch.GetConstrainedStatus();
+        var lines = SketchLinesBefore(d, plan);
+        var applied = new List<PlannedValue>();
+        foreach (var p in plan)
+        {
+            int status = p.Dim.SetSystemValue3(p.Api, cfg, ComArgs.Empty);
+            if (status != (int)swSetValueReturnStatus_e.swSetValue_Successful)
+            {
+                string restored = RestoreInSketch(d, applied, cfg);
+                var e = FeatureManagementLogic.SetValueError(status, p.Name, FeatureManagementLogic.FromApi(p.Type, p.Api), FeatureManagementLogic.UnitOf(p.Type));
+                throw new SwException(e.Code, e.Message + " " + restored, e.Hint);
+            }
+            applied.Add(p);
+        }
+
+        var mismatch = plan.Where(p => !FeatureManagementLogic.SameApi(p.Type, ReadBack(d, p), p.Api)).ToList();
+        int statusAfter = sketch.GetConstrainedStatus();
+        if (mismatch.Count > 0 || (Unsolved(statusAfter) && !Unsolved(statusBefore)))
+        {
+            string got = mismatch.Count > 0
+                ? string.Join("; ", mismatch.Select(p =>
+                    $"'{p.Name}' reads {FeatureManagementLogic.FromApi(p.Type, ReadBack(d, p))} {FeatureManagementLogic.UnitOf(p.Type)} instead of {FeatureManagementLogic.FromApi(p.Type, p.Api)}"))
+                : $"the sketch became {AsmParse.ConstrainedName(statusAfter)}";
+            string restored = RestoreInSketch(d, plan, cfg);
+            throw new SwException(ErrorCodes.VerifyFailed, $"After solving sketch '{name}', {got}. {restored}",
+                "The value may be impossible for the sketch, or other relations or dimensions fix this geometry; check sketch_info.");
+        }
+        WarnShrunkSketches(ctx, d, lines);
+
+        return new DimensionSetResult
+        {
+            Doc = ctx.Title(d),
+            Configs = FeatureManagementLogic.ConfigsName(cfg),
+            Changes = plan.Select(p => new DimensionChange
+            {
+                Name = p.Name,
+                Unit = FeatureManagementLogic.UnitOf(p.Type),
+                Previous = FeatureManagementLogic.FromApi(p.Type, p.Previous),
+                Value = FeatureManagementLogic.FromApi(p.Type, ReadBack(d, p)),
+            }).ToList(),
+            Sketch = name,
+            Constrained = SketchRelations.Constrained(AsmParse.ConstrainedName(statusAfter), SketchRelations.Dangling(sketch).Count),
+        };
+    }
+
+    /// <summary>S65 (p): the previous values set back in the open sketch (solved, no rebuild) and checked; a sentence.</summary>
+    private static string RestoreInSketch(IModelDoc2 d, IReadOnlyList<PlannedValue> items, int cfg)
+    {
+        if (items.Count == 0) return "Nothing was changed.";
+        foreach (var p in items)
+        {
+            try { Fresh(d, p).SetSystemValue3(p.Previous, cfg, ComArgs.Empty); }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* checked below */ }
+        }
+        var bad = items.Where(p => !FeatureManagementLogic.SameApi(p.Type, ReadBack(d, p), p.Previous)).Select(p => p.Name).ToList();
+        return bad.Count == 0 ? "The previous values were restored."
+            : $"Restore incomplete: {Quote(bad)} still differ from their previous values.";
     }
 
     /// <summary>

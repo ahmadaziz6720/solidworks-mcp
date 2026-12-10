@@ -179,6 +179,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     components. VERIFIED.
   - `IParameter("D1@Sketch1").SystemValue` reads and writes values.
   - Setting a value through the parameter and rebuilding (`EditRebuild3`) **closes an open sketch**.
+    `SetSystemValue3` alone on a dimension of the sketch in edit solves the sketch at once, which stays open (the
+    value and the geometry read back); a value it cannot solve (a triangle's side longer than the other two) still
+    returns `swSetValue_Successful`, and only `ISketch.GetConstrainedStatus()` tells: `swNoSolution`. VERIFIED (2023
+    SP3, S65 (p)).
   - A dimension made driven by inference relations can't be changed (`DrivenState == 2`).
   - `IDimension.GetType()` is `swDimensionParamType_e`: 0 linear (m), 1 angular (rad), 2 integer, -1 unknown. A helix's
     revolutions is -1 (its display dimension `swScalarDimension`, 13), its `SystemValue` the plain number of turns
