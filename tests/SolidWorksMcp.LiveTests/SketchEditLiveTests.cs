@@ -459,6 +459,30 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_distance_between_parallel_lines_that_lie_on_each_other_is_refused_naming_that()
+    {
+        // S64 (r): a line made parallel to a construction line it lies on has no distance to it; SOLIDWORKS makes no
+        // dimension, and the refusal said only "check that the entities can carry this dimension".
+        var (doc, _, added) = await SketchAsync("dim_collinear", "front", Centerline([0, 0], [40, 0]), Line([10, 0], [30, 0]));
+        string construction = Name(added, 0), line = Name(added, 1);
+        await Ed.ConstrainAsync(doc, [Rel("parallel", Seg(line), Seg(construction))]);
+
+        var ex = await Fails(ErrorCodes.InvalidArgument, () => Ed.ConstrainAsync(doc, [Dim("linear", 4.5, Seg(line), Seg(construction))]));
+        Assert.Contains("lie on one line", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Draw one of the lines off", ex.Hint ?? "", StringComparison.Ordinal);
+        var alone = await Fails(ErrorCodes.InvalidArgument, () => Ed.DimensionAddAsync(doc, [Seg(line), Seg(construction)], "linear", valueMm: 4.5));
+        Assert.Contains("lie on one line", alone.Message, StringComparison.Ordinal);
+        Assert.Null((await Ed.InfoAsync(doc, null)).Dimensions);
+
+        // Drawn off first, the same pair takes the dimension.
+        await Sk.FinishAsync(doc);
+        var (doc2, _, added2) = await SketchAsync("dim_apart", "front", Centerline([0, 0], [40, 0]), Line([10, 3], [30, 3]));
+        await Ed.ConstrainAsync(doc2, [Rel("parallel", Seg(Name(added2, 1)), Seg(Name(added2, 0)))]);
+        var ok = await Ed.ConstrainAsync(doc2, [Dim("linear", 4.5, Seg(Name(added2, 1)), Seg(Name(added2, 0)))]);
+        Assert.Equal(4.5, Assert.Single(ok.Steps).Dimension!.Value, L);
+    }
+
+    [Fact]
     public async Task Dimension_arguments_are_checked_before_anything_changes()
     {
         var (doc, _, added) = await SketchAsync("dim_args", "front", Line([0, 0], [50, 0]), Circle([0, 30], 5));

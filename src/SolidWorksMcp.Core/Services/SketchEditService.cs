@@ -590,6 +590,11 @@ public sealed class SketchEditService(SwSession session)
                 it[0].Kind is "arc" or "circle" ? "Use kind radial or diameter for arcs and circles." : "Pass two entities for a distance.");
         if (it.Count == 2 && it[0].Kind == "line" && it[1].Kind == "line" && !Parallel(it[0], it[1]))
             throw SwException.InvalidArgument($"Two non-parallel lines have an angle, not a {kind} distance.", "Use kind angular, or dimension a line and a point.");
+        // S64 (r): two parallel lines on one line are 0 apart, and SOLIDWORKS makes no distance of that: it makes no dimension
+        // or one it takes as driven, which the refusal then blamed on the entities or on relations.
+        if (it.Count == 2 && it[0].Kind == "line" && it[1].Kind == "line" && Measure(kind, it) is double gap && gap < 1e-7)
+            throw SwException.InvalidArgument($"The two lines ({string.Join(" and ", it.Select(i => i.R.Label))}) lie on one line, 0 apart, so there is no {kind} distance between them to size.",
+                "Draw one of the lines off the other first, then dimension.");
     }
 
     /// <summary>What a dimension of <paramref name="kind"/> on these entities measures (m or rad); null when not computable.</summary>

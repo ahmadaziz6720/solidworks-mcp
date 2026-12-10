@@ -842,8 +842,8 @@ groups too):
 - [x] S144's live test failing on 470b3c3, added 2026-12-11 by the run: probed (not reproduced: after a SOLIDWORKS restart it passed alone on d16984c twice, 16.4 s and 11.7 s, so a flake from SOLIDWORKS' state; nothing changed. `--filter-method` needs `*.<Class>.<Method>`, the class alone runs zero tests; default model, 57k tokens, 1.5 min, 10 calls; b375946)
 - [x] S173: committed (an arc's crossings off the arc fixed with it, same cause; default model, 126k tokens, 10.5 min, 52 calls; f0cfae2)
 - [x] S174: committed (the hint in the resolver, so every body parameter gets it; its assembly case filed Open as S203, not in this run; Sonnet, 113k tokens, 6 min, 32 calls; 7617dcf)
-- [x] S195: committed (Sonnet, 94k tokens, 6 min, 35 calls)
-- [ ] S64 (r): committed
+- [x] S195: committed (Sonnet, 94k tokens, 6 min, 35 calls; ba4f099)
+- [x] S64 (r): committed (S204; Sonnet, 117k tokens, 10.5 min, 49 calls)
 - [ ] S181: committed
 - [ ] S184 (a): committed
 - [ ] S184 (b): committed
@@ -1452,19 +1452,7 @@ Decided 2026-11-27 by the owner: (q) taken into the run of 2026-11-27, group 2, 
 Met again 2026-11-27 ((l); findings 2026-11-27, the scenario test of build
 `20261127-085502`, point 9): `contours.regions` 0 for closed contours in two shapes S120's
 rule (closed 2026-11-22) does not cover, the features right; moved to S161.
-(r) Sorted out of the entry of 2026-11-29 ("a tab's arc ear widened", point 1), on build
-`20261127-085502`: `sketch_constrain {dimension:"linear", entities:[{name:"Line4"}, {name:"Line3"}],
-valueMm:4.5}` between a new line made `parallel` to a construction line and that line, with
-`textAt` and without, and from the construction line's fixed end to the line: each
-`FEATURE_FAILED ... SOLIDWORKS created no linear dimension on sketch segment Line4 and sketch
-segment Line3`, hint "Check that the entities can carry this dimension". The two lines lay 0
-apart (collinear) at the call, the likely cause: SOLIDWORKS takes no distance between
-collinear lines. Workaround, 3 calls: a construction line from the fixed point,
-`perpendicular` to the line, its length dimensioned before `coincident` of its end on the
-line (the other order `VERIFY_FAILED ... conflicts with existing relations`). Proposed by the
-session: on a parallel pair at distance 0 the hint names it and says to draw the line off
-first. Local. Not decided.
-Decided 2026-12-05 by the owner: (r) taken into the run of 2026-11-27, group 4: the refusal names a parallel pair at distance 0 and says to draw the line off first (`## Run 2026-11-27`).
+(r) done in the run of 2026-11-27, group 4, split out as S204 (Waiting).
 
 ### S65 - Missing options met while modelling - OPEN 2026-11-12
 
@@ -3621,4 +3609,28 @@ Decided 2026-12-11 by the run, not the owner: the word is a warning in the resul
 Test before: live `SketchEditLiveTests.Finishing_an_empty_sketch_says_solidworks_dropped_it` (`sketch_start` on Top, `sketch_finish` with nothing drawn; then `feature_delete` of the name; then a drawn sketch finished) failed: "sketch_finish of the empty 'Sketch1' did not say SOLIDWORKS dropped it (warnings: )".
 Tests after: that test 1/1 (the warning names Sketch1, `feature_delete` of it `ENTITY_NOT_FOUND`, a Ø10 circle's sketch finished with no warning); with `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change` and `A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined`, 3 of 3 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: none; a warning is added to a result that was `ok` and said nothing.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S204 - `sketch_constrain` of a distance between two lines that lie on one line fails with a hint that misses - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Sorted out of the entry of 2026-11-29 ("a tab's arc ear widened", point 1), on build
+`20261127-085502`: `sketch_constrain {dimension:"linear", entities:[{name:"Line4"}, {name:"Line3"}],
+valueMm:4.5}` between a new line made `parallel` to a construction line and that line, with
+`textAt` and without, and from the construction line's fixed end to the line: each
+`FEATURE_FAILED ... SOLIDWORKS created no linear dimension on sketch segment Line4 and sketch
+segment Line3`, hint "Check that the entities can carry this dimension". The two lines lay 0
+apart (collinear) at the call, the likely cause: SOLIDWORKS takes no distance between
+collinear lines. Workaround, 3 calls: a construction line from the fixed point,
+`perpendicular` to the line, its length dimensioned before `coincident` of its end on the
+line (the other order `VERIFY_FAILED ... conflicts with existing relations`). Proposed by the
+session: on a parallel pair at distance 0 the hint names it and says to draw the line off
+first. Local. Not decided.
+Decided 2026-12-05 by the owner: (r) taken into the run of 2026-11-27, group 4: the refusal names a parallel pair at distance 0 and says to draw the line off first (`## Run 2026-11-27`).
+
+Cause: `AddDimension` sent two parallel lines 0 apart to SOLIDWORKS, which gave no dimension or one it took as driven, and the refusal then blamed the entities ("Check that the entities can carry this dimension") or the sketch's relations ("would over-define the sketch ... under-defined segments"), neither the cause. Probed on the test's pair (a line drawn on a construction line, then `parallel`): the call came back `VERIFY_FAILED` "would over-define the sketch (SOLIDWORKS made it a driven reference dimension)", not the finding's `FEATURE_FAILED`; one cause, two texts.
+Fix (`SketchEditService.CheckDimensionTargets`): before anything is selected, two parallel lines whose distance of the asked kind is under 1e-4 mm are refused `INVALID_ARGUMENT`: "The two lines (<a> and <b>) lie on one line, 0 apart, so there is no <kind> distance between them to size." Hint: "Draw one of the lines off the other first, then dimension." `sketch_dimension_add` and `sketch_constrain` share the path, and in a constrain the refusal is the step's, before any step runs. No description or option changed.
+Decided 2026-12-11 by the run, not the owner: the refusal comes before the call and not after SOLIDWORKS fails, with the code `INVALID_ARGUMENT` of the neighbouring argument checks, because the failure came as two different errors and a check on the lines' own geometry names the cause for both and changes nothing in the sketch; and it holds for `linear`, `horizontal` and `vertical` alike (a `vertical` distance between two horizontal lines on one line is 0 too), but not for an `angular` pair, which has its own parallel refusal.
+Test before: live `SketchEditLiveTests.A_distance_between_parallel_lines_that_lie_on_each_other_is_refused_naming_that` (a Front sketch with a construction line (0,0)-(40,0) and a line (10,0)-(30,0), `parallel` between them, then a 4.5 `linear` dimension) failed: "expected FEATURE_FAILED, got VERIFY_FAILED: Step 1 of 1 (linear dimension) failed: A linear dimension on sketch segment Line2 and sketch segment Line1 would over-define the sketch (SOLIDWORKS made it a driven reference dimension); it was removed. ... Hint: Delete the dimension or relation that already fixes this size".
+Tests after: that test 1/1 (the refusal names "lie on one line" and the hint "Draw one of the lines off", through `sketch_constrain` and `sketch_dimension_add`, the sketch left with no dimension; the same pair 3 mm apart takes the 4.5 dimension); with the 16 dimension tests (`Dimension*`, `Angular*`, `Diameter*`, `Radial*`, the over-defining, mirrored-shape and model-edge ones) and 15 constrain, offset, origin, centre-rectangle, edit-dimension, point and info tests of `SketchEditLiveTests`, 32 of 32 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
+Made stricter: two parallel lines on one line are refused for a `linear`, `horizontal` or `vertical` dimension before SOLIDWORKS is asked; before, SOLIDWORKS refused or made a driven dimension, so nothing that worked is refused.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
