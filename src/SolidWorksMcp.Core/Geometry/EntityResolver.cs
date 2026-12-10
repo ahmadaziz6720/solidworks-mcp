@@ -111,8 +111,23 @@ internal static class EntityResolver
         foreach (var x in res)
             if (allowed.Length > 0 && !allowed.Contains(x.Kind))
                 throw new SwException(ErrorCodes.InvalidArgument,
-                    $"'{argName}' resolved to {x.Label}, but this parameter needs {string.Join(" or ", allowed.Select(KindName))}.");
+                    $"'{argName}' resolved to {x.Label}, but this parameter needs {string.Join(" or ", allowed.Select(KindName))}.",
+                    BodyFormHint(ctx, doc, r, x, allowed));
         return res;
+    }
+
+    /// <summary>
+    /// S174: SOLIDWORKS names a body after the feature that made it, so a bare name is the feature's. When the parameter takes a
+    /// body and one of that name exists in the part, the refusal names the form that reaches it.
+    /// </summary>
+    private static string? BodyFormHint(SwContext ctx, IModelDoc2 doc, EntityRef r, Resolved x, EntityKind[] allowed)
+    {
+        if (x.Kind != EntityKind.Feature || !allowed.Contains(EntityKind.Body) || string.IsNullOrWhiteSpace(r.Name) ||
+            !string.IsNullOrWhiteSpace(r.Type) || r.Component is not null || doc.GetType() != (int)swDocumentTypes_e.swDocPART)
+            return null;
+        string name = r.Name!.Trim();
+        var body = TopoQuery.Scopes(ctx, doc).Select(s => s.Body.Name).FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+        return body is null ? null : $"A body of that name exists: pass {{type:'body', name:'{body}'}}.";
     }
 
     public static string KindName(EntityKind k) => k switch

@@ -705,6 +705,24 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_body_name_that_is_also_a_feature_name_is_refused_with_the_body_form()
+    {
+        // S174: SOLIDWORKS names a body after the feature that made it, so {name:'<body>'} resolves to that feature. The refusal
+        // names {type:'body', name} (which works) when a body of that name exists; a feature no body is named after gets no such word.
+        string doc = await BlockAsync("measure_body_name");
+        var pt = await Ref.PointAsync(doc, "xyz", [150, 5, 0], null, null);
+        var point = new EntityRef { Type = "point", Name = pt.Feature.Name };
+        string name = (await Measure.BodyListAsync(doc)).Bodies.Single().Name;
+        var ex = await Fails(ErrorCodes.InvalidArgument, () => Measure.MeasureAsync(doc, point, new EntityRef { Name = name }));
+        Assert.True(ex.ToAgentText().Contains($"resolved to feature '{name}'") && ex.ToAgentText().Contains($"{{type:'body', name:'{name}'}}"),
+            $"the refusal does not name the body form: {ex.ToAgentText()}");
+        var typed = await Measure.MeasureAsync(doc, point, new EntityRef { Type = "body", Name = name });
+        Assert.Equal(100, typed.DistanceMm!.Value, L);
+        var other = await Fails(ErrorCodes.InvalidArgument, () => Measure.MeasureAsync(doc, point, new EntityRef { Name = "Sketch1" }));
+        Assert.DoesNotContain("type:'body'", other.ToAgentText());
+    }
+
+    [Fact]
     public async Task Edge_length_face_area_and_vertex_point()
     {
         string doc = await BlockAsync("measure_single");

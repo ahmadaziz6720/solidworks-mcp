@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S174 to S189, S191 to S198.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S189, S191 to S198, S203.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -840,8 +840,8 @@ groups too):
 - [x] S65 (q): committed (S201; sketch_fillet's description and six other sketch tools' trimmed, `docs/tools.md` regenerated; its test before ran on a stub that took `corners` and ignored it; Sonnet, 134k tokens, 8.5 min, 57 calls; 470b3c3)
 - [x] S65 (n): committed (S202; sketch_dimension_add's description changed, `docs/tools.md` regenerated; its run saw S144's live test `A_centre_rectangle_s_centre_point_is_named_and_dimensioned_to` fail on 470b3c3 too, "'entities[1]': 2 segments pass through [46.05, -66]: Line5, Line6", the step below added for it; default model, 206k tokens, 13 min, 103 calls; d16984c)
 - [x] S144's live test failing on 470b3c3, added 2026-12-11 by the run: probed (not reproduced: after a SOLIDWORKS restart it passed alone on d16984c twice, 16.4 s and 11.7 s, so a flake from SOLIDWORKS' state; nothing changed. `--filter-method` needs `*.<Class>.<Method>`, the class alone runs zero tests; default model, 57k tokens, 1.5 min, 10 calls; b375946)
-- [x] S173: committed (an arc's crossings off the arc fixed with it, same cause; default model, 126k tokens, 10.5 min, 52 calls)
-- [ ] S174: committed
+- [x] S173: committed (an arc's crossings off the arc fixed with it, same cause; default model, 126k tokens, 10.5 min, 52 calls; f0cfae2)
+- [x] S174: committed (the hint in the resolver, so every body parameter gets it; its assembly case filed Open as S203, not in this run; Sonnet, 113k tokens, 6 min, 32 calls)
 - [ ] S195: committed
 - [ ] S64 (r): committed
 - [ ] S181: committed
@@ -2664,30 +2664,6 @@ because the plan takes into a later group only new points in the group's own fil
 `feature_rename`'s result is not in group 2's (S149 (a) in group 6 touches its input only):
 for the next plan.
 
-### S174 - `model_measure` takes a body's name alone for the feature of that name, refused with no word of `type:'body'` - OPEN 2026-11-30
-
-Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point 3;
-a small point beside S172's fix. `b: {name:'Box'}`, meant for the body named after the feature
-that made it (as SOLIDWORKS names bodies), was refused "resolved to feature 'Box', but this
-parameter needs face or ... or body", with no word of adding `type:'body'`, while the tool's
-description reads "a body (id, name or {type:'body',at})". A body's name is nearly always a
-feature's name too, so the name form works only with the type (`{type:'body', name}` read
-right). Not reported `ok`: a refusal whose hint does not name the form that works (S64's kind).
-Bears on S172.
-
-Proposed by the session: the hint names `{type:'body', name}`. Local. Not decided.
-Decided 2026-11-30 by the run, not the owner: taken into the run of 2026-11-27, group 4,
-Sonnet, test first, because it is a small point in group 3's files (S172's body entity in
-`model_measure`), needing no choice of the owner's: the refusal's hint names `{type:'body',
-name}` when a body of that name exists, no new option. Test to start from: `b: {name:'Box'}`
-where the body and the feature that made it are both named Box (fails now: refused "resolved to
-feature 'Box' ...", no word of `type:'body'`).
-Met again 2026-12-03 (findings 2026-12-03, "a printed sloped cover edited", point 4), build
-`20261130-090728`, a case beyond the item's: `model_measure {a:{type:"body", name:"<body>",
-component}}` in an assembly refused "'a' resolved to feature '<body>' ... but this parameter
-needs body" with `type:"body"` given, the body named after the feature that made it. So in a
-component the typed form fails too, not only the bare name.
-
 ### S175 - Equations rebound by name to a remade pattern do not drive it, and `equation_set` reports `ok` - OPEN 2026-11-30
 
 Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point
@@ -3150,6 +3126,18 @@ reported only the volume. Remade as two flanges of two opposite edges each: no w
 Proposed by the session: the tool reads the feature's rebuild state and the body check before it
 reports, and refuses edges meeting at a corner until it handles them. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-05 in the plan, not the owner: the feature's rebuild state and the body check read and warned of, no refusal of corner edges, because a warning keeps a case SOLIDWORKS may build and a refusal would need its own proof (`## Run 2026-11-27`).
+### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - OPEN 2026-12-11
+
+Split out of S174 (its "Met again" paragraph, findings 2026-12-03, "a printed sloped cover edited",
+point 4), build `20261130-090728`: `model_measure {a:{type:"body", name:"<body>", component}}` in an
+assembly refused "'a' resolved to feature '<body>' ... but this parameter needs body" with
+`type:"body"` given, the body named after the feature that made it. With `component` the
+resolver's name path (`EntityResolver.ByName` -> `InComponent`) takes the name for the component's
+feature whatever the type, and `BodyByName` never sees a component. A body is measured in a part
+only (S172: "In an assembly, measure faces of its components"), so the call is refused either way;
+the refusal names the wrong cause, and S174's hint stays off a reference with a `type` or a
+`component`. Local. Not decided.
+
 
 ## Waiting
 
@@ -3590,4 +3578,39 @@ Decided 2026-12-11 by the run, not the owner: an arc's side is chosen by its len
 Test before: live `ReferenceLiveTests.A_sketch_line_through_a_hole_measures_both_crossings` (the holes of S145; the level line at y 10 from x -30 to -10, the line (10, 3) to (30, 17) both ways round, and two arcs of radius 5 about (-20, 10) between the same ends, the 120° one on the right expected to meet x -17.25 twice and its 240° complement x -22.75 twice) failed on its first case: "crossings [-17.25, 10, 0]".
 Tests after: that test 1/1 (both walls for each line, the two arcs two crossings each on their own side); `ReferenceLiveTests.A_sketch_spline_crossing_a_hole_measures_0_at_the_crossing` (S153's spline and full circle) 1/1, 2 of 2 live; unit tests 379/379; `check_repo` ok. No tool description changed.
 Made stricter: a sketch arc's or partial ellipse's `crossingsMm` holds only the points on the segment, where its whole curve's were given.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S174 - `model_measure` takes a body's name alone for the feature of that name, refused with no word of `type:'body'` - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point 3;
+a small point beside S172's fix. `b: {name:'Box'}`, meant for the body named after the feature
+that made it (as SOLIDWORKS names bodies), was refused "resolved to feature 'Box', but this
+parameter needs face or ... or body", with no word of adding `type:'body'`, while the tool's
+description reads "a body (id, name or {type:'body',at})". A body's name is nearly always a
+feature's name too, so the name form works only with the type (`{type:'body', name}` read
+right). Not reported `ok`: a refusal whose hint does not name the form that works (S64's kind).
+Bears on S172.
+
+Proposed by the session: the hint names `{type:'body', name}`. Local. Not decided.
+Decided 2026-11-30 by the run, not the owner: taken into the run of 2026-11-27, group 4,
+Sonnet, test first, because it is a small point in group 3's files (S172's body entity in
+`model_measure`), needing no choice of the owner's: the refusal's hint names `{type:'body',
+name}` when a body of that name exists, no new option. Test to start from: `b: {name:'Box'}`
+where the body and the feature that made it are both named Box (fails now: refused "resolved to
+feature 'Box' ...", no word of `type:'body'`).
+Met again 2026-12-03 (findings 2026-12-03, "a printed sloped cover edited", point 4), build
+`20261130-090728`, a case beyond the item's: `model_measure {a:{type:"body", name:"<body>",
+component}}` in an assembly refused "'a' resolved to feature '<body>' ... but this parameter
+needs body" with `type:"body"` given, the body named after the feature that made it. So in a
+component the typed form fails too, not only the bare name.
+The case beyond the item (the typed form in an assembly, with `component`) is split out as S203; this fix covers the bare name in a part.
+
+Cause: `EntityResolver.ResolveMany` refused an entity of a kind the parameter does not take with one message, "resolved to <label>, but this parameter needs <kinds>", and no hint; a bare name resolves to the feature first (`ByName` takes a body of that name only when no feature has it), and SOLIDWORKS names a body after the feature that made it, so the refusal named `body` among the kinds but not the form that reaches it.
+Fix: `EntityResolver.BodyFormHint` (new): when the entity resolved to a feature, the parameter takes a body, the reference has a `name` and no `type` or `component`, the document is a part and a body of that name exists, the refusal carries the hint "A body of that name exists: pass {type:'body', name:'<body>'}." The message is unchanged; no new option, no change to a tool description.
+Decided 2026-12-11 by the run, not the owner: the bare name still resolves to the feature and is refused with the hint, not taken for the body, because the item's decision is the hint, and a name that resolves to different things by what happens to exist would change what a call that worked means.
+Decided 2026-12-11 by the run, not the owner: the hint is given only for a name with no `type`, no `component` and in a part, because with a `type` the form is already there and in an assembly a body is not measured (S203), so the hint would send the caller to a form that fails.
+Decided 2026-12-11 by the run, not the owner: the hint sits in the resolver, so every tool whose parameter takes a body gets it, not `model_measure` alone, because the fault is the resolver's refusal and it costs no tool description.
+Test before: live `ReferenceLiveTests.A_body_name_that_is_also_a_feature_name_is_refused_with_the_body_form` (a block; a reference point; `b: {name:<the body's name>}`) failed: "the refusal does not name the body form: INVALID_ARGUMENT: 'b' resolved to feature 'Boss-Extrude1', but this parameter needs face or edge or vertex or plane or axis or point or sketch_segment or sketch_point or origin or coordsys or body."
+Tests after: that test 1/1 (the refusal names {type:'body', name:'Boss-Extrude1'}; the typed form measures 100 mm to the point; a feature no body is named after, 'Sketch1', is refused with no word of it); `ReferenceLiveTests.A_point_measures_its_distance_to_a_body_by_the_nearest_face`, `Measure_rejects_bad_references` 1/1 each; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
+Made stricter: none; a refusal gains a hint, nothing is accepted that was not.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
