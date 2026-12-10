@@ -837,8 +837,9 @@ groups too):
 - [x] S147: probed (a converted face's hidden offset of 0, now named `convert_offset`; default model, 157k tokens, 11.5 min, 93 calls; e761cb0)
 - [x] S154: committed (the earlier subagent, cut off by a usage limit on 2026-12-09, left a right fix and a test that failed either way; finished by a fresh one on 2026-12-11: the edge made really gone, an arc for the side; default model, 130k tokens, 14 min, 61 calls; c694994)
 - [x] S65 (p): committed (S200; dimension_set's description changed; default model, 170k tokens, 11.5 min, 82 calls; 86f562b)
-- [x] S65 (q): committed (S201; sketch_fillet's description and six other sketch tools' trimmed, `docs/tools.md` regenerated; its test before ran on a stub that took `corners` and ignored it; Sonnet, 134k tokens, 8.5 min, 57 calls)
-- [ ] S65 (n): committed
+- [x] S65 (q): committed (S201; sketch_fillet's description and six other sketch tools' trimmed, `docs/tools.md` regenerated; its test before ran on a stub that took `corners` and ignored it; Sonnet, 134k tokens, 8.5 min, 57 calls; 470b3c3)
+- [x] S65 (n): committed (S202; sketch_dimension_add's description changed, `docs/tools.md` regenerated; its run saw S144's live test `A_centre_rectangle_s_centre_point_is_named_and_dimensioned_to` fail on 470b3c3 too, "'entities[1]': 2 segments pass through [46.05, -66]: Line5, Line6", the step below added for it; default model, 206k tokens, 13 min, 103 calls)
+- [ ] S144's live test failing on 470b3c3, added 2026-12-11 by the run: probed (a SOLIDWORKS restart and the test alone first; then the commits since group 3's build that it bears on)
 - [ ] S173: committed
 - [ ] S174: committed
 - [ ] S195: committed
@@ -1786,14 +1787,7 @@ drawing", point 5), on build `20261124-174916`: no tool makes another drawing sh
 'Sheet1', not on the current sheet 'Sheet2'. Hint: ... switch sheets in SOLIDWORKS."; worked
 round with `vba_run` (`ActivateSheet`), one call. Proposed by the session: a `sheet`
 argument on the drawing tools, or `drw_sheet_setup {activate}`. Local. Not decided.
-(n) Sorted out of the entry of 2026-11-25 ("seven parts and two assemblies modelled from a
-design doc", point 2), the same build: no dimension from a sketch point to model geometry.
-`sketch_constrain {dimension:"horizontal", entities:[{type:"vertex", at}, {at}]}` was refused
-"resolved to vertex V1, but this parameter needs sketch_segment or sketch_point or origin".
-Wanted: two holes placed from the tip of a tilted plate, so they follow it. Workaround:
-dimensioned from the origin and driven by equations of the tip's globals (4 more equations).
-Proposed by the session: a model vertex or edge allowed as a dimension's entity, as
-SOLIDWORKS allows. Local. Not decided.
+(n) done in the run of 2026-11-27, group 4, split out as S202 (Waiting).
 (o) Sorted out of the same entry, point 4: `asm_mate_add {type:"distance"}` takes only a gap
 above 0, so a plane offset driven by a variable now at 0 is made `coincident` and must be
 replaced when the variable changes. Proposed by the session: a distance of 0 allowed, or the
@@ -1816,12 +1810,6 @@ dimension it drives was configured instead, holding the printed radius (D - 0.3)
 Five configurations built and read back right. Proposed by the session: a global-variable
 column, so the configured value is the size the plan names. Local. Not decided.
 Decided 2026-11-27 by the owner: (m) to (s) taken into the run of 2026-11-27 in their cheapest form: (m) the hint naming `drw_sheet_setup {sheet}` (which makes a sheet current since `200e7a1`), group 5; (n) a model vertex or edge as a sketch dimension's entity, (p) `dimension_set` of the open sketch's dimension made instead of refused, no new option, (q) `sketch_fillet` `corners`, all or none, group 4; (o) a probe of a distance mate of 0, then allowed or the refusal naming `coincident`, (r) a line in `part_derive`'s description for the in-place route, no `into`, (s) a probe of a global-variable column in `config_table`, group 6. (b)'s move and (f) to (l) not in it (`## Run 2026-11-27`).
-Met again 2026-11-27 ((n); findings 2026-11-27, "a printed part redrawn in place", point 1),
-build `20261127-085502`: `sketch_constrain {dimension:"linear", entities:[{at}, {at, type:"edge"}]}` on
-a sketch on a slanted face refused "resolved to edge E1, but this parameter needs
-sketch_segment or sketch_point or origin"; two holes wanted from the face's upper and end
-edges were dimensioned from the projected origin, the vertical one by a closed form of four
-globals.
 Met again 2026-12-03 ((i); findings 2026-12-03, "a subassembly inserted into a large
 assembly", point 4), build `20261130-090728`: an extrude's start offset cannot be set back to the sketch
 plane: `dimension_set` refused "the value must be > 0 mm (got 0)"; `vba_run` on
@@ -3563,4 +3551,34 @@ Decided 2026-12-11 by the run, not the owner: the catalog's added bytes (the `co
 Test before: live `SketchEditLiveTests.Fillet_of_four_corners_in_one_call_rounds_each_or_none` (a 100 x 60 rectangle; corners with a missing corner, a radius 70 too large, `corners` beside `at`, a repeated point, `radiusMm` beside `corners`, radius 0, empty; then the four corners with radii 5, 4, 3, 2 in one call), run against the signature with `corners` accepted and ignored (what one corner a call allows), failed: "expected ENTITY_NOT_FOUND, got INVALID_ARGUMENT: 'radiusMm' must be a positive length in mm (got 0)."
 Tests after: that test 1/1 (a corner [10, 10] that is no corner at the third place and a radius of 70 at the second each refused with the corners before it undone: 0 arcs, 4 lines; the four corners made in one call: arcs r 2, 3, 4, 5 at [48, -28], [-47, -27], [-46, 26], [45, 25], each "tangent to both lines", 4 lines left); with it `SketchEditLiveTests.Fillet_*` (2 more), `Chamfer_*`, `Offset_*` (which share `Undo`) and `ContractTests.*`, 19 of 19 live; unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: none; the one-corner forms are checked as before, and a call with `corners` is checked per corner and kept whole or not at all.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S202 - A sketch dimension refuses a model vertex or edge, so a sketch cannot be dimensioned to the model - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Split out of S65 (n), sorted from the entry of 2026-11-25 ("seven parts and two assemblies
+modelled from a design doc", point 2), build `20261124-174916`: no dimension from a sketch
+point to model geometry. `sketch_constrain {dimension:"horizontal", entities:[{type:"vertex",
+at}, {at}]}` was refused "resolved to vertex V1, but this parameter needs sketch_segment or
+sketch_point or origin". Wanted: two holes placed from the tip of a tilted plate, so they
+follow it. Workaround: dimensioned from the origin and driven by equations of the tip's
+globals (4 more equations). Proposed by the session: a model vertex or edge allowed as a
+dimension's entity, as SOLIDWORKS allows. Local.
+Met again 2026-11-27 (findings 2026-11-27, "a printed part redrawn in place", point 1),
+build `20261127-085502`: `sketch_constrain {dimension:"linear", entities:[{at}, {at,
+type:"edge"}]}` on a sketch on a slanted face refused "resolved to edge E1, but this
+parameter needs sketch_segment or sketch_point or origin"; two holes wanted from the face's
+upper and end edges were dimensioned from the projected origin, the vertical one by a closed
+form of four globals.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4: a model vertex or edge as a sketch dimension's entity, as SOLIDWORKS does, its value read back, no new option (`## Run 2026-11-27`).
+
+Cause: `sketch_dimension_add` and the dimension steps of `sketch_constrain` resolved their entities to a sketch segment, a sketch point or the origin only (`SketchEditService.DimensionKinds`), and the geometry they check a dimension by (`ItemOf`) read a model entity as external, which a dimension refused.
+Fix: `DimensionKinds` takes a vertex and an edge as well, by their type or id (`{type:'vertex'|'edge', at:[x,y,z]}`, `{id:'V1'}`); a bare point stays a sketch point, as before. The new `DimensionItem` reads them as SOLIDWORKS dimensions them, projected onto the sketch plane: a vertex a point, a straight edge a line (a point where it runs along the plane's normal), a circle or arc in a parallel plane its centre and radius (`ModelEdge`; a component's through its transform), any other edge external and refused as before. The value is checked as any other: the dimension reads back, and the sketch geometry measured to the projection. A dimension on model geometry alone (with the origin or not) is refused before anything changes, "drives nothing in the sketch", as SOLIDWORKS would make it driven. Relations keep reading model geometry as external, unchanged. Noted in `docs/solidworks-api-notes.md` (§3, Dimensions).
+Decided 2026-12-11 by the run, not the owner: a model vertex or edge is taken by its type or id only, a bare `{at:[x,y,z]}` staying a sketch point projected onto the plane, because that is what a bare point meant in a dimension before (S144) and a call that worked must not now take a model corner nearby.
+Decided 2026-12-11 by the run, not the owner: no face, plane or axis as a dimension's entity, because the owner's choice named a vertex or edge, and a face's distance from a sketch entity has no projection the checks read.
+Decided 2026-12-11 by the run, not the owner: a dimension whose entities are all model geometry (or the origin) is refused up front, because SOLIDWORKS makes it a driven dimension, which the tool already refused, but as "would over-define the sketch", which is not the cause.
+Decided 2026-12-11 by the run, not the owner: the projection is used only by the dimension tools; `sketch_relation_add` keeps model geometry unchecked as before, because checking relations to model geometry is a change of its own, outside (n).
+Decided 2026-12-11 by the run, not the owner: the `entities` text of `sketch_dimension_add` names the model form ("1-2: segments {name:'Line1'}, points {at:[x,y]}, {name:'origin'}, model {type:'vertex'|'edge',at:[x,y,z]}."), paid for by "entities", "sketch", "the distance" and "result is removed and" dropped from its texts, because the catalog is at its byte budget; `docs/tools.md` regenerated for that tool.
+Test before: live `SketchEditLiveTests.A_dimension_takes_a_model_vertex_or_edge_and_drives_the_sketch_to_it` (a block 100 × 20 × 60 from the Top plane, a Front-plane sketch with a circle at [20, 5]; a horizontal dimension from its centre to the block's corner at [50, 20, 30], set to 40) failed: "SwException : 'entities[1]' resolved to vertex V1, but this parameter needs sketch_segment or sketch_point or origin."
+Tests after: that test 1/1 (the horizontal 40 read back and measured, `resolved` type vertex, the centre at [10, 5]; by `sketch_constrain`, a vertical dimension from the centre to the block's top edge along x, off the plane, set to 12, the centre at [10, 8]; 2 dimensions; a vertex and an edge alone refused "drives nothing in the sketch", a face refused); with `The_origin_takes_dimensions_and_relations`, `Radial_horizontal_and_point_to_point_vertical_dimensions_drive_the_geometry`, `Dimension_arguments_are_checked_before_anything_changes`, `An_over_defining_dimension_is_refused_and_removed`, `Dimension_and_relation_take_a_point_in_another_sketch_on_a_segment_of_the_same_name`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Constrain_checks_every_step_before_the_first_one_runs`, `Pierce_puts_a_point_where_a_model_edge_crosses_the_plane`, `Dimension_80_on_a_100_wide_rectangle_makes_the_side_80`, `Diameter_and_angular_dimensions_drive_the_geometry`, `A_dimension_redundant_to_fixed_lines_in_an_under_defined_sketch_names_what_defines_it` and `ContractTests.Tool_catalog_follows_the_conventions`, 13 of 14 live. The 14th, `A_centre_rectangle_s_centre_point_is_named_and_dimensioned_to` (S144), fails the same on the code before this fix ("'entities[1]': 2 segments pass through [46.05, -66]: Line5, Line6."), so not by it; not looked into here. Unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+Made stricter: a dimension on model geometry alone is refused up front as such, where it was refused before for the kind of its entities.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

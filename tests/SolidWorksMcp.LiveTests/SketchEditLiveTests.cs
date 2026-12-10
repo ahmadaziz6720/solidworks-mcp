@@ -396,6 +396,42 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_dimension_takes_a_model_vertex_or_edge_and_drives_the_sketch_to_it()
+    {
+        // S65 (n). Block 100 (x) × 20 (y) × 60 (z) from the Top plane; a sketch on the Front plane (sketch [x, y] = model
+        // [x, y, 0]) with a circle at [20, 5]. The block's corner at [50, 20, 30] projects to [50, 20]: 30 mm across, set
+        // to 40. Its top edge along x at y 20, z 30 projects to the line y = 20: 15 mm up, set to 12 by sketch_constrain.
+        string doc = await NewPartAsync("dim_model_vertex_edge");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [Rect(100, 60)]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        string circle = Name(await Sk.AddAsync(doc, [Circle([20, 5], 3)]), 0);
+
+        var vertex = new EntityRef { Type = "vertex", At = [50, 20, 30] };
+        var hor = await Ed.DimensionAddAsync(doc, [At(20, 5), vertex], "horizontal", valueMm: 40);
+        Assert.Equal(40, hor.Dimension.Value, L);
+        Assert.Equal(40, hor.Measured!.Value, L);
+        Assert.Contains(hor.Checks!, c => c.StartsWith("value reads back 40", StringComparison.Ordinal));
+        Assert.Contains(hor.Resolved!, r => r.Type == "vertex");
+        Near([10, 5], (await SegmentAsync(doc, circle)).CenterMm);
+
+        var edge = new EntityRef { Type = "edge", At = [0, 20, 30] };
+        var c = await Ed.ConstrainAsync(doc, [Dim("vertical", 12, At(10, 5), edge)]);
+        var step = Assert.Single(c.Steps);
+        Assert.Equal(12, step.Dimension!.Value, L);
+        Assert.Contains(step.Checks!, x => x.StartsWith("geometry measures 12", StringComparison.Ordinal));
+        Near([10, 8], (await SegmentAsync(doc, circle)).CenterMm);
+        Assert.Equal(2, (await Ed.InfoAsync(doc, null)).Dimensions!.Count);
+
+        // Model geometry alone sizes nothing in the sketch (SOLIDWORKS would make it driven); a face is no dimension's entity.
+        var alone = await Fails(ErrorCodes.InvalidArgument, () => Ed.DimensionAddAsync(doc, [vertex, edge], "vertical"));
+        Assert.Contains("drives nothing in the sketch", alone.Message, StringComparison.Ordinal);
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.DimensionAddAsync(doc, [At(10, 8), new EntityRef { Type = "face", At = [0, 10, 30] }], "linear"));
+        await Sk.FinishAsync(doc);
+    }
+
+    [Fact]
     public async Task An_over_defining_dimension_is_refused_and_removed()
     {
         var (doc, _, added) = await SketchAsync("dim_over", "front", Line([0, 0], [50, 0]));

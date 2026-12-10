@@ -37,12 +37,12 @@ public sealed class SketchEditTools(SwSession session)
         ResultJson.Serialize(await _svc.InfoAsync(doc, sketch, cancellationToken));
 
     [McpServerTool(Name = "sketch_dimension_add", Title = "Add sketch dimension", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Adds a driving dimension in the open sketch and sets its value. kind: linear (a line's length, or the distance " +
-                 "between two entities), horizontal, vertical, radial or diameter (arc/circle), angular (two lines). Verified: the value reads back " +
-                 "and the geometry measures it; an over-defining or driven result is removed and refused. A warning names a solve to " +
+    [Description("Adds a driving dimension in the open sketch and sets its value. kind: linear (a line's length, or between " +
+                 "two entities), horizontal, vertical, radial or diameter (arc/circle), angular (two lines). Verified: the value reads back " +
+                 "and the geometry measures it; an over-defining or driven one is refused. A warning names a solve to " +
                  "another shape than drawn (a line turned round, an end moved far): read it. Returns the name (D1@Sketch1).")]
     public async Task<string> SketchDimensionAdd(
-        [Description("1-2 entities: segments {name:'Line1'}, sketch points {at:[x,y]} or {name:'origin'}.")] EntityRef[] entities,
+        [Description("1-2: segments {name:'Line1'}, points {at:[x,y]}, {name:'origin'}, model {type:'vertex'|'edge',at:[x,y,z]}.")] EntityRef[] entities,
         [Description("linear | horizontal | vertical | radial | diameter | angular")] string kind,
         [Description("Value in mm (all kinds but angular); omit to keep the current size.")] double? valueMm = null,
         [Description("angular: value in degrees.")] double? valueDeg = null,

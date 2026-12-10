@@ -183,6 +183,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     value and the geometry read back); a value it cannot solve (a triangle's side longer than the other two) still
     returns `swSetValue_Successful`, and only `ISketch.GetConstrainedStatus()` tells: `swNoSolution`. VERIFIED (2023
     SP3, S65 (p)).
+  - A model vertex or edge selected with a sketch point (`IEntity.Select4`, the sketch in edit) takes
+    `AddHorizontalDimension2` / `AddVerticalDimension2` as a driving dimension to its projection onto the sketch plane:
+    a block's corner and its straight edge (lying off the plane) each gave a dimension that `SetSystemValue3` drove,
+    the circle centre moving to it. VERIFIED (2023 SP3, S65 (n)).
   - A dimension made driven by inference relations can't be changed (`DrivenState == 2`).
   - `IDimension.GetType()` is `swDimensionParamType_e`: 0 linear (m), 1 angular (rad), 2 integer, -1 unknown. A helix's
     revolutions is -1 (its display dimension `swScalarDimension`, 13), its `SystemValue` the plain number of turns

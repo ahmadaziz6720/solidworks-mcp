@@ -328,7 +328,9 @@ public sealed class SketchEditService(SwSession session)
 
     // ========================================================================================= sketch_dimension_add
 
-    private static readonly EntityKind[] DimensionKinds = [EntityKind.SketchSegment, EntityKind.SketchPoint, EntityKind.Origin];
+    /// <summary>S65 (n): a model vertex or edge too, as SOLIDWORKS dimensions to its projection; taken by its type or id only.</summary>
+    private static readonly EntityKind[] DimensionKinds =
+        [EntityKind.SketchSegment, EntityKind.SketchPoint, EntityKind.Origin, EntityKind.Vertex, EntityKind.Edge];
 
     public Task<SketchDimensionResult> DimensionAddAsync(string? doc, IReadOnlyList<EntityRef>? entities, string kind,
         double? valueMm = null, double? valueDeg = null, double[]? textAt = null, CancellationToken ct = default)
@@ -355,7 +357,7 @@ public sealed class SketchEditService(SwSession session)
             throw SwException.InvalidArgument($"kind '{kind}' is not supported.", "Use linear, horizontal, vertical, radial, diameter or angular.");
         if (entityCount is < 1 or > 2)
             throw SwException.InvalidArgument($"'entities' needs 1 or 2 references (got {entityCount}).",
-                "A segment {name:'Line1'}, a sketch point {at:[x,y]} or {name:'origin'}.");
+                "A segment {name:'Line1'}, a sketch point {at:[x,y]}, {name:'origin'}, or a model {type:'vertex'|'edge', at:[x,y,z]}.");
         double? target = null;
         if (k == "angular")
         {
@@ -382,7 +384,7 @@ public sealed class SketchEditService(SwSession session)
         var feat = (IFeature)sketch;
         var s2m = SketchService.SketchToModel(sketch);
         var m2s = s2m.Inverse();
-        var items = refs.Select(r => ItemOf(r, sketch, m2s)).ToList();
+        var items = refs.Select(r => DimensionItem(r, sketch, m2s)).ToList();
         CheckDimensionTargets(kind, items);
         double? expected = Measure(kind, items);
         var text = textAt is null ? DefaultTextPoint(kind, items) : ToSketch(textAt, m2s, "textAt", ctx);
@@ -469,7 +471,7 @@ public sealed class SketchEditService(SwSession session)
                     "The value may be impossible for the sketch (e.g. it would make a segment vanish or a relation fail).");
             }
             double back = dim.SystemValue;
-            var now = refs.Select(r => ItemOf(r, sketch, m2s)).ToList();
+            var now = refs.Select(r => DimensionItem(r, sketch, m2s)).ToList();
             measured = Measure(kind, now);
             if (supplement && measured is double rays) measured = Math.PI - rays;
             // The sketch solved the value as the other angle of the two lines: the angle asked for is the one across the
@@ -563,6 +565,11 @@ public sealed class SketchEditService(SwSession session)
     private static void CheckDimensionTargets(string kind, IReadOnlyList<Item> it)
     {
         string got = string.Join(" + ", it.Select(i => i.Kind));
+        // S65 (n): SOLIDWORKS makes a dimension on model geometry alone a driven one, which sizes nothing in the sketch.
+        if (it.All(i => i.R.Kind is EntityKind.Vertex or EntityKind.Edge or EntityKind.Origin) &&
+            it.Any(i => i.R.Kind is EntityKind.Vertex or EntityKind.Edge))
+            throw SwException.InvalidArgument($"A {kind} dimension on model geometry only ({string.Join(" and ", it.Select(i => i.R.Label))}) drives nothing in the sketch.",
+                "Dimension a sketch segment or point to it; model_measure reads model sizes.");
         switch (kind)
         {
             case "radial" or "diameter":
@@ -2556,8 +2563,11 @@ public sealed class SketchEditService(SwSession session)
         if (r is null) throw SwException.InvalidArgument($"'{arg}' is null; pass e.g. {{name:'Line1'}} or {{at:[x,y]}}.");
         var n = Clone(r);
         bool segOk = allowed.Contains(EntityKind.SketchSegment), ptOk = allowed.Contains(EntityKind.SketchPoint);
-        // S144: the origin is taken by name only, so a dimension's [x, y, z] is a model point to project as well.
-        bool sketchOnly = allowed.All(k => k is EntityKind.SketchSegment or EntityKind.SketchPoint or EntityKind.Origin);
+        // S144: the origin is taken by name only, so a dimension's [x, y, z] is a model point to project as well. S65 (n): so
+        // are a dimension's model vertex and edge (by their type or id), so a bare point stays a sketch point; a relation's
+        // model faces, planes and axes are taken by a bare point.
+        bool sketchOnly = allowed.All(k => k is EntityKind.SketchSegment or EntityKind.SketchPoint or EntityKind.Origin
+            or EntityKind.Vertex or EntityKind.Edge);
         var kind = EntityResolver.ParseKind(n.Type);
         bool plain = string.IsNullOrWhiteSpace(n.Id) && n.Where is null;
         if (n.At is not null && (n.At.Length is not (2 or 3) || n.At.Any(v => !double.IsFinite(v))))
@@ -2741,6 +2751,49 @@ public sealed class SketchEditService(SwSession session)
     }
 
     private static Item External(Resolved r) => new(r, "external", default, default, default, default, 0, 1);
+
+    /// <summary>
+    /// A dimension's entity as geometry: as <see cref="ItemOf"/>, and a model vertex or edge as its projection onto the
+    /// sketch plane (S65 n), which SOLIDWORKS dimensions to. Relations keep model geometry external (not checked).
+    /// </summary>
+    private static Item DimensionItem(Resolved r, ISketch open, Xform m2s)
+    {
+        if (r.Obj is IVertex v)
+        {
+            var q = m2s.ApplyPoint(ReferenceService.ToDoc(r).ApplyPoint(Vec3.From(v.Point())));
+            return new Item(r, "point", new Vec3(q.X, q.Y, 0), default, default, default, 0, 1);
+        }
+        return r.Obj is IEdge e ? ModelEdge(r, e, m2s) : ItemOf(r, open, m2s);
+    }
+
+    /// <summary>
+    /// S65 (n): a model edge as dimension geometry, its projection onto the sketch plane (sketch coordinates): a straight edge
+    /// a line (a point where it runs along the plane's normal), a circle or arc in a parallel plane its centre and radius.
+    /// Any other edge counts as external geometry.
+    /// </summary>
+    private static Item ModelEdge(Resolved r, IEdge e, Xform m2s)
+    {
+        var g = Topology.Describe(e);
+        var toDoc = ReferenceService.ToDoc(r);
+        Vec3 Map(Vec3 q)
+        {
+            var x = m2s.ApplyPoint(toDoc.ApplyPoint(q));
+            return new Vec3(x.X, x.Y, 0);
+        }
+        var a = Map(g.Start);
+        var b = Map(g.End);
+        if (g.Curve == "line")
+            return a.DistanceTo(b) <= Tol
+                ? new Item(r, "point", a, default, default, default, 0, 1)
+                : new Item(r, "line", a, a, b, default, 0, 1);
+        if (g is { Curve: "circle", Center: Vec3 c, Axis: Vec3 axis, Radius: double radius })
+        {
+            var n = m2s.ApplyVector(toDoc.ApplyVector(axis));
+            if (Math.Abs(Math.Abs(n.Z) - 1) <= 1e-9)
+                return new Item(r, g.Closed ? "circle" : "arc", a, a, b, Map(c), radius, n.Z < 0 ? -1 : 1);
+        }
+        return External(r);
+    }
 
     /// <summary>
     /// A segment of another sketch in this sketch's coordinates. Its coordinates are its own sketch's, so it is mapped

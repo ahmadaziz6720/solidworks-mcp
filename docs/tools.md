@@ -362,11 +362,11 @@ Deletes segments (or points) of the open sketch together with their relations. V
 
 ### `sketch_dimension_add` — Add sketch dimension
 
-Adds a driving dimension in the open sketch and sets its value. kind: linear (a line's length, or the distance between two entities), horizontal, vertical, radial or diameter (arc/circle), angular (two lines). Verified: the value reads back and the geometry measures it; an over-defining or driven result is removed and refused. A warning names a solve to another shape than drawn (a line turned round, an end moved far): read it. Returns the name (D1@Sketch1).
+Adds a driving dimension in the open sketch and sets its value. kind: linear (a line's length, or between two entities), horizontal, vertical, radial or diameter (arc/circle), angular (two lines). Verified: the value reads back and the geometry measures it; an over-defining or driven one is refused. A warning names a solve to another shape than drawn (a line turned round, an end moved far): read it. Returns the name (D1@Sketch1).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `entities` | array | yes | 1-2 entities: segments {name:'Line1'}, sketch points {at:[x,y]} or {name:'origin'}. |
+| `entities` | array | yes | 1-2: segments {name:'Line1'}, points {at:[x,y]}, {name:'origin'}, model {type:'vertex'\|'edge',at:[x,y,z]}. |
 | `kind` | string | yes | linear \| horizontal \| vertical \| radial \| diameter \| angular |
 | `valueMm` | number |  | Value in mm (all kinds but angular); omit to keep the current size. |
 | `valueDeg` | number |  | angular: value in degrees. |
