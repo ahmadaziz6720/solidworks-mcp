@@ -85,6 +85,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Pick points.** `IFace2.GetClosestPointOn(x, y, z)` gives a point on a face; `IEdge.GetClosestPointOn`, and
   `IEdge.GetCurveParams2()` (`[start xyz, end xyz, t0, t1, …]`) with `IEdge.Evaluate2((t0 + t1)/2, 0)` give a mid-edge
   point. Both VERIFIED.
+- **A sketch segment's curve is untrimmed.** `ISketchSegment.GetCurve()` of a line gives `GetEndParams` -10000 to
+  10000 (m), of an arc its whole circle (0 to 2π); a spline's is its own. The segment's span: `ICurve.ReverseEvaluate`
+  of its start and end points (sketch space), on a circle the side whose `GetLength3` is `ISketchSegment.GetLength()`.
+  VERIFIED (2023, S173).
 - **Persistent references:** `IModelDocExtension.GetPersistReference3(entity)` returns a `byte[]`;
   `IModelDocExtension.GetObjectByPersistReference3(bytes, out status)` resolves it back (status 0 ok, 1 invalid, 2 suppressed, 4 deleted). Persistent ids do NOT follow splits or merges: re-check a stored signature after resolving.
 

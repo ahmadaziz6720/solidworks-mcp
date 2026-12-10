@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S173 to S189, S191 to S198.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S174 to S189, S191 to S198.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -839,8 +839,8 @@ groups too):
 - [x] S65 (p): committed (S200; dimension_set's description changed; default model, 170k tokens, 11.5 min, 82 calls; 86f562b)
 - [x] S65 (q): committed (S201; sketch_fillet's description and six other sketch tools' trimmed, `docs/tools.md` regenerated; its test before ran on a stub that took `corners` and ignored it; Sonnet, 134k tokens, 8.5 min, 57 calls; 470b3c3)
 - [x] S65 (n): committed (S202; sketch_dimension_add's description changed, `docs/tools.md` regenerated; its run saw S144's live test `A_centre_rectangle_s_centre_point_is_named_and_dimensioned_to` fail on 470b3c3 too, "'entities[1]': 2 segments pass through [46.05, -66]: Line5, Line6", the step below added for it; default model, 206k tokens, 13 min, 103 calls; d16984c)
-- [x] S144's live test failing on 470b3c3, added 2026-12-11 by the run: probed (not reproduced: after a SOLIDWORKS restart it passed alone on d16984c twice, 16.4 s and 11.7 s, so a flake from SOLIDWORKS' state; nothing changed. `--filter-method` needs `*.<Class>.<Method>`, the class alone runs zero tests; default model, 57k tokens, 1.5 min, 10 calls)
-- [ ] S173: committed
+- [x] S144's live test failing on 470b3c3, added 2026-12-11 by the run: probed (not reproduced: after a SOLIDWORKS restart it passed alone on d16984c twice, 16.4 s and 11.7 s, so a flake from SOLIDWORKS' state; nothing changed. `--filter-method` needs `*.<Class>.<Method>`, the class alone runs zero tests; default model, 57k tokens, 1.5 min, 10 calls; b375946)
+- [x] S173: committed (an arc's crossings off the arc fixed with it, same cause; default model, 126k tokens, 10.5 min, 52 calls)
 - [ ] S174: committed
 - [ ] S195: committed
 - [ ] S64 (r): committed
@@ -2664,28 +2664,6 @@ because the plan takes into a later group only new points in the group's own fil
 `feature_rename`'s result is not in group 2's (S149 (a) in group 6 touches its input only):
 for the next plan.
 
-### S173 - `model_measure` of a straight line through a hole's wall twice gives one point in `crossingsMm`, reported `ok` - OPEN 2026-11-30
-
-Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point 2;
-a new point of S171, in a case its test never had (its spline crossed once, its circle twice).
-Four straight sketch lines on the front plane, each passing through a hole's wall twice, each
-read `distanceMm` 0 with **one** point in `crossingsMm`: a level line at y 10 from x -30 to -10
-across the Ø5.5 hole at x -20 gave [-17.25, 10, 0] only (not [-22.75, 10, 0]); a line (10, 3)
-to (30, 17) across the Ø5.2 hole at x 20 gave [17.4, 8.18, 0] only (not [22.6, 11.82, 0]), the
-same with a and b swapped; another sloped line its far crossing only. A spline through the same
-hole gave both crossings. Distance 0 is right; the list is short, while the field reads as every
-point where the curve meets the face (S171's decision). Reported `ok` while wrong. Bears on
-S171.
-
-Proposed by the sort: `crossingsMm` holds every point where the curve meets the face, both
-walls for a line through a hole; why the sampling keeps one minimum of a line's two not yet
-known. Local. Not decided.
-Decided 2026-11-30 by the run, not the owner: taken into the run of 2026-11-27, group 4,
-default model, test first, because it is a small point in group 3's files (S171's crossings in
-`MeasureService.cs`), a case S171's test never had, needing no choice of the owner's. Test to
-start from: the level line at y 10 from x -30 to -10 across the Ø5.5 hole at x -20, both
-crossings [-22.75, 10, 0] and [-17.25, 10, 0] expected (fails now: [-17.25, 10, 0] only).
-
 ### S174 - `model_measure` takes a body's name alone for the feature of that name, refused with no word of `type:'body'` - OPEN 2026-11-30
 
 Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point 3;
@@ -3581,4 +3559,35 @@ Decided 2026-12-11 by the run, not the owner: the `entities` text of `sketch_dim
 Test before: live `SketchEditLiveTests.A_dimension_takes_a_model_vertex_or_edge_and_drives_the_sketch_to_it` (a block 100 × 20 × 60 from the Top plane, a Front-plane sketch with a circle at [20, 5]; a horizontal dimension from its centre to the block's corner at [50, 20, 30], set to 40) failed: "SwException : 'entities[1]' resolved to vertex V1, but this parameter needs sketch_segment or sketch_point or origin."
 Tests after: that test 1/1 (the horizontal 40 read back and measured, `resolved` type vertex, the centre at [10, 5]; by `sketch_constrain`, a vertical dimension from the centre to the block's top edge along x, off the plane, set to 12, the centre at [10, 8]; 2 dimensions; a vertex and an edge alone refused "drives nothing in the sketch", a face refused); with `The_origin_takes_dimensions_and_relations`, `Radial_horizontal_and_point_to_point_vertical_dimensions_drive_the_geometry`, `Dimension_arguments_are_checked_before_anything_changes`, `An_over_defining_dimension_is_refused_and_removed`, `Dimension_and_relation_take_a_point_in_another_sketch_on_a_segment_of_the_same_name`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Constrain_checks_every_step_before_the_first_one_runs`, `Pierce_puts_a_point_where_a_model_edge_crosses_the_plane`, `Dimension_80_on_a_100_wide_rectangle_makes_the_side_80`, `Diameter_and_angular_dimensions_drive_the_geometry`, `A_dimension_redundant_to_fixed_lines_in_an_under_defined_sketch_names_what_defines_it` and `ContractTests.Tool_catalog_follows_the_conventions`, 13 of 14 live. The 14th, `A_centre_rectangle_s_centre_point_is_named_and_dimensioned_to` (S144), fails the same on the code before this fix ("'entities[1]': 2 segments pass through [46.05, -66]: Line5, Line6."), so not by it; not looked into here. Unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: a dimension on model geometry alone is refused up front as such, where it was refused before for the kind of its entities.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S173 - `model_measure` of a straight line through a hole's wall twice gives one point in `crossingsMm`, reported `ok` - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point 2;
+a new point of S171, in a case its test never had (its spline crossed once, its circle twice).
+Four straight sketch lines on the front plane, each passing through a hole's wall twice, each
+read `distanceMm` 0 with **one** point in `crossingsMm`: a level line at y 10 from x -30 to -10
+across the Ø5.5 hole at x -20 gave [-17.25, 10, 0] only (not [-22.75, 10, 0]); a line (10, 3)
+to (30, 17) across the Ø5.2 hole at x 20 gave [17.4, 8.18, 0] only (not [22.6, 11.82, 0]), the
+same with a and b swapped; another sloped line its far crossing only. A spline through the same
+hole gave both crossings. Distance 0 is right; the list is short, while the field reads as every
+point where the curve meets the face (S171's decision). Reported `ok` while wrong. Bears on
+S171.
+
+Proposed by the sort: `crossingsMm` holds every point where the curve meets the face, both
+walls for a line through a hole; why the sampling keeps one minimum of a line's two not yet
+known. Local. Not decided.
+Decided 2026-11-30 by the run, not the owner: taken into the run of 2026-11-27, group 4,
+default model, test first, because it is a small point in group 3's files (S171's crossings in
+`MeasureService.cs`), a case S171's test never had, needing no choice of the owner's. Test to
+start from: the level line at y 10 from x -30 to -10 across the Ø5.5 hole at x -20, both
+crossings [-22.75, 10, 0] and [-17.25, 10, 0] expected (fails now: [-17.25, 10, 0] only).
+
+Cause: `CurveSampler` sampled a sketch segment over its curve's end parameters (`ICurve.GetEndParams`), and the curve of a sketch line or arc is not trimmed to the segment: a line's ran ±10 000 m (probe 2026-12-11: t0 -10000, t1 10000, the points [-10000030, 10, 0] mm to [9999970, 10, 0] mm), so 256 samples 78 m apart had one sample near the hole, one local minimum, and the golden section found one of the two walls; an arc's ran its whole circle (0 to 2π), so a 120° arc of radius 5 about (-20, 10) that meets the wall x -17.25 twice gave four crossings, the two at x -22.75 off the arc, also reported `ok`. A spline's curve is its own, which is why it gave both. An edge's range is its own (`CurveParams`), unchanged.
+Fix: `MeasureService.SegmentSpan` (new): a sketch line, arc or ellipse with two distinct ends is sampled between its end points' parameters (`ICurve.ReverseEvaluate`); on a periodic curve the side between them whose length (`GetLength3`) is the segment's (`GetLength`), the span wrapped past the period's end. A closed circle or ellipse and a spline keep the curve's range. Noted in `docs/solidworks-api-notes.md` (§2).
+Decided 2026-12-11 by the run, not the owner: an arc and a partial ellipse are sampled over their own span too, not only a line, because the probe showed the same cause giving an arc crossings off the arc, reported `ok` while wrong, and the one read of the segment's ends fixes both.
+Decided 2026-12-11 by the run, not the owner: an arc's side is chosen by its length against the two spans between its ends, not by its rotation direction, because that needs no assumption about which way the circle's parameter runs and serves an ellipse arc the same.
+Test before: live `ReferenceLiveTests.A_sketch_line_through_a_hole_measures_both_crossings` (the holes of S145; the level line at y 10 from x -30 to -10, the line (10, 3) to (30, 17) both ways round, and two arcs of radius 5 about (-20, 10) between the same ends, the 120° one on the right expected to meet x -17.25 twice and its 240° complement x -22.75 twice) failed on its first case: "crossings [-17.25, 10, 0]".
+Tests after: that test 1/1 (both walls for each line, the two arcs two crossings each on their own side); `ReferenceLiveTests.A_sketch_spline_crossing_a_hole_measures_0_at_the_crossing` (S153's spline and full circle) 1/1, 2 of 2 live; unit tests 379/379; `check_repo` ok. No tool description changed.
+Made stricter: a sketch arc's or partial ellipse's `crossingsMm` holds only the points on the segment, where its whole curve's were given.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

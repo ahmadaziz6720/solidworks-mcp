@@ -634,6 +634,50 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_sketch_line_through_a_hole_measures_both_crossings()
+    {
+        // S173: a straight line through a hole meets its wall twice, and crossingsMm gives both points. The holes of S145:
+        // Ø5.5 at x = -20 and Ø5.2 at x = 20, along y. A sketch line's curve is unbounded and an arc's is its whole circle:
+        // an arc of radius 5 about (-20, 10) from -60° to 60° meets the wall at x = -17.25 only, its 240° complement at
+        // x = -22.75 only (y = 10 ± 4.175823).
+        string doc = await BlockAsync("measure_line_crossing");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [
+            new SketchEntity { Kind = "circle", Center = [-20, 0], DiameterMm = 5.5 },
+            new SketchEntity { Kind = "circle", Center = [20, 0], DiameterMm = 5.2 },
+        ]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" });
+        await sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        var add = await sk.AddAsync(doc, [
+            new SketchEntity { Kind = "line", From = [-30, 10], To = [-10, 10] },
+            new SketchEntity { Kind = "line", From = [10, 3], To = [30, 17] },
+            new SketchEntity { Kind = "arc", Start = [-17.5, 5.669873], Mid = [-15, 10], End = [-17.5, 14.330127] },
+            new SketchEntity { Kind = "arc", Start = [-17.5, 5.669873], Mid = [-25, 10], End = [-17.5, 14.330127] },
+        ]);
+        await sk.FinishAsync(doc);
+        EntityRef Seg(int i) => new() { Type = "sketch_segment", Name = add.Entities[i].Segments[0], Sketch = add.Sketch };
+        (EntityRef A, EntityRef B, double[][] Expected)[] cases =
+        [
+            (Seg(0), Face(-17.25, 10, 0), [[-22.75, 10, 0], [-17.25, 10, 0]]),
+            (Seg(1), Face(17.4, 8.18, 0), [[17.4, 8.18, 0], [22.6, 11.82, 0]]),
+            (Face(17.4, 8.18, 0), Seg(1), [[17.4, 8.18, 0], [22.6, 11.82, 0]]),
+            (Seg(2), Face(-17.25, 10, 0), [[-17.25, 5.824177, 0], [-17.25, 14.175823, 0]]),
+            (Seg(3), Face(-17.25, 10, 0), [[-22.75, 5.824177, 0], [-22.75, 14.175823, 0]]),
+        ];
+        foreach (var (a, b, expected) in cases)
+        {
+            var r = await Measure.MeasureAsync(doc, a, b);
+            Assert.Equal(0, r.DistanceMm!.Value, L);
+            string got = string.Join(" ", r.CrossingsMm!.Select(q => $"[{string.Join(", ", q.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture)))}]"));
+            Assert.True(r.CrossingsMm!.Count == expected.Length, $"crossings {got}");
+            foreach (var e in expected)
+                Assert.True(r.CrossingsMm.Any(q => Math.Abs(q[0] - e[0]) < 0.01 && Math.Abs(q[1] - e[1]) < 0.01 && Math.Abs(q[2]) < L),
+                    FormattableString.Invariant($"[{e[0]}, {e[1]}, {e[2]}] not in crossings {got}"));
+        }
+    }
+
+    [Fact]
     public async Task A_point_measures_its_distance_to_a_body_by_the_nearest_face()
     {
         // S172: a point at (150, 5, 0) between the block (x up to 50) and the small box (x from 190): 40 from the box's x = 190

@@ -436,14 +436,43 @@ public sealed class MeasureService(SwSession session)
             {
                 case IEdge e when e.CurveParams() is { Length: >= 8 } cp:
                     return (t => xf.ApplyPoint(Vec3.From(e.EvalAt(t))), cp[6], cp[7]);
-                case ISketchSegment s when (object?)s.GetCurve() is ICurve c && c.GetEndParams(out double s0, out double s1, out _, out _) &&
+                case ISketchSegment s when (object?)s.GetCurve() is ICurve c && c.GetEndParams(out double s0, out double s1, out _, out bool periodic) &&
                                            double.IsFinite(s0) && double.IsFinite(s1) && s1 > s0 && s1 - s0 < 1e6:
                     var s2m = s.GetSketch() is ISketch sk && !sk.Is3D() ? SketchService.SketchToModel(sk) : Xform.Identity;
-                    return (t => xf.ApplyPoint(s2m.ApplyPoint(Vec3.From(ComArgs.Doubles((object?)c.Evaluate2(t, 0))))), s0, s1);
+                    double period = s1 - s0;
+                    double Wrap(double t) => periodic && t > s1 ? t - period : t;
+                    var (a0, a1) = SegmentSpan(s, c, s0, s1, periodic) ?? (s0, s1);
+                    return (t => xf.ApplyPoint(s2m.ApplyPoint(Vec3.From(ComArgs.Doubles((object?)c.Evaluate2(Wrap(t), 0))))), a0, a1);
             }
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* not a curve that can be sampled */ }
         return null;
+    }
+
+    /// <summary>
+    /// S173: the curve of a sketch line or arc is untrimmed (a line's runs ±10 km, an arc's is its whole circle), so a line
+    /// or a partial arc or ellipse is sampled between the parameters of its own end points; on a closed curve the side
+    /// whose length is the segment's (the span may run past <paramref name="s1"/>, wrapped by the caller). Null for a
+    /// closed segment, a spline (its curve is its own) or ends that cannot be read.
+    /// </summary>
+    private static (double T0, double T1)? SegmentSpan(ISketchSegment s, ICurve c, double s0, double s1, bool periodic)
+    {
+        var (p, q) = s switch
+        {
+            ISketchLine l => (l.SkStart(), l.SkEnd()),
+            ISketchArc a => (a.SkStart(), a.SkEnd()),
+            ISketchEllipse el => (el.SkStart(), el.SkEnd()),
+            _ => (null, null),
+        };
+        if (p is null || q is null || new Vec3(p.X, p.Y, p.Z).DistanceTo(new Vec3(q.X, q.Y, q.Z)) < 1e-9) return null;
+        double ta = c.ReverseEvaluate(p.X, p.Y, p.Z), tb = c.ReverseEvaluate(q.X, q.Y, q.Z);
+        if (!double.IsFinite(ta) || !double.IsFinite(tb)) return null;
+        if (!periodic) return ta < tb ? (ta, tb) : (tb, ta);
+        double period = s1 - s0;
+        double Up(double from, double to) { while (to <= from) to += period; while (to - from > period) to -= period; return to; }
+        double Len(double from, double to) => to <= s1 ? c.GetLength3(from, to) : c.GetLength3(from, s1) + c.GetLength3(s0, to - period);
+        double ab = Up(ta, tb), ba = Up(tb, ta), len = s.GetLength();
+        return Math.Abs(Len(ta, ab) - len) <= Math.Abs(Len(tb, ba) - len) ? (ta, ab) : (tb, ba);
     }
 
     private static string Describe(Resolved a, Resolved? b) => b is null ? a.Label : $"{a.Label} and {b.Label}";
