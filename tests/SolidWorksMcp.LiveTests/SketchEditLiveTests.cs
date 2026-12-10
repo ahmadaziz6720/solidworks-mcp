@@ -1674,6 +1674,38 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Empty(Solid(await Ed.InfoAsync(doc, null), "arc"));
     }
 
+    [Fact]
+    public async Task Fillet_of_four_corners_in_one_call_rounds_each_or_none()
+    {
+        var (doc, _, _) = await SketchAsync("fillet_four", "front", Rect(100, 60));
+        // All or none: a corner of the call that is no corner, or a radius too large for the sides, leaves the sketch as it was.
+        await Fails(ErrorCodes.EntityNotFound, () => Ed.FilletAsync(doc, null, null, null,
+            [Corner([50, 30], 5), Corner([-50, 30], 5), Corner([10, 10], 5)]));
+        await Fails(ErrorCodes.FeatureFailed, () => Ed.FilletAsync(doc, null, null, null,
+            [Corner([50, 30], 5), Corner([-50, 30], 70)]));
+        Assert.Empty(Solid(await Ed.InfoAsync(doc, null), "arc"));
+        Assert.Equal(4, Solid(await Ed.InfoAsync(doc, null), "line").Count());
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.FilletAsync(doc, null, [50, 30], 5, [Corner([-50, 30], 5)]));
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.FilletAsync(doc, null, null, null, [Corner([50, 30], 5), Corner([50, 30], 4)]));
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.FilletAsync(doc, null, null, 5, [Corner([50, 30], 5)]));
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.FilletAsync(doc, null, null, null, [Corner([50, 30], 0)]));
+        await Fails(ErrorCodes.InvalidArgument, () => Ed.FilletAsync(doc, null, null, null, []));
+
+        var r = await Ed.FilletAsync(doc, null, null, null,
+            [Corner([50, 30], 5), Corner([-50, 30], 4), Corner([-50, -30], 3), Corner([50, -30], 2)]);
+        var arcs = Solid(await Ed.InfoAsync(doc, null), "arc").OrderBy(a => a.RadiusMm).ToList();
+        Assert.Equal(new double[] { 2, 3, 4, 5 }, arcs.Select(a => Math.Round(a.RadiusMm!.Value, 6)).ToArray());
+        Near([48, -28], arcs[0].CenterMm);
+        Near([-47, -27], arcs[1].CenterMm);
+        Near([-46, 26], arcs[2].CenterMm);
+        Near([45, 25], arcs[3].CenterMm);
+        Assert.Equal(4, r.Created!.Count(c => c.Kind == "arc"));
+        Assert.Equal(4, r.Checks!.Count(c => c.Contains("tangent to both lines")));
+        Assert.Equal(4, Solid(await Ed.InfoAsync(doc, null), "line").Count());
+    }
+
+    private static FilletCorner Corner(double[] at, double radiusMm) => new() { At = at, RadiusMm = radiusMm };
+
     // ------------------------------------------------------------------ sketch_chamfer
 
     [Fact]

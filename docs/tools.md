@@ -311,7 +311,7 @@ Draws entities in the open sketch, all or nothing. Points: [x,y] sketch mm or [x
 
 ### `sketch_chamfer` — Sketch chamfer
 
-Cuts a corner of the open sketch with a chamfer line: type equal (distanceMm on both sides), distance_distance (distanceMm along the first segment, distance2Mm along the second) or distance_angle (distanceMm along the first segment, angleDeg from it). Corner by its two segments or its point. Verified: the chamfer's ends lie at those distances (and that angle) on each segment.
+Cuts a corner of the open sketch with a chamfer line: type equal (distanceMm on both sides), distance_distance (distanceMm along the first segment, distance2Mm along the second) or distance_angle (distanceMm along the first segment, angleDeg from it). Corner by its two segments or its point. Verified: the ends lie at those distances (and angle).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -362,7 +362,7 @@ Deletes segments (or points) of the open sketch together with their relations. V
 
 ### `sketch_dimension_add` — Add sketch dimension
 
-Adds a driving dimension in the open sketch and sets its value (no Modify dialog). kind: linear (a line's length, or the distance between two entities), horizontal, vertical, radial or diameter (arc/circle), angular (two lines). Verified: the value reads back and the geometry measures it; an over-defining or driven result is removed and refused. A warning says when the sketch solved to another shape than drawn (a line turned round or mirrored, an end moved far): read it before going on. Returns the name (D1@Sketch1).
+Adds a driving dimension in the open sketch and sets its value. kind: linear (a line's length, or the distance between two entities), horizontal, vertical, radial or diameter (arc/circle), angular (two lines). Verified: the value reads back and the geometry measures it; an over-defining or driven result is removed and refused. A warning names a solve to another shape than drawn (a line turned round, an end moved far): read it. Returns the name (D1@Sketch1).
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -370,12 +370,12 @@ Adds a driving dimension in the open sketch and sets its value (no Modify dialog
 | `kind` | string | yes | linear \| horizontal \| vertical \| radial \| diameter \| angular |
 | `valueMm` | number |  | Value in mm (all kinds but angular); omit to keep the current size. |
 | `valueDeg` | number |  | angular: value in degrees. |
-| `textAt` | array |  | Text position [x,y] sketch mm; for angular it picks the angle (put it inside the one you mean). |
+| `textAt` | array |  | Text position [x,y] sketch mm; for angular, inside the angle you mean. |
 | `doc` | string |  | Document (handle, title or path); default: the target document. |
 
 ### `sketch_edit` — Edit sketch (idempotent)
 
-Re-opens an existing sketch by name for editing (then sketch_add, sketch_dimension_add, ..., sketch_finish). Returns its frame in model space (origin, x/y axes, normal), segment and relation counts and constrained status. SKETCH_STATE if another sketch is open.
+Re-opens an existing sketch by name for editing (then sketch_add ... sketch_finish). Returns its frame in model space (origin, x/y axes, normal), segment and relation counts and constrained status. SKETCH_STATE if another sketch is open.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -394,13 +394,14 @@ Extends a line or arc of the open sketch up to the next segment it meets. Verifi
 
 ### `sketch_fillet` — Sketch fillet
 
-Rounds a corner of the open sketch with a tangent arc (its two segments are trimmed). The corner is given by its two segments or by the corner point. Verified: a new arc of that radius.
+Rounds a corner of the open sketch with a tangent arc (its two segments are trimmed), given by its two segments or its point. Verified: a new arc of that radius.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `radiusMm` | number | yes | Fillet radius in mm. |
+| `radiusMm` | number |  | Fillet radius in mm. |
 | `segments` | array |  | The corner's two segments, e.g. [{name:'Line1'},{name:'Line2'}]. |
 | `at` | array |  | Or the corner point [x,y] sketch mm. |
+| `corners` | array |  | Corners [{at:[x,y] sketch mm, radiusMm}] instead of the three above; all or none. |
 | `doc` | string |  | Document (handle, title or path); default: the target document. |
 
 ### `sketch_finish` — Finish sketch
@@ -443,7 +444,7 @@ Mirrors entities of the open sketch about a line or centerline of it (the copies
 
 ### `sketch_offset` — Offset sketch segments
 
-Offsets segments of the open sketch by a distance. A closed loop goes outward, inward or both (a 100x60 rectangle offset 5 outward gives a 110x70 loop); an open chain goes left, right or both, seen along its first segment from start to end. Verified on the loop size or side and the new segments' distance; otherwise undone. Returns boxMm, and dimensions: the distance's dimension (one per side), by the name dimension_set and equation_set take.
+Offsets segments of the open sketch by a distance. A closed loop goes outward, inward or both (100x60 offset 5 outward: 110x70); an open chain goes left, right or both, seen along its first segment from start to end. Verified on the loop size or side and the new segments' distance; otherwise undone. Returns boxMm, and dimensions: the distance's dimension (one per side), by the name dimension_set and equation_set take.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -473,7 +474,7 @@ Copies entities of the open sketch in a pattern. linear: countX instances spacin
 
 ### `sketch_relation_add` — Add sketch relation
 
-Adds a geometric relation in the open sketch. Takes: horizontal/vertical (lines, or points), coincident (point + point/line/arc; two segment end points merge), collinear/parallel (lines), perpendicular (2 lines), tangent, concentric, equal, symmetric (2 entities then the symmetry line), midpoint (point, line), intersection (point, 2 lines), fix, pierce (point + a model edge or a segment of another sketch crossing the plane), merge (2 points). Verified: the relation was added (or the points merged) and the solved geometry satisfies it; an over-defining one is undone; one already held is said so.
+Adds a geometric relation in the open sketch. Takes: horizontal/vertical (lines, or points), coincident (point + point/line/arc; two segment end points merge), collinear/parallel (lines), perpendicular (2 lines), tangent, concentric, equal, symmetric (2 entities then the symmetry line), midpoint (point, line), intersection (point, 2 lines), fix, pierce (point + a model edge or a segment of another sketch crossing the plane), merge (2 points). Verified: added (or merged) and the solved geometry satisfies it; an over-defining one is undone; one already held is said so.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -493,7 +494,7 @@ Opens a new sketch on a plane ({name:'top'|'front'|'right'} or a plane's name) o
 
 ### `sketch_trim` — Trim sketch segment (destructive)
 
-Trims away the piece of a segment of the open sketch at a point, up to the nearest intersections (trim to closest). Verified: the segment got shorter, was split or removed. Returns the created, changed and removed segments.
+Trims away the piece of a segment of the open sketch at a point, up to the nearest intersections. Verified: the segment got shorter, was split or removed.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -516,7 +517,7 @@ Dimensions of a feature (with its absorbed sketch), of a sketch, or of the whole
 
 ### `dimension_set` — Set dimensions (idempotent)
 
-Sets dimension values in one batch with one rebuild: mm for lengths, degrees for angles, whole numbers for counts. Refuses driven or equation-driven dimensions and an open sketch. Verified: every value reads back after the rebuild and no feature fails, else all values are restored. Returns previous and new values and the volume change.
+Sets dimension values in one batch with one rebuild, or solves the open sketch for its own: mm for lengths, degrees for angles, whole numbers for counts. Refuses driven or equation-driven dimensions. Verified: every value reads back and no feature fails, else all are restored. Returns previous and new values and the volume change.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

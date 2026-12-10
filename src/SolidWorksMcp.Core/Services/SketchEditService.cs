@@ -1586,51 +1586,106 @@ public sealed class SketchEditService(SwSession session)
 
     // ================================================================================================ sketch_fillet
 
-    public Task<SketchChangeResult> FilletAsync(string? doc, IReadOnlyList<EntityRef>? segments, double[]? at, double radiusMm, CancellationToken ct = default)
+    public Task<SketchChangeResult> FilletAsync(string? doc, IReadOnlyList<EntityRef>? segments, double[]? at, double? radiusMm,
+        IReadOnlyList<FilletCorner>? corners = null, CancellationToken ct = default)
     {
-        double r = Units.PositiveM(radiusMm, "radiusMm");
-        CheckCorner(segments, at);
+        var radii = CheckFillets(segments, at, radiusMm, corners);
         return session.RunAsync("sketch_fillet", ctx =>
         {
             var d = DocOf(ctx);
             var sketch = OpenSketch(ctx, d, "sketch_fillet", twoD: true);
             string sketchName = ((IFeature)sketch).Name;
             var m2s = SketchService.SketchToModel(sketch).Inverse();
-            var (a, b, _) = CornerOf(ctx, d, sketch, m2s, segments, at);
-            string an = ((ISketchSegment)a.Obj).GetName(), bn = ((ISketchSegment)b.Obj).GetName();
             var before = SkState.Take(sketch);
-            d.ClearSelection2(true);
-            SelectAll(d, [a, b], 0);
-            // KeepGeometry: never the interactive (prompting) option for corners that carry relations or dimensions.
-            var made = d.SketchManager.CreateFillet(r, (int)swConstrainedCornerAction_e.swConstrainedCornerKeepGeometry);
-            d.ClearSelection2(true);
+            var checks = new List<string>();
+            var resolved = new List<ResolvedInfo>();
+            int done = 0;
+            try
+            {
+                for (; done < radii.Count; done++)
+                {
+                    var (ra, rb, c) = FilletOne(ctx, d, sketch, sketchName, m2s, corners is null ? segments : null,
+                        corners is null ? at : corners[done].At, radii[done]);
+                    checks.AddRange(corners is null ? c : c.Select(x => $"corner {done + 1}: {x}"));
+                    resolved.Add(ra.Info("segments"));
+                    resolved.Add(rb.Info("segments"));
+                }
+            }
+            catch (SwException ex) when (corners is not null)
+            {
+                // All or none: the corner that failed undid itself; the ones before it are undone here.
+                string rest = done == 0 ? "" : $" The {done} fillet(s) before it were undone too: {Undo(ctx, d, sketchName, before, done)}";
+                throw new SwException(ex.Code, $"Corner {done + 1} of {radii.Count} (at [{string.Join(", ", corners[done].At!.Select(Num))}]): {ex.Message}{rest}", ex.Hint);
+            }
             var after = SkState.Take(sketch);
-            var diff = Diff(before, after);
-            var arcs = diff.Created.Where(n => after.Segs[n].Kind == "arc").ToList();
-            if (arcs.Count == 0)
-            {
-                string rb = diff.None ? "Nothing changed." : Undo(ctx, d, sketchName, before);
-                throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS made no fillet arc of {Units.Mm(r)} mm between {an} and {bn}{(made is null ? "" : " (it returned a segment)")}. {rb}",
-                    "The radius may be too large for the segments, or they don't form a corner.");
-            }
-            var good = arcs.Where(n => Math.Abs(after.Segs[n].Radius - r) < Tol).ToList();
-            if (good.Count == 0)
-            {
-                string rb = Undo(ctx, d, sketchName, before);
-                throw new SwException(ErrorCodes.VerifyFailed,
-                    $"The fillet arc has radius {string.Join(", ", arcs.Select(n => Units.Mm(after.Segs[n].Radius)))} mm, not {Units.Mm(r)} mm. {rb}");
-            }
-            var arc = after.Segs[good[0]];
-            var checks = new List<string> { $"arc {good[0]} r {Units.Mm(arc.Radius)} mm" };
-            if (after.Segs.GetValueOrDefault(an) is { Kind: "line" } la && after.Segs.GetValueOrDefault(bn) is { Kind: "line" } lb)
-            {
-                bool tangent = Math.Abs(PointLineDistance(arc.Center, la.Start, la.End) - r) < Tol &&
-                               Math.Abs(PointLineDistance(arc.Center, lb.Start, lb.End) - r) < Tol;
-                if (tangent) checks.Add("tangent to both lines");
-                else ctx.Warn("The fillet arc is not tangent to both lines; check sketch_info.");
-            }
-            return Change(ctx, d, sketch, "fillet", before, after, diff, checks, [a.Info("segments"), b.Info("segments")]);
+            return Change(ctx, d, sketch, "fillet", before, after, Diff(before, after), checks, resolved);
         }, RunOptions.Write(doc), ct);
+    }
+
+    /// <summary>The arguments of sketch_fillet, and the radius of each corner (m).</summary>
+    private static List<double> CheckFillets(IReadOnlyList<EntityRef>? segments, double[]? at, double? radiusMm, IReadOnlyList<FilletCorner>? corners)
+    {
+        if (corners is null)
+        {
+            if (radiusMm is not double rm) throw SwException.InvalidArgument("'radiusMm' is required (or 'corners', each with its own).");
+            double r = Units.PositiveM(rm, "radiusMm");
+            CheckCorner(segments, at);
+            return [r];
+        }
+        if (segments is { Count: > 0 } || at is not null || radiusMm is not null)
+            throw SwException.InvalidArgument("'corners' replaces 'segments', 'at' and 'radiusMm' (each corner has its own radiusMm); pass one form.");
+        if (corners.Count == 0) throw SwException.InvalidArgument("'corners' is empty.");
+        var radii = new List<double>();
+        for (int i = 0; i < corners.Count; i++)
+        {
+            if (corners[i] is not { } c) throw SwException.InvalidArgument($"'corners[{i}]' is empty: give {{at:[x,y], radiusMm}}.");
+            CheckPoint(c.At, $"corners[{i}].at", required: true);
+            radii.Add(Units.PositiveM(c.RadiusMm, $"corners[{i}].radiusMm"));
+            for (int k = 0; k < i; k++)
+                if (corners[k].At!.Length == c.At!.Length && corners[k].At!.Zip(c.At, (x, y) => Math.Abs(x - y)).All(x => x < 1e-4))
+                    throw SwException.InvalidArgument($"'corners[{k}]' and 'corners[{i}]' are the same corner.");
+        }
+        return radii;
+    }
+
+    /// <summary>One fillet, checked: a new arc of the radius, tangent to both lines. Undoes itself when it fails.</summary>
+    private static (Resolved A, Resolved B, List<string> Checks) FilletOne(SwContext ctx, IModelDoc2 d, ISketch sketch, string sketchName,
+        Xform m2s, IReadOnlyList<EntityRef>? segments, double[]? at, double r)
+    {
+        var (a, b, _) = CornerOf(ctx, d, sketch, m2s, segments, at);
+        string an = ((ISketchSegment)a.Obj).GetName(), bn = ((ISketchSegment)b.Obj).GetName();
+        var before = SkState.Take(sketch);
+        d.ClearSelection2(true);
+        SelectAll(d, [a, b], 0);
+        // KeepGeometry: never the interactive (prompting) option for corners that carry relations or dimensions.
+        var made = d.SketchManager.CreateFillet(r, (int)swConstrainedCornerAction_e.swConstrainedCornerKeepGeometry);
+        d.ClearSelection2(true);
+        var after = SkState.Take(sketch);
+        var diff = Diff(before, after);
+        var arcs = diff.Created.Where(n => after.Segs[n].Kind == "arc").ToList();
+        if (arcs.Count == 0)
+        {
+            string rb = diff.None ? "Nothing changed." : Undo(ctx, d, sketchName, before);
+            throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS made no fillet arc of {Units.Mm(r)} mm between {an} and {bn}{(made is null ? "" : " (it returned a segment)")}. {rb}",
+                "The radius may be too large for the segments, or they don't form a corner.");
+        }
+        var good = arcs.Where(n => Math.Abs(after.Segs[n].Radius - r) < Tol).ToList();
+        if (good.Count == 0)
+        {
+            string rb = Undo(ctx, d, sketchName, before);
+            throw new SwException(ErrorCodes.VerifyFailed,
+                $"The fillet arc has radius {string.Join(", ", arcs.Select(n => Units.Mm(after.Segs[n].Radius)))} mm, not {Units.Mm(r)} mm. {rb}");
+        }
+        var arc = after.Segs[good[0]];
+        var checks = new List<string> { $"arc {good[0]} r {Units.Mm(arc.Radius)} mm" };
+        if (after.Segs.GetValueOrDefault(an) is { Kind: "line" } la && after.Segs.GetValueOrDefault(bn) is { Kind: "line" } lb)
+        {
+            bool tangent = Math.Abs(PointLineDistance(arc.Center, la.Start, la.End) - r) < Tol &&
+                           Math.Abs(PointLineDistance(arc.Center, lb.Start, lb.End) - r) < Tol;
+            if (tangent) checks.Add("tangent to both lines");
+            else ctx.Warn("The fillet arc is not tangent to both lines; check sketch_info.");
+        }
+        return (a, b, checks);
     }
 
     // =============================================================================================== sketch_chamfer
@@ -2317,9 +2372,9 @@ public sealed class SketchEditService(SwSession session)
     /// stays open. Call it only after a call that changed something: after a no-op it undoes an earlier step (once it
     /// closed the sketch). Returns a sentence for the error message ("Rolled back (undo)." when it is).
     /// </summary>
-    private static string Undo(SwContext ctx, IModelDoc2 d, string sketchName, SkState before)
+    private static string Undo(SwContext ctx, IModelDoc2 d, string sketchName, SkState before, int steps = 1)
     {
-        try { d.EditUndo2(1); }
+        try { d.EditUndo2(steps); }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return $"Undo failed ({ex.Message}); the change was kept (check sketch_info)."; }
         var active = d.SketchManager.ActiveSketch;
         if (active is null || !string.Equals(((IFeature)active).Name, sketchName, StringComparison.OrdinalIgnoreCase))

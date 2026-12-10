@@ -836,8 +836,8 @@ groups too):
 - [x] S143: probed (both reads true; the refusal now names what defines the entities; 9b5eb19; default model, 176k tokens, 13 min, 99 calls)
 - [x] S147: probed (a converted face's hidden offset of 0, now named `convert_offset`; default model, 157k tokens, 11.5 min, 93 calls; e761cb0)
 - [x] S154: committed (the earlier subagent, cut off by a usage limit on 2026-12-09, left a right fix and a test that failed either way; finished by a fresh one on 2026-12-11: the edge made really gone, an arc for the side; default model, 130k tokens, 14 min, 61 calls; c694994)
-- [x] S65 (p): committed (S200; dimension_set's description changed; default model, 170k tokens, 11.5 min, 82 calls)
-- [ ] S65 (q): committed
+- [x] S65 (p): committed (S200; dimension_set's description changed; default model, 170k tokens, 11.5 min, 82 calls; 86f562b)
+- [x] S65 (q): committed (S201; sketch_fillet's description and six other sketch tools' trimmed, `docs/tools.md` regenerated; its test before ran on a stub that took `corners` and ignored it; Sonnet, 134k tokens, 8.5 min, 57 calls)
 - [ ] S65 (n): committed
 - [ ] S173: committed
 - [ ] S174: committed
@@ -1799,10 +1799,7 @@ above 0, so a plane offset driven by a variable now at 0 is made `coincident` an
 replaced when the variable changes. Proposed by the session: a distance of 0 allowed, or the
 schema's hint says to use coincident. Local, small. Not decided.
 (p) done in the run of 2026-11-27, group 4, split out as S200 (Waiting).
-(q) Sorted out of the entry of 2026-11-26 ("a printed plate revised", point 2), the same
-build: `sketch_fillet` takes one corner a call: 9 corners of one closed outline cost 9 calls
-(about 1.2k characters each), every one `ok`. Proposed by the session: `corners: [{at,
-radiusMm}, ...]`, one call. Local. Not decided.
+(q) done in the run of 2026-11-27, group 4, split out as S201 (Waiting).
 (r) Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
 right one", point 1), the same build: `part_derive {kind:"mirror"}` writes a new file only.
 A part whose file an assembly already holds (its fixed base) had to keep its name and path,
@@ -3550,4 +3547,20 @@ Decided 2026-12-11 by the run, not the owner: the description's "Refuses ... and
 Test before: live `SketchEditLiveTests.Dimension_set_of_the_open_sketch_s_dimension_solves_it_and_leaves_it_open` (a block, then a Front-plane sketch with a line dimensioned 10, its `D1` set to 12 with the sketch open) failed: "SwException : Sketch 'Sketch2' is open; dimension_set rebuilds the model, which would close it."
 Tests after: that test 1/1 (`D1` 10 to 12, the line 12 read in the sketch still open, `sketch` Sketch2, no volume change; with the extrude's depth in the batch refused `SKETCH_STATE` naming it, the line still 12; a triangle's side set to 25 refused "VERIFY_FAILED: After solving sketch 'Sketch2', the sketch became no_solution. The previous values were restored.", the side 10 again; finished, the volume 120000 mm³ unchanged); `FeatureManagementLiveTests.Dimension_set_refuses_bad_values_unknown_names_and_an_open_sketch`, `Dimension_set_changes_the_depth_and_the_volume`, `Dimension_set_restores_the_value_when_a_feature_breaks`, `SketchEditLiveTests.Dimension_set_of_a_sketch_angle_that_turns_the_shape_inside_out_warns_of_the_line_it_shrank`, `Offset_names_its_dimension_and_leaves_a_defined_sketch_defined`, `AssemblyLiveTests.Dimension_set_through_an_assembly_names_the_component_the_volume_and_the_part_it_changed`, `ContractTests.Tool_catalog_follows_the_conventions` 8/8 with it; unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: none; a value set in the open sketch that it cannot solve is refused and set back, where before every open sketch was refused.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S201 - `sketch_fillet` takes one corner a call, so a closed outline's corners cost one call each - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Split out of S65 (q), sorted from the entry of 2026-11-26 ("a printed plate revised", point 2), on build `20261124-174916`: `sketch_fillet` takes one corner a call: 9 corners of one closed outline cost 9 calls (about 1.2k characters each), every one `ok`. Proposed by the session: `corners: [{at, radiusMm}, ...]`, one call. Local.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 4, in its cheapest form: `sketch_fillet` takes `corners: [{at, radiusMm}, ...]` beside one corner, each checked as one is now, all or none (`## Run 2026-11-27`).
+
+Cause: the tool and `SketchEditService.FilletAsync` took one corner (`segments` or `at`) and one `radiusMm`.
+Fix: `sketch_fillet` gains `corners` (new `FilletCorner {at, radiusMm}`, both required); `radiusMm` is no longer required (it is for the one-corner forms, refused `INVALID_ARGUMENT` without it). The one-corner work moved into `FilletOne` (the same checks: a new arc of the radius, tangent to both lines, undone when it fails); `FilletAsync` runs it per corner and, when corner k fails, undoes the k fillets before it (`Undo` takes a number of steps) and refuses with the corner's number and point, the failure's own code and hint, and the rollback's state. The result is the one a single fillet gives for the whole call: every new arc in `created`, one check line per corner ("corner 2: arc Arc2 r 4 mm", "corner 2: tangent to both lines"), `resolved` the segments of each corner. `corners` with `segments`, `at` or `radiusMm`, an empty `corners`, a corner with a radius not above 0 or a point not [x,y] or [x,y,z], and two corners at the same point are refused `INVALID_ARGUMENT` before anything is drawn. `docs/tools.md` regenerated.
+Decided 2026-12-11 by the run, not the owner: a corner of `corners` is `{at, radiusMm}` only, no `segments` form and no default radius from the tool's `radiusMm`, because the owner chose the cheapest form and one way to name a corner and a radius leaves nothing to contradict; `radiusMm` beside `corners` is refused rather than used as a default.
+Decided 2026-12-11 by the run, not the owner: the failing corner's message is the one-corner message with "Corner k of n (at [x, y])" before it and the number of fillets undone after, because the caller then sees which of the corners to change and that none was kept.
+Decided 2026-12-11 by the run, not the owner: two corners at the same point (within 1e-4 mm) are refused up front, because after the first fillet the point is the new arc's end and a second fillet there would join the line to that arc, a result nobody asked for.
+Decided 2026-12-11 by the run, not the owner: the catalog's added bytes (the `corners` schema, about 300) were paid for by shortening the descriptions of `sketch_fillet`, `sketch_chamfer`, `sketch_dimension_add`, `sketch_edit`, `sketch_offset`, `sketch_relation_add` and `sketch_trim` (their meaning kept: the trim's "Returns the created, changed and removed segments" and "(trim to closest)", the Modify dialog note, the offset example's wording and similar), because the catalog is at its byte budget.
+Test before: live `SketchEditLiveTests.Fillet_of_four_corners_in_one_call_rounds_each_or_none` (a 100 x 60 rectangle; corners with a missing corner, a radius 70 too large, `corners` beside `at`, a repeated point, `radiusMm` beside `corners`, radius 0, empty; then the four corners with radii 5, 4, 3, 2 in one call), run against the signature with `corners` accepted and ignored (what one corner a call allows), failed: "expected ENTITY_NOT_FOUND, got INVALID_ARGUMENT: 'radiusMm' must be a positive length in mm (got 0)."
+Tests after: that test 1/1 (a corner [10, 10] that is no corner at the third place and a radius of 70 at the second each refused with the corners before it undone: 0 arcs, 4 lines; the four corners made in one call: arcs r 2, 3, 4, 5 at [48, -28], [-47, -27], [-46, 26], [45, 25], each "tangent to both lines", 4 lines left); with it `SketchEditLiveTests.Fillet_*` (2 more), `Chamfer_*`, `Offset_*` (which share `Undo`) and `ContractTests.*`, 19 of 19 live; unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+Made stricter: none; the one-corner forms are checked as before, and a call with `corners` is checked per corner and kept whole or not at all.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -18,7 +18,7 @@ public sealed class SketchEditTools(SwSession session)
     private readonly SketchEditService _svc = new(session);
 
     [McpServerTool(Name = "sketch_edit", Title = "Edit sketch", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Re-opens an existing sketch by name for editing (then sketch_add, sketch_dimension_add, ..., sketch_finish). Returns its " +
+    [Description("Re-opens an existing sketch by name for editing (then sketch_add ... sketch_finish). Returns its " +
                  "frame in model space (origin, x/y axes, normal), segment and relation counts and constrained status. SKETCH_STATE if another sketch is open.")]
     public async Task<string> SketchEdit(
         [Description("Sketch name, e.g. Sketch1 (feature_list shows them).")] string sketch,
@@ -37,16 +37,16 @@ public sealed class SketchEditTools(SwSession session)
         ResultJson.Serialize(await _svc.InfoAsync(doc, sketch, cancellationToken));
 
     [McpServerTool(Name = "sketch_dimension_add", Title = "Add sketch dimension", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Adds a driving dimension in the open sketch and sets its value (no Modify dialog). kind: linear (a line's length, or the distance " +
+    [Description("Adds a driving dimension in the open sketch and sets its value. kind: linear (a line's length, or the distance " +
                  "between two entities), horizontal, vertical, radial or diameter (arc/circle), angular (two lines). Verified: the value reads back " +
-                 "and the geometry measures it; an over-defining or driven result is removed and refused. A warning says when the sketch solved to " +
-                 "another shape than drawn (a line turned round or mirrored, an end moved far): read it before going on. Returns the name (D1@Sketch1).")]
+                 "and the geometry measures it; an over-defining or driven result is removed and refused. A warning names a solve to " +
+                 "another shape than drawn (a line turned round, an end moved far): read it. Returns the name (D1@Sketch1).")]
     public async Task<string> SketchDimensionAdd(
         [Description("1-2 entities: segments {name:'Line1'}, sketch points {at:[x,y]} or {name:'origin'}.")] EntityRef[] entities,
         [Description("linear | horizontal | vertical | radial | diameter | angular")] string kind,
         [Description("Value in mm (all kinds but angular); omit to keep the current size.")] double? valueMm = null,
         [Description("angular: value in degrees.")] double? valueDeg = null,
-        [Description("Text position [x,y] sketch mm; for angular it picks the angle (put it inside the one you mean).")] double[]? textAt = null,
+        [Description("Text position [x,y] sketch mm; for angular, inside the angle you mean.")] double[]? textAt = null,
         [Description(DocDescription)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.DimensionAddAsync(doc, entities, kind, valueMm, valueDeg, textAt, cancellationToken));
@@ -55,7 +55,7 @@ public sealed class SketchEditTools(SwSession session)
     [Description("Adds a geometric relation in the open sketch. Takes: horizontal/vertical (lines, or points), coincident (point + point/line/arc; " +
                  "two segment end points merge), collinear/parallel (lines), perpendicular (2 lines), tangent, concentric, equal, symmetric " +
                  "(2 entities then the symmetry line), midpoint (point, line), intersection (point, 2 lines), fix, pierce (point + a model edge or " +
-                 "a segment of another sketch crossing the plane), merge (2 points). Verified: the relation was added (or the points merged) and the " +
+                 "a segment of another sketch crossing the plane), merge (2 points). Verified: added (or merged) and the " +
                  "solved geometry satisfies it; an over-defining one is undone; one already held is said so.")]
     public async Task<string> SketchRelationAdd(
         [Description("horizontal | vertical | coincident | collinear | parallel | perpendicular | tangent | concentric | equal | symmetric | " +
@@ -79,8 +79,8 @@ public sealed class SketchEditTools(SwSession session)
         Output.Json(_svc.ConstrainAsync(doc, steps, cancellationToken), progress, "sketch_constrain");
 
     [McpServerTool(Name = "sketch_trim", Title = "Trim sketch segment", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Trims away the piece of a segment of the open sketch at a point, up to the nearest intersections (trim to closest). " +
-                 "Verified: the segment got shorter, was split or removed. Returns the created, changed and removed segments.")]
+    [Description("Trims away the piece of a segment of the open sketch at a point, up to the nearest intersections. " +
+                 "Verified: the segment got shorter, was split or removed.")]
     public async Task<string> SketchTrim(
         [Description("Point on the piece to remove: [x,y] sketch mm or [x,y,z] model mm.")] double[] at,
         [Description(DocDescription)] string? doc = null,
@@ -97,8 +97,8 @@ public sealed class SketchEditTools(SwSession session)
         ResultJson.Serialize(await _svc.ExtendAsync(doc, segment, end, cancellationToken));
 
     [McpServerTool(Name = "sketch_offset", Title = "Offset sketch segments", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Offsets segments of the open sketch by a distance. A closed loop goes outward, inward or both (a 100x60 rectangle offset 5 " +
-                 "outward gives a 110x70 loop); an open chain goes left, right or both, seen along its first segment from start to end. Verified " +
+    [Description("Offsets segments of the open sketch by a distance. A closed loop goes outward, inward or both (100x60 offset 5 " +
+                 "outward: 110x70); an open chain goes left, right or both, seen along its first segment from start to end. Verified " +
                  "on the loop size or side and the new segments' distance; otherwise undone. Returns boxMm, and dimensions: the distance's " +
                  "dimension (one per side), by the name dimension_set and equation_set take.")]
     public async Task<string> SketchOffset(
@@ -111,20 +111,21 @@ public sealed class SketchEditTools(SwSession session)
         ResultJson.Serialize(await _svc.OffsetAsync(doc, segments, distanceMm, side, chain, cancellationToken));
 
     [McpServerTool(Name = "sketch_fillet", Title = "Sketch fillet", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Rounds a corner of the open sketch with a tangent arc (its two segments are trimmed). The corner is given by its two segments " +
-                 "or by the corner point. Verified: a new arc of that radius.")]
+    [Description("Rounds a corner of the open sketch with a tangent arc (its two segments are trimmed), given by its two segments or its point. " +
+                 "Verified: a new arc of that radius.")]
     public async Task<string> SketchFillet(
-        [Description("Fillet radius in mm.")] double radiusMm,
+        [Description("Fillet radius in mm.")] double? radiusMm = null,
         [Description("The corner's two segments, e.g. [{name:'Line1'},{name:'Line2'}].")] EntityRef[]? segments = null,
         [Description(CornerAt)] double[]? at = null,
+        [Description("Corners [{at:[x,y] sketch mm, radiusMm}] instead of the three above; all or none.")] FilletCorner[]? corners = null,
         [Description(DocDescription)] string? doc = null,
         CancellationToken cancellationToken = default) =>
-        ResultJson.Serialize(await _svc.FilletAsync(doc, segments, at, radiusMm, cancellationToken));
+        ResultJson.Serialize(await _svc.FilletAsync(doc, segments, at, radiusMm, corners, cancellationToken));
 
     [McpServerTool(Name = "sketch_chamfer", Title = "Sketch chamfer", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Cuts a corner of the open sketch with a chamfer line: type equal (distanceMm on both sides), distance_distance (distanceMm " +
                  "along the first segment, distance2Mm along the second) or distance_angle (distanceMm along the first segment, angleDeg from it). " +
-                 "Corner by its two segments or its point. Verified: the chamfer's ends lie at those distances (and that angle) on each segment.")]
+                 "Corner by its two segments or its point. Verified: the ends lie at those distances (and angle).")]
     public async Task<string> SketchChamfer(
         [Description("Chamfer distance in mm, along the first segment for the unequal types (with 'at' the result says which segment).")] double distanceMm,
         [Description("equal | distance_distance | distance_angle")] string type = "equal",
