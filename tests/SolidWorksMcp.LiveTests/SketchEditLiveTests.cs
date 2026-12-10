@@ -761,6 +761,33 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains("for a value that changed by 5 mm", w);
     }
 
+    [Fact]
+    public async Task An_arc_whose_centre_the_dimension_places_is_not_named_a_mirrored_shape()
+    {
+        // S181: an arc of radius 10 (centre [20, 0], -6° to 120°) whose start is fixed and whose centre is free. A horizontal
+        // dimension from the origin to the centre, 20 to 21: the centre slides along the circle of radius 10 about the start,
+        // to [21, 3.425], and the arc swings with it. Its ends move further than 1 mm, as they must: the dimension places the
+        // arc, so its move is no sign of a mirrored shape.
+        double a = -6 * Math.PI / 180, sx = 20 + 10 * Math.Cos(a), sy = 10 * Math.Sin(a);
+        var (doc, _, added) = await SketchAsync("s181_centre", "front",
+            new SketchEntity { Kind = "arc", Center = [20, 0], RadiusMm = 10, StartDeg = -6, EndDeg = 120 });
+        string arc = Name(added, 0);
+        var held = await Ed.ConstrainAsync(doc, [Rel("fix", At(sx, sy)), Dim("radial", 10, Seg(arc))]);
+        Assert.Null(held.Warnings);
+
+        var dim = await Ed.DimensionAddAsync(doc, [At(20, 0), new EntityRef { Name = "origin" }], "horizontal", valueMm: 21);
+        Assert.Equal(21, dim.Dimension.Value, 1e-6);
+        Assert.Null(dim.Warnings);
+
+        // Every corner where it must be: the start kept, the centre on the circle about it, the end on the arc.
+        var g = await SegmentAsync(doc, arc);
+        double cy = sy + Math.Sqrt(100 - (21 - sx) * (21 - sx));
+        Near([sx, sy], g.StartMm);
+        Near([21, cy], g.CenterMm);
+        Assert.Equal(10, g.RadiusMm!.Value, 1e-4);
+        Assert.Equal(10, Math.Sqrt(Math.Pow(g.EndMm![0] - 21, 2) + Math.Pow(g.EndMm[1] - cy, 2)), 1e-4);
+    }
+
     /// <summary>
     /// S82 (a): a trapezoid on the Front plane, 70 wide at the bottom (fixed), its sides leaning out 60° to a top 133.508
     /// wide at y 55, the top's ends symmetric about a fixed vertical centreline; the right side is a 3 mm line and a long

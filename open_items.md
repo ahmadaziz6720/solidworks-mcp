@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S189, S191 to S194, S196 to S198, S203.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182 to S189, S191 to S194, S196 to S198, S203.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -843,8 +843,8 @@ groups too):
 - [x] S173: committed (an arc's crossings off the arc fixed with it, same cause; default model, 126k tokens, 10.5 min, 52 calls; f0cfae2)
 - [x] S174: committed (the hint in the resolver, so every body parameter gets it; its assembly case filed Open as S203, not in this run; Sonnet, 113k tokens, 6 min, 32 calls; 7617dcf)
 - [x] S195: committed (Sonnet, 94k tokens, 6 min, 35 calls; ba4f099)
-- [x] S64 (r): committed (S204; Sonnet, 117k tokens, 10.5 min, 49 calls)
-- [ ] S181: committed
+- [x] S64 (r): committed (S204; Sonnet, 117k tokens, 10.5 min, 49 calls; f38e07d)
+- [x] S181: committed (its first half needed no change, the check already read the geometry just before the dimension; default model, 144k tokens, 8.5 min, 49 calls)
 - [ ] S184 (a): committed
 - [ ] S184 (b): committed
 - [ ] S65 (t): probed
@@ -2782,27 +2782,6 @@ Proposed: a probe of what the flag reads; then cleared by a forced rebuild, or t
 naming what needs the rebuild. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, a probe first (`## Run 2026-11-27`).
 
-### S181 - S42's mirrored-shape warning fires on right shapes: a step's move set against a change measured from where earlier steps dragged the geometry - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-11-28 ("two cut profiles redrawn in place", point 1), build
-`20261127-085502`, and 2026-12-03 ("an existing hand-made part edited", point 1), build `20261130-090728`; S42
-(closed 2026-11-12) met as a false alarm. (1) An annular-sector profile (two concentric
-3-point arcs, two lines) with a construction line from the arcs' centre to its foot: after the
-angular, the relations, the radii and the centre placed, a horizontal and a vertical dimension
-between the centre and the foot each warned "'Arc6' moved 0.958 mm for a value that changed by
-0.184 mm ... The sketch may have solved to the mirrored shape". Every corner read back within
-0.001 of the hand figure and the cut matched it (0.02 %); the change was measured from where
-the earlier relations had dragged the foot, not from where it was drawn. (2) A horizontal
-dimension from the origin to an arc's centre, after the construction line that set it was
-deleted: "'Arc2' moved 7.44 mm for a value that changed by 2.837 mm"; freed, the centre slid
-along the circle through the arc's fixed start, so the arc's move was bound to exceed the
-change. Both `ok` with the warning; a false alarm sends a session to read every corner.
-
-Proposed by the sessions: the warning compares against the geometry after the previous step,
-leaves out a segment the dimension itself places (an arc owning the centre point), or names
-the corners to check instead of a mirror. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 4. Decided 2026-12-05 in the plan, not the owner: the move measured against the geometry read just before the dimension, and a segment the dimension places left out, because both false alarms came from those two and S42's real case is kept by its own test (`## Run 2026-11-27`).
-
 ### S182 - No tool moves a feature in the tree - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-11-29 ("two leftovers of a mirrored end tab", point 1), build
@@ -3633,4 +3612,35 @@ Decided 2026-12-11 by the run, not the owner: the refusal comes before the call 
 Test before: live `SketchEditLiveTests.A_distance_between_parallel_lines_that_lie_on_each_other_is_refused_naming_that` (a Front sketch with a construction line (0,0)-(40,0) and a line (10,0)-(30,0), `parallel` between them, then a 4.5 `linear` dimension) failed: "expected FEATURE_FAILED, got VERIFY_FAILED: Step 1 of 1 (linear dimension) failed: A linear dimension on sketch segment Line2 and sketch segment Line1 would over-define the sketch (SOLIDWORKS made it a driven reference dimension); it was removed. ... Hint: Delete the dimension or relation that already fixes this size".
 Tests after: that test 1/1 (the refusal names "lie on one line" and the hint "Draw one of the lines off", through `sketch_constrain` and `sketch_dimension_add`, the sketch left with no dimension; the same pair 3 mm apart takes the 4.5 dimension); with the 16 dimension tests (`Dimension*`, `Angular*`, `Diameter*`, `Radial*`, the over-defining, mirrored-shape and model-edge ones) and 15 constrain, offset, origin, centre-rectangle, edit-dimension, point and info tests of `SketchEditLiveTests`, 32 of 32 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: two parallel lines on one line are refused for a `linear`, `horizontal` or `vertical` dimension before SOLIDWORKS is asked; before, SOLIDWORKS refused or made a driven dimension, so nothing that worked is refused.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S181 - S42's mirrored-shape warning fires on right shapes: a step's move set against a change measured from where earlier steps dragged the geometry - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Sorted out of the entries of 2026-11-28 ("two cut profiles redrawn in place", point 1), build
+`20261127-085502`, and 2026-12-03 ("an existing hand-made part edited", point 1), build `20261130-090728`; S42
+(closed 2026-11-12) met as a false alarm. (1) An annular-sector profile (two concentric
+3-point arcs, two lines) with a construction line from the arcs' centre to its foot: after the
+angular, the relations, the radii and the centre placed, a horizontal and a vertical dimension
+between the centre and the foot each warned "'Arc6' moved 0.958 mm for a value that changed by
+0.184 mm ... The sketch may have solved to the mirrored shape". Every corner read back within
+0.001 of the hand figure and the cut matched it (0.02 %); the change was measured from where
+the earlier relations had dragged the foot, not from where it was drawn. (2) A horizontal
+dimension from the origin to an arc's centre, after the construction line that set it was
+deleted: "'Arc2' moved 7.44 mm for a value that changed by 2.837 mm"; freed, the centre slid
+along the circle through the arc's fixed start, so the arc's move was bound to exceed the
+change. Both `ok` with the warning; a false alarm sends a session to read every corner.
+
+Proposed by the sessions: the warning compares against the geometry after the previous step,
+leaves out a segment the dimension itself places (an arc owning the centre point), or names
+the corners to check instead of a mirror. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 4. Decided 2026-12-05 in the plan, not the owner: the move measured against the geometry read just before the dimension, and a segment the dimension places left out, because both false alarms came from those two and S42's real case is kept by its own test (`## Run 2026-11-27`).
+
+
+Cause: `WarnFlips` set every changed segment's move against twice the value's change, the arc that owns the dimensioned centre point included. Held by its start or its radius, such an arc swings round the point it is held at as its centre's one coordinate changes, so its free end moves further than the value, on a right shape: case (2), and case (1) where the arc owned the centre dimensioned to the foot. The move itself was already measured from the geometry just before the dimension: a call reads the sketch as it starts, and `sketch_constrain` carries the state each step left (S55).
+Fix (`SketchEditService.WarnFlips`, `Placed`): a `linear`, `horizontal` or `vertical` dimension hands `WarnFlips` the points it places (its sketch points, and the centre of an arc or circle it measures to); an arc, circle or ellipse centred on one of them is left out of the move check. Its reversal ("now bends the other way") is still checked, and every other segment as before. `sketch_dimension_add` and `sketch_constrain` share the path. No description or option changed.
+Decided 2026-12-11 by the run, not the owner: no change for the first half of the plan's fix (the move against the geometry read just before the dimension), because the code already does that (a fresh read in `sketch_dimension_add`, the state the previous step left in `sketch_constrain`), and a second read a step would double a dimension step's cost (S55) for no case that showed a stale start; the false alarms came from the second half.
+Decided 2026-12-11 by the run, not the owner: a segment the dimension places is a round segment centred on a sketch point the dimension names or on an arc or circle it measures to, matched by position (0.001 mm) so a separate centre point held coincident counts too; a line ending on the dimensioned point is still checked, because S42's own test of a point slid along a fixed line warns on that line, and a model vertex or the origin places nothing.
+Test before: live `SketchEditLiveTests.An_arc_whose_centre_the_dimension_places_is_not_named_a_mirrored_shape` (a Front arc of radius 10, centre [20, 0], -6° to 120°, its start fixed and its radius dimensioned, then a horizontal dimension from the origin to its centre, 20 to 21) failed: "Assert.Null() Failure: Value is not null ... ["After the horizontal dimension, 'Arc1' moved 3.568" ...]", every corner right.
+Tests after: that test 1/1 (no warning; the start kept, the centre at [21, 3.425] on the circle of radius 10 about it, the radius 10 and the end on the arc); with S42's three tests (`A_dimension_that_solves_to_the_mirrored_shape_says_so`, `Constrain_names_the_step_that_mirrored_the_shape_and_a_relation_that_turns_a_line_says_so`, `A_dimension_that_moves_an_end_much_further_than_its_value_changed_says_so`, each still warning) and the diameter and angular, radial and horizontal, origin, model-edge, centre-rectangle, constrain-rectangle and inside-out angle tests of `SketchEditLiveTests`, 11 of 11 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
+Made stricter: none; a false alarm is taken away, and a mirrored arc still warns by its reversal.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

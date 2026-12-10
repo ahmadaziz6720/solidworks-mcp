@@ -515,7 +515,8 @@ public sealed class SketchEditService(SwSession session)
                      $"{string.Join(", ", diff.Changed.Take(FlipWarnMax).Select(n => $"'{n}'"))} into the mirrored shape. If the angle across " +
                      $"the vertex was the one meant, delete and redraw the segment, then pass textAt inside that angle, e.g. textAt " +
                      $"{SupplementTextPoint(items)} (sketch mm).");
-        WarnFlips(ctx, before, after, diff, is3D, $"{kind} dimension", target is double tv && kind != "angular" ? Math.Abs(tv - v0) : null, step);
+        WarnFlips(ctx, before, after, diff, is3D, $"{kind} dimension", target is double tv && kind != "angular" ? Math.Abs(tv - v0) : null, step,
+            Placed(kind, items));
         var info = FeatureVerifier.Dimension(dim);
         // S82 (a): the shape turned inside out with no line reversed (an angle taken across the vertex): a line collapsed.
         if (target is double ts && SketchShrink.Warning($"{kind} dimension", Lines(before, after, diff),
@@ -2434,9 +2435,13 @@ public sealed class SketchEditService(SwSession session)
     /// warning names each segment whose direction reversed (a line turned by more than 90°, an arc that bends the other
     /// way) and, for a dimension whose value changed by <paramref name="valueChange"/> (m; null for a relation or an
     /// angle), each segment with an end that moved more than twice that. A warning, not a refusal: it can be what was meant.
+    /// The move is measured from the sketch as it stood just before the dimension (in sketch_constrain the state the
+    /// previous step left, S55). A round segment centred on a point in <paramref name="placed"/> is left out of the move
+    /// check (S181): the dimension places it, and held by its ends or radius it swings further than its centre's coordinate
+    /// changes; a reversal of it still counts.
     /// </summary>
     private static void WarnFlips(SwContext ctx, SkState before, SkState after, SkDiff diff, bool is3D, string cause, double? valueChange,
-        string? step)
+        string? step, IReadOnlyList<Vec3>? placed = null)
     {
         // Below 1 % of the sketch's extent a move is the solver settling, not another shape.
         double floor = 1e-5;
@@ -2467,6 +2472,7 @@ public sealed class SketchEditService(SwSession session)
                 continue;
             }
             if (valueChange is not double dv) continue;
+            if (a.Kind is "arc" or "circle" or "ellipse" && placed is not null && placed.Any(p => p.DistanceTo(a.Center) <= 10 * Tol)) continue;
             double moved = a.HasEnds ? Math.Max(a.Start.DistanceTo(b.Start), a.End.DistanceTo(b.End)) : a.Center.DistanceTo(b.Center);
             if (moved > 2 * dv + floor)
                 found.Add($"'{n}' moved {Num(Units.Mm(moved))} mm for a value that changed by {Num(Units.Mm(dv))} mm");
@@ -2476,6 +2482,15 @@ public sealed class SketchEditService(SwSession session)
         ctx.Warn($"{step}After the {cause}, {list}. The sketch may have solved to the mirrored shape: if that was not meant, delete and " +
                  "redraw the segment, then constrain the angle its lines make as drawn before the distances.");
     }
+
+    /// <summary>
+    /// The points a distance dimension places (sketch coordinates, as before the value was set): its points, and the
+    /// centre of an arc or circle it measures to. The segments centred on them are not checked for their move (S181).
+    /// </summary>
+    private static List<Vec3> Placed(string kind, List<Item> items) =>
+        kind is "radial" or "diameter" or "angular" ? [] :
+        items.Where(i => i.R.Obj is ISketchPoint or ISketchSegment && i.Kind is "point" or "arc" or "circle")
+             .Select(i => i.Kind == "point" ? i.P : i.C).ToList();
 
     private static string Num(double v) => Math.Round(v, 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
