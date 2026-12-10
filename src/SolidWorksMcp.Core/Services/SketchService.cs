@@ -306,6 +306,9 @@ public sealed class SketchService(SwSession session)
             entry.ServerSketch = null;
             entry.LastSketch = name;
             var feat = EntityResolver.FeatureByName(d, name);
+            // S195: SOLIDWORKS drops a sketch left with nothing drawn when it closes; the name then names no feature.
+            if (feat is null)
+                ctx.Warn($"SOLIDWORKS dropped '{name}' on closing it: it is no longer in the feature tree (SOLIDWORKS drops a sketch with nothing drawn). Draw something before sketch_finish.");
             var closed = feat?.Specific() as ISketch ?? sketch;
             int relations = 0;
             try { relations = closed.RelationManager?.GetRelationsCount((int)swSketchRelationFilterType_e.swAll) ?? 0; }

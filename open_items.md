@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S189, S191 to S198, S203.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S189, S191 to S194, S196 to S198, S203.**
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -841,8 +841,8 @@ groups too):
 - [x] S65 (n): committed (S202; sketch_dimension_add's description changed, `docs/tools.md` regenerated; its run saw S144's live test `A_centre_rectangle_s_centre_point_is_named_and_dimensioned_to` fail on 470b3c3 too, "'entities[1]': 2 segments pass through [46.05, -66]: Line5, Line6", the step below added for it; default model, 206k tokens, 13 min, 103 calls; d16984c)
 - [x] S144's live test failing on 470b3c3, added 2026-12-11 by the run: probed (not reproduced: after a SOLIDWORKS restart it passed alone on d16984c twice, 16.4 s and 11.7 s, so a flake from SOLIDWORKS' state; nothing changed. `--filter-method` needs `*.<Class>.<Method>`, the class alone runs zero tests; default model, 57k tokens, 1.5 min, 10 calls; b375946)
 - [x] S173: committed (an arc's crossings off the arc fixed with it, same cause; default model, 126k tokens, 10.5 min, 52 calls; f0cfae2)
-- [x] S174: committed (the hint in the resolver, so every body parameter gets it; its assembly case filed Open as S203, not in this run; Sonnet, 113k tokens, 6 min, 32 calls)
-- [ ] S195: committed
+- [x] S174: committed (the hint in the resolver, so every body parameter gets it; its assembly case filed Open as S203, not in this run; Sonnet, 113k tokens, 6 min, 32 calls; 7617dcf)
+- [x] S195: committed (Sonnet, 94k tokens, 6 min, 35 calls)
 - [ ] S64 (r): committed
 - [ ] S181: committed
 - [ ] S184 (a): committed
@@ -3070,16 +3070,6 @@ centre (it named the body) and the part's `body_list` (`hidden: true`).
 Proposed by the sessions: a `hidden` flag per pair. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: a `hidden` flag per pair (`## Run 2026-11-27`).
 
-### S195 - `sketch_finish` of an empty sketch does not say SOLIDWORKS dropped it - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-03 ("a printed sloped cover edited", point 2), build
-`20261130-090728`. `sketch_finish` of an open sketch with no segments returned `"sketch":"<name>",
-"segments":0` and nothing more; SOLIDWORKS had dropped the sketch, and the next
-`feature_delete` of that name failed `ENTITY_NOT_FOUND`.
-
-Proposed: the result says the empty sketch is gone. Local, small. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 4: the result says the empty sketch is gone (`## Run 2026-11-27`).
-
 ### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-03 ("an assembly edited: components deleted", points 1 and
@@ -3613,4 +3603,22 @@ Decided 2026-12-11 by the run, not the owner: the hint sits in the resolver, so 
 Test before: live `ReferenceLiveTests.A_body_name_that_is_also_a_feature_name_is_refused_with_the_body_form` (a block; a reference point; `b: {name:<the body's name>}`) failed: "the refusal does not name the body form: INVALID_ARGUMENT: 'b' resolved to feature 'Boss-Extrude1', but this parameter needs face or edge or vertex or plane or axis or point or sketch_segment or sketch_point or origin or coordsys or body."
 Tests after: that test 1/1 (the refusal names {type:'body', name:'Boss-Extrude1'}; the typed form measures 100 mm to the point; a feature no body is named after, 'Sketch1', is refused with no word of it); `ReferenceLiveTests.A_point_measures_its_distance_to_a_body_by_the_nearest_face`, `Measure_rejects_bad_references` 1/1 each; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: none; a refusal gains a hint, nothing is accepted that was not.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S195 - `sketch_finish` of an empty sketch does not say SOLIDWORKS dropped it - BUILT 2026-12-11, proof: the scenario test of the group 4 build
+
+Sorted out of the entry of 2026-12-03 ("a printed sloped cover edited", point 2), build
+`20261130-090728`. `sketch_finish` of an open sketch with no segments returned `"sketch":"<name>",
+"segments":0` and nothing more; SOLIDWORKS had dropped the sketch, and the next
+`feature_delete` of that name failed `ENTITY_NOT_FOUND`.
+
+Proposed: the result says the empty sketch is gone. Local, small. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 4: the result says the empty sketch is gone (`## Run 2026-11-27`).
+
+Cause: `SketchService.FinishAsync` read the sketch back through `FeatureByName` and, when SOLIDWORKS had dropped the empty sketch on closing it (the name then names no feature), fell back to the stale sketch object, so the result read `segments 0` with nothing said of it.
+Fix: when the name no longer names a feature, `sketch_finish` adds a warning: "SOLIDWORKS dropped '<name>' on closing it: it is no longer in the feature tree (SOLIDWORKS drops a sketch with nothing drawn). Draw something before sketch_finish." The result's other fields are as before. No description or option changed.
+Decided 2026-12-11 by the run, not the owner: the word is a warning in the result, not an error and not a new field, because the call did what was asked (the sketch closed) and the owner's step asked the result to say it; the condition is the feature's absence read back, not `segments` 0, because that is what makes the next `feature_delete` fail, and the text says SOLIDWORKS drops an empty sketch rather than claiming the cause for every absence.
+Test before: live `SketchEditLiveTests.Finishing_an_empty_sketch_says_solidworks_dropped_it` (`sketch_start` on Top, `sketch_finish` with nothing drawn; then `feature_delete` of the name; then a drawn sketch finished) failed: "sketch_finish of the empty 'Sketch1' did not say SOLIDWORKS dropped it (warnings: )".
+Tests after: that test 1/1 (the warning names Sketch1, `feature_delete` of it `ENTITY_NOT_FOUND`, a Ø10 circle's sketch finished with no warning); with `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change` and `A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined`, 3 of 3 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
+Made stricter: none; a warning is added to a result that was `ok` and said nothing.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

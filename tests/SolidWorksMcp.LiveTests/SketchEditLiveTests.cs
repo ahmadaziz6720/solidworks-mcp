@@ -2282,6 +2282,27 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Finishing_an_empty_sketch_says_solidworks_dropped_it()
+    {
+        // S195: SOLIDWORKS drops a sketch left with nothing drawn when it closes; sketch_finish said only "segments":0, and the
+        // next feature_delete of the name failed ENTITY_NOT_FOUND. A drawn sketch's finish carries no such word.
+        string doc = await NewPartAsync("finish_empty");
+        var st = await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        var fin = await Sk.FinishAsync(doc);
+        Assert.Equal(0, fin.Segments);
+        Assert.True(fin.Warnings?.Any(w => w.Contains("dropped", StringComparison.Ordinal) && w.Contains(st.Sketch, StringComparison.Ordinal)) == true,
+            $"sketch_finish of the empty '{st.Sketch}' did not say SOLIDWORKS dropped it (warnings: {string.Join(" | ", fin.Warnings ?? [])})");
+        await Fails(ErrorCodes.EntityNotFound, () => new FeatureManagementService(S).DeleteAsync(doc, [st.Sketch]));
+
+
+        var st2 = await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [Circle([0, 0], 5)]);
+        var drawn = await Sk.FinishAsync(doc);
+        Assert.Equal(st2.Sketch, drawn.Sketch);
+        Assert.Null(drawn.Warnings);
+    }
+
+    [Fact]
     public async Task Editing_tools_need_the_servers_open_sketch()
     {
         string doc = await NewPartAsync("no_sketch");
