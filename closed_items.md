@@ -6663,6 +6663,123 @@ Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 4, in t
 (a) done in the run of 2026-11-27, group 4, split out as S205 (Waiting): `sketch_info`'s `relationList` gives each relation an `id` (`R` and 8 hex digits) that (b) takes; S205 says how it is made and found again.
 (b) done: moved to Waiting as S206, 2026-12-11 (the run of 2026-11-27, group 4). Closed 2026-12-11 by the run, not the owner: every point is split out to a Waiting item of its own (S205, S206) and nothing is left open here, as S148 and S153 were closed with their last point split out; the proof sits with S205 and S206.
 
+### S89 - SOLIDWORKS started by `sw_connect launch` cannot be reached from a later server process - CLOSED 2026-12-12
+
+Sorted out of the entry of 2026-11-16 (the scenario test of build `20261116-205845`), point
+6; S60 (b) again, closed 2026-11-14 for another cause. SOLIDWORKS started by `sw_connect
+{launch:true}` runs as `SLDWORKS.exe -Embedding` (parent: the DCOM launcher). After the
+session's client was stopped and resumed, the new server process got `NOT_CONNECTED:
+SOLIDWORKS is running (pid …) but can't be reached over COM: it may still be starting, or it
+runs with different privileges …` on every call, `sw_connect` too, with SOLIDWORKS
+responding, the old server process gone and none listed, same user and level. Likely: a
+SOLIDWORKS started through COM is not in the running object table, so only the process that
+started it holds it. Workaround: SOLIDWORKS stopped (a throwaway part's unsaved changes lost)
+and started from its exe; `sw_connect` attached at once. Met when a headless scenario test is
+stopped and resumed, which the run's check now does unasked.
+
+Proposed: `launch` starts the exe, so any later process attaches; the `NOT_CONNECTED` hint
+names a SOLIDWORKS started with `-Embedding` by another server process. Local, in
+`SessionService` and `SessionNotes`, not group 4's files: for the next plan, not this run.
+Not decided.
+Met again 2026-11-17 (findings 2026-11-17, "a turned printed part with a flange and a swept
+internal thread", point 1), build `20261117-012659`: SOLIDWORKS started by an earlier
+session's `sw_connect {launch:true}` (after a restart for S92) still ran and responded, with
+no main window title, when the next session's server started; `sw_status` and `sw_connect`
+both gave `NOT_CONNECTED: ... it may still be starting, or it runs with different privileges
+…`, no other `solidworks-mcp` process running. Workaround as above. A tell the hint could
+use: a process with no main window and no other server alive is this case, never "still
+starting".
+Met again 2026-11-17 (findings 2026-11-17, "a part's hole positions driven by globals after a
+restart", point 5), the same build, another side of it: `sw_connect {launch:true}` started
+SOLIDWORKS with no visible window (`MainWindowTitle` empty). The user, seeing none, started a
+second instance and opened an assembly there; the next `doc_open` of a part in the hidden
+instance came back `"readOnly":true` with "the file is open elsewhere (sharing violation)",
+and `sw_status` listed only the hidden instance's documents. The warning was clear; nothing
+showed that a second `SLDWORKS.exe` was running. Workaround: the hidden instance's documents
+closed (none dirty), its process ended, `sw_connect` attached to the user's, then
+`doc_activate {allowEdit:true}` on the user's word. Proposed by the session: `sw_status`
+lists every `SLDWORKS.exe` with its start time and which one the server is attached to, and
+`launch` shows the window (or says it is hidden); the proposal above (`launch` starts the exe)
+covers the second.
+Met again 2026-11-18 (findings 2026-11-18, "a custom sheet format made from the ISO one with
+`vba_run`", point 1), build `20261118-060615`: after the server process was restarted (to
+turn on `SWMCP_VBA`), every call failed `NOT_CONNECTED` on a SOLIDWORKS that `sw_connect
+{launch:true}` had started. An outside COM client's `GetActiveObject("SldWorks.Application")`
+failed the same way (`Operation unavailable`), which bears out the running object table as
+the cause. Workaround as above, by the user; unsaved drawing properties lost and set again
+(9 calls, two user round trips).
+Decided 2026-11-21 by the owner: taken into the run of 2026-11-21, group 3: `launch` starts the exe, so any later process attaches; the hint names a SOLIDWORKS started through COM (`## Run 2026-11-21`).
+Cause: `sw_connect {launch:true}` started SOLIDWORKS by COM activation
+(`Activator.CreateInstance`), which runs it as `SLDWORKS.exe -Embedding`; such an instance
+is not in the running object table, so only the process that created it holds it. Probed
+live: the instance so launched had its window titled (the server set `Visible`) after its
+launcher exited, and its command line read `... SLDWORKS.exe -Embedding`. Fix: `Launch`
+reads the exe from `SldWorks.Application`'s `LocalServer32`, starts it as a process
+(window shown, as the user would), and waits until it is in the running object table and
+`StartupProcessCompleted` (180 s, as before; an exe that exits during startup is
+`NOT_CONNECTED` with its exit code). `NOT_CONNECTED` for a running SOLIDWORKS out of the
+table reads each `SLDWORKS.exe`'s command line (`SessionNotes.CommandLine`, by
+`NtQueryInformationProcess`); with `-Embedding` it says "it was started through COM by an
+earlier server process: only it could reach it", the hint "close that SOLIDWORKS (saving
+their work; with no window shown, end SLDWORKS.exe) and start SOLIDWORKS from its exe, then
+call sw_connect", never "still starting"; with another server process running it names
+that process as the one that started it, keeping "never end it yourself". No description
+changed.
+Before: the new `M0LiveTests.Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches`
+(SOLIDWORKS ended, `sw_connect {launch:true}` from a fresh session, then a VBScript
+`GetObject(, "SldWorks.Application")` in `cscript`) failed, "An outside COM client could
+not reach the launched SOLIDWORKS: ... Microsoft VBScript runtime error: ActiveX component
+can't create object: 'GetObject'", and the fixture's own session then got the old
+`NOT_CONNECTED ... it may still be starting ...`. After: it passes (the outside client reads
+revision 31, the fixture's session finds "a new one"), 1/1; with `Connect_reports_the_revision`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before` and
+`Status_gives_a_failed_call_s_error_code_not_its_text`, 3/3; unit tests 322/322 (new in
+`SessionNoteTests`: the hint with and without another server process, the `-Embedding`
+tell, the command line read, the exe from a `LocalServer32` value); `check_repo` ok.
+Made stricter: a SOLIDWORKS started through COM is no longer reported as possibly still
+starting; nothing that passed is refused.
+Decided 2026-11-22 by the run, not the owner: the tell is `-Embedding` on `SLDWORKS.exe`'s
+command line, not the empty main window title the plan named, because the probe showed a
+COM-started SOLIDWORKS with a titled window, and one still starting has no title either:
+the command line marks this case and only it.
+Decided 2026-11-22 by the run, not the owner: with another server process running, a
+SOLIDWORKS started through COM is named so too, the hint naming that process, because
+`-Embedding` holds whichever process started it, and "still starting" is false either way.
+Decided 2026-11-22 by the run, not the owner: the live test ends SOLIDWORKS itself and
+skips when a document is open, because launch can only be tested with none running and
+the assembly fixture needs one at its start.
+Local: on `sw2023`, `46920a1`; in build `20261122-030022`. Upstream: not yet
+decided.
+Checked 2026-11-22 by the run's check (build 20261122-030022, point 2): with SOLIDWORKS
+running, launch attached to it, no second instance; the launch path not reached.
+Decided 2026-11-22 by the run, not the owner: the proof moved to a session that runs
+`sw_connect {launch:true}` with SOLIDWORKS closed, because a headless check may not end
+SOLIDWORKS; the live test holds the path meanwhile.
+Checked 2026-12-05 by working sessions' entries (findings 2026-11-29, "two leftovers of a
+mirrored end tab", point 4, build `20261127-085502`; 2026-12-02, "reading two printed parts' joint",
+point 1, and 2026-12-04, "shortening a frame's legs", point 3, build `20261130-090728`): `sw_connect
+{launch:true}` with SOLIDWORKS closed started it in under a minute and attached at once, each
+time. A later server process reaching it was not shown, and one entry (2026-12-02, "a vendor
+STEP assembly imported, one part cut", point 6) met a SOLIDWORKS started by another session's
+server, with no `-Embedding`, that this session could not reach; a SOLIDWORKS the user started
+from its exe was met out of the running object table the same day. Both are S189.
+Decided 2026-12-05 by the sort, not the owner: kept Waiting rather than held, because the
+launch path held but the reach by a later process, which the fix promises, was met failing
+once, by a cause not shown to be S89's; nor sent back to Open, for the same reason.
+
+Held 2026-12-11: working sessions' entries (findings 2026-12-11, "a large assembly opened
+read-only to read the space around a new mount", point 1; "one printed part built and saved",
+point 1), build `20261130-090728`: a SOLIDWORKS launched by `sw_connect {launch:true}` ran as
+the plain exe (no `-Embedding`, its parent the server process), and a later server process,
+another session's, attached to one launched 20 minutes before and worked on it (`doc_open`,
+`view_screenshot`, `asm_component_list`). Launches with SOLIDWORKS closed attached at once in
+about ten sessions of 2026-12-08 to 12-11. The losses met after them are S109's and S231's, met
+by the very process that launched too.
+Decided 2026-12-12 by the sort, not the owner: held and closed, because both halves of the fix
+were seen, the exe started plainly and a later process reaching it, and the failures of
+2026-12-05 and since are an instance leaving the running object table after it was reached,
+which S109 holds.
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,

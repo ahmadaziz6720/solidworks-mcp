@@ -4021,6 +4021,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 5. S81, met again: `doc_rebuild {force:true}` after the server's own `vba_run` delete in an assembly it owned: "'….SLDASM' was modified outside this server since its last change (by the user?)."
 6. Held: `dimension_set` on six parts adopted by `doc_activate {allowEdit:true}` while loaded by the assembly, each volume change matching a hand figure (a profile's extension 49 814 mm³, a plate's 399 360 with its edge chamfers, two shafts to the mm³), and in-context parts and mirror components of the assembly followed the moved members at the rebuild. Saved through `vba_run` `Save3(1+4)` (save referenced), every dirty document written in one call. Bears on S187 (no save with references).
 
+Sorted into S212 (1), new; S65 (1), met again; S177 (2), met again; S151 (3), met again; S213 (4), new; S81 (5), met again; S187 (6), met again. Nothing to file (6): held.
+
 **2026-12-08: a second assembly copied to a new folder and widened, and a subassembly placed in a check assembly**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4029,6 +4031,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. `swApp.GetDocumentDependencies2(<closed copy>, False, False, False)` listed, for a reference whose file name matched a document already open from another folder, the open document's path, not the one stored in the file: read alone, the reference looked repointed already. `ReplaceReferencedDocument(<copy>, <old stored path>, <new path>)` returned `True` all the same, and the copy loaded the right file. A check of repointed copies by that call is only good with no same-named document open.
 3. S81, met again: `doc_save` after the server's own `vba_run` (`ForceRebuild3` on parts it opened, `ReplaceReferencedDocument` on closed copies) warned "'….SLDPRT' was modified outside this server since its last change (by the user?)", on four documents.
 4. Held: the shell-copy-and-repoint route of the entry above, a second time: 19 references repointed, each `True`; after `doc_open` of the copy no document from the source folder was loaded. `equation_set` with several rows (a new global and three dimensions bound to it) in one call, its `volumeDeltaMm3` matching a hand figure to 2 mm³ of 87 976.
+
+Sorted into S214 (1), new; S211 (2), new; S81 (3), met again. Nothing to file (4): held.
 
 **2026-12-08: a multibody drum part lengthened, a ring of holes patterned along its axis, a hub's bore enlarged; a cap part cut down to one body**
 
@@ -4040,6 +4044,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 4. `equation_set` with a count global (`Lanes = 5`, written bare as a count) warned each time "Bare number(s) 5 in '5' are in the document's units; write units … unless they are counts or factors". Noise on a count; harmless.
 5. Held: `sketch_delete` of a construction line carrying three midpoint relations (relations 6 to 2), then `sketch_constrain` with a `vertical` relation ("already held … no relation added") and a vertical dimension from the origin, so a hole that had followed the tube's mid-length moved back by its own dimension. `feature_pattern_linear {features:[a cut, its circular pattern], count:5, spacingMm:60, direction:"+y"}`: "instance faces at the expected positions: 80/80", -271.419 against -271.43 by hand. `equation_set` of five globals at once to a second set: -34 851.297 against -34 851.2 by hand, and back to the same volume to the 0.001. A through-all cut across two bodies from a base plane: -17 907.078 against -17 907.1.
 
+Sorted into S157 (1), met again; S215 (2), new; S187 (3), met again; S216 (4), new. Nothing to file (5): held.
+
 **2026-12-08: a one-lane printed part widened and its per-lane features (a slot cut, a one-sided lip, a nose boss, a trim cut) patterned to five lanes both ways from a seed on the mid-plane**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4048,6 +4054,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. Warnings on right results, S84 / S119 met again in other forms: `feature_pattern_linear` of two cuts and two bosses warned "The new faces' area is 0.479 x 2 seed copies: instances overlap, merge or are clipped." though every instance's faces matched the seed's area for area (`face_list {near}` at the seed and at one instance, 20 faces each, equal areas) and the volume per instance matched a hand figure to 0.06 mm³. `feature_mirror` of the two patterns warned the same at 0.554 and "8 of 70 instance faces were not found where expected (instances may merge with each other or the body)", where the mirrored cuts and bosses fell on existing geometry by design and only the one-sided bosses added anything: +8 640 against 4 x 2 160 by hand, exact. Reported `ok` with the warnings; the result was right. Expected: a copy that coincides with geometry already there named as such, not as a possible fault.
 3. Held: `feature_rollback` step by step returns `volumeDeltaMm3` and the model's volume at each bar, which gave each seed feature's own volume (-6 082.665, +2 160, +22 598.444, -21 738.424) in four calls with nothing suppressed; a suppress would have taken a mirror and its walls with the lip. `equation_set` on a pattern's count dimension (`D1@<pattern>` = an expression of a count global) drove the count: the global 5 to 3 removed two instances, +1 805.117 against 2 x 902.6 by hand, and back. A spacing equation on both patterns followed a second value (the instance faces read at the new pitch by `face_list`), so S175's case did not arise on patterns made fresh. `direction:"-z"` was flipped by the tool itself ("direction flipped (SOLIDWORKS' default ran the other way)"), the instances where asked.
 4. The bare-number warning on a count global and on a count expression (`(... - 1) / 2 + 1`), as in the entry above, point 4: noise on counts.
+
+Sorted into S65 (1), part (w); S217 (2), new; S216 (4), new. Nothing to file (3): held.
 
 **2026-12-08: a one-lane printed part whose lane is an outward shell with open faces, widened and the lane copied to five along one axis**
 
@@ -4058,6 +4066,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. S157 (b), met again in another tool: `body_move` with `copies` named its `MoveCopyBody` features `-1` and `-2`; `feature_rename` worked.
 4. Lesson: bodies added by rollback before existing extrudes are not merged by them when the bar goes back to the end (their feature scope held only the body they were made on). `feature_rollback {to:"end"}` read `bodies: 5`, no warning. `body_combine {operation:"add"}` (experimental) of the main body and four copies held: "union 108017.493 mm³ = 84536.369 + 27576.308 - overlap 4095.184 mm³", the overlap 4 x 1 023.796 by hand, exact; it then followed a second set of three globals (-3 247.252 against -3 247.25 by hand) and back to the same volume.
 
+Sorted into S65 (1, 2), part (x); S157 (3), met again. Nothing to file (4): held.
+
 **2026-12-08: eight small new parts: a round bar, a welded stand of two plates and a square tube, a slotted plate, a profile stub, a block, three vendor placeholders (two revolves)**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4066,6 +4076,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. Held: `sketch_add` of two centre rectangles drawn square warned of the `equal` relation SOLIDWORKS made (useful), and snapped the inner square's corner onto the outer one's diagonal (`coincident: Line5, Line9 end`), harmless for concentric squares. `sketch_constrain` with `coincident` of `{at:[0,0], type:"sketch_point"}` and the origin warned that two points lay there and took a free one ("already held ... no relation added"); the sketch read fully defined after two dimensions.
 3. Held: `sketch_add` `slot {from, to, widthMm}` makes 2 arcs and 2 lines with no relations; four `tangent`, one `horizontal`, one `equal`, a radius, the centre distance and the centre's position fully defined it in one `sketch_constrain` (9 and 10 steps). Cuts from it matched hand figures to 0.02 mm³; `feature_pattern_linear` 2 x 2 (`direction:"+x"`, `direction2:"-z"`) flipped direction 1 itself and placed 12/12 faces.
 4. Held: one `fix` step over 21 segments (a 20-line polyline and a circle) fully defined a placeholder section in 8.6 s; `feature_revolve` with no `axis` took the sketch's only centerline (volumes to the hand figure, exact). `equation_set` of two and five globals to a second set and back, on three parts, each `model.volumeMm3` matching a hand figure to 0.01 mm³ and returning to the first value; no S92 state met in about 2.5 hours of the process.
+
+Sorted into S64 (1), met again. Nothing to file (2, 3, 4): held.
 
 **2026-12-08: an assembly of 18 parts placed by transforms and fixed, then a check assembly of it and a second subassembly**
 
@@ -4078,6 +4090,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 5. Held: `asm_insert {originMm, rotation:{axis, angleDeg}}` with angles of 90 and 135.7147 deg read back the rows given to 6 places; `asm_component_move {absolute:true, rotation:{axis:[0,1,1], angleDeg:180}}` gave rows [[-1,0,0],[0,0,1],[0,1,0]]; float, move, fix again in three calls. Overlap volumes "cross-checked against the overlap bodies". Faces 0.00007 mm apart were not listed as touching under `includeCoincident`, as expected of SOLIDWORKS' tolerance.
 6. Held: `doc_rebuild {force:true}` on the top assembly listed the 36 documents it left dirty (`leftDirtyOwned`, `leftDirtyForeign`); `doc_close` of the saved top assembly then closed the second subassembly's 22 documents, dirty from that rebuild, unsaved, naming them in a warning ("SOLIDWORKS also closed: …"); `doc_close {discard:true}` of the first subassembly closed its 15. No part file's mtime changed.
 
+Sorted into S218 (1), new; S210 (2), new; S211 (3), new; S197 (4), met again. Nothing to file (5, 6): held.
+
 **2026-12-08: a hung macro engine carried over from another session's server, and a job split over five sequential subagents on one SOLIDWORKS**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4086,6 +4100,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. Held: `doc_open {readOnly:true}` of an assembly whose children share file names with documents another server had left open would have resolved them to the open ones; closing those first (by the restart) avoided it. The tool's result names missing references, not same-name substitutions (the earlier entry's point 3, the same gap at open).
 3. Held: five subagents in turn, one SOLIDWORKS, each opening, editing, saving and closing its own files; `sw_status` at each start showed no document left by the one before. No call collided. One `BUSY` in this session when two reads were sent in parallel ("could not start within 20 s because 'feature_list' ... is still in progress"): send reads one at a time to the one process.
 4. `doc_close {save:true}` returned `"dirty": true` for both parts, saved (file times 11:32:51, the call's second): the result reads as unsaved. Met by a subagent the same day (its entry); confirmed here.
+
+Sorted into S214 (1), new; S211 (2), new; S177 (3), met again; S187 (4), met again. Nothing to file (2, 3): held.
 
 **2026-12-08: two subassemblies of a top assembly swapped for same-named copies on the closed file, one component added and seven mates remade**
 
@@ -4098,6 +4114,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 5. S191, met again in a new form: `asm_mate_add` distance warned "put a on the other side of b: 83.016782 mm along its normal before, -289.019428 mm after", where the side was the right one. The "before" was a position an earlier `width` mate had dragged the floating component to along its free axis (about 280 mm, listed under `moved`, S183). The warning compares against where the last solve left it, not where it was inserted.
 6. Held: `ReplaceReferencedDocument` on a closed parent while a same-named copy was open (the earlier entry's point 2: `GetDocumentDependencies2` read the copy's path before the call, as warned); the open then loaded the copies, a `vba_run` over `GetComponents(False)` listing 144 components, none from the original folders. `asm_insert` with `rotation {axis:[0,1,0], angleDeg:180}` read back within 0.001. `asm_mate_add width` with four face ids, "the tab is centred between the width faces". `doc_save` in place of the top assembly wrote that file only: no subassembly or part file's mtime changed, the subassemblies' own references untouched.
 
+Sorted into S219 (1, 2), new; S220 (3), new; S177 (4), met again; S191 (5), met again. Nothing to file (6): held.
+
 **2026-12-08: a hole in a weldment part's plate widened by two sketch dimensions, its appearance changed, and the parent assembly's interference read again**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4106,6 +4124,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. `doc_rebuild {force:true}` on that assembly left 80 documents dirty (`leftDirtyOwned`, `leftDirtyForeign`), most of them vendor parts no edit touched. Listed as it should be; the cost is that a save of the parent would write them all. Held: the part edited was saved alone by `doc_save` on it, the parent not saved.
 3. Missing tool: a component's extent at a given level (a section's box), to tell what of one part stands through a plate. Done by `vba_run`, three calls: `IComponent2.GetBox` for whole boxes, then the faces of one component's bodies by `GetBodies2` / `Face2.GetBox`, which come in the part's frame, mapped by `Transform2.ArrayData` by hand. A first try through `InterferenceDetectionMgr.GetInterferences` failed on the interference body: neither `InterferenceBody` nor `Body` is a property of the object late-bound in the macro ("438: Object doesn't support this property or method"). Wanted: `asm_interference` returning each overlap body's box (it already cross-checks their volumes), which would have answered this in the one call.
 4. Held: `dimension_set` of two sketch dimensions in one batch, `volumeDeltaMm3: -64560` against the hand figure -64 560 exactly. `appearance_set` on the whole part, the previous colour returned; bodies with no colour of their own took it.
+
+Sorted into S209 (1), new; S187 (2), met again; S210 (3), new. Nothing to file (4): held.
 
 **2026-12-08: copied parts driven by new equations, a body pattern made by `vba_run`, two subassemblies placed by plane mates**
 
@@ -4116,6 +4136,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. **S81, met again**: after two `vba_run` calls that each added a feature, the next `feature_rename` warned "'<part>' was modified outside this server since its last change (by the user?)". The only change was the server's own `vba_run`.
 4. **NOT_CONNECTED at the session's start** with a SOLIDWORKS the user started from its exe, an assembly open in it: `Process.Responding` false and no CPU over 5 s, while the hint said "it may still be starting, or it runs with different privileges". It was hung; minutes later it was gone, and `sw_connect {launch:true}` attached. A tell for the hint: a process not responding with no CPU is hung, not starting (S150, S189 nearby).
 5. Held: `equation_set` of six globals on a new empty part (S92 not met); every `equation_set` volume against hand figures to the third decimal, on five parts and two variable sets; `sketch_constrain` with an arc's centre made coincident with the origin by `{at, type:"sketch_point", tolMm:0.0001}`; `body_combine add` read its overlap exactly; `asm_insert` with an axis and angle read back as the matrix wanted; `doc_rebuild {force:true}` before `asm_interference` after the parts changed under two subassemblies.
+
+Sorted into S65 (1), parts (w) and (x); S191 (2), met again; S81 (3), met again; S189 (4), met again. Nothing to file (5): held.
 
 **2026-12-08: a small machined bracket (six features) and its A3 drawing, 14 dimensions**
 
@@ -4128,6 +4150,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 5. Held: every feature's `volumeDeltaMm3` against hand figures to the third decimal (base, a boss with a full-round top, a through hole, the slot, a mid-plane rib, two R10 fillets: 151 033.141 against 151 033.1); `material_set` read back density 7 900; custom properties linked to `SW-Material@` resolved; 14 `drw_dimension_add` calls each checked against the geometry (radial, diameter, to an arc's centre), with no false values (S4 not met); `drw_annotation_edit` move, delete and text; PDF export.
 6. **`drw_dimension_add` and `drw_annotation_edit move` report "clear of ... the title block" for a dimension whose line runs into it**, reported `ok`. A horizontal chain dimension placed 8 mm below the title block's top edge, its text box left of the block, had its dimension line and arrow end inside the block's left edge; both calls' checks said clear. The check reads the text box only, not the dimension and extension lines. Found by the owner on the sheet; the PDF read by the session had passed it. Fixed by moving the view up 8 and the dimension text above the block's top. Bears on S136 (a "no overlaps" result that missed an overlap). Proposed: the clearance check takes the dimension's line and arrows' extent, not only its text.
 
+Sorted into S65 (1), met again; S10 (2), met again; S221 (3), new; S222 (6), new. Nothing to file (5): held. Not filed (4): a lesson, the edge picked stops at the fillets.
+
 **2026-12-08: two printed parts from a written plan (13 and 11 features, globals and a second set each), one replacing a component in a subassembly, an envelope part for a clearance check**
 
 Server build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4137,6 +4161,8 @@ Server build `0.1.0-sw2023-20261130-090728+e614682`.
 3. **`asm_replace` keeps the old component's transform** (by design), and the new part's origin sits 3 mm off the old one's: putting it at its place took `asm_component_set fixed:false`, `asm_component_move absolute`, `asm_component_set fixed:true`, three calls after the replace. Missing: an `originMm` / `rotation` on `asm_replace`, as `asm_insert` has.
 4. Held: every boss and cut's `volumeDeltaMm3` against hand figures worked to the third decimal (24 features, two parts), the equations' `model` volume at two sets of globals each, `face_list {feature}` reading a round's area to find where it ran, `asm_interference {components, includeCoincident}` on a scratch assembly holding an assembly and an envelope part, both closed with `discard`. `equation_set` held through about 60 equations in one session, no restart.
 
+Sorted into S223 (1), new; S224 (3), new. Nothing to file (2, 4): held.
+
 **2026-12-08: a printed disc part edited (features deleted, a pattern split in two, a boss and holes added), then the connection lost**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4145,6 +4171,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. **`feature_delete {features:[two features, their two absorbed sketches], deleteEquations:true}` failed `VERIFY_FAILED`** ("'… sketch', '… sketch' still exist after the delete (removed: …)") **with the two features deleted and not restored**, and the equation on one of them (`"D1@<feature>" = "RimL"`) left in place in spite of `deleteEquations:true`, read by `equation_list` after. The dry run had listed the sketches as `keptAbsorbed`. Workaround: the sketches deleted by a second `feature_delete`, the equation by `equation_delete {lhs}`; 2 calls. Proposed: absorbed sketches named in `features` are deleted with their feature (or refused before anything is deleted), and `deleteEquations` applies to what was removed even when the verify of the rest fails.
 3. Held: `feature_pattern_circular {count:2, equalSpacing:false, totalAngleDeg:114}` without `reverse` read "counter-clockwise: the instances at +114° from the seed" about `[0, 1, 0]`, and the copy was where that sense puts it (checked by `face_list {near}`); `dimension_set` of a pattern's count and angle (3 at 60 to 2 at 120) read one instance less, -2 768.558 to the third decimal. Every cut and boss against hand figures to 0.1 mm³; the second set of eight globals in one `equation_set` and back.
 4. **After the owner closed SOLIDWORKS's window, its process stayed (S150, met again)**: no window (`MainWindowHandle` 0), CPU idle over 5 s and over a 90 s `Wait-Process`; `sw_status` still read it as "running … can't be reached over COM … may still be starting". `sw_connect {launch:true}` would not start a second, rightly. Ended by `Stop-Process` on the owner's word to start SOLIDWORKS, then `launch` held (new PID, 17:48), and the part the owner had saved read back its volume and face count exactly.
+
+Sorted into S109 (1), met again; S215 (2), new; S150 (4), met again. Nothing to file (3): held.
 
 **2026-12-08: three printed multi-body and single-body parts made pattern-from-the-first-instance, a new flange variant, an assembly re-checked; the connection lost three times**
 
@@ -4158,6 +4186,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 6. **An extrude's start offset has no dimension.** `ExtrudeFeatureData2.FromType = 3`, `FromOffsetDistance` set: `ModifyDefinition` True, but the feature listed only its depth `D1`; `Parameter("D2@…")` and up were Nothing. So no equation can drive it. Mid-plane with a start offset: `ModifyDefinition` False.
 7. Held: `body_move {translateMm}` then `equation_set` on its `D3@`, the body following at three values; `feature_pattern_linear {direction:"-z"}` flipping SOLIDWORKS' sense itself and saying so; `feature_mirror` of a linear pattern of four features, the volume back to the third decimal; `sketch_constrain` with 24 steps in one call (33 s), fully defined; `feature_pattern_circular` about a cylindrical face, 3 at 120°, to the third decimal; `asm_interference {includeCoincident:true}` after an assembly equation and a forced rebuild.
 
+Sorted into S109 (1), met again; S214 (2), new; S65 (3), part (z); S65 (5), part (y); S65 (6), a line in (i). Before its fix: S206 (4). Nothing to file (7): held.
+
 **2026-12-08: a printed stand redesigned (ribbed web, tapered ribs, slots with sketch fillets), its mirror part derived, a vendor placeholder built, two subassemblies re-placed**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4167,6 +4197,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. **`asm_replace` keeps the old component's transform, three calls more to place the new one (the entry before this one's point 3, met again twice)**: the replacing part's origin sits 8 off the old one's; `asm_component_set fixed:false`, `asm_component_move absolute`, `asm_component_set fixed:true`.
 4. Held: `part_derive` mirror about a standard plane, linked, the mirror's volume exact and following the source after its second set (S151's link point); `equation_set` with 13 globals at once and back, every feature reading its hand figure; `asm_interference {components, includeCoincident}` naming the meant contacts only; `model_review` clean on a 70-face part and a 20-component assembly after a forced rebuild.
 
+Sorted into S177 (1), met again; S179 (2), part (e); S224 (3), new. Nothing to file (4): held.
+
 **2026-12-08: a vendor part replaced a placeholder in two subassemblies, its frame mapped and the instances re-placed**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4174,6 +4206,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 1. **`face_list {surface:"cylinder", parallelTo:"y", radiusTolMm:50}` on a 440-face imported body took 30.5 s**; a second `face_list` sent beside it came back `BUSY: 'face_list' could not start within 20 s`, dropped (S177 bears on it: the same pattern as `vertex_list` in an assembly). The one result (55 faces) gave the frame. Workaround: calls one at a time on a large body. Proposed: `face_list`'s description says a broad filter on a large imported body walks every face and can take tens of seconds.
 2. **`asm_replace` keeps the old transform (the entry before this one's point 3, met again twice)**: here wanted, as the new part's frame differed by a rotation, not an offset; `asm_component_set fixed:false`, `asm_component_move {absolute:true, rotation:{axis:[1,0,1], angleDeg:180}}`, `fixed:true`, 3 calls per instance. Held: the move read back the axes exactly, and its `rotatedDeg` reported the relative angle from the old orientation (180 for an absolute -90 about Y over a Z 180), which is right but reads like the input was ignored.
 3. Held: `asm_replace {allInstances:true}` on a component with no mates, `matesInError` empty; `asm_interference {components, includeCoincident:true}` naming only the meant contacts in each subassembly; the top assembly 0 overlapping after a rebuild.
+
+Sorted into S177 (1), met again; S224 (2), new. Nothing to file (2, 3): held.
 
 **2026-12-08: a printed drum's hub rebuilt as a body apart (flange, tube, land, gussets), a stand's motor arm, a new bracket, two subassemblies re-placed and their parent's mates moved**
 
@@ -4185,6 +4219,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 4. **`equation_set`'s bare-number warning fires on a factor**: `"HubBoltPCD" / 2 / sqr(2)` warned "Bare number(s) 2 … are in the document's units" once per equation, four times for four equations, though a divisor and the argument of `sqr` are factors, as the warning itself allows. Proposed: no warning for a number that divides, multiplies or is a function's argument; one warning per call for the same text.
 5. Held: `feature_delete` of two components by name in an assembly (no mates), the count read back; `asm_component_list`'s warning that a parent read a stale subassembly (9 against 10 children), naming the save and forced rebuild that cleared it; `asm_component_move {absolute:true, rotation:{axis:[0,0,1], angleDeg:0}}` for an identity, and 180 about (1,0,1) and -90 about Y, each read back; `body_combine {operation:"add"}` with six tool bodies, the overlap figured in its check; `equation_set` of four and five globals as a second set and back, each part reading its hand figure to the third decimal.
 
+Sorted into S65 (1), part (x); S225 (2), new; S81 (3), met again; S180 (3), met again; S216 (4), new. Nothing to file (5): held.
+
 **2026-12-08: a body taken out of a multi-body printed part into a part of its own, placed in its subassembly**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4194,6 +4230,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. **`sketch_constrain` resolved `{at:[x,y]}` given at where a circle's centre would be after earlier steps moved it** to the circle itself, warning "no segment exactly at [-17.678, -17.678]; used Arc3, 0.94163 mm away"; the dimension still went to the centre and read back right. Caller's error (the tool says references resolve before the first step). The warning saved a check. Held.
 4. Held: a new part rebuilt from a body's features in another part's frame moved along one axis, each feature reading the old body's figure to the third decimal (+14 137.167, +18 067.299, +143.139, +1 375.564 twice, -226.823), the total exact; `asm_insert` with a rotation about Y of 135.7147 deg, the matrix read back identical to a sibling's; `asm_interference {includeCoincident:true}` naming the new contact only; a parent's forced rebuild showing the same contacts at the same coordinates.
 5. **S92, met again, mid-session after writes had held**: after this entry's part was built and its second set read right, with an assembly's forced rebuild and interference in between, `equation_list` on two parts read every derived row as 0 (`"DrumL" = "Lanes" * "RingPitch"` value 0, `"<var>" / 2 / sqr(2)` value 2), and the server's warning named the restart state. SOLIDWORKS had run about 4 h. Caught before any write; the restart was left to the owner, nothing written.
+
+Sorted into S215 (1), new; S216 (2), new; S92 (5), met again. Nothing to file (3, 4): held.
 
 **2026-12-08: printed parts edited across a two-stand assembly, a linked mirror part and a new bracket, three assemblies checked**
 
@@ -4205,6 +4243,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 4. **S92 held after a fresh launch**: once the owner closed SOLIDWORKS and `sw_connect` launched it again (a new PID read), equations read right for about 2.5 h: 6 parts edited or made, second sets on four of them and set back, then 3 assemblies opened last, two forced rebuilds and three `asm_interference` runs. In this session the parts were edited first and the assemblies opened last, as the usage notes advise.
 5. Held: `part_derive {kind:"mirror"}` about the Right plane (same volume, box reflected), and a linked mirror part following a later feature in its parent by a forced rebuild, the delta exactly the parent's; `asm_component_move` with a rotation of 180 about Z and a translation in one call, both read back; `asm_insert` with a rotation of 180 about Z, fixed; `equation_set` of seven globals as a second set and back, each new part's volume matching the hand figure to the third decimal.
 
+Sorted into S180 (1), met again; S81 (2), met again; S187 (3), met again; S92 (4), a line in (c). Nothing to file (5): held.
+
 **2026-12-09: two printed parts of a fixed pair re-mounted in an assembly: features deleted, a profile sketch redrawn, a flange, holes and mirrors added, second sets, interference with touching**
 
 Build: `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4214,6 +4254,8 @@ Build: `0.1.0-sw2023-20261130-090728+e614682`.
 3. **S81, met again**: a forced `doc_rebuild` of the top assembly warned "'….SLDASM' was modified outside this server since its last change (by the user?)"; between it and the previous forced rebuild the server ran only part `equation_set` calls. Reported as a warning, the result was right.
 4. Held: `feature_delete {deleteAbsorbed, deleteEquations, dryRun}` then real, on a mirror and the features it mirrored (two parts), its list matching the dry run; `equation_set` of nine rows in one call rewiring a plane, two extrudes and new globals, `volumeDeltaMm3` exact against a hand figure (-20 263.774); `feature_mirror` of four features, the copy's area 0.81 and 0.974 of the seed's with the warning explained by a merge, volume exact; `asm_interference {includeCoincident:true}` listing 15 touching pairs, which is how a 0.002 gap between a flange and the face it sits on was found (the flange's face missing from the touching list).
 
+Sorted into S226 (1), new; S81 (3), met again. Before its fix: S206 (2). Nothing to file (4): held.
+
 **2026-12-09: edits to a part and its linked mirror (a T-shaped rib, three fillets, a slot width, a filled hole), interference read in two subassemblies**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4222,6 +4264,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. Held: a second set checked by `feature_rollback {before:true}` to the first new feature *while the second set's values were in*: the `volumeDeltaMm3` of the rollback (-1 642.869) was the new features' own volume at those values, equal to the hand figure. That avoids figuring the whole part again at the second set.
 3. Held: `sketch_convert` of a hole's circular edge in a derived (mirrored) part, extruded 6 back into the hole (`+570.199`, the hole's exact volume, `faceCountDelta` -1): a hole closed in the derived part while the parent keeps it.
 4. Note: `doc_close` of an assembly opened `readOnly` also closed the parts it had loaded, which the result listed under `warnings` ("SOLIDWORKS also closed: ..."). A part the session had open and saved before stayed open.
+
+Sorted into S92 (1), met again. Nothing to file (2, 3, 4): held.
 
 **2026-12-09: four subassemblies placed in a new top assembly, one of them Z-up, at transforms read from an older assembly; one subassembly copied and a part in it replaced**
 
@@ -4236,6 +4280,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 7. Lesson, `vba_run`: `swDoc.GetComponentByName("<sub>-1/<part>-1")` returned Nothing for a nested component; the subassembly's `GetChildren` with `Name2` and `Transform2.ArrayData` read its transform.
 8. Held: `asm_interference` on the whole assembly answered in seconds, 10 pairs, each volume cross-checked against its overlap body.
 
+Sorted into S191 (1), met again; S230 (2), new; S177 (3), met again; S220 (3), new; S196 (4), met again; S194 (5), met again; S211 (6), new. Nothing to file (5, 6, 8): held. Not filed (7): a `vba_run` lesson.
+
 **2026-12-09: an owner-made part edited (an outline dimension driven by new globals, a hole pair replaced and mirrored), then its two parent assemblies rebuilt, checked and saved**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4245,6 +4291,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. Held: `equation_set` creating two globals and driving a dimension in one call on a part that had no equations returned the volume change (+3 048.539) and the model; the second set and its return read back the first volume exactly.
 4. Held: `feature_delete {deleteAbsorbed:true}` of two cut features returned +81.179, and of a mirror +39.631, each the removed holes' volume; `feature_mirror` of three features about a plane, -120.81, "instance faces at the expected positions: 8/8".
 5. Held: a sketch's `concentric` relation to a model circular edge given by `{at:[x,y,z], type:"edge"}` defined the sketch fully; the check said "geometry not checked (model geometry ...)", and the cut's volume confirmed the place.
+
+Sorted into S180 (2), met again. Before its fix: S190 (1). Nothing to file (3, 4, 5): held.
 
 **2026-12-09: a printed part's outline cut short and its rib sketch drawn again, a mirror and two fillets made again after their edges went; two subassemblies' components moved, a part inserted into a top assembly at a transform read from another**
 
@@ -4258,6 +4306,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 6. Held: `feature_fillet` at `{at, tolMm:0.5}` on edges re-made by an edited sketch, after the fillets of the same radius lost their references (error 51): each returned the volume the old fillet had (-420.62, +16.995), and a derived mirrored part followed its parent's change exactly (-86 587.536 against -86 587.535).
 7. Held: `feature_delete` of a component (`"type":"Reference"`) removed it from an assembly; floating, `asm_component_move {absolute:true}` and fixing again placed three components in 9 calls.
 
+Sorted into S194 (1), met again; S81 (2), met again. Nothing to file (4, 5, 6, 7): held. Not filed (3): a lesson, a placement meant to touch set to the nominal.
+
 **2026-12-09: two driven parts re-parameterised (a length decoupled from a pitch, three equations rewritten), each tried at a second set; an assembly opened read-only for interference**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4266,6 +4316,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. Held: `equation_set` with 18 rows in one call (a second set) and back in one call, the volume returning exactly; a pattern seed's position rewritten as a closed form gave Δ 0 as expected.
 3. Lesson: `asm_interference {includeCoincident:true}` ran on an assembly opened read-only whose load warned "needs a rebuild"; the result does not say whether the components' geometry was the rebuilt one. A read-only document cannot be force-rebuilt and saved, so a check after a part edit is uncertain there. Bears on nothing open that I found; a `rebuilt:false` flag in the result would say it.
 4. Held: `doc_close` of a read-only assembly discarded its rebuild and closed its 18 loaded parts, saying so in `warnings`; the two parts edited and saved before stayed open.
+
+Sorted into S92 (1), met again; S118 (1), failed; S209 (3), new. Nothing to file (2, 4): held.
 
 **2026-12-09: a printed part's internal galleries replaced by one cavity under a 45-degree gable roof (a body extruded, trimmed by a second body, subtracted), and a radial jet revolved and patterned**
 
@@ -4277,12 +4329,16 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 4. Held: `feature_revolve {cut:true}` of a half-strip about a centreline on an angled plane made a radial hole; `feature_pattern_linear` flipped its own direction and said so.
 5. Observed, cause unknown: two documents opened earlier in the session (one opened for edit and saved, one read-only) were no longer open some calls later, with no close call between; `doc_open` again found the first unchanged on disk. The owner may have closed them by hand; nothing was lost.
 
+Sorted into S65 (2), part (y). Nothing to file (1, 3, 4): held. Not filed (5): cause not known, likely the owner's own close, nothing lost.
+
 **2026-12-09: a printed part's clearance changed by one global and six edges rounded, picked by id from a filtered edge list**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
 
 1. Lesson: `equation_set` warned "'<part>' was modified outside this server since its last change (by the user?)" when, as far as the result shows, the owner had only turned the view: the volume before the change was the one this session had left (the delta added up). A view change may set the flag; the warning could say whether geometry changed (the volume against the last one the server saw).
 2. Held: `feature_fillet` on six edges by id with `propagate:false`, each round face listed by `face_list {feature}` with its area, from which each corner's turn could be read; the rounds held through a second set of 18 globals.
+
+Sorted into S81 (1), met again. Nothing to file (2): held.
 
 **2026-12-09: two driven parts re-parameterised by three equations each and tried at a second set; an assembly force-rebuilt for interference**
 
@@ -4291,6 +4347,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 1. S92, met again, at the session's first read: a process that had served earlier sessions' writes the same day read `98.85mm` as 98 and every derived row 0 on a part just activated. `equation_list`'s warning named the state and the restart; no write was tried. After the process was ended and `sw_connect {launch:true}` started a new one, eight `equation_set` calls of up to three rows each held, every volume as figured.
 2. Noise: `equation_set` warns "Bare number(s) 3 in '3' are in the document's units ... unless they are counts or factors" on a row whose left side is a count variable (a lane count). The warning cannot tell a count from a length, so it fires on every count change; it could stay silent where the global's current value is unitless, or where the number is an integer and the lhs is a global with no unit.
 3. Lesson: `doc_rebuild {force:true}` on an assembly lists the parts just saved under `leftDirtyOwned`: a forced rebuild dirties every loaded part again. Nothing is wrong in them, but a session that saves "the dirty ones" after it re-saves parts it did not change.
+
+Sorted into S92 (1), met again; S216 (2), new; S187 (3), met again.
 
 **2026-12-09: a printed part's lane features cut and a 45-degree ridge lofted between two triangles, both driven by long closed forms**
 
@@ -4301,6 +4359,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. Noise, the same as this day's earlier entry point 2: the bare-number warning fired five times on the `1` inside `sqr(1 + s ^ 2)` and `(1 - x / y)`, unitless factors.
 4. Lesson: `doc_rebuild {force:true}` on an assembly warned "'<assembly>' was modified outside this server since its last change (by the user?)" after only reads and a forced rebuild in this session; the flag may be set by a rebuild of its parts' new geometry. Not saved, so nothing was lost.
 
+Sorted into S216 (3), new; S81 (4), met again. Nothing to file (1, 2): held.
+
 **2026-12-09: a bolt hole moved by a new global on two printed parts and a tab lengthened in two directions, each by equations only**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4308,11 +4368,15 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 1. Refused, not the S92 state: on a part whose `equation_list` read every value right, a new global (`<gap>` = 8mm) and an existing global rewritten to read it (`<x>` = "<end>" - "<gap>") were taken in one call, Δ 0 as figured. Setting `<gap>` = 9mm alone next failed `VERIFY_FAILED: equation_set "<gap>" = 9mm: SOLIDWORKS kept the previous equation "<gap>" = 8mm and did not take 9mm (a value the dimension can't have, such as 0?)`, its hint blaming the expression. The same 9mm in one call with the dependent row restated (`<x>` = "<end>" - "<gap>") was taken, the dependent read 82.877 as figured, and the set back held the same way. The row reading `<gap>` stood above it in the list (index 52 against 54): the new global had been appended below the row already rewritten to use it. On the other part, where the new globals were appended in the same call and the dependent rows sat above them too, each later single-row change was not tried, only batches, which all held. Bears on S92 (a), the hint that blames the expression, though no restart was needed: the refusal could name a dependent row that stands above the variable, and the workaround (restate it in the same call).
 2. Held: `face_list {near, withinMm:2}` at a tab's end found the 0.4088 mm² face figured by hand before the call (the tab's back left open under a sloped plate's bottom, 0.787 x 1.03 / 2 = 0.40); `body_list`'s face count had not changed (59 against 59), so the count alone would not have shown it.
 
+Sorted into S227 (1), new. Nothing to file (2): held.
+
 **2026-12-09: a printed part's sketch arc replaced by a line parallel to another, then its new dimension bound to a global**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
 
 1. S92, met mid-session: after some 25 writes on three parts that all held (the entry above among them), and right after `sketch_delete` of an arc, `sketch_add` of a line merged on both ends, `sketch_constrain` (parallel and one length, the free end landing on the figured intersection to 0.001) and `sketch_finish`, the next `equation_set` (`D5@<sketch>` = "<global>") failed `FEATURE_FAILED` naming the state: "SOLIDWORKS reads "<a>"= 132.5mm as 132, "<b>"= 82.5mm as 82 ... and 4 more". The message was right and gave the start time; the geometry rebuilt by the sketch edit read right (volume to 0.001 of the hand figure), so the state had not yet reached the model. The part was saved and exported, the binding left typed for after a restart. What brought it on is still not known: the last writes before it were sketch edits, not equations.
+
+Sorted into S92 (1), met again.
 
 **2026-12-10: reads only on an open assembly of some 75 documents, before planning a change to a printed bracket**
 
@@ -4321,6 +4385,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 1. S149 (b), met again: `sw_status`, the session's first call, timed out at its 15 s limit twice in a row ("TIMEOUT: 'sw_status' has been running for 15 s and exceeded its 15 s limit"), the second completing at 16.5 s "after the caller gave up", with 76 documents loaded under one assembly and nothing running. `doc_list` then answered at once with the same 76 rows. The tool's description says it "never hangs"; with a large assembly open it cannot be the first call.
 2. S190, met again: `asm_interference {components:["<subassembly>-1"]}` returned count 0, "0 of the 31 involve <subassembly>-1", while the unfiltered call right after listed seven pairs whose first or second component was a child of that subassembly (`<subassembly>-1/<part>-1`, 220 to 455 mm³ each). The result said 0 with no warning that children are not matched.
 3. Held: `asm_mate_add` took faces by the ids an assembly-level `face_list {where:{component, normal, near}}` had just returned (`{id:"F25"}`, `{id:"F21"}`), across two subassemblies, and read back "planes coincide (0 mm apart)"; a distance mate from such a face to a subassembly's Right plane landed on the side wanted at the first try.
+
+Sorted into S149 (1), met again. Before its fix: S190 (2). Nothing to file (3): held.
 
 **2026-12-10: a printed tray shortened and its walls lowered by equations, its back wall's lean deleted, two sketch dimensions moved to the origin**
 
@@ -4331,6 +4397,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. Lesson: `sketch_info` lists relation types and counts only; finding which relation held the line needed `vba_run` over `RelationManager.GetRelations` with each entity's coordinates.
 4. S190, met again, with parts named: `asm_interference {components:[four parts, each inside a subassembly, given by path]}` returned 0, "0 of the 31 involve" them, while the unfiltered call listed three pairs with one of them (`<sub>/<part>` against a part of another subassembly, 349 to 455 mm³). Its warning named only pairs within one subassembly as unchecked.
 5. Held: `dimension_set` on two sketch dimensions that broke a later sketch's external reference was refused and rolled back with the feature names ("Tongue bolt recess: swSketchErrorExtRefFail"), which told where the outline was anchored.
+
+Sorted into S92 (1), met again. Before its fix: S206 (2), S205 (3), S190 (4). Nothing to file (5): held.
 
 **2026-12-10: a printed U-shaped part built from globals (two side sketches, a mid-plane boss and cut from one sketch, a one-sided ear mirrored), then swapped into an assembly and its clearance measured**
 
@@ -4343,6 +4411,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 5. Held: `sketch_add` of a closed outline whose arc crossed one of its own lines reported `contours.problem: "EntXEnt"` at once, which told the session its outline was wrong before any feature; `sketch_info` then gave the coordinates to find the crossing.
 6. Held: `feature_extrude {sketch:"<used sketch>", cut:true, end:"mid_plane"}` took the sketch a boss had consumed and cut its middle, -65 981.975 against -65 981.5 figured; `asm_replace {reattachMates:false}` listed the four old mates in error with their entities, `feature_delete` removed them, and three new mates read back fully defined; `asm_insert` with `{axis:[1,1,-1], angleDeg:120}` read the axes back as figured.
 
+Sorted into S92 (1), met again; S228 (2), new. Before its fix: S202 (3), S190 (4). Nothing to file (5, 6): held.
+
 **2026-12-10: a subassembly raised on a new support, a part and a subassembly given a size configuration for it**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4352,6 +4422,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. Wasteful pattern, the session's: `model_review` and `asm_interference` sent in parallel on a ~100-component assembly; the second came back `BUSY: … could not start within 20 s because 'model_review' (running for 20 s) is still in progress` and was sent again. Calls on one SOLIDWORKS go one at a time.
 4. `model_review` right after `doc_rebuild {force:true}` (which returned no error but the known reference warning) still listed `needs_rebuild` "the model needs a rebuild (doc_rebuild)" on the assembly. Bears on S180. The save after it reported nothing about it.
 5. Held: `config_table` with `$CONFIGURATION@<part>-N` columns made a new assembly configuration and set four component configurations in one call, read back per configuration with the default untouched; `dimension_set {configs:"this"}` changed one configuration only, read back by `config_table {columns}`; `asm_component_set {configuration}` moved the subassembly by the expected 20 and read its new origin back; a mate deleted by `feature_delete` and made again on a face id from an assembly `face_list` held, `planes coincide (0 mm apart)`.
+
+Sorted into S194 (1), met again; S81 (2), met again; S177 (3), met again; S180 (4), met again. Nothing to file (5): held.
 
 **2026-12-10: a broken rebuild warning traced in a nested assembly: a component loaded from the wrong file, a flexible subassembly's angle mate**
 
@@ -4365,12 +4437,16 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 6. `sw_status` came back with data and a `TIMEOUT` note ("exceeded its 15 s limit") on the first call of the session; the data was usable.
 7. Held: `feature_delete {deleteEquations:true}` removed the mate and its equation; `feature_rename` to the old name and `equation_set` on `D1@<mate>` bound again (`driven: true`); `doc_activate {allowEdit:true}` on two subassemblies loaded by the session's parent, each with a backup.
 
+Sorted into S211 (1), new; S179 (2), met again; S196 (3), met again; S229 (4), new; S180 (5), met again; S149 (6), met again. Nothing to file (7): held.
+
 **2026-12-10: a part copied and widened by equations, a cut moved to an offset plane; the connection lost twice mid-session**
 
 Build `20261130-090728`.
 
 1. S109 and S189, met again, a third case: a SOLIDWORKS that the server **had reached** left the running object table mid-session, **twice**. (a) An instance started by the user from its exe at 14:02, used by this server for about 30 calls (each 14 to 22 s), failed at `sketch_add` (a circle in a sketch just opened on a part face, `sketch_start` ok 15.3 s before): `NOT_CONNECTED: Lost the connection to SOLIDWORKS (it closed or crashed)`, then `sw_status` and `sw_connect` `NOT_CONNECTED: ... can't be reached over COM: it may still be starting, or it runs with different privileges`. The process was `Responding: True`, not elevated, its only visible window titled with the open sketch, no dialog; an outside client's `GetActiveObject('SldWorks.Application')` failed `MK_E_UNAVAILABLE`. The client reconnecting the server (a new server process) changed nothing. (b) Stopped on the owner's word (unsaved user work lost), `sw_connect {launch:true}` started a new instance (attached at once); 8 calls later, `sketch_constrain` on a 4-line sketch on an offset plane failed `INTERNAL: COMException: The interface is unknown. (0x800706B5)`, and `sw_status` failed the same way twice; `GetActiveObject` again `MK_E_UNAVAILABLE`, the process `Responding: True`, its title naming the open sketch. One server process throughout; no other client. Both times the call that failed was the first or second sketch-entity call after a `sketch_start`; no modal dialog seen. Workaround: none found; the job stopped. (c) `sw_status` after (b) returned the raw `INTERNAL` error instead of its usual data with a `NOT_CONNECTED` note. Proposed: on `0x800706B5` / `0x800706BA` the server answers `NOT_CONNECTED` with "SOLIDWORKS left the running object table while running: save from its window and restart it", and `sw_status` keeps answering; a probe of what makes a reached instance revoke its table entry (an add-in, the CEF welcome pane, a sketch opened on a face).
 2. Held: `feature_delete {deleteAbsorbed:true, deleteEquations:true}` on three cut features (`volumeDeltaMm3` +1226.812 against +1226.9 by hand); `equation_set` with six rows creating two globals and driving a mid-plane depth, a second mid-plane depth and two hole offsets: +9236.542, the volume 33171.995 against 33172.1 by hand. Same figures on the repeat after the restart.
+
+Sorted into S109 (1), met again; S231 (1), new. Nothing to file (2): held.
 
 **2026-12-10 (later): a part's cuts rebuilt on an offset plane and mirrored, a second part widened, an assembly's parts replaced; the connection lost a third time, at a mate**
 
@@ -4382,6 +4458,8 @@ Build `20261130-090728`. A new SOLIDWORKS instance, started by `sw_connect {laun
 4. `feature_mirror` of four cut features: `ok`, volume equal to the seeds', "the copy's faces have 0.923 x the seed's area: faces merge differently from the seed's; the instance faces match". Volume, face count and a second set all agreed; the warning was noise here.
 5. Held: `feature_delete {deleteAbsorbed, deleteEquations}` +1226.812 (again); `equation_set` of ten rows creating three globals and driving a plane offset, three depths and four sketch dimensions, +12526.8 exactly; `sketch_edit` + `sketch_delete` of one circle of two (`relations 6 → 3`, still fully defined); `asm_replace {path:"D3"}` with an open part's handle, plane mates carried, the one face mate on a removed hole reported in error 51 by name and point.
 
+Sorted into S109 (1), met again; S191 (2), met again; S232 (2), new; S64 (3), part (s); S217 (4), new. Nothing to file (5): held.
+
 **2026-12-10 (later still): the assembly finished after a restart; a distance mate's side cannot be chosen without `flip`**
 
 Build `20261130-090728`, a new instance (PID 23064) by `sw_connect {launch:true}` after the old one was stopped; about 30 calls, no loss of connection.
@@ -4389,6 +4467,8 @@ Build `20261130-090728`, a new instance (PID 23064) by `sw_connect {launch:true}
 1. `asm_mate_add {type:"distance"}` between a component's Front Plane and the assembly's Front, 12.5: the side follows the order of `a` and `b` and the alignment, never the component's position. Aligned: a = component landed at Z -12.5, with the component moved first to Z +11 ("-11 mm along its normal before, 12.5 mm after", warned); a = assembly gave +12.5. Anti-aligned (the component turned 180° about X): both orders, and from both sides (moved to -12.5 first), gave +12.5. Without `flip`, which failed with the connection the session before (`InvalidCastException`), one side of an anti-aligned distance is out of reach. Workaround: a coincident mate on a part's reference plane that stands at the wanted offset. Proposed: a `side` input (`"+"`/`"-"` along b's normal, or "keep the side it is on") that the tool sets with the mate's flip after creating it and reads back, as it already reports.
 2. A component mated Top coincident, Right distance and Front distance read `constrained: "under"` in `asm_mate_add`'s and `asm_component_move`'s results, where `model_review` reported nothing floating and the same component with Front coincident read `fully`. The flag may count a distance mate's flip as a freedom.
 3. Held: `asm_insert` with `rotation {axis:[1,0,0], angleDeg:180}`, origin and axes read back; face mates by ids from `face_list {component}` (its `pickMm` are assembly coordinates, while `asm_mate_add`'s `at` takes the part's: a pick of a turned part's face by `at` failed `ENTITY_NOT_FOUND ... (in MAC 35A envelope-2's coordinates)` until the id was used); `asm_interference` one pair, its centre and volume (17 mm³) matching a 0.1 offset worked by hand; `doc_rebuild {force:true}` listing the parts it left dirty (`leftDirtyForeign`).
+
+Sorted into S191 (1), met again; S232 (2), new; S178 (3), met again. Nothing to file (3): held.
 
 **2026-12-10 (evening): a printed part widened, a fin and cavity chamfers added; an instance left unreachable between sessions**
 
@@ -4399,6 +4479,8 @@ Build `20261130-090728`. About 45 calls.
 3. `model_review` on an assembly right after `doc_rebuild {force:true}` (no errors, 2.43 s) reported `needs_rebuild: the model needs a rebuild (doc_rebuild)`. The force rebuild had left its parts dirty (`leftDirtyOwned`, `leftDirtyForeign`); the flag may read those, not the assembly. Not checked further.
 4. Held: `equation_set` creating a global and redefining another as an expression of it, its volume to the 0.001 against a hand figure (+2023.551), on two parts; `sketch_convert` of a model edge onto a parallel plane (the projection), then a closed polyline with its ends merged on the converted line, and `sketch_constrain` with two angles of 100° between rays as drawn, a parallel and a distance, fully defined; `feature_extrude {end:"mid_plane"}` against a hand figure (+451.592 against 451.6), `faceCountDelta` 4 as figured (two of the new faces merged into coplanar ones); `feature_chamfer` taking a face whole (a 2 leg on a 2-wide face), which its checks named ("2 mm along a face taken whole"), +176 exactly; three-chamfer corner patches reported as their own faces (1.95 mm²), not as slivers.
 
+Sorted into S109 (1), met again; S231 (1), new; S64 (2), part (t); S180 (3), met again. Nothing to file (4): held.
+
 **2026-12-10 (night): a printed part's holes and a cut resized, ribs added, a mirror remade**
 
 Build `20261130-090728`. About 40 calls, no loss of connection.
@@ -4407,6 +4489,8 @@ Build `20261130-090728`. About 40 calls, no loss of connection.
 2. Held: `feature_delete` of a mirror alone (+970.419, the seeds' cuts by hand 970.42); `feature_mirror` of three cuts and a boss in one feature (-623.919, by hand -623.92, "instance faces at the expected positions: 10/10"); `feature_extrude {end:"mid_plane"}` on the mirror plane, +346.5 exactly, `faceCountDelta` 5 as figured; `dimension_set` of four sketch dimensions in one call, -270 as figured; a six-global `equation_set` and back, 46 560.166 against 46 560.17 by hand; `asm_interference` after `doc_rebuild {force:true}` unchanged.
 3. Held, the same session later: `sketch_edit` of a sketch an extrude had consumed, a second closed triangle added beside the first (`contours` "closedContours":2), `sketch_finish`: the extrude took both regions on rebuild and a mirror of that extrude followed, +3 363 exactly; `equation_set` with a dimension's name on the right (`"D3@<sketch>"`), held; a global redefined as an expression of others, -1 047 exactly.
 
+Sorted into S227 (1), new. Nothing to file (2, 3): held.
+
 **2026-12-10 (late): a part inserted into an open subassembly; the parent kept reading the old subassembly**
 
 Build `20261130-090728`. About 20 calls, no loss of connection.
@@ -4414,12 +4498,16 @@ Build `20261130-090728`. About 20 calls, no loss of connection.
 1. S148 (a), met again: its warning's way did not clear it. A part was inserted with `asm_insert` into a subassembly open in its own window, which was then saved (`doc_save` in place, verified). The parent was then given `doc_rebuild {force:true}` (no errors, `leftDirtyOwned` naming the subassembly again). After that, `asm_component_list` and `asm_interference` on the parent read 11 children against the subassembly's 12, with the warning "doc_save it, then doc_rebuild {force:true} this assembly, and read again". Doing exactly that, twice, and once a save with no rebuild after it, gave the same stale count each time. Each forced rebuild of the parent left the subassembly dirty again. `view_screenshot` of the parent showed the new part in place, so the graphics had it and the API's component tree did not. Because the parent's tree did not list the new part, `asm_interference {components:["<sub>-1/<new part>-1"]}` failed `ENTITY_NOT_FOUND`, and a full-parent interference run did not check the part at all. Workaround: the interference was read inside the subassembly, and the clearance to the parent's other parts was worked out by hand. No call reported success wrongly: the warning appeared every time. Proposed: when the counts still differ after the save and the rebuild, the warning gives a step that works, or the tool does it itself, for example by closing and reopening the parent, or by reloading the subassembly component (`ReloadOrReplace`).
 2. Held: `asm_insert` of a part already open read-only, given by its handle, with `rotation {axis:[0,1,0], angleDeg:54}` and `fixed:true`. Origin and axes read back. Its three hole axes from `face_list {component}` matched the mating part's holes to 0.005 mm.
 
+Sorted into S233 (1), new. Nothing to file (2): held.
+
 **2026-12-11: the group 4 live test run stopped on the owner's word; a status read from another session met it**
 
 Build `20261130-090728` (the registered server; the run itself on 2b2598a). Three calls.
 
 1. Stopping the run: `Stop-Process` on the launcher (`run-1127\group4-launch.ps1`, pid 1252) took its `dotnet test` and test host with it, but a SOLIDWORKS the launcher had started at 10:52:42, seconds before, kept running (its parent the dead launcher) and was stopped apart. The run had reached M0LiveTests, at `Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches`, just after a `RESTART SW`. Lesson: a stop of a live run lists `SLDWORKS.exe` again after the launcher is gone. Proposed: the launcher writes the pids of the SOLIDWORKS it starts beside `group<n>.pid`, or a `stop` script that ends the tree.
 2. Possibly caused by this session, not proven: `sw_status` from a design project's session, at about 10:52:35, attached to the SOLIDWORKS the live run had started (pid 21144, `documents: []`, one untitled dialog "Title / Description / Button1"). The launcher then logged `[M0LiveTests.Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid] status=failed exit= ... :: Test run summary: Passed! ; total: 1 ; failed: 0 ; succeeded: 1` and restarted SOLIDWORKS: a passed test read as failed, its exit code empty. Bears on the live-run rules (no second client beside a live test): a session that only wants to know whether a test runs is safer with the process list than with `sw_status`.
+
+Sorted into rule open_items.md "Run 2026-11-27, Lessons" (1, 2).
 
 **2026-12-11: an edge break on a printed part to clear an interference in an assembly the user had open**
 
@@ -4429,6 +4517,8 @@ Build `20261130-090728`. 14 calls, no loss of connection.
 2. Held: `doc_rebuild {force:true}` on an assembly the user had open (not adopted) gave `NOT_OWNED`, as rule 5 says. `asm_interference` on that same assembly, filtered to the edited part's two instances with `includeCoincident`, ran without a rebuild. It already read the part's new geometry, saved a moment before: 0 pairs, where the same call had found 6.9 mm³ per instance before the edit. When a part is edited and saved, its parents' interference can be read without adopting the parent.
 3. Held: `feature_chamfer` equal 8 on two straight edges found by `at`. It returned −320 exactly, the legs measured per edge with 45° on each face, and a note that the two leg dimensions are separate.
 
+Sorted into S177 (1), met again. Nothing to file (2, 3): held.
+
 **2026-12-11: a subassembly inserted into a large assembly the user had open (adopted) and mated by three faces**
 
 Build `20261130-090728`. 14 calls, no loss of connection.
@@ -4436,6 +4526,8 @@ Build `20261130-090728`. 14 calls, no loss of connection.
 1. S180, met again, with what cleared it: `doc_rebuild {force:true}` on the parent (44 s, `errors: []`, every other open document listed in `leftDirty*`) and then `model_review` gave `needs_rebuild` ("the model needs a rebuild"). A second `model_review` gave the same. A plain `doc_rebuild` (0.78 s, `errors: []`, warning "was modified outside this server since its last change (by the user?)") cleared it, and the next `model_review` was clean. The inserted subassembly reads "needs a rebuild" when opened alone, so the flag may come from it. The "modified outside" warning came without the user touching the file: the forced rebuild was the only change. Not reported `ok` wrongly.
 2. S177, met again: `asm_interference` was sent in the same turn as `doc_rebuild` and `model_review`. It came back `BUSY: 'asm_interference' could not start within 20 s because 'model_review' (running for 20 s) is still in progress`, and it was sent again alone. Lesson as before: one call at a time on a large assembly.
 3. Held: `asm_insert` of a subassembly with `rotation {axis:[0,1,0], angleDeg:180}`, `fixed:false`, at an origin worked out from the mating part's holes. Origin and axes were read back. `face_list {component:"<sub>-1/<part>-1", near, withinMm}` gave the subcomponent's faces in assembly coordinates, and its hole axes matched the mating holes exactly. Three mates (one coincident, anti-aligned, and two concentric) followed: fully constrained, and the component did not move. `asm_interference {components:["<sub>-1"]}` ran in about a minute: "0 of the 27 involve" it. `doc_save` in place wrote only the top assembly.
+
+Sorted into S180 (1), met again; S81 (1), met again; S177 (2), met again. Nothing to file (3): held.
 
 **2026-12-11: a symmetric printed part of two side walls joined by a bridge, built in a SOLIDWORKS starved of memory, then inserted and mated in an assembly configuration**
 
@@ -4456,6 +4548,8 @@ Build `20261130-090728`. About 75 calls, about 25 of them waiting on a SOLIDWORK
 13. Missing tool: the server cannot read what the user has selected in SOLIDWORKS. The user asked "can you see the edges I picked?" and `vba_run` read them (`SelectionManager.GetSelectedObjectType3`, `GetCurveParams2`, start and end in metres, the decimal comma of the locale in `Format`). A first try had `&amp;` in place of `&` and failed as "probably a syntax error". Proposed: a `selection_list` tool giving each selected entity's type, id, pick point and component.
 14. `feature_fillet` R3, and then R1.5, on a 5 mm concave edge where two faces meet at about 55° (free side), with its foot on a vertex shared by three other edges, gave `FEATURE_FAILED: SOLIDWORKS created no feature`. It failed the same way after rolling back before the chamfer that trims the edge's top. The hint, "A radius too large for the adjacent faces fails", was wrong at R1.5. Not resolved: left sharp. Proposed: on a fillet SOLIDWORKS refuses, the result says so as the API gives it (`GetErrorCode`), not a guess at the radius.
 
+Sorted into S92 (1), met again; S60 (2), met again; S161 (3, 9), met again; S226 (3, 9), new; S191 (5), met again; S96 (6), met again; S210 (8), new; S86 (10), met again; S228 (11), new; S235 (13), new; S64 (14), part (v). Before its fix: S154 (12). Nothing to file (4, 7, 8, 12): held.
+
 **2026-12-11: a large assembly opened read-only to read component positions for a new mount**
 
 Build `20261130-090728`.
@@ -4467,6 +4561,8 @@ Build `20261130-090728`.
 5. Held: `sketch_finish` after that edit named the dependent sketch that lost its face ("'M5 holes sketch' now has rebuild warning 51 (swSketchErrorExtRefFail)"). `feature_delete {deleteAbsorbed, deleteEquations}` then listed the three equations it removed.
 6. `asm_interference {components:[two new parts], includeCoincident:true}` listed the two parts touching each other, but not either new part touching a part inside a subassembly: one rests on a rail of a part two levels down (a coincident mate on those faces), and one touches a stand's face (figured, 12.5 x 350 of contact). No overlap was expected or reported. Whether touching pairs across a subassembly's boundary are listed at all is not known. Not reported `ok` wrongly, since the overlapping count is what was asked.
 
+Sorted into S109 (1), met again; S231 (1), new; S149 (2), met again; S236 (3), new; S86 (4), met again; S210 (6), new. Nothing to file (5): held.
+
 **2026-12-11: a revolved two-body placeholder of a bought ring-shaped part, with a tapped-hole pattern and a radial cut**
 
 Build `20261130-090728`. About 30 calls, 4 of them lost to the connection.
@@ -4477,6 +4573,8 @@ Build `20261130-090728`. About 30 calls, 4 of them lost to the connection.
 4. S65, met again (per-body material): `material_set` sets one material on a two-body part of aluminium and acrylic, so the mass is wrong for the second body. Left as is; the gap is written in the design's notes.
 5. A cut extruded 10 from an offset plane tangent to a Ø120 cylinder, through a Ø5 circle, gave -195.966. By hand: 196.35 less the 0.256 sliver between the plane and the cylinder, so 196.09, a difference of 0.13 (0.07%). Taken as the mass properties' tessellation. Not chased.
 
+Sorted into S109 (1), met again; S65 (4), met again. Nothing to file (2, 3): held. Not filed (5): the mass properties' tessellation, 0.07%.
+
 **2026-12-11: a large assembly opened read-only to read the space around a new mount, before a new part**
 
 Build `20261130-090728`. No feature was built: the connection was lost first.
@@ -4485,11 +4583,15 @@ Build `20261130-090728`. No feature was built: the connection was lost first.
 2. Closing that instance with `CloseMainWindow` closed its window (title empty) and left the process running for over 60 s. The documents open were one saved part and one read-only assembly. This matches the restart note that a closed window can leave the process.
 3. Proposed, as for S109: `sw_status` returns its data with a `NOT_CONNECTED` note on a COM `0x800706B5`, not the raw `INTERNAL` error. That note says that a client reconnect does not recover this state and the instance needs a restart, so the next session does not spend calls on `sw_connect`.
 
+Sorted into S109 (1), met again; S231 (1, 3), new; S150 (2), met again. Held: S89 (1).
+
 **2026-12-11: one printed part built and saved, then the connection lost before an assembly opened**
 
 Server build `0.1.0-20261130-090728`.
 
 1. S109, met again, the second day running. SOLIDWORKS was started by `sw_connect {launch:true}` at 17:15:26 (plain exe, no `-Embedding` on its command line; its parent the server process itself, still running). About 50 calls went `ok`: equations, sketches, extrudes, a circular pattern, a mirror, material, `doc_save {mode:"as"}`. About 90 s after the save the next call failed. That call was `doc_open` on a saved assembly, with nothing else between. It returned `NOT_CONNECTED: SOLIDWORKS is running (pid ...) but can't be reached over COM`, and so did `sw_status` and `sw_connect {}`. At that moment `dialog_list` read `{"dialogs":[],"uiBlocked":false}`, the process answered `Responding: True` with a 688 MB working set, and its window title named the part just saved. No subassembly move or rebuild came before it, so the trigger is not S109's limit-mate case. Not recovered in the session.
+
+Sorted into S109 (1), met again. Held: S89 (1).
 
 **2026-12-11: two parts inserted and mated into a large assembly (134 components), checked and saved**
 
@@ -4499,6 +4601,8 @@ Server build `0.1.0-20261130-090728`, on a SOLIDWORKS instance restarted after t
 2. Each `asm_mate_add` took about 40 s on this assembly, and a forced rebuild 48 s, so six mates and the checks took about 6 min. A `view_screenshot` and a `model_review` sent in parallel with a running call were dropped with `BUSY` after 20 s: in an assembly this size calls go one at a time.
 3. Held: every distance and coincident mate landed on the side asked (`alignment:"anti_aligned"`), read back in the result's `verified` line ("at 12 mm along the normal of b"), so no separate read-back call was needed; an `asm_insert` with a 180 deg rotation about a tilted axis placed the part with its axes as figured by hand, and the mates then moved it by under 0.001 mm.
 
+Sorted into S81 (1), met again; S177 (2), met again. Nothing to file (3): held.
+
 **2026-12-11: two placeholder parts of a bought item built (revolves, cuts from reference planes) and placed, three components, in a large assembly**
 
 Server build `0.1.0-20261130-090728`.
@@ -4506,6 +4610,8 @@ Server build `0.1.0-20261130-090728`.
 1. S81, met again, and it narrows the trigger: `doc_save {mode:"inPlace"}` of the assembly warned `'<assembly>.SLDASM' was modified outside this server since its last change (by the user?)`. Before it the server's calls on the assembly were `asm_insert` x3, `asm_mate_add` x9, `asm_interference` and `model_review`. No forced or plain rebuild came between, and nobody else was in SOLIDWORKS. The assembly read `dirty:false` in `doc_list` at the session's start. So the forced rebuild the previous entry suspected is not needed for it. Reported as a warning; the save went through.
 2. S177, met again: a `view_screenshot` sent in the same message as a `model_review` on a 1-body part came back `BUSY` after 20 s, the review taking 21 s. On this build every call takes 20 to 30 s, so a pair sent together costs a retry: send them one at a time.
 3. Held: one `sketch_constrain` step `{relation:"fix"}` with 19 entities fixed a whole 18-line profile and its centerline in one step ("relations 0 → 19", fully defined, 12.1 s). `asm_mate_add` with `at` points in each component's own part frame resolved the right faces every time; the result's `pickMm` echoes them in assembly coordinates, which checks the frame.
+
+Sorted into S81 (1), met again; S177 (2), met again. Nothing to file (3): held.
 
 **2026-12-11: a printed bracket revised in place (a profile sketch edited, bosses, cuts, a mirror remade by rollback, fillets and a chamfer), a mast lengthened, a distance mate reset in a large assembly**
 
@@ -4516,6 +4622,8 @@ Server build `0.1.0-20261130-090728`.
 3. Held: `feature_delete` of a mirror, `feature_rollback` before the next feature, three new features, `feature_mirror` of four seeds (old and new) and `feature_rollback {to:"end"}`: every volume matched the hand figure to 0.001 (`-191.056` against -191.055), and the mirror's check "instance faces at the expected positions: 7/7".
 4. Held: `sketch_delete` of three lines in a fully defined profile left a dimension on a kept endpoint (`D14`, a value with no equation) that `sketch_info` listed; a new line merged onto both kept ends (`endsMerged: 2`), and driving that kept dimension by an equation after `sketch_finish` moved the end to where the deleted geometry had been, with no relation added to the new line. The equations of the dimensions the deleted lines carried were removed first with one `equation_delete` of three; the new dimensions reused freed names (`D5`, `D12`), as S-known.
 
+Sorted into S64 (1), part (u); S177 (2), met again. Nothing to file (3, 4): held.
+
 **2026-12-11: edge breaks on a printed bracket - a cove boss and a cut inserted by rollback before four edge features, the edge features remade**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4525,11 +4633,15 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. New, no open item (S60 holds a `TIMEOUT` of another kind): `feature_chamfer {edges:[{where:{ofFace}}], distanceMm:0.5}` on the bed face's 33 edges returned `TIMEOUT` at 50 s and finished 73 s later, `succeeded: true` in `sw_status`'s `lateCompletions`, the feature in place and named as asked. Two `sw_status` reads in a row were 2.5 s apart; a background `sleep 45` then one `sw_status` was the cheap wait.
 4. Held: `feature_rollback {before:true}` to the first edge feature, then a boss and a cut inserted, rolled to the end: the edge features after them failed (`swFeatureErrorFilletInvalidRadius`, `swFeatureErrorFilletNoEdge` x2), and `model_review` named each. `feature_delete` of the four with `dryRun` first, then remade on `edge_list {where:{curve:"line", parallelTo:"y"}}` ids and `face_list {where:{feature}}` read before the delete. A rolled-back second set before the edges read the hand figure to the third decimal (47 577.656), and the face count held (135) at both sets.
 
+Sorted into S109 (1), met again; S231 (1), new; S234 (2), new. Nothing to file (3, 4): held.
+
 **2026-12-12: an edit to a printed part (features deleted, a global changed, a boss and a cut added), its assembly reopened and saved**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
 1. S81, met again: `doc_open` of an assembly that was not open in SOLIDWORKS (one of its parts had just been edited and saved by this server, then closed) returned `dirty:true` at once. `model_review` was clean, and the `doc_save` with no other change warned "'….SLDASM' was modified outside this server since its last change (by the user?)". Nobody else touched it: SOLIDWORKS was windowless, and no document was open before the session. The save went through and was verified. The warning seems to come from the rebuild on open that the changed part caused.
 2. Held: `feature_delete {deleteAbsorbed, deleteEquations, dryRun}` then real, `equation_delete` of the two globals left unread, `equation_set` of eleven globals at once to a second set and back (volume exact both ways), `sketch_start` on a face {at} with the frame read from the result, a polyline then one `sketch_constrain` with 8 steps, fully defined. 27 calls in all for the part, its assembly check and the saves.
+
+Sorted into S81 (1), met again. Nothing to file (2): held.
 
 **2026-12-12: one part placed and mated in a large assembly**
 
@@ -4537,6 +4649,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 
 1. S149, met again: with about 100 documents open, nearly all the user's, `sw_status` returned its answer carrying `TIMEOUT: 'sw_status' has been running for 15 s and exceeded its 15 s limit`. Its own description says it never hangs. `doc_list` then returned all ~100 documents in full (tens of KB) to find the one assembly to adopt.
 2. Held: `asm_insert` with a -90° rotation about Y, then two `coincident` (a face `{at}` in each part's own frame, and a plane pair) and one `distance` to a face `{id}`. Each one was verified and read back. The distance mate's result now names the side ("a ... at 10 mm along the normal of b"), so no separate read-back was needed. `doc_save` of the adopted assembly warned "modified outside this server since its last change (by the user?)" although it was clean when adopted (S81's pattern).
+
+Sorted into S149 (1), met again; S81 (2), met again. Nothing to file (2): held.
 
 **2026-12-12: two cuts added to an adopted printed part (hex pockets, holes through a tilted plate from an offset plane)**
 
@@ -4547,6 +4661,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. Held: `sketch_add` of four `polygon` (6 sides, `inradiusMm`) drawn 1 mm off the hole centres on the plane they lie on, then one `sketch_constrain` of 16 steps (horizontal flats, a diameter on the construction circle, equal, centre dimensions from the origin, horizontal/vertical alignment of centres by `{at}`), fully defined, no snap to the model's hole edges. `ref_plane {kind:"offset"}` then `equation_set` on its `D1@<plane>`. Second set of eight globals and back, volume exact both ways.
 4. Same session, later: S81, met again: `feature_delete` warned "modified outside this server since its last change (by the user?)" right after this server's own `doc_save` of the same part, with nobody else in SOLIDWORKS. S177, met again: `view_screenshot` sent beside a `face_list {near, withinMm:4}` (21 s) was dropped `BUSY`. Held: `feature_extrude {cut, end:"mid_plane"}` from a sketch on a tilted face; its result said "no floor at ±30 mm: the cut broke out of the body", which was correct and expected. `feature_fillet` of ten edges by id, with `propagate:false`, came out at the hand figure to 0.001 (-23.177).
 
+Sorted into S149 (1), met again; S177 (1, 4), met again; S81 (4), met again. Nothing to file (3, 4): held. Not filed (2): a lesson, SOLIDWORKS' figure on an oblique hole.
+
 **2026-12-12: two new printed parts from empty documents (a round air nozzle with a gallery and radial jets, a split clamp bracket)**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4555,6 +4671,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 2. S149, met again: `sw_status` at the session's start came back with its own 15 s `TIMEOUT` note; `doc_list` returned ~110 open documents in full only to see whether another session held SOLIDWORKS. S177, met again: `model_review` sent beside `body_list` (20 s on a 1-body part) was dropped `BUSY` after 20 s.
 3. Held: `equation_set {equations}` of 3 and 5 globals on two new empty parts, then 6 and 8 dimension equations in one call each, then the second set and back in one call each; no S92 recurrence, values exact. Every cut and boss read against a hand figure: the jet (Ø1.5 from the axis through one wall of a Ø20 tube) -12.400 against about -12.4, a chamfer C0.5 on two circular end edges -15.446 against -15.4, a slit through a bore -505.777 against -506.3 figured flat; second sets exact to the hand work within those.
 4. Same session, later (two parts inserted in a large assembly, read, deleted again): S81, met again: `asm_component_move` and `feature_delete` each warned "'<assembly>' was modified outside this server since its last change (by the user?)" right after this server's own `asm_insert` and move, nobody else in SOLIDWORKS. Lesson, no fault: `asm_interference {components:[A, B]}` reads only the pairs among A and B ("0 of the 62 involve A, B" while each clashed with a third component); each component alone gave the clashes. Held: `asm_insert` with an axis-angle worked out from a wanted 3x3 rotation read back within 0.001 mm and the axes as figured; `asm_component_move {absolute}` the same. `face_list {where:{component:"<sub>-1/<part>-1", extreme:"+x"}}` worked where the subassembly's name alone returned no faces. S177, met again: a second `face_list` sent beside the first was dropped `BUSY`.
+
+Sorted into S228 (1), new; S149 (2), met again; S177 (2, 4), met again; S81 (4), met again; S208 (4), new; S220 (4), new. Nothing to file (3, 4): held.
 
 **2026-12-12: a vendor's STEP imported, saved as a part and mated into a large assembly (a coincident face, a concentric hole, a parallel plane)**
 
@@ -4567,6 +4685,8 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 5. Same session, later: missing tool, no item found: an image on a face (a decal, or a texture appearance sized and placed). `appearance_set` takes a colour and transparency only. Through `vba_run`: `Extension.CreateDecal` returns a `Decal` whose late-bound object offers only `MaskType` and its mask members; `TextureFilename`, `Width` and the rest live on `RenderMaterial`, which a decal is cast to, and `vba_run`'s BASIC has no type library (`Dim x As SldWorks.RenderMaterial` would not run: "RunMacro2 returned False"), so a decal cannot be made there. Workaround that held: `Extension.CreateRenderMaterial("<install>\data\graphics\Materials\texture.p2m")`, `TextureFilename`, `FixedAspectRatio = False`, `Width`/`Height` in metres, `Emission 0.8`, `AddEntity(face)`, `AddRenderMaterial`: the image fitted the face, centred, the default mapping (4). A first try with the default 75.5 mm tile left a tiled image; `DeleteRenderMaterial(id, False|True)` then returned True and deleted nothing (the count stayed 3, the tile still shown) until `RemoveAllEntities` was called on it first (itself returning False with its entities at 0), after which the same delete took it. Proposed: an `appearance_set {textureFile, widthMm, heightMm}` option, or a `decal` tool built in the server where the cast is available.
 6. Same session, the workaround of point 5 went wrong, unreported: after `appearance_set` on the whole part and on one face, the part held two render materials, the whole part's colour first. A script that took `GetRenderMaterials()(0)` as "the tiled texture", read its entity and deleted it, removed the part's colour and put the new texture on the part document (the entity read was `PartDoc`, not the face), so the image wrapped every face, the back among them. Caught only by the owner's view of the back. Lesson: in `vba_run`, pick a render material by its `TextureFilename` and its entity's type, never by index; after `appearance_set`, the colours are render materials too. Fixed by removing the texture's entities and deleting it, adding it again on the face, and `appearance_set` on the part again.
 
+Sorted into S149 (2), met again; S192 (5), part (g). Nothing to file (1, 4): held. Not filed (3, 6): a lesson (3); the session's own script, its lesson in the entry (6).
+
 **2026-12-12: a split clamp bracket redrawn for another face of an upright, then two new parts placed and mated into a large assembly (three face/plane mates, a concentric, a distance, an angle)**
 
 Build `0.1.0-sw2023-20261130-090728+e614682`.
@@ -4576,3 +4696,5 @@ Build `0.1.0-sw2023-20261130-090728+e614682`.
 3. Held: `asm_mate_add {type:"distance"}` from a part's plane to a face of another put the part on the far side (Y 7.36 where 313.94 was meant) and its warning said so in plain words, with the remedy; `feature_delete {features:["Distance17"]}` on the assembly removed the mate, and the same call with `flip:true` landed it at 313.940112. `angle` 2.57° between two parts' planes solved to the expected rotation rows (-0.04484, 0.99899).
 4. S149, met again: `doc_rebuild {force:true}` on the assembly returned ~100 documents of `leftDirtyForeign` in full (about 5k characters) where a count would do; `model_review` right after the forced rebuild and two interference runs still warned "the model needs a rebuild". S81, met again: `asm_mate_add` and `doc_save` on the assembly warned "modified outside this server since its last change (by the user?)"; the owner was not known to be working in it.
 5. Lesson, no fault: `model_measure {a:{type:"body", component:"<c>", at:[assembly point]}}` was refused (ENTITY_NOT_FOUND, "in <c>'s coordinates"), `at` being in the component's own frame as documented; a face `id` from an assembly `face_list {component, near}` measured at once.
+
+Sorted into S208 (1), new; S191 (3), met again; S149 (4), met again; S180 (4), met again; S81 (4), met again. Nothing to file (3): held. Not filed (2, 5): lessons, SOLIDWORKS' meaning of the relation (2) and the documented frame of `at` (5).
