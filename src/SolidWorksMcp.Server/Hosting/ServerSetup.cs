@@ -12,9 +12,12 @@ public static class ServerSetup
 {
     public static string Version => BuildVersion.Of(typeof(ServerSetup));
 
-    public static void Configure(IHostApplicationBuilder builder, bool fileLog = true)
+    /// <summary>The tool meta key that makes Claude Code ask before every call (vba_run carries it).</summary>
+    public const string RequiresUserInteraction = "anthropic/requiresUserInteraction";
+
+    public static void Configure(IHostApplicationBuilder builder, bool fileLog = true, SwOptions? options = null)
     {
-        var options = SwOptions.FromEnvironment();
+        options ??= SwOptions.FromEnvironment();
         var level = Enum.TryParse<LogLevel>(Environment.GetEnvironmentVariable("SWMCP_LOG_LEVEL"), true, out var l) ? l : LogLevel.Information;
 
         builder.Logging.ClearProviders();
@@ -49,6 +52,9 @@ public static class ServerSetup
         builder.Services.PostConfigure<McpServerOptions>(o =>
         {
             foreach (var t in o.ToolCollection ?? []) SchemaCompactor.Apply(t.ProtocolTool);
+            // SWMCP_VBA_PROMPT=off: the user trusts vba_run like any other tool, so Claude Code's own rules decide.
+            if (!options.VbaPrompt)
+                foreach (var t in o.ToolCollection ?? []) t.ProtocolTool.Meta?.Remove(RequiresUserInteraction);
         });
     }
 

@@ -52,6 +52,21 @@ public class ContractTests
             foreach (var v in a) foreach (var c in Objects(v)) yield return c;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Vba_run_asks_the_user_unless_SWMCP_VBA_PROMPT_is_off(bool prompt)
+    {
+        var builder = Microsoft.Extensions.Hosting.Host.CreateEmptyApplicationBuilder(new());
+        ServerSetup.Configure(builder, fileLog: false, new SwOptions { VbaPrompt = prompt });
+        using var host = builder.Build();
+        var tools = ServerSetup.ListedTools(host.Services);
+        var vba = tools.Single(t => t.Name == "vba_run");
+        Assert.Equal(prompt, vba.Meta?.ContainsKey(ServerSetup.RequiresUserInteraction) == true);
+        // The option touches vba_run's mark only: no other tool carries it either way.
+        Assert.DoesNotContain(tools, t => t.Name != "vba_run" && t.Meta?.ContainsKey(ServerSetup.RequiresUserInteraction) == true);
+    }
+
     [Fact]
     public void Server_instructions_fit_the_client_limit() =>
         Assert.InRange(Instructions.Text.Length, 500, 4096);

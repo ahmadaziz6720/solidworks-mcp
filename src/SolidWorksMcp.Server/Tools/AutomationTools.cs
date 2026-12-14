@@ -13,7 +13,7 @@ public sealed class AutomationTools(SwSession session)
     private readonly AutomationService _svc = new(session);
 
     [McpServerTool(Name = "vba_run", Title = "Run VBA (last resort)", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
-    [McpMeta("anthropic/requiresUserInteraction", true)]
+    [McpMeta(ServerSetup.RequiresUserInteraction, true)] // dropped with SWMCP_VBA_PROMPT=off
     [Description("Runs SolidWorks BASIC code (VBA-like) inside SOLIDWORKS — a last resort when no tool fits. Off unless the user set " +
                  "SWMCP_VBA=on. The API inside uses METERS and RADIANS: helpers MM(x) and DEG(a) convert. Predefined: swApp, swDoc (the " +
                  "target document), Echo(text) for output. Declare variables with Dim x As Object/Double/Long/String; don't name anything " +

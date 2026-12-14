@@ -20,6 +20,12 @@ public sealed record SwOptions
     /// <summary>Enable vba_run / macro_run (SWMCP_VBA=on). Off by default: VBA is unrestricted code execution.</summary>
     public bool EnableVba { get; init; }
 
+    /// <summary>
+    /// Mark vba_run with anthropic/requiresUserInteraction, so Claude Code asks before every call even where the server
+    /// is allowed (SWMCP_VBA_PROMPT=off drops the mark). On by default.
+    /// </summary>
+    public bool VbaPrompt { get; init; } = true;
+
     /// <summary>Folders macro_run may load macros from (SWMCP_MACRO_DIRS, ';'-separated). Empty = any local folder.</summary>
     public IReadOnlyList<string> MacroDirs { get; init; } = [];
 
@@ -34,6 +40,7 @@ public sealed record SwOptions
         if (Seconds("SWMCP_QUEUE_WAIT_S") is { } q) o = o with { MaxQueueWait = q };
         if (IsOn("SWMCP_AUTO_LAUNCH")) o = o with { AutoLaunch = true };
         if (IsOn("SWMCP_VBA")) o = o with { EnableVba = true };
+        if (IsOff("SWMCP_VBA_PROMPT")) o = o with { VbaPrompt = false };
         if (Environment.GetEnvironmentVariable("SWMCP_MACRO_DIRS") is { Length: > 0 } dirs)
             o = o with { MacroDirs = dirs.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) };
         if (Environment.GetEnvironmentVariable("SWMCP_DATA_DIR") is { Length: > 0 } dir) o = o with { DataDir = dir };
@@ -46,4 +53,7 @@ public sealed record SwOptions
 
     private static bool IsOn(string name) => Environment.GetEnvironmentVariable(name) is { } v &&
         (v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase) || v.Equals("on", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsOff(string name) => Environment.GetEnvironmentVariable(name) is { } v &&
+        (v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase) || v.Equals("off", StringComparison.OrdinalIgnoreCase));
 }

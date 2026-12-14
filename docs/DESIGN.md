@@ -364,6 +364,7 @@ call. They come back in `warnings[]`.
 | `SWMCP_QUEUE_WAIT_S` | 20 | Wait for a turn before `BUSY`. |
 | `SWMCP_AUTO_LAUNCH` | off | Launch SolidWorks on the first attach if it isn't running. |
 | `SWMCP_VBA` | off | `on` enables `vba_run` / `macro_run`. |
+| `SWMCP_VBA_PROMPT` | on | `off` drops `vba_run`'s `anthropic/requiresUserInteraction` (no prompt on every call). |
 | `SWMCP_MACRO_DIRS` | any local folder | `;`-separated folders that `macro_run` may load from. |
 | `SWMCP_OUTPUT_DIR` | `Documents\solidworks-mcp` | Base for relative paths. |
 | `SWMCP_WRITE_ROOTS` | profile; temp; output folder | Extra allowed write roots (`;`-separated). |
@@ -384,7 +385,7 @@ Conventions:
   are in mm. Enums are snake_case strings.
 - **Annotations:** all four hints (`ReadOnly`, `Destructive`, `Idempotent`, `OpenWorld = false`) and a `Title` on
   every tool. Only `vba_run` and `macro_run` are `OpenWorld = true`, and they also carry
-  `anthropic/requiresUserInteraction`.
+  `anthropic/requiresUserInteraction` (`vba_run` drops it with `SWMCP_VBA_PROMPT=off`).
 - **Descriptions** start with the search keywords and say what is verified. Every parameter has a `[Description]`.
 - **Common parameter:** document tools take an optional `doc` (handle, title or path).
 
