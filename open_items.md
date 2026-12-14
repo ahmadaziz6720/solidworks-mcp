@@ -869,7 +869,7 @@ groups too):
 - [x] S184 (a): committed (S205; ids a hash of each relation's type, entities and dimension; default model, 192k tokens, 15 min, 92 calls; eea8b90)
 - [x] S184 (b): committed (S206, S184 closed; sketch_delete's description changed, three others trimmed, `docs/tools.md` regenerated; default model, 217k tokens, 16 min, 97 calls; 6bd9c67)
 - [x] S65 (t): probed (S207, found: `RunCommand(swCommands_Skg_Cancel)`, its Yes/No prompt answered by a dialog rule for that call only; sketch_finish's description changed, three others trimmed, `docs/tools.md` regenerated; `dialog_list` reads a task dialog's text empty, to go into findings.md at the group's check; default model, 262k tokens, 21.5 min, 153 calls; 2b2598a)
-- [ ] Group 4: full live tests and release (build: ; live tests on 2b2598a started 2026-12-11 07:11 by `run-1127\group4-launch.ps1`, pid 1252, 2.1 GB free before, every class as group 3's list, output `group4.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP4-1127 START`; the commits from ceefc0a on not pushed yet)
+- [x] Group 4: full live tests and release (build: `20261214-135811`, 2026-12-14, on `3f7a705`, which adds S237; the full live tests not finished, on the owner's word: "gausah jalankan test"; the partial run below stopped at `M0LiveTests` on 2026-12-11, its failures (FaceEdit 1, Properties 1, Assembly 1, Export 12) not read; live tests on 2b2598a started 2026-12-11 07:11 by `run-1127\group4-launch.ps1`, pid 1252, 2.1 GB free before, every class as group 3's list, output `group4.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP4-1127 START`; the commits from ceefc0a on not pushed yet)
 - [ ] Group 4: scenario test (session id: ), its entry committed and sorted
 - [ ] S134: committed
 - [ ] S137: committed
@@ -3989,7 +3989,7 @@ Fix: `AsmMath.Involves` reads a name as itself and its descendants (`<name>/` as
 Test before: live `AssemblyLiveTests.Interference_with_a_subassembly_named_counts_the_pairs_of_its_children` (a subassembly of two cubes in a parent with a cube overlapping its first child by 4000 mm³, and a clear cube) failed: "asm_interference [s190_sub_8af58c-1] counted 0: SOLIDWORKS listed 1 pair(s): 1 overlapping; 0 of the 1 involve s190_sub_8af58c-1".
 Tests after: that test 1/1 (the subassembly named: count 1, 4000 mm³, the check line "1 of the 1 involve <sub>"; `[sub, part]` 1; `[sub, clear part]` 0; `[part, clear part]` 0; `[part]` 1); the other `asm_interference` live tests (two overlapping cubes, coincident faces, S152's subassembly, S148 (a)'s stale subassembly) 4/4, `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes` 1/1; unit tests 379/379 (`AssemblyMathTests.Transform_changes_and_interference_filters` with seven new cases); `check_repo` ok.
 Made stricter: none; a filter that matched a pair before still does.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S199 - `equation_set` reports `volumeDeltaMm3: 0` when its rebuild added a body, reported `ok` - BUILT 2026-12-09, proof: the scenario test of the group 4 build
 
@@ -4013,7 +4013,7 @@ Fix: `sketch_edit` reads the part's volume and bodies before it opens a finished
 Test before: live `SketchEditLiveTests.Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change` (a 40 × 30 × 10 boss, its sketch reopened with a Ø20 circle apart, then `equation_set`) failed: "sketch_finish gave no volumeDeltaMm3 for the body its rebuild added".
 Tests after: that test 1/1 (`sketch_finish`: +3141.593 mm³, 2 bodies, the warning; `equation_set` after it: delta 0, its `model` `sketch_finish`'s; a new sketch's finish: no `model`); the live tests that call `sketch_edit` and `sketch_finish` on an edited sketch (`SketchEditLiveTests` 5, `FeatureManagementLiveTests` 2, `WeldmentLiveTests` 1) 8/8; unit tests 379/379; `check_repo` ok.
 Made stricter: none; `sketch_finish` refuses nothing new.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S143 - `sketch_constrain` reads a sketch under-defined, then refuses its dimensions as over-defining - BUILT 2026-12-09, proof: the scenario test of the group 4 build
 
@@ -4045,7 +4045,7 @@ Fix: `SketchRelations.Defining` (new), added to both over-defining refusals of `
 Test before: live `SketchEditLiveTests.A_dimension_redundant_to_fixed_lines_in_an_under_defined_sketch_names_what_defines_it` (the U above) failed: "Assert.Contains() Failure: Sub-string not found ... Not found: 'Line1 is fully defined'" (constrained `under`, the horizontal dimension refused naming nothing but itself).
 Tests after: that test 1/1 (`under`; Line1 fully defined with the three fixes; the sketch under for Line6, Line7; both points of the vertical fully defined, the midpoint named; 3 dimensions left); `An_over_defining_dimension_is_refused_and_removed`, `Constrain_stops_at_a_failing_step_and_keeps_the_ones_before`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Dimension_80_on_a_100_wide_rectangle_makes_the_side_80`, `Constrain_reads_a_relation_the_sketch_already_has_as_held_and_runs_the_next_steps`, `The_origin_takes_dimensions_and_relations` 6/6; unit tests 379/379; `check_repo` ok.
 Made stricter: none; the refusals refuse what they did, with more said.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S147 - A sketch dimension `D1` of value 0 that no step made appears in the sketch's and its feature's dimensions - BUILT 2026-12-09, proof: the scenario test of the group 4 build
 
@@ -4072,7 +4072,7 @@ Fix: `FeatureVerifier.Dimensions` gives a dimension whose annotation is hidden a
 Test before: live `SketchEditLiveTests.A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed` (a face converted as construction, two circles, a `horizontal` between their centres, a vertical and a horizontal dimension to the converted lines, then a cut) failed: "sketch_info lists D1@Sketch2 = 0 mm with role ''".
 Tests after: that test 1/1 (`D1` 0 with role `convert_offset` in `sketch_info`, `sketch_convert`'s and the cut's `dimensions`, the two dimensions made with none); `Info_lists_segments_contours_frame_and_dimensions`, `Convert_turns_a_100_mm_block_edge_into_a_100_mm_line`, `Convert_of_a_face_gives_its_closed_outline`, `Convert_needs_model_edges`, `Offset_names_its_dimension_and_leaves_a_defined_sketch_defined`, `Offset_both_sides_makes_the_outer_and_inner_loops`, `Constrain_defines_a_rectangle_fully_in_one_call`, `PartFeatureLiveTests.Linear_pattern_dimensions_say_which_direction_each_belongs_to`, `FeatureManagementLiveTests.Dimension_list_returns_the_depth_in_mm_as_a_driving_dimension`, `Dimension_list_gives_the_equation_of_a_dimension_it_drives_and_marks_only_a_reference_dimension_driven` 10/10; unit tests 379/379; `check_repo` ok.
 Made stricter: none; the listings say more of what they list.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S154 - `sketch_info` reads a sketch fully defined with relations whose model edges changed under them - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4108,7 +4108,7 @@ Fix: `SketchRelations.Dangling` (new) lists the relations under `swSketchRelatio
 Test before: live `SketchEditLiveTests.A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined` (the Top-plane case above) failed: "sketch_info read 'fully' with its collinear to a lost edge" (`sketch_finish` warned only "'Sketch2' now has rebuild warning 1 (swFeatureErrorUnknown)").
 Tests after: that test 1/1 (`dangling`, one relation "collinear: a model edge, Line1", `sketch_finish`'s warning "'Sketch2' now has rebuild warning 1 (swFeatureErrorUnknown); dangling relation, model reference lost: collinear: a model edge, Line1"); `Edit_reopens_a_finished_sketch_with_its_frame`, `Info_lists_segments_contours_frame_and_dimensions`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Edit_dimension_finish_rebuilds_the_extrude`, `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change`, `Sketch_add_warns_when_SOLIDWORKS_moves_what_it_drew_onto_a_model_edge`, `FeatureManagementLiveTests.Sketch_finish_names_a_feature_the_redrawn_sketch_left_with_a_rebuild_warning`, `Sketch_finish_names_each_dimension_once_and_counts_segments_as_sketch_edit_does`, `Feature_delete_with_children_lists_a_child_s_sketch_without_a_warning`, `Suppress_and_unsuppress_round_trip_with_previous_states` 10/10; unit tests 379/379; `check_repo` ok.
 Made stricter: a sketch with a dangling relation no longer reads `fully` in `sketch_info`, `sketch_finish` or `sketch_edit`; it reads `dangling`.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S200 - `dimension_set` refuses a dimension of the open sketch, so a sketch dimension cannot be changed while its sketch is open - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4129,7 +4129,7 @@ Decided 2026-12-11 by the run, not the owner: the description's "Refuses ... and
 Test before: live `SketchEditLiveTests.Dimension_set_of_the_open_sketch_s_dimension_solves_it_and_leaves_it_open` (a block, then a Front-plane sketch with a line dimensioned 10, its `D1` set to 12 with the sketch open) failed: "SwException : Sketch 'Sketch2' is open; dimension_set rebuilds the model, which would close it."
 Tests after: that test 1/1 (`D1` 10 to 12, the line 12 read in the sketch still open, `sketch` Sketch2, no volume change; with the extrude's depth in the batch refused `SKETCH_STATE` naming it, the line still 12; a triangle's side set to 25 refused "VERIFY_FAILED: After solving sketch 'Sketch2', the sketch became no_solution. The previous values were restored.", the side 10 again; finished, the volume 120000 mm³ unchanged); `FeatureManagementLiveTests.Dimension_set_refuses_bad_values_unknown_names_and_an_open_sketch`, `Dimension_set_changes_the_depth_and_the_volume`, `Dimension_set_restores_the_value_when_a_feature_breaks`, `SketchEditLiveTests.Dimension_set_of_a_sketch_angle_that_turns_the_shape_inside_out_warns_of_the_line_it_shrank`, `Offset_names_its_dimension_and_leaves_a_defined_sketch_defined`, `AssemblyLiveTests.Dimension_set_through_an_assembly_names_the_component_the_volume_and_the_part_it_changed`, `ContractTests.Tool_catalog_follows_the_conventions` 8/8 with it; unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: none; a value set in the open sketch that it cannot solve is refused and set back, where before every open sketch was refused.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S201 - `sketch_fillet` takes one corner a call, so a closed outline's corners cost one call each - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4145,7 +4145,7 @@ Decided 2026-12-11 by the run, not the owner: the catalog's added bytes (the `co
 Test before: live `SketchEditLiveTests.Fillet_of_four_corners_in_one_call_rounds_each_or_none` (a 100 x 60 rectangle; corners with a missing corner, a radius 70 too large, `corners` beside `at`, a repeated point, `radiusMm` beside `corners`, radius 0, empty; then the four corners with radii 5, 4, 3, 2 in one call), run against the signature with `corners` accepted and ignored (what one corner a call allows), failed: "expected ENTITY_NOT_FOUND, got INVALID_ARGUMENT: 'radiusMm' must be a positive length in mm (got 0)."
 Tests after: that test 1/1 (a corner [10, 10] that is no corner at the third place and a radius of 70 at the second each refused with the corners before it undone: 0 arcs, 4 lines; the four corners made in one call: arcs r 2, 3, 4, 5 at [48, -28], [-47, -27], [-46, 26], [45, 25], each "tangent to both lines", 4 lines left); with it `SketchEditLiveTests.Fillet_*` (2 more), `Chamfer_*`, `Offset_*` (which share `Undo`) and `ContractTests.*`, 19 of 19 live; unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: none; the one-corner forms are checked as before, and a call with `corners` is checked per corner and kept whole or not at all.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S202 - A sketch dimension refuses a model vertex or edge, so a sketch cannot be dimensioned to the model - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4175,7 +4175,7 @@ Decided 2026-12-11 by the run, not the owner: the `entities` text of `sketch_dim
 Test before: live `SketchEditLiveTests.A_dimension_takes_a_model_vertex_or_edge_and_drives_the_sketch_to_it` (a block 100 × 20 × 60 from the Top plane, a Front-plane sketch with a circle at [20, 5]; a horizontal dimension from its centre to the block's corner at [50, 20, 30], set to 40) failed: "SwException : 'entities[1]' resolved to vertex V1, but this parameter needs sketch_segment or sketch_point or origin."
 Tests after: that test 1/1 (the horizontal 40 read back and measured, `resolved` type vertex, the centre at [10, 5]; by `sketch_constrain`, a vertical dimension from the centre to the block's top edge along x, off the plane, set to 12, the centre at [10, 8]; 2 dimensions; a vertex and an edge alone refused "drives nothing in the sketch", a face refused); with `The_origin_takes_dimensions_and_relations`, `Radial_horizontal_and_point_to_point_vertical_dimensions_drive_the_geometry`, `Dimension_arguments_are_checked_before_anything_changes`, `An_over_defining_dimension_is_refused_and_removed`, `Dimension_and_relation_take_a_point_in_another_sketch_on_a_segment_of_the_same_name`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Constrain_checks_every_step_before_the_first_one_runs`, `Pierce_puts_a_point_where_a_model_edge_crosses_the_plane`, `Dimension_80_on_a_100_wide_rectangle_makes_the_side_80`, `Diameter_and_angular_dimensions_drive_the_geometry`, `A_dimension_redundant_to_fixed_lines_in_an_under_defined_sketch_names_what_defines_it` and `ContractTests.Tool_catalog_follows_the_conventions`, 13 of 14 live. The 14th, `A_centre_rectangle_s_centre_point_is_named_and_dimensioned_to` (S144), fails the same on the code before this fix ("'entities[1]': 2 segments pass through [46.05, -66]: Line5, Line6."), so not by it; not looked into here. Unit tests 379/379; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: a dimension on model geometry alone is refused up front as such, where it was refused before for the kind of its entities.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S173 - `model_measure` of a straight line through a hole's wall twice gives one point in `crossingsMm`, reported `ok` - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4206,7 +4206,7 @@ Decided 2026-12-11 by the run, not the owner: an arc's side is chosen by its len
 Test before: live `ReferenceLiveTests.A_sketch_line_through_a_hole_measures_both_crossings` (the holes of S145; the level line at y 10 from x -30 to -10, the line (10, 3) to (30, 17) both ways round, and two arcs of radius 5 about (-20, 10) between the same ends, the 120° one on the right expected to meet x -17.25 twice and its 240° complement x -22.75 twice) failed on its first case: "crossings [-17.25, 10, 0]".
 Tests after: that test 1/1 (both walls for each line, the two arcs two crossings each on their own side); `ReferenceLiveTests.A_sketch_spline_crossing_a_hole_measures_0_at_the_crossing` (S153's spline and full circle) 1/1, 2 of 2 live; unit tests 379/379; `check_repo` ok. No tool description changed.
 Made stricter: a sketch arc's or partial ellipse's `crossingsMm` holds only the points on the segment, where its whole curve's were given.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S174 - `model_measure` takes a body's name alone for the feature of that name, refused with no word of `type:'body'` - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4241,7 +4241,7 @@ Decided 2026-12-11 by the run, not the owner: the hint sits in the resolver, so 
 Test before: live `ReferenceLiveTests.A_body_name_that_is_also_a_feature_name_is_refused_with_the_body_form` (a block; a reference point; `b: {name:<the body's name>}`) failed: "the refusal does not name the body form: INVALID_ARGUMENT: 'b' resolved to feature 'Boss-Extrude1', but this parameter needs face or edge or vertex or plane or axis or point or sketch_segment or sketch_point or origin or coordsys or body."
 Tests after: that test 1/1 (the refusal names {type:'body', name:'Boss-Extrude1'}; the typed form measures 100 mm to the point; a feature no body is named after, 'Sketch1', is refused with no word of it); `ReferenceLiveTests.A_point_measures_its_distance_to_a_body_by_the_nearest_face`, `Measure_rejects_bad_references` 1/1 each; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: none; a refusal gains a hint, nothing is accepted that was not.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S195 - `sketch_finish` of an empty sketch does not say SOLIDWORKS dropped it - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4259,7 +4259,7 @@ Decided 2026-12-11 by the run, not the owner: the word is a warning in the resul
 Test before: live `SketchEditLiveTests.Finishing_an_empty_sketch_says_solidworks_dropped_it` (`sketch_start` on Top, `sketch_finish` with nothing drawn; then `feature_delete` of the name; then a drawn sketch finished) failed: "sketch_finish of the empty 'Sketch1' did not say SOLIDWORKS dropped it (warnings: )".
 Tests after: that test 1/1 (the warning names Sketch1, `feature_delete` of it `ENTITY_NOT_FOUND`, a Ø10 circle's sketch finished with no warning); with `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change` and `A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined`, 3 of 3 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: none; a warning is added to a result that was `ok` and said nothing.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S204 - `sketch_constrain` of a distance between two lines that lie on one line fails with a hint that misses - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4283,7 +4283,7 @@ Decided 2026-12-11 by the run, not the owner: the refusal comes before the call 
 Test before: live `SketchEditLiveTests.A_distance_between_parallel_lines_that_lie_on_each_other_is_refused_naming_that` (a Front sketch with a construction line (0,0)-(40,0) and a line (10,0)-(30,0), `parallel` between them, then a 4.5 `linear` dimension) failed: "expected FEATURE_FAILED, got VERIFY_FAILED: Step 1 of 1 (linear dimension) failed: A linear dimension on sketch segment Line2 and sketch segment Line1 would over-define the sketch (SOLIDWORKS made it a driven reference dimension); it was removed. ... Hint: Delete the dimension or relation that already fixes this size".
 Tests after: that test 1/1 (the refusal names "lie on one line" and the hint "Draw one of the lines off", through `sketch_constrain` and `sketch_dimension_add`, the sketch left with no dimension; the same pair 3 mm apart takes the 4.5 dimension); with the 16 dimension tests (`Dimension*`, `Angular*`, `Diameter*`, `Radial*`, the over-defining, mirrored-shape and model-edge ones) and 15 constrain, offset, origin, centre-rectangle, edit-dimension, point and info tests of `SketchEditLiveTests`, 32 of 32 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: two parallel lines on one line are refused for a `linear`, `horizontal` or `vertical` dimension before SOLIDWORKS is asked; before, SOLIDWORKS refused or made a driven dimension, so nothing that worked is refused.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S181 - S42's mirrored-shape warning fires on right shapes: a step's move set against a change measured from where earlier steps dragged the geometry - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4314,7 +4314,7 @@ Decided 2026-12-11 by the run, not the owner: a segment the dimension places is 
 Test before: live `SketchEditLiveTests.An_arc_whose_centre_the_dimension_places_is_not_named_a_mirrored_shape` (a Front arc of radius 10, centre [20, 0], -6° to 120°, its start fixed and its radius dimensioned, then a horizontal dimension from the origin to its centre, 20 to 21) failed: "Assert.Null() Failure: Value is not null ... ["After the horizontal dimension, 'Arc1' moved 3.568" ...]", every corner right.
 Tests after: that test 1/1 (no warning; the start kept, the centre at [21, 3.425] on the circle of radius 10 about it, the radius 10 and the end on the arc); with S42's three tests (`A_dimension_that_solves_to_the_mirrored_shape_says_so`, `Constrain_names_the_step_that_mirrored_the_shape_and_a_relation_that_turns_a_line_says_so`, `A_dimension_that_moves_an_end_much_further_than_its_value_changed_says_so`, each still warning) and the diameter and angular, radial and horizontal, origin, model-edge, centre-rectangle, constrain-rectangle and inside-out angle tests of `SketchEditLiveTests`, 11 of 11 live; unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: none; a false alarm is taken away, and a mirrored arc still warns by its reversal.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S205 - `sketch_info` lists relations by type and count only, so the relation that fixes a size cannot be found - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4330,7 +4330,7 @@ Decided 2026-12-11 by the run, not the owner: only hidden curves are counted (`r
 Test before: live `SketchEditLiveTests.Info_lists_each_relation_with_the_entities_it_holds_and_a_stable_id` (the probe's part: the coincident to the edge, the converted edge) failed: "sketch_info lists no relation with what it holds, only coincident:1, useedge:1".
 Tests after: that test 1/1 (the coincident [`Line1 end`, `edge E<n>`], the id `edge_list` gives that edge; the `useedge` [the converted line, the right edge's id]; ids `R` and 8 hex digits, unique; `segmentCount` 2 and `referenceCurves` 2; the two ids the same after a coincident to the origin was added, and all three after the sketch was closed); with `A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined` (now also: the collinear marked `dangling`, its id the one it had before the edge was lost) and `A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed` (now also: the relation carrying `D1`, and an `offsetedge` from the top line to the face), `Info_lists_segments_contours_frame_and_dimensions`, `Info_gives_a_texts_position_height_and_angle_where_it_was_added`, `Edit_reopens_a_finished_sketch_with_its_frame`, `Sketch_add_warns_when_SOLIDWORKS_moves_what_it_drew_onto_a_model_edge`, `A_dimension_takes_a_model_vertex_or_edge_and_drives_the_sketch_to_it`, `Delete_of_a_polygons_lines_warns_that_its_construction_circle_went_too`, `Constrain_defines_a_rectangle_fully_in_one_call`, `Convert_turns_a_100_mm_block_edge_into_a_100_mm_line`, `FeatureManagementLiveTests.Sketch_finish_names_a_feature_the_redrawn_sketch_left_with_a_rebuild_warning`, 12 of 12 live (the converted face's alone after its new line was corrected: the test first asked an edge of the offset, which holds the face); unit tests 379/379; `check_repo` ok; no description changed, so no catalog check.
 Made stricter: none; `sketch_info` says more of what it lists.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S206 - No tool deletes one relation, or one dimension of the open sketch, so the relation that fixes a size cannot be taken away alone - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4346,7 +4346,7 @@ Decided 2026-12-11 by the run, not the owner: the catalog's added bytes (`sketch
 Test before: live `SketchEditLiveTests.Delete_takes_one_relation_by_its_id_or_one_dimension_by_its_name_alone` (a 100 × 60 × 20 block from the Top plane; a Top-plane sketch with a line from the origin, vertical, its end coincident to the bottom front edge; a length of 25 refused as over-defining; the coincident deleted by its id) failed: "SwException : Unknown entity id 'R0b6ba6a4'."
 Tests after: that test 1/1 (the coincident gone alone, the other relations by the same ids, the count one fewer; the length 25 then taken; that dimension deleted by its name with its `distance` relation and no warning, the line still 25; the id again and `D9@` the sketch refused `ENTITY_NOT_FOUND`, `D1@Sketch1` and a segment with a relation `INVALID_ARGUMENT`, nothing changed); with `Delete_removes_the_segment`, `Delete_of_a_polygons_lines_warns_that_its_construction_circle_went_too`, `Delete_needs_existing_segments_and_an_open_sketch`, `Info_lists_each_relation_with_the_entities_it_holds_and_a_stable_id`, `A_relation_whose_model_edge_was_lost_is_named_dangling_and_the_sketch_not_read_fully_defined`, `A_converted_face_s_hidden_offset_of_0_is_named_where_it_is_listed`, `Construction_relation_and_delete_work_in_a_3D_sketch`, `Pierce_puts_a_point_where_a_model_edge_crosses_the_plane`, `Pierce_puts_a_point_where_a_line_of_another_sketch_crosses_the_plane`, `Mirror_about_a_slanted_centerline_reverses_an_arc_and_copies_a_point`, `Circular_pattern_rotates_lines_groups_and_points_about_the_center`, `An_over_defining_dimension_is_refused_and_removed`, `Info_lists_segments_contours_frame_and_dimensions` and `ContractTests.Tool_catalog_follows_the_conventions`, 15 of 15 live; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: none; `segments` takes two forms it refused, and a segment delete is unchanged.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S207 - No way to leave a sketch discarding its changes: `doc_undo` after `sketch_finish` re-opens the sketch - BUILT 2026-12-11, proof: the scenario test of the group 4 build
 
@@ -4363,7 +4363,7 @@ Decided 2026-12-11 by the run, not the owner: the catalog's added bytes (the `di
 Test before: live `SketchEditLiveTests.Finishing_with_discard_leaves_an_edited_sketch_and_the_model_as_they_were_and_removes_a_new_one` (a 40 x 30 x 10 boss; its sketch edited, a circle r 10 apart and a 50 mm dimension on a 40 mm side added; `sketch_finish {discard:true}`), run against the signature with `discard` accepted and ignored, failed: "after sketch_finish {discard}: 2 solids, 18141,593 mm³ (12000 before the edit)".
 Tests after: that test 1/1 (1 solid, 12000 mm³, `discarded`, the sketch's segments as opened, no circle, no dimension, the two 40 mm sides; `doc_undo` after it refused `NOT_OWNED`; a new Front-plane sketch with a circle discarded: 0 segments, the warning, gone from `feature_list`, the volume 12000; a 3D sketch re-opened with a second line discarded: 1 segment); with `SketchEditLiveTests.Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change`, `Finishing_an_empty_sketch_says_solidworks_dropped_it`, `Edit_reopens_a_finished_sketch_with_its_frame`, `Edit_refuses_non_sketches_unknown_names_and_a_second_open_sketch`, `FeatureManagementLiveTests.Undo_after_a_fillet_removes_it`, `Undo_never_goes_beyond_the_servers_own_steps`, `M0LiveTests.Box_extrude_matches_the_oracle` and `ContractTests.Tool_catalog_follows_the_conventions`, 9 of 9 live; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
 Made stricter: none; `sketch_finish` without `discard` is unchanged.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
 
@@ -4373,4 +4373,4 @@ Fix: `SwOptions.VbaPrompt` (new, default true), false with `SWMCP_VBA_PROMPT=off
 Test before: `ContractTests.Vba_run_asks_the_user_unless_SWMCP_VBA_PROMPT_is_off`, with the removal disabled, failed for `prompt: False`: "Assert.Equal() Failure: Values differ, Expected: False".
 Tests after: that test 2/2 (the mark kept with the prompt on, gone with it off, on no other tool either way); `ContractTests` 9/9; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok. Through the debug exe over stdio (`tools/mcp_client.py`, `SWMCP_VBA=on`): `vba_run`'s `_meta` `{'anthropic/requiresUserInteraction': True}` with the variable unset and with `on`, `{}` with `off`.
 Made stricter: none; with the variable unset the catalog is as before.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
