@@ -4980,3 +4980,15 @@ Build `0.1.0-sw2023-20261214-135811+3f7a705`.
 1. After `asm_interference` and `view_screenshot` (one with a section) on two assemblies adopted by an earlier step, `sw_status` showed both `dirty: true` with no edit made; a later save would write them for nothing, and a cautious caller cannot tell a real edit from this.
 2. `sheetmetal_flatten` on a part whose flat lies tilted again gave only the tilted box (as the first check's entry). S177, met again: two reads sent together came back BUSY.
 3. (The fix step after it.) `model_measure` on an assembly of 48 components timed out at 50 s and its result was lost (S177 (c)).
+
+**2026-12-17: where a call's time goes with a large assembly open, measured with the released server core on a throwaway assembly of plain copied parts**
+
+Build `0.1.0-sw2023-20261214-135811+3f7a705` (its `SolidWorksMcp.Core.dll`), on SOLIDWORKS 2023 SP3 started for the test.
+
+1. S177 / S149 / S60 (e), a cause: the time goes in the server's own fixed cost per call, before the tool's work. Every call with a document binds first (`SwContext.Bind`), which lists the open documents and runs `DocumentRegistry.Prune`; for each tracked document that walks the open ones from the first and reads each one's path over COM until it meets its own, about N²/2 reads for N loaded documents. One `sw_status` or `doc_list` makes every loaded document a tracked one.
+2. Each COM call costs far more than its own work: `RevisionNumber` or `GetPathName` took 1.2 to 1.9 ms with nothing open and 33 to 35 ms with an assembly of 60 or 120 parts open, SOLIDWORKS using CPU at every call and idle between. With `ISldWorks.CommandInProgress` true, 0.1 ms in both. The server never sets it. SOLIDWORKS' help gives the property for an out-of-process application about to make a sequence of calls.
+3. The two multiply. With 121 documents tracked the empty read call (bind only) passed a 50 s limit (`TIMEOUT`); with `CommandInProgress` true 0.80 s. By the count of reads it would take about 250 s, which fits the 150 to 380 s of CPU per call in the entry of 2026-12-15.
+4. `CommandInProgress` is a counter, not a switch: after three `true` it reads true until the third `false`, and a `true` left by a process that has ended stays. Earlier measurements of this entry read a left count as "SOLIDWORKS answers fast at times"; with the count at zero the slow price held every time.
+5. The release of the COM objects a call made costs the same, after the caller has its answer: the call after one that made 515 of them waited 17 s, and one after a walk of about 2 200 was refused `BUSY` at 20 s with "another operation" in progress and nothing running in `sw_status`.
+
+   Sorted into S238 (1 to 5). Bears on S177, S149 and S60 (e).
