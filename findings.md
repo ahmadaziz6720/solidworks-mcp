@@ -4992,3 +4992,13 @@ Build `0.1.0-sw2023-20261214-135811+3f7a705` (its `SolidWorksMcp.Core.dll`), on 
 5. The release of the COM objects a call made costs the same, after the caller has its answer: the call after one that made 515 of them waited 17 s, and one after a walk of about 2 200 was refused `BUSY` at 20 s with "another operation" in progress and nothing running in `sw_status`.
 
    Sorted into S238 (1 to 5). Bears on S177, S149 and S60 (e).
+
+**2026-12-17: center marks that stop in a long SOLIDWORKS session, met in the full live tests before a release and repeated on purpose**
+
+The server core at `077f3f7` (build `0.1.0-20261217-164952`), on SOLIDWORKS 2023 SP3.
+
+1. `drw_center_marks` added 0 marks on a plain through hole seen face-on, with its hint and no error, after 18 other drawing tests in one SOLIDWORKS session. Alone on a fresh SOLIDWORKS it passed 20 of 20.
+2. Repeated on purpose: a fresh SOLIDWORKS, the same 19 drawing tests, then the same small drawing made and marked again and again. The 19 passed and so did the first 12 repeats; the last 8 all added 0. Once it starts it stays: a second call at once and a third after 2 s added 0 too, in every one. A restart of SOLIDWORKS cures it.
+3. Not from S238: with `CommandInProgress` never set, the same sequence added 0 already at the 19th test and in both repeats run after it.
+4. Other insertions went on in the same session: `drw_dimensions_auto`, notes, tables and balloons passed after the first failure. So the state can hold for center marks alone, unlike in `docs/solidworks-api-notes.md`, *Session state*, where model annotations stopped with them.
+5. For a session that makes many drawings: when `drw_center_marks` adds 0 on a view that shows a hole face-on, restart SOLIDWORKS instead of calling it again.
