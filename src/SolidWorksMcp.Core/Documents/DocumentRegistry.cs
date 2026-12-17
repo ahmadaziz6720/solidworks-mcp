@@ -80,6 +80,11 @@ internal sealed class DocumentRegistry
         public string? LoadedBy { get; set; }
         /// <summary>Opened by doc_open {readOnly:true}: the server reads it but refuses to change it (S98).</summary>
         public bool ReadOnly { get; set; }
+        /// <summary>
+        /// S219 (b): the update stamp right after doc_open opened it waiting for a rebuild (null otherwise): while the stamp
+        /// still reads so, nothing has rebuilt or changed it since, and SOLIDWORKS' constrained status is that of before.
+        /// </summary>
+        public int? OpenedNeedingRebuild { get; set; }
         /// <summary>What doc_list and sw_status report: owned | adopted | foreign, or readOnly.</summary>
         public string Access => ReadOnly ? "readOnly" : Class.ToString().ToLowerInvariant();
     }

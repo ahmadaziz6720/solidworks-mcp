@@ -68,7 +68,12 @@ public sealed class ReviewService(SwSession session)
                 try { code = f.GetErrorCode2(out warn); }
                 catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* unreadable: skipped */ }
                 bool mate = type.StartsWith("Mate", StringComparison.Ordinal) && type != "MateGroup";
-                if (code != 0)
+                // S219: a mate whose component is gone reads free of errors in SOLIDWORKS, before and after a rebuild.
+                bool gone = mate && Safe(() => AssemblyService.ComponentGone(f), false);
+                if (gone)
+                    Add("error", "mate_error", name, $"mate error: {AssemblyService.GoneError} (delete the mate, or mate again to what is there)" +
+                                                     (code != 0 ? $"; also {FeatureVerifier.ErrorName(code, type)}" : ""));
+                else if (code != 0)
                 {
                     string error = FeatureVerifier.ErrorName(code, type);
                     if (mate) Add(warn ? "warning" : "error", "mate_error", name, $"mate {(warn ? "warning" : "error")} {error}");

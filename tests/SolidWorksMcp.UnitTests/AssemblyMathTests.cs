@@ -413,6 +413,17 @@ public class AssemblyMateIntentTests
     }
 
     [Fact]
+    public void A_listing_before_a_rebuild_says_constrained_may_be_that_of_before()
+    {
+        // S219 (b): asm_component_list right after an open that needs a rebuild read "fully" for components whose mates
+        // had lost their other side; the warning names what waits and the way.
+        string w = AsmMath.ConstrainedBeforeRebuild("top.SLDASM", ["top.SLDASM", "sub.SLDASM"]);
+        Assert.Contains("constrained was read before a rebuild (top.SLDASM, sub.SLDASM wait for one)", w, StringComparison.Ordinal);
+        Assert.Contains("doc_rebuild 'top.SLDASM'", w, StringComparison.Ordinal);
+        Assert.Contains("Ctrl+Q", w, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Interference_with_several_names_says_among_and_counts_apart_the_pairs_with_one_name()
     {
         // S208: E and F named, each into G: none among them, two with one name only, said and counted per name.

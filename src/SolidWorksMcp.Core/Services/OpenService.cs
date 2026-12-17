@@ -228,6 +228,9 @@ public sealed class OpenService(SwSession session)
         var configsNow = type == swDocumentTypes_e.swDocDRAWING ? [] : doc.ConfigNames();
         var info = DocumentService.Info(ctx, doc);
         string what = SwContext.TypeName(type);
+        // S219 (b): asm_component_list says its constrained status is that of before while nothing changed it since.
+        if (type == swDocumentTypes_e.swDocASSEMBLY && SafeNeedsRebuild(doc))
+            opened.OpenedNeedingRebuild = doc.GetUpdateStamp();
         return new OpenResult
         {
             Doc = info.Title,
@@ -468,6 +471,12 @@ public sealed class OpenService(SwSession session)
     {
         try { return doc.ConfigurationManager?.ActiveConfiguration?.Name; }
         catch (COMException) { return null; } // drawings
+    }
+
+    private static bool SafeNeedsRebuild(IModelDoc2 doc)
+    {
+        try { return doc.Extension.NeedsRebuild2 != (int)swModelRebuildStatus_e.swModelRebuildStatus_FullyRebuilt; }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return false; }
     }
 
     internal static bool SafeReadOnly(IModelDoc2 doc)

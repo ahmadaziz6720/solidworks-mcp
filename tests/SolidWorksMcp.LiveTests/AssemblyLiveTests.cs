@@ -1394,7 +1394,10 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         AssertPoint([10, 10, 10], m2.Components.Single(x => x.Name == nb).OriginMm);
         var m3 = await Mate(asm, "coincident", new EntityRef { Component = nc, Type = "vertex", At = [-10, -10, -10] }, new EntityRef { Component = nb, Name = "origin" });
         AssertPoint([20, 20, 20], m3.Components.Single(x => x.Name == nc).OriginMm);
-        Assert.Equal(3, (await Asm.MateListAsync(asm, 100, 0)).Total);
+        var listed = await Asm.MateListAsync(asm, 100, 0);
+        Assert.Equal(3, listed.Total);
+        // S219: the assembly's origin has no component and is not a component gone.
+        Assert.True(listed.InError == 0, ResultJson.Serialize(listed));
     }
 
     [Fact]
@@ -1492,9 +1495,12 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         await Mate(asm, "coincident", new EntityRef { Name = "top" }, new EntityRef { Component = nb, Type = "edge", At = [0, -10, 10] });
         await Mate(asm, "coincident", Plane(na, "right"), new EntityRef { Component = nc, Type = "vertex", At = [10, 10, 10] });
 
-        var json = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(await Asm.MateListAsync(asm, 100, 0))).RootElement;
+        var listed = await Asm.MateListAsync(asm, 100, 0);
+        var json = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(listed)).RootElement;
         var mates = json.GetProperty("mates").EnumerateArray().Select(m => m.GetProperty("entities").EnumerateArray().ToList()).ToList();
         Assert.Equal(4, mates.Count);
+        // S219: the assembly's own plane has no component and is not a component gone.
+        Assert.True(listed.InError == 0 && listed.Mates.All(m => m.ErrorName is null), json.GetRawText());
         static string? Str(System.Text.Json.JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetString() : null;
         string Row(System.Text.Json.JsonElement e) => e.GetRawText();
         // Two planes of two components, by name.
@@ -1514,6 +1520,83 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         var vertex = mates[3].Single(e => Str(e, "component") == nc);
         Assert.True(Str(vertex, "id") is string vid && vid.StartsWith('V'), Row(vertex));
         Assert.True(vertex.TryGetProperty("pointMm", out var pt) && Math.Abs(pt[0].GetDouble()) < P, Row(vertex));
+    }
+
+    [Fact]
+    public async Task Mates_to_a_child_gone_from_a_subassembly_on_disk_read_in_error()
+    {
+        // S219: a subassembly swapped on disk for a copy that lacks a child mated from outside. Its mates read healthy:
+        // entities with no component, "inError": 0, model_review clean; and asm_component_list, before any rebuild, read
+        // the constrained status of before. Now each such mate is in error ("its component is gone"), counted in inError
+        // and in the review's errors, and a listing before the rebuild says constrained was read before it.
+        var a = await CubeAsync("goneA");
+        var b = await CubeAsync("goneB");
+        var c = await CubeAsync("goneC");
+        string sub = await NewAssemblyAsync("gone_sub");
+        string na = (await InsertAsync(sub, a.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string subPath = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"gone_sub_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        string lackPath = Path.Combine(_dir, $"gone_lack_{_tag}.sldasm");
+        await Docs.SaveAsync(sub, "copy", lackPath, overwrite: false);
+        string nb = (await InsertAsync(sub, b.Path, [40, 0, 0], fixedState: true)).Component.Name;
+        await Docs.SaveAsync(sub, "inPlace", null, overwrite: false);
+
+        string top = await NewAssemblyAsync("gone_top");
+        string ns = (await InsertAsync(top, subPath, [0, 0, 0], fixedState: true)).Component.Name;
+        string nc = (await InsertAsync(top, c.Path, [100, 5, 3], fixedState: false)).Component.Name;
+        string toB1 = (await Mate(top, "coincident", new EntityRef { Component = nc, At = [-10, 0, 0] },
+            new EntityRef { Component = $"{ns}/{nb}", At = [10, 0, 0] })).Mate.Name;
+        string toB2 = (await Mate(top, "coincident", Plane(nc, "top"), Plane($"{ns}/{nb}", "top"))).Mate.Name;
+        string toA = (await Mate(top, "coincident", Plane(nc, "front"), Plane($"{ns}/{na}", "front"))).Mate.Name;
+        Assert.Equal("fully", (await ComponentAsync(top, nc)).Constrained);
+        string topPath = (await Docs.SaveAsync(top, "as", Path.Combine(_dir, $"gone_top_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(top, save: false, discard: true);
+        await Docs.CloseAsync(sub, save: false, discard: true);
+
+        // The subassembly on disk swapped for the copy without B; the top assembly opened again.
+        File.Copy(lackPath, subPath, overwrite: true);
+        var o = await new OpenService(S).OpenAsync(topPath, false, null);
+        _asms.Add(o.Document.Handle);
+        string h = o.Document.Handle;
+        var raw = await TestHooks.MateEntitiesRawAsync(S, h);
+        var pending = await TestHooks.NeedsRebuildAsync(S, h);
+        string state = $"open: {ResultJson.Serialize(o)} | raw: {string.Join(" ; ", raw)} | needsRebuild: " +
+                       string.Join(", ", pending.Select(x => $"{x.Key}={x.Value}"));
+
+        // (b) Listed before any rebuild: constrained is said to be read before it.
+        var listed = await Asm.ComponentListAsync(h, false, 100, 0);
+        string lw = string.Join(" | ", listed.Warnings ?? []);
+        string comps = string.Join(", ", listed.Components.Select(x => $"{x.Name} {x.Constrained} mates={x.Mates}"));
+
+        var ml = await Asm.MateListAsync(h, 100, 0);
+        string mates = ResultJson.Serialize(ml);
+        Assert.True(ml.InError == 2, $"inError {ml.InError}, expected 2 (the mates to {nb}): {mates} | {state}");
+        foreach (string gone in new[] { toB1, toB2 })
+        {
+            var row = ml.Mates.Single(m => m.Name == gone);
+            Assert.True(row.ErrorName?.Contains("component is gone", StringComparison.Ordinal) == true, $"{gone}: {mates}");
+        }
+        var healthy = ml.Mates.Single(m => m.Name == toA);
+        Assert.True(healthy.ErrorName is null, $"{toA}: {mates}");
+
+        var review = await new ReviewService(S).ReviewAsync(h);
+        string rv = ResultJson.Serialize(review);
+        Assert.True(review.ErrorCount >= 2, $"review: {rv}");
+        foreach (string gone in new[] { toB1, toB2 })
+            Assert.True(review.Issues.Any(i => i.Kind == "mate_error" && i.Severity == "error" && i.Where == gone &&
+                                               i.Message.Contains("component is gone", StringComparison.Ordinal)), $"{gone}: {rv}");
+        Assert.DoesNotContain(review.Issues, i => i.Where == toA);
+
+        Assert.True(lw.Contains("constrained", StringComparison.Ordinal) && lw.Contains("doc_rebuild", StringComparison.Ordinal),
+            $"asm_component_list before the rebuild: no word that constrained was read before it: '{lw}' | {comps} | {state}");
+        Assert.True(listed.ReadBeforeRebuild == true, comps);
+
+        // Rebuilt, SOLIDWORKS still gives the mates no error: they stay in error here, and the listing has no such word.
+        await new FeatureManagementService(S).RebuildAsync(h);
+        var after = await Asm.MateListAsync(h, 100, 0);
+        Assert.True(after.InError == 2, ResultJson.Serialize(after));
+        Assert.All(after.Mates.Where(m => m.Name != toA), m => Assert.Contains(m.Entities, e => e.Gone == true && e.Component is null));
+        var relisted = await Asm.ComponentListAsync(h, false, 100, 0);
+        Assert.True(relisted.ReadBeforeRebuild is null && relisted.Warnings is null, ResultJson.Serialize(relisted));
     }
 
     [Fact]

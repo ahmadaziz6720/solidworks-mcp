@@ -169,6 +169,15 @@ internal static class AsmMath
         $"(a part changed since, its mates not solved). Ask the user to rebuild '{asm}' (Ctrl+Q), or doc_rebuild {{force:true}} it if it is this server's, and check again.";
 
     /// <summary>
+    /// S219 (b): asm_component_list's warning while <paramref name="pending"/> wait for a rebuild: each component's
+    /// constrained status (and its mates' count) is SOLIDWORKS' of before it, e.g. "fully" for a component whose mates lost
+    /// their other side when a subassembly changed on disk.
+    /// </summary>
+    public static string ConstrainedBeforeRebuild(string asm, IReadOnlyList<string> pending) =>
+        $"constrained was read before a rebuild ({Few(pending)} wait for one), so it may be that of before: doc_rebuild '{asm}' " +
+        "(the user's: ask them to rebuild it, Ctrl+Q) and list again.";
+
+    /// <summary>
     /// asm_interference's filter: with one name, anything that involves it; with more, interferences among them. A named
     /// component stands for its descendants too (S190: a pair reads "sub-1/part-1", and "sub-1" named matches it); a pair
     /// whose two components both fall under the same name is one hit on one name, so it is not "among" two.

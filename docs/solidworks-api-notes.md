@@ -565,6 +565,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   component), or the `IFace2` / `IEdge` / `IVertex` in the assembly's context: its persistent reference on the assembly
   is the one a face listed through `IComponent2.GetBodies3` gets, so the ids match. `EntityParams` gives a point and a
   direction in assembly metres (a vertex: its point).
+- **A mate whose component is gone** (VERIFIED 2026-12-18, 2023 SP3). A subassembly swapped on disk for a copy without
+  the child a mate of its parent took: on the parent's open (load warning "needs a rebuild", `NeedsRebuild2` 1 on it),
+  that entity's `ReferenceComponent` is the root component and `Reference` null, `EntityParams` still the old point.
+  `GetErrorCode2` reads 0 on the mate (and, as a session met it, after a rebuild too), so only the null `Reference`
+  tells it (S219). The assembly's own plane or origin has its feature or sketch point as `Reference`.
 - **Limit mates and constrained status** (VERIFIED 2026-11-13). A component held by concentric, coincident and a limit
   angle mate (30..50°) reads `GetConstrainedStatus` 3 (fully) and loses its "(-)" in the tree, a part as a subassembly,
   though it can still turn 20°: SOLIDWORKS counts a limit mate as fixing its degree of freedom.

@@ -175,6 +175,8 @@ public sealed class AsmMateEntity
     public string? Id { get; init; }
     /// <summary>Where it is, assembly mm (SOLIDWORKS' mate entity point): for a vertex or point, and for an entity with neither name nor id.</summary>
     public double[]? PointMm { get; init; }
+    /// <summary>S219: true when its component is gone from the assembly (no component, nothing it takes); the mate is in error.</summary>
+    public bool? Gone { get; init; }
 }
 
 public sealed class AsmMateInfo
@@ -216,7 +218,7 @@ public sealed class AsmMateListResult : ToolResult
 {
     public required IReadOnlyList<AsmMateInfo> Mates { get; init; }
     public int Total { get; init; }
-    /// <summary>Mates with a rebuild error (not warnings).</summary>
+    /// <summary>Mates with a rebuild error (not warnings), and those whose component is gone (S219).</summary>
     public int InError { get; init; }
     public bool? Truncated { get; init; }
 }
@@ -226,6 +228,11 @@ public sealed class AsmComponentListResult : ToolResult
     public required IReadOnlyList<AsmComponentInfo> Components { get; init; }
     public int Total { get; init; }
     public bool? Truncated { get; init; }
+    /// <summary>
+    /// S219 (b): true when doc_open left the assembly waiting for a rebuild and nothing changed it since, so each
+    /// 'constrained' is SOLIDWORKS' of before it (a warning names what waits and doc_rebuild).
+    /// </summary>
+    public bool? ReadBeforeRebuild { get; init; }
 }
 
 /// <summary>The settable state of a component (asm_component_set returns it as 'previous').</summary>
@@ -1045,7 +1052,7 @@ public sealed partial class AssemblyService(SwSession session)
                 Doc = ctx.Title(d),
                 Mates = rows,
                 Total = mates.Count,
-                InError = mates.Select(MateError).Count(e => e.Error != 0 && !e.Warning),
+                InError = mates.Count(m => MateError(m) is { Error: not 0, Warning: false } || ComponentGone(m.Feature)),
                 Truncated = skip + rows.Count < mates.Count ? true : null,
             };
         }, RunOptions.Read(doc), ct);
@@ -1063,11 +1070,17 @@ public sealed partial class AssemblyService(SwSession session)
             int skip = Math.Max(0, offset), take = Math.Clamp(limit, 1, 500);
             var page = comps.Skip(skip).Take(take).Select(c => Info(ctx, c, counts)).ToList();
             WarnStaleSubassemblies(ctx, asm);
+            // S219 (b): only while nothing changed it since an open that left it waiting for a rebuild: after an insert it
+            // waits too, its statuses solved (S148's listing), and a warning on every such listing would say nothing.
+            var pending = ctx.DocEntry.OpenedNeedingRebuild is int s0 && s0 == Safe(() => d.GetUpdateStamp(), s0 - 1)
+                ? PendingRebuilds(ctx, d, asm) : [];
+            if (pending.Count > 0) ctx.Warn(AsmMath.ConstrainedBeforeRebuild(ctx.Title(d), pending));
             return new AsmComponentListResult
             {
                 Doc = ctx.Title(d),
                 Components = page,
                 Total = comps.Count,
+                ReadBeforeRebuild = pending.Count > 0 ? true : null,
                 Truncated = skip + page.Count < comps.Count ? true : null,
             };
         }, RunOptions.Read(doc), ct);
@@ -1623,7 +1636,7 @@ public sealed partial class AssemblyService(SwSession session)
         var mates = Mates(d);
         var lost = matesBefore.Where(n => !mates.Any(m => Eq(m.Name, n))).ToList();
         if (lost.Count > 0) ctx.Warn($"The replacement removed {lost.Count} mate(s): {string.Join(", ", lost.Take(10))}.");
-        var inError = mates.Where(m => MateError(m).Error != 0).Select(m => MateRow(ctx, d, m)).ToList();
+        var inError = mates.Where(m => MateError(m).Error != 0 || ComponentGone(m.Feature)).Select(m => MateRow(ctx, d, m)).ToList();
         checks.Add(inError.Count == 0 ? $"{mates.Count} mate(s), none in error" : $"{inError.Count} of {mates.Count} mate(s) in error or warning");
         ctx.App.GetRunningCommandInfo(out _, out string pm, out _);
         if (!string.IsNullOrWhiteSpace(pm))
@@ -2250,6 +2263,29 @@ public sealed partial class AssemblyService(SwSession session)
     private static IComponent2? EntityComponent(IMateEntity2 e) =>
         Safe<IComponent2?>(() => e.ReferenceComponent, null) is IComponent2 c && !IsRootComponent(c) ? c : null;
 
+    /// <summary>
+    /// S219: a mate entity whose component is gone from the assembly (a subassembly swapped on disk for a copy without the
+    /// child it took): SOLIDWORKS gives the root component and no Reference, and keeps the mate free of errors, before and
+    /// after a rebuild (VERIFIED 2026-12-18, 2023 SP3). The assembly's own plane, axis or origin has its feature or sketch
+    /// point as Reference; a Reference that cannot be read is not taken as gone.
+    /// </summary>
+    private static bool EntityGone(IMateEntity2 e)
+    {
+        if (EntityComponent(e) is not null) return false;
+        try { return (object?)e.Reference is null; }
+        catch (COMException ex) when (!ComArgs.IsDisconnect(ex)) { return false; }
+    }
+
+    /// <summary>
+    /// S219: true when an entity of the mate has lost its component (<see cref="EntityGone"/>); a suppressed mate is not
+    /// looked at (it holds nothing).
+    /// </summary>
+    internal static bool ComponentGone(IFeature f) =>
+        !Safe(() => f.IsSuppressed(), false) && f.Specific() is IMate2 m && MateEntities(m).Any(EntityGone);
+
+    /// <summary>S219: what a mate whose component is gone reads as, in asm_mate_list, asm_replace and model_review.</summary>
+    internal const string GoneError = "its component is gone";
+
     private static Dictionary<string, int> MateCounts(IModelDoc2 d)
     {
         var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -2266,7 +2302,9 @@ public sealed partial class AssemblyService(SwSession session)
     {
         var m = mf.Mate;
         var (err, warn) = MateError(mf);
-        var entities = MateEntities(m).Select(e => MateEntityRow(ctx, d, e)).ToList();
+        bool suppressed = Safe(() => mf.Feature.IsSuppressed(), false);
+        var entities = MateEntities(m).Select(e => MateEntityRow(ctx, d, e, !suppressed)).ToList();
+        bool gone = entities.Any(e => e.Gone == true);
         var dims = Safe(() => FeatureVerifier.Dimensions(mf.Feature), new List<DimensionInfo>());
         var dim = dims.FirstOrDefault(x => x.Unit is "mm" or "deg");
         int type = Safe(() => m.Type, -1);
@@ -2286,9 +2324,9 @@ public sealed partial class AssemblyService(SwSession session)
             MinDeg = minDeg,
             MaxDeg = maxDeg,
             Error = err == 0 ? null : err,
-            ErrorName = err == 0 ? null : FeatureVerifier.ErrorName(err, "Mate"),
-            Warning = err != 0 && warn ? true : null,
-            Suppressed = Safe(() => mf.Feature.IsSuppressed(), false) ? true : null,
+            ErrorName = err == 0 ? (gone ? GoneError : null) : FeatureVerifier.ErrorName(err, "Mate") + (gone ? $"; {GoneError}" : ""),
+            Warning = err != 0 && warn && !gone ? true : null,
+            Suppressed = suppressed ? true : null,
         };
     }
 
@@ -2317,7 +2355,7 @@ public sealed partial class AssemblyService(SwSession session)
     /// point (VERIFIED live: IFeature, "Front Plane" of the component or the assembly), or the face, edge or vertex
     /// (IFace2 / IEdge / IVertex in the assembly's context, whose ids match face_list's on the assembly).
     /// </summary>
-    private static AsmMateEntity MateEntityRow(SwContext ctx, IModelDoc2 d, IMateEntity2 e)
+    private static AsmMateEntity MateEntityRow(SwContext ctx, IModelDoc2 d, IMateEntity2 e, bool active)
     {
         // ReferenceType is the geometric kind (swMateEntity2ReferenceType_e); ReferenceType2 is a swSelectType_e
         // (live: 4 = swSelDATUMPLANES for a plane mate, which read as "cylinder" when taken for the other enum).
@@ -2347,7 +2385,8 @@ public sealed partial class AssemblyService(SwSession session)
             var p = Safe(() => ComArgs.Doubles((object?)e.EntityParams), []);
             if (p.Length >= 3) point = Units.Mm(new Vec3(p[0], p[1], p[2]));
         }
-        return new AsmMateEntity { Component = EntityComponent(e)?.Name2, Kind = kind, Name = name, Id = id, PointMm = point };
+        bool gone = active && r is null && EntityGone(e);
+        return new AsmMateEntity { Component = EntityComponent(e)?.Name2, Kind = kind, Name = name, Id = id, PointMm = point, Gone = gone ? true : null };
     }
 
     /// <summary>A resolved mate entity: what to select, its component (null at the assembly level) and its geometry in its own space.</summary>

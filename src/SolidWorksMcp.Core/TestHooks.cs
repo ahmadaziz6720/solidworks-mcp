@@ -284,6 +284,42 @@ internal static class TestHooks
             return r;
         }, RunOptions.Read(doc));
 
+    /// <summary>S219 probe: each mate's entities as SOLIDWORKS gives them (reference component, reference's type), one line each.</summary>
+    public static Task<List<string>> MateEntitiesRawAsync(SwSession s, string doc) =>
+        s.RunAsync("test_mate_entities", ctx =>
+        {
+            var lines = new List<string>();
+            foreach (var f in Geometry.Tree.WalkAll(ctx.Doc))
+            {
+                if ((object?)f.GetSpecificFeature2() is not SolidWorks.Interop.sldworks.IMate2 m) continue;
+                for (int i = 0; i < m.GetMateEntityCount(); i++)
+                {
+                    var e = m.MateEntity(i);
+                    object? rc = null, r = null;
+                    try { rc = e.ReferenceComponent; } catch (System.Runtime.InteropServices.COMException) { rc = "throws"; }
+                    try { r = e.Reference; } catch (System.Runtime.InteropServices.COMException) { r = "throws"; }
+                    string comp = rc switch
+                    {
+                        null => "null",
+                        SolidWorks.Interop.sldworks.IComponent2 c => $"'{c.Name2}' root={c.IsRoot()} supp={c.GetSuppression2()}",
+                        _ => rc.ToString()!,
+                    };
+                    string kind = r switch
+                    {
+                        null => "null",
+                        SolidWorks.Interop.sldworks.IFeature x => $"feature '{x.Name}'",
+                        SolidWorks.Interop.sldworks.IFace2 => "face",
+                        SolidWorks.Interop.sldworks.IEdge => "edge",
+                        SolidWorks.Interop.sldworks.IVertex => "vertex",
+                        SolidWorks.Interop.sldworks.ISketchPoint => "sketch point",
+                        _ => r.GetType().Name,
+                    };
+                    lines.Add($"{f.Name}[{i}]: comp {comp}, ref {kind}, type {e.ReferenceType}, type2 {e.ReferenceType2}, err {f.GetErrorCode2(out bool w)} w={w}");
+                }
+            }
+            return lines;
+        }, RunOptions.Read(doc));
+
     /// <summary>
     /// SOLIDWORKS' own <c>IComponent2.Solving</c> of each top-level component, by component name
     /// (swComponentSolvingOption_e: 0 rigid, 1 flexible).

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S236, S239 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1242,8 +1242,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S263: probed (found: a dimension driven by a global set per configuration has no value of its own there, `GetSystemValue3` 0; such a cell now empty and warned of, never activated; one SOLIDWORKS restart, it refused every equation; default model, 168k tokens, 12.5 min, 61 calls; 30a0107)
 - [x] S209: committed (the fault shows only with a mate on the grown face; the move-and-fix case not reproduced, no test kept; a plain rebuild first, forced only if something still waits; default model, 207k tokens, 18 min, 93 calls; 32681d5)
 - [x] S208, S210 (a), (c) and (e): committed (S268 for S210's three; (e) already held through S190, (c)'s not-active case not reproduced; default model, 189k tokens, 15 min, 68 calls; 1c6da75)
-- [x] S194: committed (SOLIDWORKS' ignore-hidden-bodies option set off for the check and restored; Sonnet, 175k tokens, 13.5 min, 80 calls)
-- [ ] S219: committed
+- [x] S194: committed (SOLIDWORKS' ignore-hidden-bodies option set off for the check and restored; Sonnet, 175k tokens, 13.5 min, 80 calls; b0ff6c2)
+- [x] S219: committed (both points; one SOLIDWORKS restart, a batch hung on `asm_insert` after a test failed mid-way; default model, 210k tokens, 22.5 min, 122 calls)
 - [ ] S257: committed
 - [ ] S252: committed
 - [ ] S253: committed
@@ -4312,28 +4312,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S219 - Mates whose components are gone read healthy: no `component` in `asm_mate_list`, `inError` 0, rebuild and review clean - OPEN 2026-12-12
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("two
-subassemblies of a top assembly swapped", points 1 and 2), build `20261130-090728`; bears on
-S185 (external references not listed with their status) and S179. After
-`ReplaceReferencedDocument` on the closed top assembly swapped a subassembly for a copy that
-lacks a child the old one had, six of its mates reached components no longer there. `doc_open`
-warned only "internal id mismatch" and "needs a rebuild"; `asm_mate_list` gave those mates with
-entities of `kind: plane` or `cylinder` and a `pointMm` but no `component`, and `"inError": 0`;
-`doc_rebuild` returned `errors: []`; `model_review` 0 errors, one info "37 component(s) not
-fully positioned by mates". The components they held stayed in place, free. Only the missing
-`component` field showed it; the six were deleted and made again. (b) `asm_component_list`,
-right after that open and before any rebuild, read both swapped subassemblies `"constrained":
-"fully"` with `"mates": 0`; after `doc_rebuild` they read `under` (near S180).
-
-Proposed by the session: a mate whose entity has no component reported in error by
-`asm_mate_list` and `model_review`; (b) `constrained` read after a rebuild, or marked stale
-before one. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S220 - A subassembly's name as `face_list`'s component filter matches none of its children's faces, unsaid - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("two subassemblies of a top assembly swapped", point
@@ -5545,5 +5523,84 @@ test (no description changed).
 Made stricter: a pair with a body hidden in its part or a component hidden in the assembly
 says so, where it read like any other; an overlap left out because the session's "ignore
 hidden bodies" was on is listed and marked, where it vanished unsaid.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S219 - Mates whose components are gone read healthy: no `component` in `asm_mate_list`, `inError` 0, rebuild and review clean - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("two
+subassemblies of a top assembly swapped", points 1 and 2), build `20261130-090728`; bears on
+S185 (external references not listed with their status) and S179. After
+`ReplaceReferencedDocument` on the closed top assembly swapped a subassembly for a copy that
+lacks a child the old one had, six of its mates reached components no longer there. `doc_open`
+warned only "internal id mismatch" and "needs a rebuild"; `asm_mate_list` gave those mates with
+entities of `kind: plane` or `cylinder` and a `pointMm` but no `component`, and `"inError": 0`;
+`doc_rebuild` returned `errors: []`; `model_review` 0 errors, one info "37 component(s) not
+fully positioned by mates". The components they held stayed in place, free. Only the missing
+`component` field showed it; the six were deleted and made again. (b) `asm_component_list`,
+right after that open and before any rebuild, read both swapped subassemblies `"constrained":
+"fully"` with `"mates": 0`; after `doc_rebuild` they read `under` (near S180).
+
+Proposed by the session: a mate whose entity has no component reported in error by
+`asm_mate_list` and `model_review`; (b) `constrained` read after a rebuild, or marked stale
+before one. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Cause: a subassembly changed on disk so that a child a mate of its parent took is no longer in
+it leaves that mate's entity with the root component as `ReferenceComponent` and no `Reference`
+(probed 2026-12-18, 2023 SP3, `EntityParams` still the old point), and SOLIDWORKS gives the
+mate no error code (`GetErrorCode2` 0), so `asm_mate_list`, `asm_replace` and `model_review`
+read it healthy. (b) On an open that warns "needs a rebuild" (`NeedsRebuild2` 1 on the
+assembly) SOLIDWORKS has not solved the mates, and `GetConstrainedStatus` gives the status of
+before.
+Decided 2026-12-18 by the run, not the owner: an entity is gone when it has no component (none,
+or the root) and no `Reference`, and a suppressed mate is not looked at, because the assembly's
+own plane and origin give their feature or sketch point as `Reference` (both read healthy in
+the tests) and a suppressed mate holds nothing.
+Decided 2026-12-18 by the run, not the owner: the mate row says it in `errorName` ("its
+component is gone", after SOLIDWORKS' own name when there is one), `error` left as SOLIDWORKS
+gives it, and the entity reads `gone: true`, because there is no SOLIDWORKS code to give and a
+field costs the catalog nothing; `asm_replace`'s `matesInError` takes such a mate too.
+Decided 2026-12-18 by the run, not the owner: (b) the mark (`readBeforeRebuild: true` and a
+warning) only while the assembly's update stamp still reads as `doc_open` left it waiting for a
+rebuild, because right after an insert it waits too (`NeedsRebuild2` 1) with its statuses
+solved, and S148's listing test met the warning there: a warning on every such listing would
+say nothing. An assembly the user opened is not marked (the server did not see the open).
+Fix: `AssemblyService.EntityGone` and `ComponentGone` (new) read it; `asm_mate_list` gives the
+entity `gone: true` (new on `AsmMateEntity`) and the mate `errorName` "its component is gone",
+and counts it in `inError`; `asm_replace`'s `matesInError` holds it; `model_review` lists it as
+an error, kind `mate_error`, "mate error: its component is gone (delete the mate, or mate again
+to what is there)". (b) `doc_open` keeps the update stamp of an assembly it opened waiting for a
+rebuild (`DocumentRegistry.Entry.OpenedNeedingRebuild`, new); `asm_component_list`, while the
+stamp still reads so, gives `readBeforeRebuild: true` (new) and the warning "constrained was
+read before a rebuild (<documents> wait for one), so it may be that of before: doc_rebuild
+'<assembly>' (the user's: ask them to rebuild it, Ctrl+Q) and list again."
+(`AsmMath.ConstrainedBeforeRebuild`, with a unit test). `docs/solidworks-api-notes.md` (a mate
+whose component is gone) says it; `TestHooks.MateEntitiesRawAsync` (new) puts the raw entities
+in the test's message. No description changed.
+Test before: `AssemblyLiveTests.Mates_to_a_child_gone_from_a_subassembly_on_disk_read_in_error`
+(a subassembly of two cubes, a third cube at the top mated to the second by a face and by a
+plane and to the first by a plane, the subassembly's file replaced on disk by its copy saved
+before the second cube, the top opened again), failed: "inError 0, expected 2 (the mates to
+goneB_b8f52c-1): {... "name":"Coincident1" ... "entities":[{"kind":"plane","pointMm":[50,-10,10]},
+{"component":"goneC_b8f52c-1","kind":"plane","id":"F21"}] ... "inError":0} | open: {...
+"loadWarnings":["needs a rebuild"]} | raw: Coincident1[0]: comp 'gone_top_b8f52c' root=True
+supp=2, ref null, type 3, type2 2, err 0 w=False ...".
+Tests after: that test (`inError` 2, both mates "its component is gone", the mate to the first
+cube clean, the review's two `mate_error` errors, the listing before the rebuild with
+`readBeforeRebuild` and the warning; after `doc_rebuild` still 2 in error, `gone: true` on the
+entity, the listing with no warning) and the live tests that call `asm_mate_list`,
+`asm_component_list`, `asm_replace`, `model_review` or `doc_open` (`AssemblyLiveTests` 13,
+`ReferenceLiveTests` 1, `PartFeatureLiveTests` 1, `SketchEditLiveTests` 1) 16/16; unit tests
+385/385; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
+changed). SOLIDWORKS restarted once: a batch hung on an `asm_insert` after S148's test failed
+mid-way on the first form of (b) (the lesson's case); rerun after the restart, passed.
+Made stricter: a mate whose component is gone is in error in `asm_mate_list` (`inError`),
+`asm_replace` and `model_review`, where it read healthy, reported `ok`; a listing right after an
+open waiting for a rebuild says its constrained status may be that of before, where it read
+"fully" unsaid; `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes` and
+`Coincident_mates_take_the_assembly_s_origin_and_a_component_s_origin` now assert no mate in
+error with the assembly's own plane and origin.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
