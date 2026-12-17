@@ -183,6 +183,41 @@ internal static class AsmMath
             : matched.Count >= 2 && matched.SelectMany(m => m).Distinct(StringComparer.OrdinalIgnoreCase).Count() >= 2;
     }
 
+    /// <summary>S208: the names a pair falls under (a named component stands for its descendants), each once, in the order named.</summary>
+    public static List<string> NamesHit(IReadOnlyList<string> components, IReadOnlyList<string> among) =>
+        among.Where(a => components.Any(n => n.Equals(a, StringComparison.OrdinalIgnoreCase) ||
+                                             n.StartsWith(a + "/", StringComparison.OrdinalIgnoreCase))).ToList();
+
+    /// <summary>
+    /// S210 (a): the top-level subassemblies (<paramref name="subs"/>) with two components or more below them (<paramref name="all"/>,
+    /// every level's names, "sub-1/part-1"): their inner pairs are what an unfiltered check from the parent does not include.
+    /// </summary>
+    public static List<string> WithInnerPairs(IEnumerable<string> subs, IReadOnlyList<string> all) =>
+        subs.Where(s => all.Count(n => n.StartsWith(s + "/", StringComparison.OrdinalIgnoreCase)) >= 2)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>
+    /// asm_interference's check line (S62 (e), S208, S210 (a)): what SOLIDWORKS listed in the whole assembly; unfiltered, the
+    /// subassemblies whose inner pairs are not included; with one name the pairs that involve it; with several, the pairs
+    /// among them (<paramref name="kept"/>) and apart those that involve only one of them (<paramref name="others"/>: the
+    /// names each such pair falls under), so a clash with the rest never reads as none.
+    /// </summary>
+    public static string InterferenceLine(int listed, int overlapping, bool includeCoincident, IReadOnlyList<string>? among, int kept,
+        IReadOnlyList<IReadOnlyList<string>> others, IReadOnlyList<string> subsWithInnerPairs)
+    {
+        string line = $"SOLIDWORKS listed {listed} pair(s): {overlapping} overlapping" +
+                      (includeCoincident ? $", {listed - overlapping} touching (0 mm³: faces in contact, listed because includeCoincident)" : "");
+        if (among is null)
+            return line + (subsWithInnerPairs.Count == 0 ? "" :
+                $"; pairs inside each subassembly ({Few(subsWithInnerPairs)}) are not included: asm_interference in its own document checks them");
+        if (among.Count == 1) return line + $"; {kept} of the {listed} involve {among[0]}";
+        string per = string.Join(", ", among.Select(a => (a, n: others.Count(o => o.Contains(a, StringComparer.OrdinalIgnoreCase))))
+            .Where(x => x.n > 0).Select(x => $"{x.a}: {x.n}"));
+        return line + $"; {kept} of the {listed} are among {string.Join(", ", among)}" +
+               (others.Count == 0 ? "; none involves only one of them"
+                   : $"; {others.Count} more involve only one of them ({per}), given apart in withOthers");
+    }
+
     /// <summary>
     /// A component's state from the mark on its FeatureManager node (S77): "(f)" fixed, "(-)" under-defined, "(+)"
     /// over-defined, "(?)" not solved, no mark fully defined; named as asm_component_list's 'constrained'.

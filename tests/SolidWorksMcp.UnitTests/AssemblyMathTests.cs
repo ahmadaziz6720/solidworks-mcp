@@ -411,4 +411,32 @@ public class AssemblyMateIntentTests
         Assert.Contains("may be those of the geometry before it", w, StringComparison.Ordinal);
         Assert.Contains("rebuild 'top.SLDASM'", w, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Interference_with_several_names_says_among_and_counts_apart_the_pairs_with_one_name()
+    {
+        // S208: E and F named, each into G: none among them, two with one name only, said and counted per name.
+        string[] among = ["E-1", "F-1"];
+        Assert.False(AsmMath.Involves(["E-1", "G-1"], among));
+        Assert.Equal(["E-1"], AsmMath.NamesHit(["G-1", "e-1"], among));
+        Assert.Equal(["sub-1"], AsmMath.NamesHit(["sub-1/a-1", "C-1"], ["sub-1", "F-1"]));
+        Assert.Empty(AsmMath.NamesHit(["G-1", "H-1"], among));
+        string line = AsmMath.InterferenceLine(3, 3, false, among, 0, [["E-1"], ["F-1"]], []);
+        Assert.Contains("SOLIDWORKS listed 3 pair(s): 3 overlapping; 0 of the 3 are among E-1, F-1; 2 more involve only one of them " +
+                        "(E-1: 1, F-1: 1), given apart in withOthers", line, StringComparison.Ordinal);
+        Assert.EndsWith("; none involves only one of them", AsmMath.InterferenceLine(1, 1, false, among, 1, [], []), StringComparison.Ordinal);
+        // One name: as before.
+        Assert.EndsWith("; 1 of the 3 involve E-1", AsmMath.InterferenceLine(3, 1, true, ["E-1"], 1, [], []), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Interference_unfiltered_names_the_subassemblies_whose_inner_pairs_are_not_included()
+    {
+        // S210 (a): a subassembly with two components or more below it has pairs the parent's check does not include.
+        string[] all = ["s-1", "s-1/a-1", "s-1/b-1", "t-1", "t-1/a-1", "u-1", "u-1/v-1", "u-1/v-1/a-1", "p-1"];
+        Assert.Equal(["s-1", "u-1"], AsmMath.WithInnerPairs(["s-1", "t-1", "u-1"], all));
+        string line = AsmMath.InterferenceLine(2, 2, false, null, 2, [], ["s-1", "u-1"]);
+        Assert.Contains("; pairs inside each subassembly (s-1, u-1) are not included", line, StringComparison.Ordinal);
+        Assert.Equal("SOLIDWORKS listed 2 pair(s): 2 overlapping", AsmMath.InterferenceLine(2, 2, false, null, 2, [], []));
+    }
 }

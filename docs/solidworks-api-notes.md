@@ -582,6 +582,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   first `GetInterferenceCount()` can answer 1 (the overlaps only) while `GetInterferences` lists 3 (the overlap and two
   touching pairs, volume 0); the list is right, and a second `GetInterferenceCount()` after the list matched it in
   every run since. Touching pairs come back with volume 0 and a face body.
+- **Interference manager per document** (VERIFIED 2026-12-18, 2023 SP3). An assembly open in its own window gives its
+  `InterferenceDetectionManager` while another document is active; one loaded only as a component of another
+  (`IModelDoc2.Visible` false) gives null. With `TreatSubAssembliesAsComponents = true` the pairs inside one
+  subassembly are not listed; pairs of its children with other top-level components are, named `sub-1/part-1`.
 - **Insert** (VERIFIED). `IAssemblyDoc.AddComponent5(path, 0, "", false, "", x, y, z)` returns `Component2`.
   - **x, y, z place the component's bounding-box center, not its origin.** A plate whose box center was at y = 17.5 had its
     origin placed at y = −17.5. Correct it with `Component2.Transform2` (a `MathTransform` built from a 16-element array:

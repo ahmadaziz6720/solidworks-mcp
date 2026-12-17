@@ -857,11 +857,13 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.True(N(j, "listed") == all.Count && N(j, "overlapping") == overlapping && N(j, "touching") == touching, j.GetRawText());
         Assert.Contains(all.Checks ?? [], x => x.Contains("0 mm³", StringComparison.Ordinal) && x.Contains("touch", StringComparison.Ordinal));
 
-        // Limited to B: SOLIDWORKS still lists every pair; the result keeps those with B and says so.
+        // Limited to B: SOLIDWORKS still lists every pair; the result keeps those with B and says so, its listed /
+        // overlapping / touching those of the pairs kept, the whole assembly's beside them (S208).
         var onlyB = await Asm.InterferenceAsync(asm, [nb], includeCoincident: true);
         var jb = J(onlyB);
         Assert.All(onlyB.Interferences, i => Assert.Contains(nb, i.Components));
-        Assert.True(N(jb, "listed") == all.Count && onlyB.Count < all.Count, jb.GetRawText());
+        Assert.True(N(jb, "listed") == onlyB.Count && onlyB.Count < all.Count && N(jb, "overlapping") == 0 && N(jb, "touching") == onlyB.Count &&
+                    jb.TryGetProperty("whole", out var whole) && N(whole, "listed") == all.Count && N(whole, "touching") == touching, jb.GetRawText());
         Assert.Contains(onlyB.Checks ?? [], x => x.Contains($"{onlyB.Count} of the {all.Count}", StringComparison.Ordinal));
 
         // Without includeCoincident only the overlap is listed, and nothing is said of touching pairs.
@@ -940,6 +942,76 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(0, (await Asm.InterferenceAsync(top, [ns, nd])).Count);
         Assert.Equal(0, (await Asm.InterferenceAsync(top, [nc, nd])).Count);
         Assert.Equal(1, (await Asm.InterferenceAsync(top, [nc])).Count);
+    }
+
+    [Fact]
+    public async Task Interference_with_several_names_counts_apart_the_pairs_with_the_rest()
+    {
+        // S208: asm_interference {components:[E, F]}, each into a third part G, answered "0 of the N involve E, F",
+        // count 0, with no word: with several names only the pairs among them are kept, so a clash with the rest read
+        // as none. Now the check line says "among" and counts apart the pairs that involve one of the names only, given
+        // in withOthers; listed / overlapping / touching are those of the pairs kept, the whole assembly's in 'whole'.
+        // S210 (e): a nested name is matched as SOLIDWORKS lists it. (a): unfiltered, the check line says that pairs
+        // inside a subassembly are not included. (c): an assembly open but not active is activated for the check, the
+        // active document given back; one loaded only as a component is refused, naming doc_open.
+        var a = await CubeAsync("s208A");
+        var b = await CubeAsync("s208B");
+        var c = await CubeAsync("s208C");
+        var e = await CubeAsync("s208E");
+        var f = await CubeAsync("s208F");
+        var g = await CubeAsync("s208G");
+        string sub = await NewAssemblyAsync("s208_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0], fixedState: true);
+        await InsertAsync(sub, b.Path, [100, 0, 0], fixedState: true);
+        string subPath = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s208_sub_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(sub, save: false, discard: true); // from here on loaded only as a component of the top
+        string top = await NewAssemblyAsync("s208_top");
+        string ns = (await InsertAsync(top, subPath, [0, 0, 100], fixedState: true)).Component.Name;
+        string na = $"{ns}/{a.Name}-1";
+        string nc = (await InsertAsync(top, c.Path, [10, 0, 100], fixedState: true)).Component.Name; // into A by 10 mm in x
+        string ne = (await InsertAsync(top, e.Path, [200, 0, 0], fixedState: true)).Component.Name;  // x 190..210
+        string ng = (await InsertAsync(top, g.Path, [215, 0, 0], fixedState: true)).Component.Name;  // x 205..225: into E and F
+        string nf = (await InsertAsync(top, f.Path, [230, 0, 0], fixedState: true)).Component.Name;  // x 220..240, clear of E
+
+        static System.Text.Json.JsonElement J(ToolResult r) => System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(r)).RootElement;
+        static int N(System.Text.Json.JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetInt32() : -1;
+        static int Rows(System.Text.Json.JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetArrayLength() : -1;
+        static string Seen(AsmInterferenceResult r) =>
+            $"count {r.Count}; checks: {string.Join(" | ", r.Checks ?? [])}; warnings: {string.Join(" | ", r.Warnings ?? [])}; " +
+            ResultJson.Serialize(r);
+
+        // Unfiltered: A–C, E–G, F–G; the check line says the pairs inside the subassembly are not included (S210 (a)).
+        var all = await Asm.InterferenceAsync(top);
+        Assert.True(all.Count == 3, Seen(all));
+        Assert.True((all.Checks ?? []).Any(x => x.Contains("inside", StringComparison.Ordinal) && x.Contains(ns, StringComparison.Ordinal)),
+            $"no word of the pairs inside {ns}: {Seen(all)}");
+
+        // E and F named, each into G, clear of each other: none among them, two with the rest, said and given apart.
+        var two = await Asm.InterferenceAsync(top, [ne, nf]);
+        var j = J(two);
+        Assert.True(two.Count == 0 && Rows(j, "withOthers") == 2 && N(j, "listed") == 0 &&
+                    j.TryGetProperty("whole", out var whole) && N(whole, "listed") == 3, $"[{ne}, {nf}]: {Seen(two)}");
+        Assert.True((two.Checks ?? []).Any(x => x.Contains($"among {ne}, {nf}", StringComparison.Ordinal) &&
+                    x.Contains("2 more involve only one of them", StringComparison.Ordinal)), $"[{ne}, {nf}]: {Seen(two)}");
+
+        // A nested name with a top-level one (S210 (e)): A's pair with C and F's with G, each with one name.
+        var nested = await Asm.InterferenceAsync(top, [na, nf]);
+        Assert.True(nested.Count == 0 && Rows(J(nested), "withOthers") == 2, $"[{na}, {nf}]: {Seen(nested)}");
+        var alone = await Asm.InterferenceAsync(top, [na]);
+        Assert.True(alone.Count == 1 && N(J(alone), "listed") == 1, $"[{na}]: {Seen(alone)}");
+        Assert.Equal(1, (await Asm.InterferenceAsync(top, [na, nc])).Count);
+        Assert.Contains(ng, (await Asm.InterferenceAsync(top, [ne, ng])).Interferences.Single().Components);
+
+        // Another document active (S210 (c)): the check runs (SOLIDWORKS 2023 gives the manager of an assembly in its own
+        // window; the server activates it only when it does not), and the active document stays the other one.
+        string other = await NewPartAsync("s208_other");
+        var act = await Asm.InterferenceAsync(top, [nc]);
+        Assert.True(act.Count == 1, Seen(act));
+        Assert.True((await Docs.ListAsync()).Documents.Single(d => d.Handle == other).Active, "the active document changed");
+
+        // The subassembly, loaded only as a component: refused, naming the way.
+        var ex = await Assert.ThrowsAsync<SwException>(() => Asm.InterferenceAsync($"s208_sub_{_tag}"));
+        Assert.True(ex.Code == ErrorCodes.NotSupported && (ex.Hint ?? "").Contains("doc_open", StringComparison.Ordinal), ex.ToAgentText());
     }
 
     [Fact]

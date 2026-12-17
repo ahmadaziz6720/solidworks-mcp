@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208, S210 to S236, S239 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S210 to S236, S239 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1240,8 +1240,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] Group 4: scenario test, on build `20261217-164952` (session id: ee3ad8fb-c43f-4872-aff2-38f7417f9806; check session 03:00 to 03:07, 153 calls, entry 3f66d1c; sixteen held, closed (S143 for its case); S264 to S267 new, into groups 10, 8, 8 and 6; release page of build 20261214-135811 updated; sort subagent default model 163k tokens, 4 min, 29 calls; launcher `run-1127\check4.ps1`, output `check4.out.txt`; 3.3 GB free before SOLIDWORKS started from its exe at 2026-12-18, pid 15288; started 02:58 by `Start-Process`, launcher pid 3148, which died with its session at 02:59, 15 s in, no `EXIT` line; resumed 02:59 by `-Resume`, started through `Win32_Process.Create` so it sits outside the starting tool's process tree, launcher pid 14868), its entry committed and sorted
 - [x] S134: committed (refused before writing as `IO_ERROR`; default model, 115k tokens, 6 min, 45 calls; 931b9a7)
 - [x] S263: probed (found: a dimension driven by a global set per configuration has no value of its own there, `GetSystemValue3` 0; such a cell now empty and warned of, never activated; one SOLIDWORKS restart, it refused every equation; default model, 168k tokens, 12.5 min, 61 calls; 30a0107)
-- [x] S209: committed (the fault shows only with a mate on the grown face; the move-and-fix case not reproduced, no test kept; a plain rebuild first, forced only if something still waits; default model, 207k tokens, 18 min, 93 calls)
-- [ ] S208, S210 (a), (c) and (e): committed
+- [x] S209: committed (the fault shows only with a mate on the grown face; the move-and-fix case not reproduced, no test kept; a plain rebuild first, forced only if something still waits; default model, 207k tokens, 18 min, 93 calls; 32681d5)
+- [x] S208, S210 (a), (c) and (e): committed (S268 for S210's three; (e) already held through S190, (c)'s not-active case not reproduced; default model, 189k tokens, 15 min, 68 calls)
 - [ ] S194: committed
 - [ ] S219: committed
 - [ ] S257: committed
@@ -4120,85 +4120,30 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Deci
 in the plan, not the owner: the probe as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S208 - `asm_interference` with several components named keeps only the pairs among them, its check line saying "involve": a clash with the rest reads as none - OPEN 2026-12-12
-
-**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a split
-clamp bracket redrawn", point 1; "two new printed parts from empty documents", point 4, part),
-build `20261130-090728`; bears on S190 (Waiting), whose run decided on 2026-12-09 that with
-several names a pair counts only when its two components fall under two different names.
-`asm_interference {components:["<bracket>-2","<nozzle>-2"], includeCoincident:true}`:
-"SOLIDWORKS listed 73 pair(s): 27 overlapping, 46 touching ...; 0 of the 73 involve
-<bracket>-2, <nozzle>-2", `count: 0`, while the bracket stood face to face on a third part
-through a mate made a minute before; named with that third part, the call listed the contact.
-In the other entry "0 of the 62 involve A, B" while each clashed with a third component; each
-named alone gave the clashes. The check line's "involve" reads as each named component against
-the whole assembly, the clearance check of a new part and its mate; read so, the filtered call
-passes any clash with the rest. Worked: the unfiltered call read for the two names (about 5k
-characters), or one call per name.
-
-Proposed by the sessions: with several names the check line says "between" (or "among") them,
-or notes that pairs with components not named were left out. Local, small, beside S190's fix.
-Not decided.
-Met again 2026-12-12 to 12-16, five times (findings 2026-12-12, "a two-part subassembly made",
-point 1; "a configuration of a profile part", point 3; 2026-12-15, "a second read-only check",
-point 6; 2026-12-16, "library finishes", point 9; "a sheet-metal console", point 10), builds
-`20261130-090728` and `20261214-135811`, the last with S190's fix. Wanted: every pair that
-involves each of the names in one call, where one call a component re-runs the whole detection
-(57 s each). `listed`, `overlapping` and `touching` then give the whole assembly's totals beside
-the filtered `count`, and a multibody part is listed once per body (26 rows for one pair).
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 1), build
-`20261217-164952`, not yet in this build, as expected (its group-5 step stands): a nested part
-and an unrelated top-level part named together read `count: 0`, "0 of the 2 involve", while each
-pair holds one of them.
-
-### S210 - `asm_interference` leaves out unsaid what it did not check, gives no overlap's box, and refuses an assembly that is not active with no hint - OPEN 2026-12-12
+### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
 2; "a hole in a weldment part's plate widened", point 3) and 2026-12-11 ("a symmetric printed
 part", point 8; "a large assembly opened read-only to read component positions", point 6),
 build `20261130-090728`; near S152 (closed: a component inside a subassembly named, now warned
-of) and S190. (a) Unfiltered, on an assembly of two rigid subassemblies: "0 pair(s): 0
-overlapping, 0 touching", while the one subassembly checked open alone had 40 pairs, one an
-overlap of 0.204 mm³; pairs between two subassemblies' children are found, pairs inside one are
-not, and nothing says so, so `count: 0` reads as the whole tree clear. (b) With
-`includeCoincident`, two new parts were listed touching each other but not touching parts
-inside a subassembly they rest on (a coincident mate on those faces); whether touching pairs
-across a subassembly's boundary are listed at all is not known. (c) `asm_interference
-{doc:"D97", components}` on an open, owned assembly that was not the active document:
-`NOT_SUPPORTED: SOLIDWORKS returned no interference detection manager for this assembly`, no
-hint; after `doc_activate` the same call worked. (d) No box of an overlap: what of one part
-stands through a plate took three `vba_run` calls (`GetBox` per component and per face, mapped
-by `Transform2` by hand), the interference bodies of `GetInterferences` not reachable
-late-bound.
+of) and S190.
+(a) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
+(b) With `includeCoincident`, two new parts were listed touching each other but not touching
+parts inside a subassembly they rest on (a coincident mate on those faces); whether touching
+pairs across a subassembly's boundary are listed at all is not known.
+(c) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
+(d) No box of an overlap: what of one part stands through a plate took three `vba_run` calls
+(`GetBox` per component and per face, mapped by `Transform2` by hand), the interference bodies
+of `GetInterferences` not reachable late-bound.
 
-Proposed by the sessions: (a) a check line saying pairs within each subassembly are not
-included, or an option to include them; (b) a probe of touching across a subassembly's
-boundary; (c) the tool activates the document it is given, or its error names activation; (d)
-each overlap's box in the result, beside the volume it already cross-checks. Local. Not
-decided.
-Met again 2026-12-15 (findings 2026-12-15, "a welded tube frame", point 11; "a read-only check
-of a large assembly", point 4), build `20261214-135811`: (a) two overlaps and a 9-pair set seen
-only in the subassembly's own document; (c) the same refusal on a subassembly loaded only as a
-component, where the top assembly's result sends the caller.
-
-(e) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 11; "a second
-read-only check", point 13), build `20261214-135811`, which has S190's fix: a nested name
-(`components:["sub-1/part-1"]`) reported "0 of 25 involve" it though the unfiltered run listed
-pairs with it, and the result does not say whether pairs of that part with other top-level
-components were matched. Bears on S190 (Waiting): its scenario test has to name a nested part
-too. The same pair was listed once as an overlap and once as a 0 mm3 contact. Proposed: the
-nested name matched as listed, or the check line saying it was not. Local. Not decided.
+Proposed by the sessions: (b) a probe of touching across a subassembly's boundary; (d) each
+overlap's box in the result, beside the volume it already cross-checks. Local. Not decided.
+(e) done in the run of 2026-11-27, group 5, split out as S268 (Waiting). Its entry also noted
+that the same pair was listed once as an overlap and once as a 0 mm3 contact.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5 ((a), (c) and (e);
 (b) and (d) group 8). Decided 2026-12-18 in the plan, not the owner: the fix as its step there
 says, because it is the smallest change that makes the result true or names the way (`## Run
 2026-11-27`).
-(e) held 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 1), build
-`20261217-164952`, through S190's fix: a nested part named, `sub-1/<child>`, matched as listed
-(1 of 2), with the warning that pairs inside the subassembly are not checked. Its step in group
-5 starts from that test.
 
 ### S211 - A component loaded from a same-named document of another folder, and no result says so - OPEN 2026-12-12
 
@@ -5395,5 +5340,156 @@ changed).
 Made stricter: `asm_interference` on an assembly waiting for a rebuild rebuilds it first when it
 is the server's (naming what that left unsaved) and warns when it is not, where both read the
 geometry before, reported `ok`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S208 - `asm_interference` with several components named keeps only the pairs among them, its check line saying "involve": a clash with the rest reads as none - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a split
+clamp bracket redrawn", point 1; "two new printed parts from empty documents", point 4, part),
+build `20261130-090728`; bears on S190 (Waiting), whose run decided on 2026-12-09 that with
+several names a pair counts only when its two components fall under two different names.
+`asm_interference {components:["<bracket>-2","<nozzle>-2"], includeCoincident:true}`:
+"SOLIDWORKS listed 73 pair(s): 27 overlapping, 46 touching ...; 0 of the 73 involve
+<bracket>-2, <nozzle>-2", `count: 0`, while the bracket stood face to face on a third part
+through a mate made a minute before; named with that third part, the call listed the contact.
+In the other entry "0 of the 62 involve A, B" while each clashed with a third component; each
+named alone gave the clashes. The check line's "involve" reads as each named component against
+the whole assembly, the clearance check of a new part and its mate; read so, the filtered call
+passes any clash with the rest. Worked: the unfiltered call read for the two names (about 5k
+characters), or one call per name.
+
+Proposed by the sessions: with several names the check line says "between" (or "among") them,
+or notes that pairs with components not named were left out. Local, small, beside S190's fix.
+Not decided.
+Met again 2026-12-12 to 12-16, five times (findings 2026-12-12, "a two-part subassembly made",
+point 1; "a configuration of a profile part", point 3; 2026-12-15, "a second read-only check",
+point 6; 2026-12-16, "library finishes", point 9; "a sheet-metal console", point 10), builds
+`20261130-090728` and `20261214-135811`, the last with S190's fix. Wanted: every pair that
+involves each of the names in one call, where one call a component re-runs the whole detection
+(57 s each). `listed`, `overlapping` and `touching` then give the whole assembly's totals beside
+the filtered `count`, and a multibody part is listed once per body (26 rows for one pair).
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 1), build
+`20261217-164952`, not yet in this build, as expected (its group-5 step stands): a nested part
+and an unrelated top-level part named together read `count: 0`, "0 of the 2 involve", while each
+pair holds one of them.
+Cause: with several names the filter keeps only the pairs between two of them (S190's rule,
+decided 2026-12-09), and the pairs of one name with a component not named were dropped
+unsaid; the check line's "involve" reads as each name against the whole assembly, and
+`listed`, `overlapping` and `touching` were the whole assembly's beside a filtered `count`.
+Decided 2026-12-18 by the run, not the owner: the pairs that involve only one of the names are
+given apart in `withOthers` (not counted in `count`, as the step says) as well as counted per
+name in the check line, because a count without the pairs sends the caller back for one call
+per name (57 s each), the cost the item names, and a field costs the catalog nothing.
+Decided 2026-12-18 by the run, not the owner: with names given, `listed`, `overlapping` and
+`touching` are those of the pairs kept and the whole assembly's go in `whole` (`listed`,
+`overlapping`, `touching`), absent unfiltered, where the fields are as before, because a
+filtered result then reads alike in all its numbers, and the check line keeps the whole count.
+Fix: `asm_interference` sorts each pair SOLIDWORKS lists: with one name, those that involve it
+(as before); with several, those among them (`count`, `interferences`) and apart those that
+involve only one of them (`withOthers`, with the overlap centre and the volume cross-check as
+the others). The check line (`AsmMath.InterferenceLine`, new, with `AsmMath.NamesHit`) reads
+"SOLIDWORKS listed 3 pair(s): 3 overlapping; 0 of the 3 are among E-1, F-1; 2 more involve
+only one of them (E-1: 1, F-1: 1), given apart in withOthers", or "; none involves only one of
+them"; with one name "K of the N involve X" as before. `AsmInterferenceTotals` (new) carries
+`whole`. Unit tests in `AssemblyMathTests`. No description changed: "Only interferences
+involving this component, or among these" holds.
+Test before: `AssemblyLiveTests.Interference_with_several_names_counts_apart_the_pairs_with_the_rest`
+(E and F each into G by 5 mm, clear of each other), its probe on the code before: "[E, F]:
+count 0; checks: SOLIDWORKS listed 3 pair(s): 3 overlapping; 0 of the 3 involve
+s208E_9e9aad-1, s208F_9e9aad-1", no `withOthers`, no `whole`, `listed` 3.
+Tests after: that test (`[E, F]`: `count` 0, `withOthers` 2, `listed` 0, `whole.listed` 3, the
+check line "among E, F" and "2 more involve only one of them"; a nested name with a top-level
+one, 0 among and 2 apart; `[E, G]` its pair) and the live tests that call `asm_interference`
+(`AssemblyLiveTests` 11, `HardwareLiveTests` 1) 12/12, among them
+`Interference_with_coincident_faces_says_what_SOLIDWORKS_listed_overlapping_touching_and_kept`,
+which now reads `listed`, `overlapping` and `touching` of B's pairs and the whole in `whole`;
+unit tests 383/383; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
+description changed).
+Made stricter: with several names a clash of one of them with the rest is given and counted
+apart, where it was dropped unsaid; `listed`, `overlapping` and `touching` of a filtered call
+are those of the pairs kept, where they were the whole assembly's (now in `whole`).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S268 - `asm_interference` leaves out unsaid the pairs inside subassemblies, and refuses an assembly loaded only as a component with no hint - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+S210 (a), (c) and (e), split out of S210 (which stays Open for (b) and (d)) in the run of
+2026-11-27, group 5. Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by
+transforms", point 2; "a hole in a weldment part's plate widened", point 3) and 2026-12-11 ("a
+symmetric printed part", point 8; "a large assembly opened read-only to read component
+positions", point 6), build `20261130-090728`; near S152 (closed) and S190. (a) Unfiltered, on
+an assembly of two rigid subassemblies: "0 pair(s): 0 overlapping, 0 touching", while the one
+subassembly checked open alone had 40 pairs, one an overlap of 0.204 mm³; pairs between two
+subassemblies' children are found, pairs inside one are not, and nothing says so, so `count: 0`
+reads as the whole tree clear. (c) `asm_interference {doc:"D97", components}` on an open, owned
+assembly that was not the active document: `NOT_SUPPORTED: SOLIDWORKS returned no interference
+detection manager for this assembly`, no hint; after `doc_activate` the same call worked.
+Proposed by the sessions: (a) a check line saying pairs within each subassembly are not
+included, or an option to include them; (c) the tool activates the document it is given, or its
+error names activation. Local.
+Met again 2026-12-15 (findings 2026-12-15, "a welded tube frame", point 11; "a read-only check
+of a large assembly", point 4), build `20261214-135811`: (a) two overlaps and a 9-pair set seen
+only in the subassembly's own document; (c) the same refusal on a subassembly loaded only as a
+component, where the top assembly's result sends the caller.
+(e) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 11; "a second
+read-only check", point 13), build `20261214-135811`, which has S190's fix: a nested name
+(`components:["sub-1/part-1"]`) reported "0 of 25 involve" it though the unfiltered run listed
+pairs with it. Proposed: the nested name matched as listed, or the check line saying it was not.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5 ((a), (c) and (e)).
+Decided 2026-12-18 in the plan, not the owner: the fix as its step there says, because it is
+the smallest change that makes the result true or names the way (`## Run 2026-11-27`).
+(e) held 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 1), build
+`20261217-164952`, through S190's fix: `sub-1/<child>` matched as listed (1 of 2).
+
+Cause: (a) the check runs with `TreatSubAssembliesAsComponents = true`, so SOLIDWORKS lists
+no pair inside one subassembly, and only a name inside one drew S152's warning. (c) SOLIDWORKS
+gives no `InterferenceDetectionManager` for an assembly loaded only as a component of another
+(`IModelDoc2.Visible` false), and the refusal had no hint. An assembly in its own window but not
+active gave its manager in the test (count 1, right), so the session's case of D97 was not
+reproduced in that form.
+Decided 2026-12-18 by the run, not the owner: (c) an assembly loaded only as a component is
+refused before any work (`NOT_SUPPORTED`, the hint naming `doc_open` with its path), and one in
+its own window is activated only when SOLIDWORKS gives no manager for it while another document
+is active, the active document given back after, not activated on every call, because the
+inactive one ran right without it in the test, and a read should leave the user's window alone;
+the activation stays the way out for the case the session met.
+Decided 2026-12-18 by the run, not the owner: (a) the check line names the top-level
+subassemblies with two components or more below them, and only unfiltered, because a
+subassembly of one component has no pair inside it, and a name inside a subassembly already
+draws S152's warning.
+Decided 2026-12-18 by the run, not the owner: (e) no change, because it held on the code before
+(`[sub-1/part-1]` alone counted its pair with a top-level part, 1 of 3, in the step's test); its
+case with a second name is S208's.
+Fix: (a) unfiltered, the check line ends "; pairs inside each subassembly (<names>) are not
+included: asm_interference in its own document checks them" (`AsmMath.WithInnerPairs`, new,
+with a unit test). (c) `asm_interference` on an assembly with no window of its own throws
+`NOT_SUPPORTED` "'<title>' is loaded only as a component of another assembly, with no window of
+its own; SOLIDWORKS checks interference only in an assembly open in its own window." with the
+hint "doc_open '<path>' to open it in its own window, then asm_interference {doc} on it again.";
+a manager not given for one in its own window activates it (`SwContext.ActivateDoc`), reads the
+manager again, says so in a check line, and activates the previous document after; still none:
+`NOT_SUPPORTED` with the hint "doc_activate it and call again ...". `docs/solidworks-api-notes.md`
+(interference manager per document) says it. No description changed.
+Test before: `AssemblyLiveTests.Interference_with_several_names_counts_apart_the_pairs_with_the_rest`
+(a subassembly of two cubes, closed and loaded only by the top), on the code before: (a) failed
+"no word of the pairs inside s208_sub_dfd7bc-1: count 3; checks: SOLIDWORKS listed 3 pair(s): 3
+overlapping | 3 overlap volume(s) cross-checked against the overlap bodies"; (c) its probe, the
+subassembly by name: "NOT_SUPPORTED: SOLIDWORKS returned no interference detection manager for
+this assembly." with no hint; the top with a new part active: count 1, the part still active
+(not reproduced); (e) `[sub/A]` count 1 (held).
+Tests after: that test (the check line naming the subassembly; the top with a part active, count
+1 and the part still active; the subassembly refused `NOT_SUPPORTED` with `doc_open` in the hint)
+and the live tests that call `asm_interference` (`AssemblyLiveTests` 11, `HardwareLiveTests` 1)
+12/12, among them
+`Interference_of_a_component_inside_a_subassembly_says_its_inner_pairs_are_not_checked`; unit
+tests 383/383; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
+changed).
+Made stricter: an unfiltered check of an assembly with subassemblies says which ones' inner
+pairs it does not include, where it said nothing; an assembly loaded only as a component is
+refused before the rebuild of S209, where it was refused after it.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

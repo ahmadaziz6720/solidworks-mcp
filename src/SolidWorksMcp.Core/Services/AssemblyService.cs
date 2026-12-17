@@ -266,18 +266,36 @@ public sealed class AsmInterference
     public double[]? CenterMm { get; init; }
 }
 
+/// <summary>S208: what SOLIDWORKS listed in the whole assembly, beside a result limited to the components named.</summary>
+public sealed class AsmInterferenceTotals
+{
+    public int Listed { get; init; }
+    public int Overlapping { get; init; }
+    public int? Touching { get; init; }
+}
+
 public sealed class AsmInterferenceResult : ToolResult
 {
     /// <summary>The pairs given below: those SOLIDWORKS listed, less those the components filter left out.</summary>
     public int Count { get; init; }
-    /// <summary>The pairs SOLIDWORKS listed (IInterferenceDetectionMgr.GetInterferences), before the components filter.</summary>
+    /// <summary>
+    /// The pairs SOLIDWORKS listed (IInterferenceDetectionMgr.GetInterferences); with components named, those the filter
+    /// kept (S208), the whole assembly's in <see cref="Whole"/>.
+    /// </summary>
     public int Listed { get; init; }
     /// <summary>Of those listed: pairs whose bodies overlap (volume above 0).</summary>
     public int Overlapping { get; init; }
     /// <summary>Of those listed, with includeCoincident: pairs that only touch (0 mm³, faces in contact).</summary>
     public int? Touching { get; init; }
+    /// <summary>S208: with components named, what SOLIDWORKS listed in the whole assembly.</summary>
+    public AsmInterferenceTotals? Whole { get; init; }
     public double TotalVolumeMm3 { get; init; }
     public required IReadOnlyList<AsmInterference> Interferences { get; init; }
+    /// <summary>
+    /// S208: with several components named, the pairs that involve only one of them (a named one against one not named),
+    /// not counted in <see cref="Count"/>: a clash with the rest of the assembly.
+    /// </summary>
+    public IReadOnlyList<AsmInterference>? WithOthers { get; init; }
     /// <summary>The components the report is limited to (null: the whole assembly).</summary>
     public IReadOnlyList<string>? Among { get; init; }
     public bool IncludeCoincident { get; init; }
@@ -1268,12 +1286,19 @@ public sealed partial class AssemblyService(SwSession session)
     {
         var asm = ctx.Assembly();
         var d = (IModelDoc2)asm;
+        // S210 (c): an assembly loaded only as a component of another has no window of its own, and SOLIDWORKS gives no
+        // interference detection for it (VERIFIED live, 2023 SP3: InterferenceDetectionManager null).
+        if (!Safe(() => d.Visible, true))
+            throw new SwException(ErrorCodes.NotSupported,
+                $"'{ctx.Title(d)}' is loaded only as a component of another assembly, with no window of its own; SOLIDWORKS checks interference only in an assembly open in its own window.",
+                $"doc_open '{DocumentRegistry.SafePath(d)}' to open it in its own window, then asm_interference {{doc}} on it again.");
         List<string>? among = components is { Count: > 0 }
             ? components.Select(n => EntityResolver.Component(asm, n).Name2).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
             : null;
         var checks = new List<string>();
         var (rebuilt, leftMine, leftTheirs) = RebuildPending(ctx, d, asm, checks);
-        var light = asm.Components(false)
+        var every = asm.Components(false);
+        var light = every
             .Where(c => Safe(() => c.GetSuppression2(), 2) is (int)swComponentSuppressionState_e.swComponentLightweight or
                 (int)swComponentSuppressionState_e.swComponentFullyLightweight)
             .Select(c => c.Name2).ToList();
@@ -1286,87 +1311,130 @@ public sealed partial class AssemblyService(SwSession session)
         if (inSub.Count > 0)
             ctx.Warn($"Pairs of parts inside the same subassembly are not checked from here: {string.Join(", ", inSub)} " +
                      $"holds {(among!.Count(n => n.Contains('/')) == 1 ? "the component named" : "components named")}; run asm_interference in the subassembly's own document to check them.");
+        // S210 (a): unfiltered, the same holds for every subassembly; the check line names those with pairs inside.
+        static bool Unsuppressed(IComponent2 c) => Safe(() => c.GetSuppression2(), -1) != (int)swComponentSuppressionState_e.swComponentSuppressed;
+        var subsWithPairs = among is not null ? [] : AsmMath.WithInnerPairs(
+            asm.Components(true).Where(c => IsSubassembly(c) && Unsuppressed(c)).Select(c => c.Name2),
+            [.. every.Where(Unsuppressed).Select(c => c.Name2)]);
 
-        var idm = asm.InterferenceDetectionManager
-                  ?? throw new SwException(ErrorCodes.NotSupported, "SOLIDWORKS returned no interference detection manager for this assembly.");
+        // S210 (c): SOLIDWORKS 2023 gives the manager of an assembly in its own window, active or not (VERIFIED live); where it
+        // gives none and another document is active, the assembly is activated for the check and the active one given back.
+        var idm = asm.InterferenceDetectionManager;
+        IModelDoc2? giveBack = null;
+        if (idm is null && ctx.ActiveDocOrNull is var active && (active is null || !DocLocator.SameDoc(active, d)))
+        {
+            int err = ctx.ActivateDoc(d, ctx.Title(d));
+            giveBack = active;
+            idm = asm.InterferenceDetectionManager;
+            checks.Add($"'{ctx.Title(d)}' activated for the check, as SOLIDWORKS gave no interference detection for it while " +
+                       $"'{(active is null ? "none" : ctx.Title(active))}' was active (error {err}); that document is active again after it");
+        }
         var rows = new List<AsmInterference>();
+        var withOthers = new List<AsmInterference>();
+        var othersHit = new List<IReadOnlyList<string>>();
         int listed = 0, overlapping = 0;
-        bool oldCoincident = idm.TreatCoincidenceAsInterference;
-        bool oldSub = idm.TreatSubAssembliesAsComponents;
         try
         {
-            // VERIFIED recipe: TreatCoincidenceAsInterference, TreatSubAssembliesAsComponents, GetInterferences, Done.
-            idm.TreatCoincidenceAsInterference = includeCoincident;
-            idm.TreatSubAssembliesAsComponents = true;
-            // VERIFIED live: GetInterferences still answers with the options the manager had when it was obtained;
-            // GetInterferenceCount recomputes with the new ones (touching cubes: 0 interferences, then count 1).
-            int expected = idm.GetInterferenceCount();
-            var found = idm.AsmInterferences();
-            listed = found.Count;
-            int recount = found.Count == expected ? expected : idm.GetInterferenceCount();
-            if (found.Count != recount)
-                ctx.Warn($"SOLIDWORKS counted {expected} interference(s) (GetInterferenceCount, {recount} asked again) but listed {found.Count} " +
-                         "(GetInterferences); the result is built from the pairs listed.");
-            int bodiesChecked = 0;
-            foreach (var i in found)
+            if (idm is null)
+                throw new SwException(ErrorCodes.NotSupported, "SOLIDWORKS returned no interference detection manager for this assembly.",
+                    "doc_activate it and call again; an assembly loaded only as a component of another needs doc_open first.");
+            bool oldCoincident = idm.TreatCoincidenceAsInterference;
+            bool oldSub = idm.TreatSubAssembliesAsComponents;
+            try
             {
-                double v = i.Volume;
-                if (Units.Mm3(v) > 0) overlapping++; // as the row reads it: a sliver that rounds to 0 mm³ touches
-                var names = i.AsmInterferingComponents().Select(c => c.Name2).ToList();
-                if (among is not null && !AsmMath.Involves(names, among)) continue;
-                double[]? center = null;
-                try
+                // VERIFIED recipe: TreatCoincidenceAsInterference, TreatSubAssembliesAsComponents, GetInterferences, Done.
+                idm.TreatCoincidenceAsInterference = includeCoincident;
+                idm.TreatSubAssembliesAsComponents = true;
+                // VERIFIED live: GetInterferences still answers with the options the manager had when it was obtained;
+                // GetInterferenceCount recomputes with the new ones (touching cubes: 0 interferences, then count 1).
+                int expected = idm.GetInterferenceCount();
+                var found = idm.AsmInterferences();
+                listed = found.Count;
+                int recount = found.Count == expected ? expected : idm.GetInterferenceCount();
+                if (found.Count != recount)
+                    ctx.Warn($"SOLIDWORKS counted {expected} interference(s) (GetInterferenceCount, {recount} asked again) but listed {found.Count} " +
+                             "(GetInterferences); the result is built from the pairs listed.");
+                int bodiesChecked = 0;
+                foreach (var i in found)
                 {
-                    if (i.AsmInterferenceBody() is IBody2 body)
+                    double v = i.Volume;
+                    if (Units.Mm3(v) > 0) overlapping++; // as the row reads it: a sliver that rounds to 0 mm³ touches
+                    var names = i.AsmInterferingComponents().Select(c => c.Name2).ToList();
+                    // S208: with several names, a pair with one of them and a component not named is given apart.
+                    List<AsmInterference> into = rows;
+                    if (among is not null && !AsmMath.Involves(names, among))
                     {
-                        var box = body.Box();
-                        if (box.Length == 6) center = Units.Mm(new Vec3((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2));
-                        var mp = body.MassOfBody();
-                        if (mp.Length >= 4 && v > 0)
+                        var hit = AsmMath.NamesHit(names, among);
+                        if (among.Count == 1 || hit.Count == 0) continue;
+                        othersHit.Add(hit);
+                        into = withOthers;
+                    }
+                    double[]? center = null;
+                    try
+                    {
+                        if (i.AsmInterferenceBody() is IBody2 body)
                         {
-                            bodiesChecked++;
-                            if (Math.Abs(mp[3] - v) > 1e-6 * v + 1e-15)
-                                ctx.Warn($"The overlap body of {string.Join(" / ", names)} measures {Units.Mm3(mp[3])} mm³, SOLIDWORKS reports {Units.Mm3(v)} mm³.");
+                            var box = body.Box();
+                            if (box.Length == 6) center = Units.Mm(new Vec3((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2));
+                            var mp = body.MassOfBody();
+                            if (mp.Length >= 4 && v > 0)
+                            {
+                                bodiesChecked++;
+                                if (Math.Abs(mp[3] - v) > 1e-6 * v + 1e-15)
+                                    ctx.Warn($"The overlap body of {string.Join(" / ", names)} measures {Units.Mm3(mp[3])} mm³, SOLIDWORKS reports {Units.Mm3(v)} mm³.");
+                            }
                         }
                     }
+                    catch (COMException e) when (!ComArgs.IsDisconnect(e))
+                    {
+                        /* the center is optional */
+                    }
+                    into.Add(new AsmInterference { Components = names, VolumeMm3 = Units.Mm3(v), CenterMm = center });
+                }
+                if (bodiesChecked > 0) checks.Add($"{bodiesChecked} overlap volume(s) cross-checked against the overlap bodies");
+            }
+            finally
+            {
+                try
+                {
+                    idm.TreatCoincidenceAsInterference = oldCoincident;
+                    idm.TreatSubAssembliesAsComponents = oldSub;
                 }
                 catch (COMException e) when (!ComArgs.IsDisconnect(e))
                 {
-                    /* the center is optional */
+                    ctx.Warn("The interference detection options could not be restored.");
                 }
-                rows.Add(new AsmInterference { Components = names, VolumeMm3 = Units.Mm3(v), CenterMm = center });
+                idm.Done();
             }
-            if (bodiesChecked > 0) checks.Add($"{bodiesChecked} overlap volume(s) cross-checked against the overlap bodies");
         }
         finally
         {
-            try
+            if (giveBack is not null)
             {
-                idm.TreatCoincidenceAsInterference = oldCoincident;
-                idm.TreatSubAssembliesAsComponents = oldSub;
+                int e = 0;
+                try { ctx.App.ActivateDoc3(ctx.Title(giveBack), false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref e); }
+                catch (COMException ex) when (!ComArgs.IsDisconnect(ex)) { ctx.Warn($"'{ctx.Title(giveBack)}' could not be activated again: {ex.Message}"); }
             }
-            catch (COMException e) when (!ComArgs.IsDisconnect(e))
-            {
-                ctx.Warn("The interference detection options could not be restored.");
-            }
-            idm.Done();
         }
-        rows = rows.OrderByDescending(r => r.VolumeMm3).ToList();
-        // S62 (e): say how the numbers come about. With includeCoincident SOLIDWORKS lists touching faces as interferences
-        // of volume 0; the components filter keeps only the pairs that involve one of the components named.
-        int touching = listed - overlapping;
-        checks.Insert(0, $"SOLIDWORKS listed {listed} pair(s): {overlapping} overlapping" +
-                         (includeCoincident ? $", {touching} touching (0 mm³: faces in contact, listed because includeCoincident)" : "") +
-                         (among is null ? "" : $"; {rows.Count} of the {listed} involve {string.Join(", ", among)}"));
+        rows = [.. rows.OrderByDescending(r => r.VolumeMm3)];
+        // S62 (e), S208: say how the numbers come about. With includeCoincident SOLIDWORKS lists touching faces as
+        // interferences of volume 0; listed / overlapping / touching are then those of the pairs the filter kept.
+        checks.Insert(0, AsmMath.InterferenceLine(listed, overlapping, includeCoincident, among, rows.Count, othersHit, subsWithPairs));
+        int keptOverlapping = rows.Count(r => r.VolumeMm3 > 0);
         return new AsmInterferenceResult
         {
             Doc = ctx.Title(d),
             Count = rows.Count,
-            Listed = listed,
-            Overlapping = overlapping,
-            Touching = includeCoincident ? touching : null,
+            Listed = among is null ? listed : rows.Count,
+            Overlapping = among is null ? overlapping : keptOverlapping,
+            Touching = !includeCoincident ? null : among is null ? listed - overlapping : rows.Count - keptOverlapping,
+            Whole = among is null ? null : new AsmInterferenceTotals
+            {
+                Listed = listed, Overlapping = overlapping, Touching = includeCoincident ? listed - overlapping : null,
+            },
             TotalVolumeMm3 = Math.Round(rows.Sum(r => r.VolumeMm3), 3),
             Interferences = rows,
+            WithOthers = among is { Count: > 1 } ? [.. withOthers.OrderByDescending(r => r.VolumeMm3)] : null,
             Among = among,
             IncludeCoincident = includeCoincident,
             Rebuilt = rebuilt,
