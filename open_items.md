@@ -17,7 +17,12 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208 to S236.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208 to S236, S239 to S241.**
+Sorted 2026-12-17, the scenario test of build `20261217-164952` (findings 2026-12-17): S238 held
+and closed; S239 new (center marks doubled, reported `ok`), S240 new (a `TIMEOUT` naming a window
+that is no dialog) and S241 new (`doc_open` slow with many documents loaded, what S238 left);
+S109 and S231 met again, the connection lost once in three on one call; S177, S149, S81 and S5
+met again. None taken into the run. Next: the owner's decisions on S239 to S241.
 Sorted 2026-12-12, 61 working sessions' entries of 2026-12-08 to 2026-12-12 on build
 `20261130-090728`: S208 to S236 new, reported `ok` while wrong or misleading S208 (several
 components named in `asm_interference` passing clashes with the rest), S209 (a stale
@@ -987,6 +992,8 @@ Met again 2026-12-03 (findings 2026-12-03, "a multibody part's one body removed"
 build `20261130-090728`: `doc_open {path:<a STEP>, readOnly:true}` of a vendor part, 12 surface bodies
 and no solid, reported with the counts and the warning that `readOnly` applies to SOLIDWORKS
 files only; the same STEP by File > Open gave one solid of the expected volume.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 11), build
+`20261217-164952`: 16 surface bodies, as before.
 
 **Upstream: issue #2, open.**
 
@@ -2119,6 +2126,9 @@ a printed part"); right after the server's own `doc_save` of the same part ("two
 after the server's own `vba_run` calls (three entries of 2026-12-08); after only a turn of the
 view by the owner, the volume the last the server saw ("a printed part's clearance changed").
 Reported as a warning each time; nothing was lost.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 9), build
+`20261217-164952`: `doc_save {mode:"copy"}` of an assembly opened read-only, after reads only; it
+read `dirty: true` from its opening, one referenced file missing.
 
 ### S82 - `sketch_constrain` angular where two lines meet only virtually turns the shape inside out, reported `ok` - OPEN 2026-11-16
 
@@ -2520,6 +2530,13 @@ with an `InvalidCastException`. No subassembly move or rebuild came before most 
 Proposed by the sessions: a probe of what makes a reached instance leave the table (an add-in,
 the welcome pane, a sketch opened on a face, the relation walk); the hint naming this state and
 the restart (S231).
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 6), build
+`20261217-164952`, with S238's held `CommandInProgress`: during a `face_list` over every face of
+an assembly of 380 components, at 39 s, on an instance started by `sw_connect {launch:true}` with
+no `-Embedding`, after seven edits of a copy; 2.0 GB private memory, 8 514 handles, 1.8 of 7.3 GB
+free, no crash event, `uiBlocked` false, `dialog_list` not asked. The same call on a fresh SOLIDWORKS, with no edits before
+it and after the same edits, kept the connection both times. The cause is not found; a probe has
+to repeat the walk many times, with the flag held and not.
 
 ### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - OPEN 2026-11-22
 
@@ -2699,6 +2716,9 @@ document in full (tens of KB) to find one. New: `asm_component_list {allLevels:t
 returned about 60 KB, most of it subassemblies' children not needed (a filter by name prefix or
 by subassembly proposed); `doc_rebuild {force:true}` listed about 100 `leftDirtyForeign`
 documents in full (about 5k characters) where a count would do.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 10), build
+`20261217-164952`: (b) `sw_status` and `doc_list` about 60 000 characters each with about 184
+documents loaded; since S238's fix both answer in 2.5 s, so the size is what is left.
 
 ### S150 - A leftover `SLDWORKS.exe` of a closed SOLIDWORKS: `NOT_CONNECTED` says "still starting", and `sw_status` may give its start time - OPEN 2026-11-27
 
@@ -2948,6 +2968,11 @@ part, over 2 minutes; `face_list` with a broad filter on a 440-face imported bod
 `vertex_list` in an assembly of ~20 components, 30 to 60 s. Proposed by the sessions, beside
 (c): `vertex_list` takes a `component` filter; the descriptions say that a broad filter on a
 large body or assembly walks every face.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", points 5 and 10), build
+`20261217-164952`, which has S238's fix: (a) eight calls in one message, a read dropped `BUSY`
+behind an `asm_interference` of 11 s; (c) `face_list` with no component on an assembly of 380
+components `TIMEOUT` twice, done at 99 and 102 s; `asm_mate_list` (1.4 s) and `face_list` with
+`near` (5.1 s) are no longer costly there.
 
 ### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - OPEN 2026-12-05
 
@@ -3890,6 +3915,9 @@ Proposed by the sessions: `0x800706B5` (and `0x800706BA`) answered as `NOT_CONNE
 code of its own, whose hint says SOLIDWORKS left the running object table while running and
 must be saved from its window and restarted, a client reconnect not recovering it; `sw_status`
 keeps answering, with that note. Local. Not decided.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 6), build
+`20261217-164952`: the call that lost it said "it closed or crashed" of a process that ran on and
+responded, and `sw_status` answered with its data and the note "it may still be starting".
 
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12
 
@@ -3961,6 +3989,39 @@ instance (this session's, nothing dirty) was restarted.
 Proposed by the session: a path that names a document open only as a component is refused, or
 opened read-only first; a running call whose SOLIDWORKS stays idle past its limit is reported
 as hung by `sw_status`. Local. Not decided.
+
+### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - OPEN 2026-12-17
+
+Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 7, build
+`20261217-164952`. On a view whose ten holes already had their center marks, inserted with the
+view, the call added 10 more: `before` 10, `after` 20, `added` 10, no warning. Reported `ok`
+while the drawing holds two marks on each hole.
+
+Proposed: holes already marked are skipped and counted, or the call warns when a view had marks
+before it. Local. Not decided.
+
+### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - OPEN 2026-12-17
+
+Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 8, build
+`20261217-164952`. A `face_list` past its 50 s limit answered `TIMEOUT` with "Dialogs seen: '':
+"Title / Description / Button1 / Button2" [buttons: ]" and the hint to check for a blocking
+dialog. The window has no title, no button and placeholder texts; the call completed with
+nothing answered, so it did not block. The text is built in `OperationContext.cs`.
+
+Proposed: a window with no title and no button is left out of "Dialogs seen". Local. Not
+decided.
+
+### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - OPEN 2026-12-17
+
+Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 4, build
+`20261217-164952`. With about 184 documents loaded, `doc_open` of a small part or a two-part
+assembly took 5.2 to 6.4 s, where the other calls on that part took 0.4 to 1.3 s and a STEP
+import 1.9 s. S238 (closed) left `OwnedLoaderOf` (`DocumentRegistry.cs`), `OpenService` and
+`TopDownService` comparing new documents with the open ones pair by pair; that this is the cause
+is not measured.
+
+Proposed: those three matched through S238's `OpenIndex`, after a count of the reads `doc_open`
+makes. Local. Not decided.
 
 ## Waiting
 
@@ -4374,16 +4435,3 @@ Test before: `ContractTests.Vba_run_asks_the_user_unless_SWMCP_VBA_PROMPT_is_off
 Tests after: that test 2/2 (the mark kept with the prompt on, gone with it off, on no other tool either way); `ContractTests` 9/9; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok. Through the debug exe over stdio (`tools/mcp_client.py`, `SWMCP_VBA=on`): `vba_run`'s `_meta` `{'anthropic/requiresUserInteraction': True}` with the variable unset and with `on`, `{}` with `off`.
 Made stricter: none; with the variable unset the catalog is as before.
 Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
-
-### S238 - Every call slows with the number of loaded documents, to `TIMEOUT` in a large assembly - BUILT 2026-12-17, proof: the scenario test of build 20261217-164952, calls timed in an assembly of 100 components or more
-
-**A cause of S177, S149 and S60 (e).** The owner noticed on 2026-12-17 that calls on one part take 3 to 5 s and the same calls with an assembly open far longer, with SOLIDWORKS itself responsive. Measured that day (findings 2026-12-17): (a) `DocumentRegistry.Prune`, run before every call that needs a document, and `Load`, run when a server attaches, read about N²/2 document paths over COM; (b) SOLIDWORKS goes through its idle work after each COM call from outside, about 34 ms with an assembly open, unless `ISldWorks.CommandInProgress` is true; (c) the release of a call's COM objects, after its answer, costs the same 34 ms each, and the next call waits for it. Local.
-Decided 2026-12-17 by the owner: (a) and (b) fixed together; (c) was found while doing it.
-Fix: `SwSession.HoldCommand` sets `CommandInProgress` at the start of a call and at an attach; `StaDispatcher.OperationEnded` (new) gives it back after the release of the COM objects and before the cross-process lock, down to a count of zero, because SOLIDWORKS counts it and a server process that ended inside a call leaves its own. `DocumentRegistry.OpenIndex` (new) reads each open document's path once and matches in memory, for `Prune` and `Load`; `DocLocator` finds a handle by the COM object first. `docs/DESIGN.md` (§3.2) and `docs/solidworks-api-notes.md` (§1) say so.
-Tests before, each failing for its own reason: `M0LiveTests.A_call_holds_CommandInProgress_for_its_length_and_gives_it_back` ("Expected: [True, True, True], Actual: [False, False, False]"; with one `false` at the end only, a left count stayed true); `AssemblyLiveTests.A_call_reads_each_loaded_document_a_fixed_number_of_times` (26 documents: 429 reads a call, 457 to re-claim; with the flag given back before the release, "the call after one that made 515 COM objects took 17,0 s").
-Tests after: both pass, with `A_write_while_a_PropertyManager_is_open_is_USER_BUSY` (new: the check reads the running command with the flag on) and `A_modal_dialog_returns_DIALOG_BLOCKING_…` (extended: an abandoned call gives it back). Measured on a throwaway assembly: the empty read call 0.10 s at 120 components (`TIMEOUT` at 50 s before) and 0.13 s at 240; `sw_status` 1.7 and 3.4 s; the call after a walk of 2 176 features 0.34 s. Unit tests 380/380, `check_repo` ok. Live, whole classes on the final code: `M0` 27/27, `SketchEdit` 102/102, `Export` 21/21, `TopDown` 4/4, `Simulation` 17/17 on a fresh SOLIDWORKS (14 of 17 had failed at the end of the run before it, every one on S92's state, materials applied at 1 kg/m³). Live on the step before it, the flag held for the call alone and `Load` as it was: `Visuals` 3/3, `FeatureManagement` 42/42, `Drawing` 65/65, `Assembly` 72 of 74, the other two passing alone on the code after it (one S92's refused equation, failing the same way on 2026-12-11; one stopped by the runner's memory guard). The same tests against their last run before: `Drawing` 2284 to 862 s, `SketchEdit` 1299 to 365 s, `FeatureManagement` 600 to 234 s. The area in full on 2026-12-17, before the release: every class passed but S5's and S72's tests and `DrawingLiveTests.Center_marks_mark_the_hole_in_the_front_view`, which is SOLIDWORKS' session state and fails the same way with `CommandInProgress` never set (findings 2026-12-17, the second entry); `Hardware` failed 3 of 3 in S92's state and passed 3 of 3 on a fresh SOLIDWORKS.
-Audited 2026-12-17 by a subagent, read-only: it found the N² in `Load`, a reset that could fail or be skipped, and proposed (c), which the measurement confirmed. Left, not on every call: `OwnedLoaderOf` (`DocumentRegistry.cs`), `OpenService` and `TopDownService` compare new documents with the open ones pair by pair.
-Not measured: the tools themselves on a real assembly of the owner's; another program that uses `CommandInProgress` at the same time would have its count taken down.
-Local: on `sw2023`, `077f3f7`; in build `20261217-164952`. Upstream: reported as an issue on 2026-12-17; a PR from `fix/call-cost` is in preparation.
-
-**Upstream: issue #14, open.**
