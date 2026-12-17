@@ -2493,6 +2493,32 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Review_of_an_assembly_lists_a_part_file_missing_inside_a_subassembly_as_an_error()
+    {
+        // S257: model_review read 0 errors, 0 warnings of a top assembly whose subassembly's part file was gone, where
+        // doc_open listed the file under missingReferences. It lists the references missing at any level, as errors.
+        var cube = await CubeAsync("rvmiss");
+        string sub = await NewAssemblyAsync("rvmiss_sub");
+        await InsertAsync(sub, cube.Path, [0, 0, 0]);
+        string subPath = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"rvmiss_sub_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        string top = await NewAssemblyAsync("rvmiss_top");
+        await InsertAsync(top, subPath, [0, 0, 0]);
+        string topPath = (await Docs.SaveAsync(top, "as", Path.Combine(_dir, $"rvmiss_top_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        foreach (var h in new[] { top, sub, cube.Doc })
+            await Docs.CloseAsync(h, save: false, discard: true);
+        File.Move(cube.Path, cube.Path + ".gone");
+
+        var o = await new OpenService(S).OpenAsync(topPath, false, null);
+        _asms.Add(o.Document.Handle);
+        Assert.Contains(o.MissingReferences ?? [], p => string.Equals(p, cube.Path, StringComparison.OrdinalIgnoreCase));
+        var r = await new ReviewService(S).ReviewAsync(o.Document.Handle);
+        string state = System.Text.Json.JsonSerializer.Serialize(r);
+        var missing = r.Issues.Where(i => i.Kind == "component_missing" && i.Severity == "error").ToList();
+        Assert.True(missing.Count == 1 && missing[0].Message.Contains(cube.Path, StringComparison.OrdinalIgnoreCase), state);
+        Assert.True(r.ErrorCount >= 1, state);
+    }
+
+    [Fact]
     public async Task Pack_and_go_is_refused_for_files_in_the_temp_folder_that_it_would_leave_out()
     {
         // This class saves its files under %TEMP%, which Pack and Go skips: the copies would still point at the originals.

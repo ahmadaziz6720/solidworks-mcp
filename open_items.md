@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S256, S258 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1243,8 +1243,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S209: committed (the fault shows only with a mate on the grown face; the move-and-fix case not reproduced, no test kept; a plain rebuild first, forced only if something still waits; default model, 207k tokens, 18 min, 93 calls; 32681d5)
 - [x] S208, S210 (a), (c) and (e): committed (S268 for S210's three; (e) already held through S190, (c)'s not-active case not reproduced; default model, 189k tokens, 15 min, 68 calls; 1c6da75)
 - [x] S194: committed (SOLIDWORKS' ignore-hidden-bodies option set off for the check and restored; Sonnet, 175k tokens, 13.5 min, 80 calls; b0ff6c2)
-- [x] S219: committed (both points; one SOLIDWORKS restart, a batch hung on `asm_insert` after a test failed mid-way; default model, 210k tokens, 22.5 min, 122 calls)
-- [ ] S257: committed
+- [x] S219: committed (both points; one SOLIDWORKS restart, a batch hung on `asm_insert` after a test failed mid-way; default model, 210k tokens, 22.5 min, 122 calls; 72119e5)
+- [x] S257: committed (a component whose file is gone reads suppressed below the top level, so its file check never ran; Sonnet, 95k tokens, 4 min, 36 calls)
 - [ ] S252: committed
 - [ ] S253: committed
 - [ ] S229: committed
@@ -4918,19 +4918,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S257 - `model_review` does not name a missing reference inside a subassembly - OPEN 2026-12-18
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("library
-finishes", point 7), build `20261214-135811`; near S211 and S219. `model_review` of a top
-assembly: 0 errors, 0 warnings, where `doc_open` had reported a referenced library part missing
-inside a subassembly.
-
-Proposed: `model_review` lists references missing on disk, as `doc_open` does. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S258 - No tool renders, or lists, adds or sets a light - OPEN 2026-12-18
 
 Sorted out of the entries of 2026-12-16 ("a probe of sketch text", point 3; "a sheet-metal
@@ -5602,5 +5589,47 @@ open waiting for a rebuild says its constrained status may be that of before, wh
 "fully" unsaid; `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes` and
 `Coincident_mates_take_the_assembly_s_origin_and_a_component_s_origin` now assert no mate in
 error with the assembly's own plane and origin.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S257 - `model_review` does not name a missing reference inside a subassembly - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("library
+finishes", point 7), build `20261214-135811`; near S211 and S219. `model_review` of a top
+assembly: 0 errors, 0 warnings, where `doc_open` had reported a referenced library part missing
+inside a subassembly.
+
+Proposed: `model_review` lists references missing on disk, as `doc_open` does. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Cause: `model_review` looked at the components `Components(false)` lists, one by one, for a
+file missing on disk. A component whose file is gone reads suppressed one level down, and the
+loop took the suppressed branch ("suppressed", info) before it looked at the file; nothing else
+looked at the references, so the part inside the subassembly read as an info, not an error.
+Fix: `ReviewService` looks at a component's file before the suppression (a file gone is an
+error, `component_missing`, "its file '...' is missing", even where the component reads
+suppressed), then lists every other reference missing at any level, as errors of kind
+`reference_missing` (new, in a part too), by `OpenService.MissingReferences` (now `internal`:
+the same list `doc_open` gives under `missingReferences`, not a second copy of the walk). No
+description changed (it already says "missing ... components").
+Test before: `AssemblyLiveTests.Review_of_an_assembly_lists_a_part_file_missing_inside_a_subassembly_as_an_error`
+(a cube, a subassembly of it, a top assembly of that, all saved and closed, the cube's file
+renamed away, the top opened: `doc_open` lists the cube under `missingReferences`), failed:
+{"Type":"assembly","ErrorCount":0,"WarningCount":0,"Issues":[{"Severity":"info","Kind":
+"component_suppressed","Where":"<sub>-1/<cube>-1","Message":"suppressed"}] ...}.
+Tests after: that test (one `component_missing` error naming the file, `ErrorCount` 1) and the
+live tests that call `model_review` (`AssemblyLiveTests` 3, `ReferenceLiveTests` 1,
+`PartFeatureLiveTests` 1, `SketchEditLiveTests` 1) 7/7 (1/1 and 2/2, then 5/5); unit tests
+385/385; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
+changed).
+Made stricter: a file missing on disk below the top level of an assembly, or a reference of a
+part, is an error in `model_review`, where it read 0 errors, 0 warnings.
+Decided 2026-12-18 by the run, not the owner: a missing file is an error whether the component
+reads suppressed or not, because SOLIDWORKS marks the component suppressed only because it
+could not load it, and "suppressed" (info) said the opposite of what is wrong.
+Decided 2026-12-18 by the run, not the owner: a missing reference no component names is kind
+`reference_missing`, not `component_missing`, because it is not a component.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

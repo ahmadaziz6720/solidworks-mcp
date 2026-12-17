@@ -14,7 +14,7 @@ public sealed class ReviewIssue
     /// <summary>error | warning | info.</summary>
     public required string Severity { get; init; }
     /// <summary>rebuild_error | rebuild_warning | sketch_over_defined | sketch_under_defined | suppressed | no_material | geometry |
-    /// needs_rebuild | component_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
+    /// needs_rebuild | component_missing | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
     public required string Kind { get; init; }
     public required string Where { get; init; }
     public required string Message { get; init; }
@@ -49,6 +49,7 @@ public sealed class ReviewService(SwSession session)
             var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
             bool assembly = d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY;
             var issues = new List<ReviewIssue>();
+            var reported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var checkedList = new List<string>();
             void Add(string sev, string kind, string where, string msg) => issues.Add(new ReviewIssue { Severity = sev, Kind = kind, Where = where, Message = msg });
 
@@ -123,9 +124,11 @@ public sealed class ReviewService(SwSession session)
                     string cn = Safe(() => c.Name2, "?") ?? "?";
                     int supp = Safe(() => c.GetSuppression2(), -1);
                     string path = Safe(() => c.GetPathName(), "") ?? "";
-                    if (supp == (int)swComponentSuppressionState_e.swComponentSuppressed) { Add("info", "component_suppressed", cn, "suppressed"); continue; }
-                    if (path.Length > 0 && !File.Exists(path)) Add("error", "component_missing", cn, $"its file '{path}' is missing");
-                    else if ((object?)c.GetModelDoc2() is null)
+                    // S257: a component whose file is gone reads suppressed one level down; its file is looked at before that.
+                    bool fileGone = path.Length > 0 && !File.Exists(path);
+                    if (fileGone) { Add("error", "component_missing", cn, $"its file '{path}' is missing"); reported.Add(path); }
+                    if (supp == (int)swComponentSuppressionState_e.swComponentSuppressed) { if (!fileGone) Add("info", "component_suppressed", cn, "suppressed"); continue; }
+                    if (!fileGone && (object?)c.GetModelDoc2() is null)
                         Add(supp == (int)swComponentSuppressionState_e.swComponentLightweight ? "info" : "warning",
                             supp == (int)swComponentSuppressionState_e.swComponentLightweight ? "component_lightweight" : "component_missing", cn,
                             supp == (int)swComponentSuppressionState_e.swComponentLightweight ? "lightweight (resolve it to check it)" : "not loaded");
@@ -135,6 +138,9 @@ public sealed class ReviewService(SwSession session)
                 if (floating > 0) Add("info", "component_floating", ctx.Title(d), $"{floating} component(s) not fully positioned by mates (they can move)");
                 checkedList.Add($"{comps.Count} component(s) and the mates");
             }
+            // S257: the references missing on disk at any level, as doc_open lists them (a part's, a subassembly's parts).
+            foreach (var p in OpenService.MissingReferences(d).Where(p => !reported.Contains(p)))
+                Add("error", "reference_missing", ctx.Title(d), $"the referenced file '{p}' is missing");
             var ordered = issues.OrderBy(i => i.Severity switch { "error" => 0, "warning" => 1, _ => 2 }).ToList();
             return new ReviewResult
             {

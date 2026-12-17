@@ -249,7 +249,7 @@ public sealed class OpenService(SwSession session)
     }
 
     /// <summary>Referenced files (components, base parts, drawing models) that don't exist on disk. Informational.</summary>
-    private static List<string> MissingReferences(IModelDoc2 doc)
+    internal static List<string> MissingReferences(IModelDoc2 doc)
     {
         var missing = new List<string>();
         try
