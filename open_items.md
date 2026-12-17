@@ -1244,8 +1244,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S208, S210 (a), (c) and (e): committed (S268 for S210's three; (e) already held through S190, (c)'s not-active case not reproduced; default model, 189k tokens, 15 min, 68 calls; 1c6da75)
 - [x] S194: committed (SOLIDWORKS' ignore-hidden-bodies option set off for the check and restored; Sonnet, 175k tokens, 13.5 min, 80 calls; b0ff6c2)
 - [x] S219: committed (both points; one SOLIDWORKS restart, a batch hung on `asm_insert` after a test failed mid-way; default model, 210k tokens, 22.5 min, 122 calls; 72119e5)
-- [x] S257: committed (a component whose file is gone reads suppressed below the top level, so its file check never ran; Sonnet, 95k tokens, 4 min, 36 calls)
-- [ ] S252: committed
+- [x] S257: committed (a component whose file is gone reads suppressed below the top level, so its file check never ran; Sonnet, 95k tokens, 4 min, 36 calls; 0826a01)
+- [ ] S252: committed. **Stopped 2026-12-18 mid-probe**: its subagent (default model) hit the 5-hour usage limit (reset 07:50 Asia/Makassar) and the owner moved to a new session. It left only a probe hook in `TestHooks.cs` (`ProbeEqAsync`: `SetEquationAndConfigurationOption` with options 0 and 3 and `GetConfigurationOption` per row), no notes and no result; stashed as `run-1127-S252`. Not on the item yet. SOLIDWORKS (pid 8396) running with no document open. The next session gives the step to a fresh subagent, the stash named in its brief to start from or drop
 - [ ] S253: committed
 - [ ] S229: committed
 - [ ] S191: committed
