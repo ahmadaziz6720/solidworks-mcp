@@ -203,20 +203,29 @@ internal static class AsmMath
     /// names each such pair falls under), so a clash with the rest never reads as none.
     /// </summary>
     public static string InterferenceLine(int listed, int overlapping, bool includeCoincident, IReadOnlyList<string>? among, int kept,
-        IReadOnlyList<IReadOnlyList<string>> others, IReadOnlyList<string> subsWithInnerPairs)
+        IReadOnlyList<IReadOnlyList<string>> others, IReadOnlyList<string> subsWithInnerPairs, int hidden = 0)
     {
         string line = $"SOLIDWORKS listed {listed} pair(s): {overlapping} overlapping" +
                       (includeCoincident ? $", {listed - overlapping} touching (0 mm³: faces in contact, listed because includeCoincident)" : "");
+        // S194: counted over the pairs given, so it closes the line.
+        string hid = hidden > 0 ? $"; hidden: true on {hidden} (a body hidden in its part, or a component hidden in the assembly)" : "";
         if (among is null)
             return line + (subsWithInnerPairs.Count == 0 ? "" :
-                $"; pairs inside each subassembly ({Few(subsWithInnerPairs)}) are not included: asm_interference in its own document checks them");
-        if (among.Count == 1) return line + $"; {kept} of the {listed} involve {among[0]}";
+                $"; pairs inside each subassembly ({Few(subsWithInnerPairs)}) are not included: asm_interference in its own document checks them") + hid;
+        if (among.Count == 1) return line + $"; {kept} of the {listed} involve {among[0]}" + hid;
         string per = string.Join(", ", among.Select(a => (a, n: others.Count(o => o.Contains(a, StringComparer.OrdinalIgnoreCase))))
             .Where(x => x.n > 0).Select(x => $"{x.a}: {x.n}"));
         return line + $"; {kept} of the {listed} are among {string.Join(", ", among)}" +
                (others.Count == 0 ? "; none involves only one of them"
-                   : $"; {others.Count} more involve only one of them ({per}), given apart in withOthers");
+                   : $"; {others.Count} more involve only one of them ({per}), given apart in withOthers") + hid;
     }
+
+    /// <summary>S194: an interference's components as one key, the names in order and in any case.</summary>
+    public static string PairKey(IEnumerable<string> names) =>
+        string.Join("|", names.Select(n => n.ToLowerInvariant()).Order(StringComparer.Ordinal));
+
+    /// <summary>S194: two overlap volumes (m³) read as the same: within 1e-6 of the larger, or 1e-15 m³ (0.001 mm³).</summary>
+    public static bool SameVolume(double a, double b) => Math.Abs(a - b) <= 1e-6 * Math.Max(Math.Abs(a), Math.Abs(b)) + 1e-15;
 
     /// <summary>
     /// A component's state from the mark on its FeatureManager node (S77): "(f)" fixed, "(-)" under-defined, "(+)"

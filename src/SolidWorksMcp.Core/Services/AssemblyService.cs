@@ -264,6 +264,11 @@ public sealed class AsmInterference
     public double VolumeMm3 { get; init; }
     /// <summary>The center of the overlap's bounding box, assembly mm (when SOLIDWORKS gives the overlap body).</summary>
     public double[]? CenterMm { get; init; }
+    /// <summary>
+    /// S194: true when a body of the pair is hidden in its part, or a component of it (or a subassembly above it) is hidden in
+    /// the assembly, so the overlap is of something not shown; absent otherwise.
+    /// </summary>
+    public bool? Hidden { get; init; }
 }
 
 /// <summary>S208: what SOLIDWORKS listed in the whole assembly, beside a result limited to the components named.</summary>
@@ -1332,7 +1337,7 @@ public sealed partial class AssemblyService(SwSession session)
         var rows = new List<AsmInterference>();
         var withOthers = new List<AsmInterference>();
         var othersHit = new List<IReadOnlyList<string>>();
-        int listed = 0, overlapping = 0;
+        int listed = 0, overlapping = 0, hiddenPairs = 0;
         try
         {
             if (idm is null)
@@ -1340,11 +1345,16 @@ public sealed partial class AssemblyService(SwSession session)
                     "doc_activate it and call again; an assembly loaded only as a component of another needs doc_open first.");
             bool oldCoincident = idm.TreatCoincidenceAsInterference;
             bool oldSub = idm.TreatSubAssembliesAsComponents;
+            bool oldIgnore = Safe(() => idm.IgnoreHiddenBodies, false);
             try
             {
                 // VERIFIED recipe: TreatCoincidenceAsInterference, TreatSubAssembliesAsComponents, GetInterferences, Done.
                 idm.TreatCoincidenceAsInterference = includeCoincident;
                 idm.TreatSubAssembliesAsComponents = true;
+                // S194: hidden bodies are listed and marked, not left out: SOLIDWORKS keeps the user's own setting here.
+                idm.IgnoreHiddenBodies = false;
+                if (oldIgnore)
+                    checks.Add("SOLIDWORKS' option to ignore hidden bodies was on in this session; it is off for this check, so a hidden body's overlaps are listed and marked hidden");
                 // VERIFIED live: GetInterferences still answers with the options the manager had when it was obtained;
                 // GetInterferenceCount recomputes with the new ones (touching cubes: 0 interferences, then count 1).
                 int expected = idm.GetInterferenceCount();
@@ -1355,11 +1365,13 @@ public sealed partial class AssemblyService(SwSession session)
                     ctx.Warn($"SOLIDWORKS counted {expected} interference(s) (GetInterferenceCount, {recount} asked again) but listed {found.Count} " +
                              "(GetInterferences); the result is built from the pairs listed.");
                 int bodiesChecked = 0;
+                var pending = new List<(List<AsmInterference> Into, List<string> Names, List<IComponent2> Comps, double V, double[]? Center)>();
                 foreach (var i in found)
                 {
                     double v = i.Volume;
                     if (Units.Mm3(v) > 0) overlapping++; // as the row reads it: a sliver that rounds to 0 mm³ touches
-                    var names = i.AsmInterferingComponents().Select(c => c.Name2).ToList();
+                    var comps = i.AsmInterferingComponents();
+                    var names = comps.Select(c => c.Name2).ToList();
                     // S208: with several names, a pair with one of them and a component not named is given apart.
                     List<AsmInterference> into = rows;
                     if (among is not null && !AsmMath.Involves(names, among))
@@ -1389,9 +1401,38 @@ public sealed partial class AssemblyService(SwSession session)
                     {
                         /* the center is optional */
                     }
-                    into.Add(new AsmInterference { Components = names, VolumeMm3 = Units.Mm3(v), CenterMm = center });
+                    pending.Add((into, names, comps, v, center));
                 }
                 if (bodiesChecked > 0) checks.Add($"{bodiesChecked} overlap volume(s) cross-checked against the overlap bodies");
+
+                // S194: a pair says `hidden` when a component of it, or a subassembly above it, is hidden in the assembly, or
+                // when a body of it is hidden in its part. SOLIDWORKS does not say which: the check is run again ignoring hidden
+                // bodies, and a pair of a part that has hidden bodies which that run does not list at the same volume holds one.
+                var bodiesHidden = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+                bool HasHiddenBodies(IComponent2 c) =>
+                    bodiesHidden.TryGetValue(CompPath(c), out bool known) ? known : bodiesHidden[CompPath(c)] = PartHasHiddenBodies(c);
+                List<(string Key, double V)>? visible = null;
+                if (pending.Any(p => p.Comps.Any(HasHiddenBodies)))
+                {
+                    idm.IgnoreHiddenBodies = true;
+                    int again = idm.GetInterferenceCount();
+                    visible = [.. idm.AsmInterferences().Select(i2 => (AsmMath.PairKey(i2.AsmInterferingComponents().Select(c => c.Name2)), i2.Volume))];
+                    if (visible.Count != again)
+                        ctx.Warn($"SOLIDWORKS counted {again} interference(s) ignoring hidden bodies but listed {visible.Count}; which pairs hold a hidden body is read from the pairs listed.");
+                }
+                foreach (var (into, names, comps, v, center) in pending)
+                {
+                    bool hidden = comps.Any(HiddenInAssembly);
+                    if (!hidden && visible is not null && comps.Any(HasHiddenBodies))
+                    {
+                        string key = AsmMath.PairKey(names);
+                        int at = visible.FindIndex(x => x.Key == key && AsmMath.SameVolume(x.V, v));
+                        if (at < 0) hidden = true;
+                        else visible.RemoveAt(at);
+                    }
+                    if (hidden) hiddenPairs++;
+                    into.Add(new AsmInterference { Components = names, VolumeMm3 = Units.Mm3(v), CenterMm = center, Hidden = hidden ? true : null });
+                }
             }
             finally
             {
@@ -1399,6 +1440,7 @@ public sealed partial class AssemblyService(SwSession session)
                 {
                     idm.TreatCoincidenceAsInterference = oldCoincident;
                     idm.TreatSubAssembliesAsComponents = oldSub;
+                    idm.IgnoreHiddenBodies = oldIgnore;
                 }
                 catch (COMException e) when (!ComArgs.IsDisconnect(e))
                 {
@@ -1419,7 +1461,7 @@ public sealed partial class AssemblyService(SwSession session)
         rows = [.. rows.OrderByDescending(r => r.VolumeMm3)];
         // S62 (e), S208: say how the numbers come about. With includeCoincident SOLIDWORKS lists touching faces as
         // interferences of volume 0; listed / overlapping / touching are then those of the pairs the filter kept.
-        checks.Insert(0, AsmMath.InterferenceLine(listed, overlapping, includeCoincident, among, rows.Count, othersHit, subsWithPairs));
+        checks.Insert(0, AsmMath.InterferenceLine(listed, overlapping, includeCoincident, among, rows.Count, othersHit, subsWithPairs, hiddenPairs));
         int keptOverlapping = rows.Count(r => r.VolumeMm3 > 0);
         return new AsmInterferenceResult
         {
@@ -1817,6 +1859,19 @@ public sealed partial class AssemblyService(SwSession session)
     };
 
     private static bool IsVisible(IComponent2 c) => Safe(() => c.Visible, 1) == (int)swComponentVisibilityState_e.swComponentVisible;
+
+    /// <summary>S194: the component, or a subassembly above it, is hidden in the assembly.</summary>
+    private static bool HiddenInAssembly(IComponent2 c)
+    {
+        for (var k = c; k is not null; k = ParentOf(k))
+            if (!IsVisible(k)) return true;
+        return false;
+    }
+
+    /// <summary>S194: the part behind a component holds a solid body hidden in it (IPartDoc.GetBodies2, all against visible only).</summary>
+    private static bool PartHasHiddenBodies(IComponent2 c) =>
+        Safe(() => c.AsmModelDoc() is IPartDoc part &&
+                   part.Bodies(swBodyType_e.swSolidBody, false).Count > part.Bodies(swBodyType_e.swSolidBody, true).Count, false);
 
     /// <summary>
     /// S148 (a): components added to (or removed from) a subassembly in its own open document read stale from its

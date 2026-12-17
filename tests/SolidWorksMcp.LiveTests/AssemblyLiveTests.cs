@@ -1078,6 +1078,103 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Interference_says_which_pairs_hold_a_body_hidden_in_its_part()
+    {
+        // S194: an overlap with a body hidden in its part was listed like any other, with no word that it is hidden. Now
+        // each such pair says `hidden: true` and the check line counts them.
+        // P: two bodies, the cube at x -10..10 and a second at x 30..50, hidden in the part. Q (x 30..50) lies in the hidden
+        // body (8 000 mm³); R (y 5..25) overlaps the visible one (2 000 mm³).
+        string doc = await NewPartAsync("s194P");
+        foreach (double x in new double[] { 0, 40 })
+        {
+            await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+            await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [x, 0], WidthMm = 20, HeightMm = 20 }]);
+            await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, End = "mid_plane", DepthMm = 20, Merge = false });
+        }
+        Assert.Equal(1, await TestHooks.HideLastBodyRawAsync(S, doc));
+        var p = await SaveAsync(doc, "s194P");
+        var q = await CubeAsync("s194Q");
+        var r = await CubeAsync("s194R");
+        string asm = await NewAssemblyAsync("s194_asm");
+        string np = (await InsertAsync(asm, p.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string nq = (await InsertAsync(asm, q.Path, [40, 0, 0], fixedState: true)).Component.Name;
+        string nr = (await InsertAsync(asm, r.Path, [0, 15, 0], fixedState: true)).Component.Name;
+
+        var res = await Asm.InterferenceAsync(asm);
+        var j = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(res)).RootElement;
+        string seen = $"{j.GetRawText()}";
+        System.Text.Json.JsonElement Row(string other) => j.GetProperty("interferences").EnumerateArray()
+            .Single(e => e.GetProperty("components").EnumerateArray().Select(c => c.GetString()).Contains(other));
+        static bool Hidden(System.Text.Json.JsonElement e) => e.TryGetProperty("hidden", out var h) && h.GetBoolean();
+        Assert.Equal(2, res.Count);
+        Assert.Equal(8000, Row(nq).GetProperty("volumeMm3").GetDouble(), V);
+        Assert.Equal(2000, Row(nr).GetProperty("volumeMm3").GetDouble(), V);
+        Assert.True(Hidden(Row(nq)), $"{np} / {nq} lies in a body hidden in its part, no word of it: {seen}");
+        Assert.False(Hidden(Row(nr)), $"{np} / {nr} overlaps the visible body: {seen}");
+        Assert.Contains(res.Checks ?? [], x => x.Contains("hidden: true on 1 ", StringComparison.Ordinal));
+
+        // With SOLIDWORKS' own "ignore hidden bodies" on in the session, the hidden body's pair is not left out: the check
+        // turns it off, says so, and gives the pair marked.
+        Assert.True(await TestHooks.SetIgnoreHiddenBodiesRawAsync(S, asm, true), "the option did not stay on for the next manager");
+        try
+        {
+            var ign = await Asm.InterferenceAsync(asm);
+            var ji = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(ign)).RootElement;
+            Assert.True(ign.Count == 2 && Hidden(Row2(ji, nq)), $"with the option on: {ji.GetRawText()}");
+            Assert.Contains(ign.Checks ?? [], x => x.Contains("ignore hidden bodies was on", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await TestHooks.SetIgnoreHiddenBodiesRawAsync(S, asm, false);
+        }
+    }
+
+    private static System.Text.Json.JsonElement Row2(System.Text.Json.JsonElement j, string other) => j.GetProperty("interferences").EnumerateArray()
+        .Single(e => e.GetProperty("components").EnumerateArray().Select(c => c.GetString()).Contains(other));
+
+    [Fact]
+    public async Task Interference_says_which_pairs_hold_a_component_hidden_in_the_assembly()
+    {
+        // S194: a component hidden in the assembly (asm_component_set {visible:false}) is listed in its pairs, with no word
+        // that it is hidden: 36 of 121 pairs of a large assembly were such. B (x 0..20) overlaps A (x -10..10) by 4 000 mm³,
+        // C (y 5..25) overlaps A by 2 000 mm³ and B by 1 000 mm³; B is hidden.
+        var a = await CubeAsync("s194cA");
+        var b = await CubeAsync("s194cB");
+        var c = await CubeAsync("s194cC");
+        string asm = await NewAssemblyAsync("s194c_asm");
+        string na = (await InsertAsync(asm, a.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string nb = (await InsertAsync(asm, b.Path, [10, 0, 0], fixedState: true)).Component.Name;
+        string nc = (await InsertAsync(asm, c.Path, [0, 15, 0], fixedState: true)).Component.Name;
+        await Set(new() { Doc = asm, Component = nb, Visible = false });
+
+        var res = await Asm.InterferenceAsync(asm);
+        var j = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(res)).RootElement;
+        static bool Hidden(System.Text.Json.JsonElement e) => e.TryGetProperty("hidden", out var h) && h.GetBoolean();
+        bool Pair(System.Text.Json.JsonElement e, string x, string y) =>
+            e.GetProperty("components").EnumerateArray().Select(k => k.GetString()).Intersect([x, y]).Count() == 2;
+        var rows = j.GetProperty("interferences").EnumerateArray().ToList();
+        Assert.Equal(3, rows.Count);
+        Assert.True(rows.Where(r => Pair(r, na, nb) || Pair(r, nb, nc)).All(Hidden), $"pairs with the hidden {nb}: {j.GetRawText()}");
+        Assert.False(Hidden(rows.Single(r => Pair(r, na, nc))), $"{na} / {nc}, both shown: {j.GetRawText()}");
+        Assert.Contains(res.Checks ?? [], x => x.Contains("hidden: true on 2 ", StringComparison.Ordinal));
+
+        // A component hidden inside a subassembly (and so the pair with it): the same.
+        var cx = await CubeAsync("s194nX");
+        var cy = await CubeAsync("s194nY");
+        string sub = await NewAssemblyAsync("s194n_sub");
+        await InsertAsync(sub, cx.Path, [0, 0, 0], fixedState: true);
+        await InsertAsync(sub, cy.Path, [50, 0, 0], fixedState: true);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s194n_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("s194n_top");
+        string ns = (await InsertAsync(top, saved.SavedTo!, [0, 0, 0], fixedState: true)).Component.Name;
+        await InsertAsync(top, cx.Path, [50, 0, 0], fixedState: true);
+        var shown = await Asm.InterferenceAsync(top);
+        Assert.True(shown.Count == 1 && shown.Interferences[0].Hidden is null, $"shown: {ResultJson.Serialize(shown)}");
+        await Set(new() { Doc = top, Component = $"{ns}/{cy.Name}-1", Visible = false });
+        var inner = await Asm.InterferenceAsync(top);
+        Assert.True(inner.Count == 1 && inner.Interferences[0].Hidden == true, $"hidden inside {ns}: {ResultJson.Serialize(inner)}");
+    }
+    [Fact]
     public async Task A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference()
     {
         // S148 (a): three components inserted in a subassembly open beside its parent, unsaved; the parent's

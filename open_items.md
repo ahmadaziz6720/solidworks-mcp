@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S210 to S236, S239 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S236, S239 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1241,8 +1241,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S134: committed (refused before writing as `IO_ERROR`; default model, 115k tokens, 6 min, 45 calls; 931b9a7)
 - [x] S263: probed (found: a dimension driven by a global set per configuration has no value of its own there, `GetSystemValue3` 0; such a cell now empty and warned of, never activated; one SOLIDWORKS restart, it refused every equation; default model, 168k tokens, 12.5 min, 61 calls; 30a0107)
 - [x] S209: committed (the fault shows only with a mate on the grown face; the move-and-fix case not reproduced, no test kept; a plain rebuild first, forced only if something still waits; default model, 207k tokens, 18 min, 93 calls; 32681d5)
-- [x] S208, S210 (a), (c) and (e): committed (S268 for S210's three; (e) already held through S190, (c)'s not-active case not reproduced; default model, 189k tokens, 15 min, 68 calls)
-- [ ] S194: committed
+- [x] S208, S210 (a), (c) and (e): committed (S268 for S210's three; (e) already held through S190, (c)'s not-active case not reproduced; default model, 189k tokens, 15 min, 68 calls; 1c6da75)
+- [x] S194: committed (SOLIDWORKS' ignore-hidden-bodies option set off for the check and restored; Sonnet, 175k tokens, 13.5 min, 80 calls)
 - [ ] S219: committed
 - [ ] S257: committed
 - [ ] S252: committed
@@ -3906,29 +3906,6 @@ Proposed: the handle resolved again by path or title before `DOC_CLOSED`, or the
 activation by title. Local, small. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-05 in the plan, not the owner: the handle resolved again by path or title before `DOC_CLOSED`, because the document was open all along and a hint would still cost a call (`## Run 2026-11-27`).
 
-### S194 - `asm_interference` lists overlaps with a body hidden in its part and does not say it is hidden - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-03 ("a sloped printed cover part", point 5; "a printed
-sloped cover edited", point 5), build `20261130-090728`. Two of 3 164 mm³ of overlaps, and in a
-13-component assembly about 30 of 40 pairs, were with a body hidden in its part; nothing said
-so. Telling the real pairs apart took `face_list {component, near, withinMm}` at the overlap's
-centre (it named the body) and the part's `body_list` (`hidden: true`).
-
-Proposed by the sessions: a `hidden` flag per pair. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: a `hidden` flag per pair (`## Run 2026-11-27`).
-Met again 2026-12-09 and 12-10 (findings 2026-12-09, "a printed part's outline cut short",
-point 1; 2026-12-10, "a subassembly raised on a new support", point 1), build
-`20261130-090728`: overlaps of a hidden body listed with no word that it is hidden (3 pairs, 7
-909.2 mm³; 21 of 27 pairs, up to 98 005 mm³ a pair), told apart by `face_list {component,
-near}` or by `body_list` boxes mapped by hand. The other way (2026-12-09, "four subassemblies
-placed", point 5): a nested component hidden by `asm_component_set {visible:false}` was left
-out of the pairs, though it overlaps a visible part almost wholly, and the result does not say
-hidden components were skipped.
-Met again 2026-12-15 (findings 2026-12-15, "a read-only check of a large assembly", points 5 and
-15), build `20261214-135811`, on hidden components: 67 pairs, and 36 of 121, all against
-components the user had hidden on purpose, unmarked, filtered by hand from 40 000 characters.
-The step's `hidden` covers a hidden component too.
-
 ### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-03 ("an assembly edited: components deleted", points 1 and
@@ -5491,5 +5468,82 @@ changed).
 Made stricter: an unfiltered check of an assembly with subassemblies says which ones' inner
 pairs it does not include, where it said nothing; an assembly loaded only as a component is
 refused before the rebuild of S209, where it was refused after it.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S194 - `asm_interference` lists overlaps with a body hidden in its part and does not say it is hidden - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+Sorted out of the entries of 2026-12-03 ("a sloped printed cover part", point 5; "a printed
+sloped cover edited", point 5), build `20261130-090728`. Two of 3 164 mm³ of overlaps, and in a
+13-component assembly about 30 of 40 pairs, were with a body hidden in its part; nothing said
+so. Telling the real pairs apart took `face_list {component, near, withinMm}` at the overlap's
+centre (it named the body) and the part's `body_list` (`hidden: true`).
+
+Proposed by the sessions: a `hidden` flag per pair. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: a `hidden` flag per pair (`## Run 2026-11-27`).
+Met again 2026-12-09 and 12-10 (findings 2026-12-09, "a printed part's outline cut short",
+point 1; 2026-12-10, "a subassembly raised on a new support", point 1), build
+`20261130-090728`: overlaps of a hidden body listed with no word that it is hidden (3 pairs, 7
+909.2 mm³; 21 of 27 pairs, up to 98 005 mm³ a pair), told apart by `face_list {component,
+near}` or by `body_list` boxes mapped by hand. The other way (2026-12-09, "four subassemblies
+placed", point 5): a nested component hidden by `asm_component_set {visible:false}` was left
+out of the pairs, though it overlaps a visible part almost wholly, and the result does not say
+hidden components were skipped.
+Met again 2026-12-15 (findings 2026-12-15, "a read-only check of a large assembly", points 5 and
+15), build `20261214-135811`, on hidden components: 67 pairs, and 36 of 121, all against
+components the user had hidden on purpose, unmarked, filtered by hand from 40 000 characters.
+The step's `hidden` covers a hidden component too.
+
+Decided 2026-12-18 in the plan, not the owner: the step of the run of 2026-11-27, group 5, as
+its step there says: `hidden` per pair, a hidden component marked as well as a hidden body, one
+left out because hidden said, the check line counting them (`## Run 2026-11-27`).
+Cause: SOLIDWORKS lists an overlap of a body hidden in its part like any other, and
+`IInterference` does not say which body it came from; a component hidden in the assembly is
+listed too (so is one hidden inside a subassembly, probed 2026-12-18), also with no word. A hidden
+body or component is left out only when the session's own "ignore hidden bodies" option of
+SOLIDWORKS' Interference Detection page is on, which the server read as it found it, so the same
+call listed them in one session and left them out in another, unsaid.
+Decided 2026-12-18 by the run, not the owner: the server sets `IgnoreHiddenBodies` off for the
+check and restores it, and a check line says when the session had it on, because a result that
+leaves out overlaps with something hidden by a setting the caller cannot see is not true, and
+marked pairs let the caller filter them out.
+Decided 2026-12-18 by the run, not the owner: which pairs hold a body hidden in its part is read
+by running the detection a second time with the option on and taking the pairs it does not list
+(same components, same volume to 1e-6) as hidden, and only when a component of a pair is a part
+with a hidden solid body (`IPartDoc.GetBodies2` all against visible), because `IInterference`
+names no body, the second run costs the detection's time again and an assembly with no hidden
+body should not pay it, and a pair of a part with hidden bodies that overlaps a visible body
+too reads `hidden` as long as the hidden one adds volume.
+Decided 2026-12-18 by the run, not the owner: `hidden` is `true` or absent on a pair (`bool?`), and
+the check line ends "; hidden: true on N (a body hidden in its part, or a component hidden in
+the assembly)" over the pairs given (`rows` and `withOthers`), absent at 0, because absence
+costs a result without hidden things no extra field, and a field costs the catalog nothing.
+Decided 2026-12-18 by the run, not the owner: no description changed ("Returns each interfering
+pair with its overlap volume mm³ and center"), because the catalog is at its byte budget and
+the check line and the field name say it where it matters.
+Fix: `asm_interference` (`AssemblyService.Interference`) sets `IgnoreHiddenBodies` false (restored
+in the `finally` beside the other options), collects the pairs, runs the detection again with it
+on when a pair's part has a hidden body, and gives each pair `Hidden` (new on `AsmInterference`)
+when a component of it, or a subassembly above it (`HiddenInAssembly`, with `ParentOf`), is
+hidden in the assembly, or the second run does not list it (`AsmMath.PairKey`, `SameVolume`,
+new). `AsmMath.InterferenceLine` takes the count. `TestHooks.HideLastBodyRawAsync` and
+`SetIgnoreHiddenBodiesRawAsync` (no tool hides a body or reads that option).
+Test before: `AssemblyLiveTests.Interference_says_which_pairs_hold_a_body_hidden_in_its_part`
+(a part of two bodies, the second hidden, a cube in it and a cube over the visible one),
+failed: "s194P_370de9-1 / s194Q_370de9-1 lies in a body hidden in its part, no word of it:
+{... "interferences":[{"components":["s194P_370de9-1","s194Q_370de9-1"],"volumeMm3":8000,
+"centerMm":[40,0,0]},{... "volumeMm3":2000 ...}], "checks":["SOLIDWORKS listed 2 pair(s): 2
+overlapping" ...]}". The component case (a cube hidden in the assembly, 3 pairs; the same hidden
+in a subassembly) probed on the code before: every pair listed, none marked.
+Tests after: those two (`Interference_says_which_pairs_hold_a_body_hidden_in_its_part`, which
+also sets SOLIDWORKS' option on and reads the pair marked with the check line naming the
+option; `Interference_says_which_pairs_hold_a_component_hidden_in_the_assembly`, a top-level
+cube and one inside a subassembly) and the live tests that call `asm_interference`
+(`AssemblyLiveTests` 11, `HardwareLiveTests` 1) 14/14; unit tests 384/384 (one new, on the check
+line, `PairKey`, `SameVolume`); `check_repo` ok. Not run: `--check-catalog` and the catalog
+test (no description changed).
+Made stricter: a pair with a body hidden in its part or a component hidden in the assembly
+says so, where it read like any other; an overlap left out because the session's "ignore
+hidden bodies" was on is listed and marked, where it vanished unsaid.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

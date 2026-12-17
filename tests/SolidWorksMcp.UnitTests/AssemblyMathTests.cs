@@ -439,4 +439,21 @@ public class AssemblyMateIntentTests
         Assert.Contains("; pairs inside each subassembly (s-1, u-1) are not included", line, StringComparison.Ordinal);
         Assert.Equal("SOLIDWORKS listed 2 pair(s): 2 overlapping", AsmMath.InterferenceLine(2, 2, false, null, 2, [], []));
     }
+
+    [Fact]
+    public void Interference_counts_the_pairs_marked_hidden_at_the_end_of_the_line_and_matches_a_pair_by_its_names_and_volume()
+    {
+        // S194: hidden pairs close the line, filtered or not; none, nothing said.
+        const string tail = "; hidden: true on 3 (a body hidden in its part, or a component hidden in the assembly)";
+        Assert.Equal("SOLIDWORKS listed 5 pair(s): 5 overlapping" + tail, AsmMath.InterferenceLine(5, 5, false, null, 5, [], [], 3));
+        Assert.EndsWith("; 4 of the 5 involve E-1" + tail, AsmMath.InterferenceLine(5, 5, false, ["E-1"], 4, [], [], 3), StringComparison.Ordinal);
+        Assert.EndsWith("; none involves only one of them" + tail, AsmMath.InterferenceLine(5, 5, false, ["E-1", "F-1"], 4, [], [], 3), StringComparison.Ordinal);
+        Assert.DoesNotContain("hidden", AsmMath.InterferenceLine(5, 5, false, null, 5, [], [], 0), StringComparison.Ordinal);
+        // The pair's key does not depend on the order or the case of the names; a volume is the same within 1e-6.
+        Assert.Equal(AsmMath.PairKey(["B-1", "sub-1/a-1"]), AsmMath.PairKey(["SUB-1/A-1", "b-1"]));
+        Assert.NotEqual(AsmMath.PairKey(["B-1", "C-1"]), AsmMath.PairKey(["B-1", "D-1"]));
+        Assert.True(AsmMath.SameVolume(8e-6, 8e-6 * (1 + 1e-7)));
+        Assert.False(AsmMath.SameVolume(10e-6, 8e-6));
+        Assert.True(AsmMath.SameVolume(0, 0));
+    }
 }

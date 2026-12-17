@@ -223,6 +223,36 @@ internal static class TestHooks
             return (added as Array)?.Length ?? 0;
         }, RunOptions.Write(doc));
 
+    /// <summary>
+    /// Hides the solid body with the largest x of its box in a part (IBody2.HideBody), as Hide Body in the FeatureManager
+    /// does, through the raw API: no tool hides a body (S194). Returns the bodies left visible.
+    /// </summary>
+    public static Task<int> HideLastBodyRawAsync(SwSession s, string doc) =>
+        s.RunAsync("test_hide_body", ctx =>
+        {
+            var part = (SolidWorks.Interop.sldworks.IPartDoc)ctx.Doc;
+            var body = part.Bodies(swBodyType_e.swSolidBody, false).OrderByDescending(b => b.Box()[3]).First();
+            body.HideBody(true);
+            ctx.Doc.GraphicsRedraw2();
+            return part.Bodies(swBodyType_e.swSolidBody, true).Count;
+        }, RunOptions.Write(doc));
+
+    /// <summary>
+    /// Sets IInterferenceDetectionMgr.IgnoreHiddenBodies of an assembly as the user's Interference Detection page leaves it,
+    /// and returns the value the next manager reads (S194).
+    /// </summary>
+    public static Task<bool> SetIgnoreHiddenBodiesRawAsync(SwSession s, string doc, bool value) =>
+        s.RunAsync("test_ignore_hidden", ctx =>
+        {
+            var mgr = ((SolidWorks.Interop.sldworks.IAssemblyDoc)ctx.Doc).InterferenceDetectionManager;
+            mgr.IgnoreHiddenBodies = value;
+            mgr.Done();
+            var next = ((SolidWorks.Interop.sldworks.IAssemblyDoc)ctx.Doc).InterferenceDetectionManager;
+            bool read = next.IgnoreHiddenBodies;
+            next.Done();
+            return read;
+        }, RunOptions.Write(doc));
+
     /// <summary>The titles of all open documents.</summary>
     public static Task<List<string>> OpenTitlesAsync(SwSession s) =>
         s.RunAsync("test_titles", ctx => ctx.App.Documents().Select(ctx.Title).ToList());
