@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208 to S236, S239 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208, S210 to S236, S239 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1239,8 +1239,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] Group 4: full live tests and release (build: `20261214-135811`, 2026-12-14, on `3f7a705`, which adds S237; the full live tests not finished, on the owner's word: "gausah jalankan test"; the partial run below stopped at `M0LiveTests` on 2026-12-11, its failures (FaceEdit 1, Properties 1, Assembly 1, Export 12) not read; live tests on 2b2598a started 2026-12-11 07:11 by `run-1127\group4-launch.ps1`, pid 1252, 2.1 GB free before, every class as group 3's list, output `group4.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP4-1127 START`; the commits from ceefc0a on not pushed yet)
 - [x] Group 4: scenario test, on build `20261217-164952` (session id: ee3ad8fb-c43f-4872-aff2-38f7417f9806; check session 03:00 to 03:07, 153 calls, entry 3f66d1c; sixteen held, closed (S143 for its case); S264 to S267 new, into groups 10, 8, 8 and 6; release page of build 20261214-135811 updated; sort subagent default model 163k tokens, 4 min, 29 calls; launcher `run-1127\check4.ps1`, output `check4.out.txt`; 3.3 GB free before SOLIDWORKS started from its exe at 2026-12-18, pid 15288; started 02:58 by `Start-Process`, launcher pid 3148, which died with its session at 02:59, 15 s in, no `EXIT` line; resumed 02:59 by `-Resume`, started through `Win32_Process.Create` so it sits outside the starting tool's process tree, launcher pid 14868), its entry committed and sorted
 - [x] S134: committed (refused before writing as `IO_ERROR`; default model, 115k tokens, 6 min, 45 calls; 931b9a7)
-- [x] S263: probed (found: a dimension driven by a global set per configuration has no value of its own there, `GetSystemValue3` 0; such a cell now empty and warned of, never activated; one SOLIDWORKS restart, it refused every equation; default model, 168k tokens, 12.5 min, 61 calls)
-- [ ] S209: committed
+- [x] S263: probed (found: a dimension driven by a global set per configuration has no value of its own there, `GetSystemValue3` 0; such a cell now empty and warned of, never activated; one SOLIDWORKS restart, it refused every equation; default model, 168k tokens, 12.5 min, 61 calls; 30a0107)
+- [x] S209: committed (the fault shows only with a mate on the grown face; the move-and-fix case not reproduced, no test kept; a plain rebuild first, forced only if something still waits; default model, 207k tokens, 18 min, 93 calls)
 - [ ] S208, S210 (a), (c) and (e): committed
 - [ ] S194: committed
 - [ ] S219: committed
@@ -4154,32 +4154,6 @@ Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 1
 and an unrelated top-level part named together read `count: 0`, "0 of the 2 involve", while each
 pair holds one of them.
 
-### S209 - `asm_interference` on an assembly whose parts changed reads the geometry before its rebuild: `count: 0` where a forced rebuild finds 18 pairs - OPEN 2026-12-12
-
-**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-08 ("a hole in a
-weldment part's plate widened", point 1) and 2026-12-09 ("two driven parts re-parameterised (a
-length decoupled", point 3), build `20261130-090728`. Unfiltered `asm_interference` on a top
-assembly of 144 components that a session before had saved (not dirty, its result then 18
-pairs) answered "SOLIDWORKS listed 0 pair(s): 0 overlapping", `count: 0`; after `doc_rebuild
-{force:true}` the same call read the 18 pairs, 11 250.354 mm³. Nothing in the first result
-hinted it was stale. In the other entry an assembly opened read-only whose load warned "needs a
-rebuild" was checked with `includeCoincident`, and the result does not say whether the
-components' geometry was the rebuilt one; a read-only document cannot be force-rebuilt and
-saved. Near S180 (the rebuild flag) and S169 (closed: a stale subassembly read from its
-parent).
-
-Proposed by the sessions: `asm_interference` runs the rebuild it needs, or its result carries a
-check line (or `rebuilt: false`) when the assembly or a component carries a pending rebuild.
-Local. Not decided.
-Met again 2026-12-16 (findings 2026-12-16, "a sheet-metal console", point 9), build
-`20261214-135811`: with `includeCoincident`, right after a component was floated, moved and
-fixed it read 0 contacts of 190 where the component touches; after `doc_rebuild`, 2 each. Not
-met 2026-12-15 ("a welded tube frame", point 11): an assembly opened needing a rebuild gave the
-same figures after a forced one.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S210 - `asm_interference` leaves out unsaid what it did not check, gives no overlap's box, and refuses an assembly that is not active with no hint - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
@@ -5336,5 +5310,90 @@ new among them) 8/8; unit tests 380/380; `check_repo` ok. Not run: `--check-cata
 catalog test (no description changed).
 Made stricter: a dimension's cell outside the active configuration is empty and warned about
 where SOLIDWORKS gives no value, where it was 0, reported `ok`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S209 - `asm_interference` on an assembly whose parts changed reads the geometry before its rebuild: `count: 0` where a forced rebuild finds 18 pairs - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-08 ("a hole in a
+weldment part's plate widened", point 1) and 2026-12-09 ("two driven parts re-parameterised (a
+length decoupled", point 3), build `20261130-090728`. Unfiltered `asm_interference` on a top
+assembly of 144 components that a session before had saved (not dirty, its result then 18
+pairs) answered "SOLIDWORKS listed 0 pair(s): 0 overlapping", `count: 0`; after `doc_rebuild
+{force:true}` the same call read the 18 pairs, 11 250.354 mm³. Nothing in the first result
+hinted it was stale. In the other entry an assembly opened read-only whose load warned "needs a
+rebuild" was checked with `includeCoincident`, and the result does not say whether the
+components' geometry was the rebuilt one; a read-only document cannot be force-rebuilt and
+saved. Near S180 (the rebuild flag) and S169 (closed: a stale subassembly read from its
+parent).
+
+Proposed by the sessions: `asm_interference` runs the rebuild it needs, or its result carries a
+check line (or `rebuilt: false`) when the assembly or a component carries a pending rebuild.
+Local. Not decided.
+Met again 2026-12-16 (findings 2026-12-16, "a sheet-metal console", point 9), build
+`20261214-135811`: with `includeCoincident`, right after a component was floated, moved and
+fixed it read 0 contacts of 190 where the component touches; after `doc_rebuild`, 2 each. Not
+met 2026-12-15 ("a welded tube frame", point 11): an assembly opened needing a rebuild gave the
+same figures after a forced one.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Probe 2026-12-18 by the run, in the step's test: a cube grown through its own document into a
+fixed neighbour, no mates, read the new overlap at once (8000 mm³, that form passed on the code
+before); with the neighbour mated face to face on the grown face, `NeedsRebuild2` read 1 on the
+assembly and 0 on each part, and the check read the mated cube where it was. The
+`includeCoincident` case, a component floated, moved by `asm_component_move` (which rebuilds)
+and fixed onto its neighbour, read its contact on the code before (touching 1): not reproduced
+in that form, so not kept as a test.
+Cause: a part changed through its own document leaves its assembly waiting for a rebuild, its
+mates not solved again until then, and `GetInterferences` checks the components where they
+were; nothing in the result said so.
+Decided 2026-12-18 by the run, not the owner: the rebuild only when `NeedsRebuild2` names the
+assembly or a component's own document as waiting, `EditRebuild3` first and `ForceRebuild3`
+only when something still waits, not a forced rebuild on every call, because a forced rebuild
+marks every document the assembly references unsaved (S148 (b)) and what waits is what the
+check needs.
+Decided 2026-12-18 by the run, not the owner: the warning on a document the server may not
+rebuild (the user's, or one with a sketch open) only when something waits, because with nothing
+waiting it found nothing to say; whether `NeedsRebuild2` named the first entry's saved assembly
+was not probed (its files are not here).
+Decided 2026-12-18 by the run, not the owner: an assembly the server opened read-only is rebuilt
+as `doc_rebuild` rebuilds one (its `ReadOnlyOk`), because a rebuild saves nothing.
+Decided 2026-12-18 by the run, not the owner: the tool stays annotated read-only (the read queue
+of S177) and its description unchanged, because the rebuild only brings the geometry to what its
+parts already say, the result names it and what it left unsaved, and the catalog is at its
+budget.
+Fix: `asm_interference` reads `NeedsRebuild2` of the assembly and of each component's own
+document, every level, each once (`PendingRebuilds`). When one waits, on a document the server
+may change it rebuilds first as `doc_rebuild` does (What's Wrong box off, `EditRebuild3`, then
+`ForceRebuild3(false)` if anything still waits), records it as `doc_rebuild`'s write does
+(`SwContext.ServerRebuild`, new: the stamp after it is the server's, and so is what it changed in
+other documents clean before; a document someone else changed keeps the next write's warning),
+and says so: `rebuilt: true`, the check line "rebuilt first, as <documents> waited for a
+rebuild: the pairs are those of the rebuilt geometry" (with "; the rebuild left the assembly
+unsaved" when it did), and `leftDirtyOwned` / `leftDirtyForeign` as `doc_rebuild` gives them
+(S148 (b); `OtherDocsUnsaved` and `NewlyUnsaved` now internal). On the user's assembly, or one
+with a sketch open: `rebuilt: false` and the warning "Not rebuilt, as it is not this server's
+document: <documents> wait for a rebuild, so the pairs may be those of the geometry before it
+(a part changed since, its mates not solved). Ask the user to rebuild '<assembly>' (Ctrl+Q), or
+doc_rebuild {force:true} it if it is this server's, and check again." Nothing waiting: no
+rebuild, `rebuilt` absent. The wording in `AsmMath.Rebuilt` and `AsmMath.NotRebuilt`, with a
+unit test; `TestHooks.NeedsRebuildAsync` (new). No description changed.
+Test before: `AssemblyLiveTests.Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
+in its first form (A grown 20 → 40 mm, B mated on A's grown face, C 5 mm beyond B), failed:
+"asm_interference after s209A-1 grew, its mate taking s209B-1 into s209C-1: s209A-1/s209B-1
+4000 mm³; SOLIDWORKS listed 1 pair(s): 1 overlapping" (the pair of before; rebuilt, B is into
+C by 2000 mm³).
+Tests after: that test (with `includeCoincident` B into C 2000 mm³ and A touching B, `rebuilt:
+true` and the check line naming the assembly; the next write on the assembly with no "modified
+outside this server"; a second call with nothing waiting not rebuilding; the assembly saved,
+closed, opened by the user and A grown again: `rebuilt: false` and the warning naming it) and the
+live tests that call `asm_interference`, `doc_rebuild` or the stamps of other documents
+(`AssemblyLiveTests` 14, `HardwareLiveTests` 1, `FeatureManagementLiveTests` 6) 21/21; unit tests
+381/381; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
+changed).
+Made stricter: `asm_interference` on an assembly waiting for a rebuild rebuilds it first when it
+is the server's (naming what that left unsaved) and warns when it is not, where both read the
+geometry before, reported `ok`.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

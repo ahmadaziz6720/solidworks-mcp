@@ -943,6 +943,69 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not()
+    {
+        // S209: a part changed through its own document leaves its assembly's mates unsolved, and asm_interference read
+        // the components where they were: the pairs of before, with no word. Now it rebuilds what waits for a rebuild
+        // first and says so; on an assembly that is not the server's it warns instead.
+        // A fixed (z -10..10); B mated face to face on A's +z face (z 10..30); C fixed at z 35..55, 5 mm clear of B.
+        var a = await CubeAsync("s209A");
+        var b = await CubeAsync("s209B");
+        var c = await CubeAsync("s209C");
+        string asm = await NewAssemblyAsync("s209_asm");
+        string na = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;
+        string nb = (await InsertAsync(asm, b.Path, [0, 0, 25], fixedState: false)).Component.Name;
+        string nc = (await InsertAsync(asm, c.Path, [0, 0, 45], fixedState: true)).Component.Name;
+        await Mate(asm, "coincident", new EntityRef { Component = nb, At = [0, 0, -10] }, new EntityRef { Component = na, At = [0, 0, 10] });
+        var clear = await Asm.InterferenceAsync(asm);
+        Assert.True(clear.Count == 0 && clear.Rebuilt is null, $"before: count {clear.Count}, rebuilt {clear.Rebuilt}");
+
+        static string Seen(AsmInterferenceResult r) =>
+            $"{string.Join("; ", r.Interferences.Select(i => $"{string.Join("/", i.Components)} {i.VolumeMm3} mm³"))}; " +
+            $"checks: {string.Join(" | ", r.Checks ?? [])}; warnings: {string.Join(" | ", r.Warnings ?? [])}";
+        bool Pair(AsmInterference i, string x, string y) => i.Components.Contains(x) && i.Components.Contains(y);
+
+        // A grown through its own document, 20 → 40 mm deep about its middle (z -20..20): the mate takes B to z 20..40,
+        // into C by 20 × 20 × 5 = 2000 mm³, B touching A. Read before the assembly's rebuild: A into B, 4000 mm³.
+        var fm = new FeatureManagementService(S);
+        await fm.DimensionSetAsync(a.Doc, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = 40 }]);
+        Assert.NotEqual(0, (await TestHooks.NeedsRebuildAsync(S, asm))[$"s209_asm_{_tag}"]);
+        var r = await Asm.InterferenceAsync(asm, null, includeCoincident: true);
+        var over = r.Interferences.Where(i => i.VolumeMm3 > 0).ToList();
+        Assert.True(over.Count == 1 && Pair(over[0], nb, nc), $"asm_interference after {na} grew, its mate taking {nb} into {nc}: {Seen(r)}");
+        Assert.Equal(2000, over[0].VolumeMm3, V);
+        Assert.Contains(r.Interferences, i => i.VolumeMm3 == 0 && Pair(i, na, nb));
+        Assert.True(r.Rebuilt == true && (r.Checks ?? []).Any(x => x.Contains("rebuilt first", StringComparison.Ordinal) &&
+                    x.Contains($"s209_asm_{_tag}", StringComparison.Ordinal)), $"rebuilt {r.Rebuilt}: {Seen(r)}");
+        // The rebuild is recorded as doc_rebuild's: the next write reads no change from outside the server.
+        var hide = await Set(new() { Doc = asm, Component = nc, Visible = false });
+        Assert.True(hide.Warnings?.Any(w => w.Contains("outside this server", StringComparison.Ordinal)) != true, string.Join(" | ", hide.Warnings ?? []));
+        await Set(new() { Doc = asm, Component = nc, Visible = true });
+        // Nothing waits now: no rebuild, nothing said of one.
+        var again = await Asm.InterferenceAsync(asm);
+        Assert.True(again.Rebuilt is null && again.Count == 1, $"again: rebuilt {again.Rebuilt}; {Seen(again)}");
+
+        // The same assembly saved, closed and opened by the user: not the server's to rebuild. A grown again, 40 → 60
+        // (z -30..30): the check warns that the pairs may be those of before, naming what waits.
+        string path = (await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"s209_asm_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        string raw = await TestHooks.OpenRawAsync(S, path);
+        try
+        {
+            await fm.DimensionSetAsync(a.Doc, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = 60 }]);
+            var u = await Asm.InterferenceAsync(raw);
+            string w = string.Join(" | ", u.Warnings ?? []);
+            Assert.True(u.Rebuilt == false && w.Contains("Not rebuilt", StringComparison.Ordinal) && w.Contains(raw, StringComparison.Ordinal),
+                $"the user's assembly: rebuilt {u.Rebuilt}; {Seen(u)}");
+            Assert.NotEqual(0, (await TestHooks.NeedsRebuildAsync(S, raw))[raw]);
+        }
+        finally
+        {
+            await TestHooks.CloseRawAsync(S, raw);
+        }
+    }
+
+    [Fact]
     public async Task A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference()
     {
         // S148 (a): three components inserted in a subassembly open beside its parent, unsaved; the parent's

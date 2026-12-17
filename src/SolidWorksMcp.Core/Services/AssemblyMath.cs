@@ -153,6 +153,21 @@ internal static class AsmMath
                ". doc_save it, then doc_rebuild {force:true} this assembly, and read again.";
     }
 
+    private static string Few(IReadOnlyList<string> l) => string.Join(", ", l.Take(5)) + (l.Count > 5 ? $" and {l.Count - 5} more" : "");
+
+    /// <summary>S209: asm_interference's check line after it rebuilt what waited for a rebuild (<paramref name="pending"/>).</summary>
+    public static string Rebuilt(IReadOnlyList<string> pending, bool forced, bool asmLeftUnsaved) =>
+        $"rebuilt first{(forced ? " (forced)" : "")}, as {Few(pending)} waited for a rebuild: the pairs are those of the rebuilt geometry" +
+        (asmLeftUnsaved ? "; the rebuild left the assembly unsaved" : "");
+
+    /// <summary>
+    /// S209: asm_interference's warning on an assembly it may not rebuild (<paramref name="why"/>) while <paramref name="pending"/>
+    /// wait for a rebuild: the pairs may be those of the geometry before it.
+    /// </summary>
+    public static string NotRebuilt(string asm, IReadOnlyList<string> pending, string why) =>
+        $"Not rebuilt, as {why}: {Few(pending)} wait for a rebuild, so the pairs may be those of the geometry before it " +
+        $"(a part changed since, its mates not solved). Ask the user to rebuild '{asm}' (Ctrl+Q), or doc_rebuild {{force:true}} it if it is this server's, and check again.";
+
     /// <summary>
     /// asm_interference's filter: with one name, anything that involves it; with more, interferences among them. A named
     /// component stands for its descendants too (S190: a pair reads "sub-1/part-1", and "sub-1" named matches it); a pair

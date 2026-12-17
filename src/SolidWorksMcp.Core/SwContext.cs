@@ -206,11 +206,42 @@ internal sealed class SwContext
         return clean;
     }
 
-    /// <summary>S57: a change this call made through the bound document (a component's part, a subassembly's parent) is the server's.</summary>
-    private void SeeOthers()
+    /// <summary>
+    /// S209: a rebuild that a read call runs on a document the server may change, recorded as doc_rebuild's write records
+    /// its own (no undo step, no change to undo): the stamp after it is the server's, and so is what it changed in other
+    /// documents whose stamp was on record. A document someone else had changed keeps the next write's "modified outside
+    /// this server" warning. Call before the rebuild; run the action returned after it.
+    /// </summary>
+    internal Action ServerRebuild(IModelDoc2 d)
     {
-        if (_othersCleanAtBind is null) return;
-        foreach (var (e, s) in _othersCleanAtBind)
+        var e = Documents.Track(d);
+        int before = d.GetUpdateStamp();
+        bool clean = e.StampSeen is not int s0 || s0 == before;
+        var others = CleanOthers(e);
+        return () =>
+        {
+            try
+            {
+                int now = d.GetUpdateStamp();
+                if (clean && now != before)
+                {
+                    if (e.ServerWritesStamp != before) { e.ServerWrites = 0; e.Undo.Clear(); }
+                    e.ServerWritesStamp = now;
+                    e.StampAfterLastOp = now;
+                }
+            }
+            catch { /* the document may have been closed, or SOLIDWORKS lost */ }
+            See(others);
+        };
+    }
+
+    /// <summary>S57: a change this call made through the bound document (a component's part, a subassembly's parent) is the server's.</summary>
+    private void SeeOthers() => See(_othersCleanAtBind);
+
+    private static void See(List<(DocumentRegistry.Entry Entry, int Stamp)>? clean)
+    {
+        if (clean is null) return;
+        foreach (var (e, s) in clean)
         {
             try
             {

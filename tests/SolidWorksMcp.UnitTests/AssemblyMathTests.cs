@@ -394,4 +394,21 @@ public class AssemblyMateIntentTests
         Assert.Contains("(not read: b-2) (no longer in it: c-1)", r, StringComparison.Ordinal);
         Assert.DoesNotContain("unsaved", r, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Interference_says_what_waited_for_a_rebuild_and_whether_it_was_rebuilt()
+    {
+        // S209: rebuilt, the check line names what waited and says the pairs are the rebuilt geometry's.
+        string ok = AsmMath.Rebuilt(["top", "a.SLDPRT"], forced: false, asmLeftUnsaved: true);
+        Assert.Contains("rebuilt first, as top, a.SLDPRT waited", ok, StringComparison.Ordinal);
+        Assert.Contains("left the assembly unsaved", ok, StringComparison.Ordinal);
+        string forced = AsmMath.Rebuilt([.. Enumerable.Range(1, 7).Select(i => $"p{i}")], forced: true, asmLeftUnsaved: false);
+        Assert.Contains("rebuilt first (forced), as p1, p2, p3, p4, p5 and 2 more waited", forced, StringComparison.Ordinal);
+        Assert.DoesNotContain("unsaved", forced, StringComparison.Ordinal);
+        // Not the server's: a warning that names the assembly, what waits, and the way.
+        string w = AsmMath.NotRebuilt("top.SLDASM", ["top.SLDASM"], "it is not this server's document");
+        Assert.Contains("Not rebuilt, as it is not this server's document: top.SLDASM wait", w, StringComparison.Ordinal);
+        Assert.Contains("may be those of the geometry before it", w, StringComparison.Ordinal);
+        Assert.Contains("rebuild 'top.SLDASM'", w, StringComparison.Ordinal);
+    }
 }

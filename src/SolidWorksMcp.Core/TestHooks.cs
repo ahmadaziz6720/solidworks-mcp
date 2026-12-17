@@ -243,6 +243,17 @@ internal static class TestHooks
     public static Task<(int Now, int? Seen)> UpdateStampAsync(SwSession s, string doc) =>
         s.RunAsync("test_update_stamp", ctx => (ctx.Doc.GetUpdateStamp(), ctx.Documents.Find(ctx.Doc)?.StampSeen), RunOptions.Read(doc));
 
+    /// <summary>S209 probe: IModelDocExtension.NeedsRebuild2 of a document and of each top-level component's own document, by title.</summary>
+    public static Task<Dictionary<string, int>> NeedsRebuildAsync(SwSession s, string doc) =>
+        s.RunAsync("test_needs_rebuild", ctx =>
+        {
+            var r = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [ctx.Title(ctx.Doc)] = ctx.Doc.Extension.NeedsRebuild2 };
+            if (ctx.Doc is SolidWorks.Interop.sldworks.IAssemblyDoc asm)
+                foreach (var c in ((object?)asm.GetComponents(true) as object[] ?? []).OfType<SolidWorks.Interop.sldworks.IComponent2>())
+                    if ((object?)c.GetModelDoc2() is SolidWorks.Interop.sldworks.IModelDoc2 m) r[ctx.Title(m)] = m.Extension.NeedsRebuild2;
+            return r;
+        }, RunOptions.Read(doc));
+
     /// <summary>
     /// SOLIDWORKS' own <c>IComponent2.Solving</c> of each top-level component, by component name
     /// (swComponentSolvingOption_e: 0 rigid, 1 flexible).

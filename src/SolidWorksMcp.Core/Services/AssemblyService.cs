@@ -281,6 +281,15 @@ public sealed class AsmInterferenceResult : ToolResult
     /// <summary>The components the report is limited to (null: the whole assembly).</summary>
     public IReadOnlyList<string>? Among { get; init; }
     public bool IncludeCoincident { get; init; }
+    /// <summary>
+    /// S209: true when the assembly was rebuilt before the check (as doc_rebuild {force}); false when it was not the
+    /// server's to rebuild (the result then warns that the geometry may be older than its parts).
+    /// </summary>
+    public bool? Rebuilt { get; init; }
+    /// <summary>Other open documents the rebuild left unsaved (clean before it) that the server may save: owned, adopted.</summary>
+    public IReadOnlyList<string>? LeftDirtyOwned { get; init; }
+    /// <summary>Other open documents the rebuild left unsaved that are the user's or read-only: not the server's to save.</summary>
+    public IReadOnlyList<string>? LeftDirtyForeign { get; init; }
     public IReadOnlyList<string>? Checks { get; init; }
 }
 
@@ -1262,6 +1271,8 @@ public sealed partial class AssemblyService(SwSession session)
         List<string>? among = components is { Count: > 0 }
             ? components.Select(n => EntityResolver.Component(asm, n).Name2).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
             : null;
+        var checks = new List<string>();
+        var (rebuilt, leftMine, leftTheirs) = RebuildPending(ctx, d, asm, checks);
         var light = asm.Components(false)
             .Where(c => Safe(() => c.GetSuppression2(), 2) is (int)swComponentSuppressionState_e.swComponentLightweight or
                 (int)swComponentSuppressionState_e.swComponentFullyLightweight)
@@ -1279,7 +1290,6 @@ public sealed partial class AssemblyService(SwSession session)
         var idm = asm.InterferenceDetectionManager
                   ?? throw new SwException(ErrorCodes.NotSupported, "SOLIDWORKS returned no interference detection manager for this assembly.");
         var rows = new List<AsmInterference>();
-        var checks = new List<string>();
         int listed = 0, overlapping = 0;
         bool oldCoincident = idm.TreatCoincidenceAsInterference;
         bool oldSub = idm.TreatSubAssembliesAsComponents;
@@ -1359,8 +1369,72 @@ public sealed partial class AssemblyService(SwSession session)
             Interferences = rows,
             Among = among,
             IncludeCoincident = includeCoincident,
+            Rebuilt = rebuilt,
+            LeftDirtyOwned = leftMine.Count > 0 ? leftMine : null,
+            LeftDirtyForeign = leftTheirs.Count > 0 ? leftTheirs : null,
             Checks = checks,
         };
+    }
+
+    /// <summary>
+    /// S209: the documents waiting for a rebuild (IModelDocExtension.NeedsRebuild2), the assembly first, then the
+    /// components' own documents at every level, each once: a part changed through its own document leaves the assembly's
+    /// mates unsolved, and SOLIDWORKS then checks the components where they were.
+    /// </summary>
+    private static List<string> PendingRebuilds(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm)
+    {
+        static bool Pending(IModelDoc2 m) => Safe(() => m.Extension.NeedsRebuild2, 0) != (int)swModelRebuildStatus_e.swModelRebuildStatus_FullyRebuilt;
+        var pending = new List<string>();
+        if (Pending(d)) pending.Add(ctx.Title(d));
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in asm.Components(false))
+        {
+            if (Safe(() => (object?)c.GetModelDoc2() as IModelDoc2, null) is not IModelDoc2 m) continue; // lightweight or suppressed
+            string title = ctx.Title(m);
+            if (seen.Add(title) && Pending(m)) pending.Add(title);
+        }
+        return pending;
+    }
+
+    /// <summary>
+    /// S209: rebuilds what waits for a rebuild before the check, as doc_rebuild does (EditRebuild3, then ForceRebuild3 when
+    /// something still waits), recorded as doc_rebuild records it, and names what it left unsaved (S148 b). A document the
+    /// server may not change (the user's, or one with a sketch open) is not rebuilt: the result warns instead. Returns true
+    /// when rebuilt, false when it waited and was not, null when nothing waited.
+    /// </summary>
+    private static (bool? Rebuilt, List<string> Mine, List<string> Theirs) RebuildPending(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm,
+        List<string> checks)
+    {
+        var pending = PendingRebuilds(ctx, d, asm);
+        if (pending.Count == 0) return (null, [], []);
+        string? notMine = ctx.DocEntry.Class == DocClass.Foreign ? "it is not this server's document"
+            : d.SketchInEdit() is ISketch open ? $"its sketch '{((IFeature)open).Name}' is open"
+            : null;
+        if (notMine is not null)
+        {
+            ctx.Warn(AsmMath.NotRebuilt(ctx.Title(d), pending, notMine));
+            return (false, [], []);
+        }
+        using var prefs = ctx.SystemPrefs();
+        prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
+        var dirtyBefore = FeatureManagementService.OtherDocsUnsaved(ctx, d);
+        bool asmDirty = Safe(() => d.GetSaveFlag(), false);
+        var record = ctx.ServerRebuild(d);
+        d.EditRebuild3();
+        bool forced = false;
+        if (PendingRebuilds(ctx, d, asm).Count > 0)
+        {
+            forced = true;
+            d.ForceRebuild3(false);
+        }
+        record();
+        var still = PendingRebuilds(ctx, d, asm);
+        var (mine, theirs) = FeatureManagementService.NewlyUnsaved(ctx, d, dirtyBefore);
+        checks.Add(AsmMath.Rebuilt(pending, forced, !asmDirty && Safe(() => d.GetSaveFlag(), false)));
+        if (still.Count > 0)
+            ctx.Warn($"Still waiting for a rebuild after it: {string.Join(", ", still.Take(5))}{(still.Count > 5 ? $" and {still.Count - 5} more" : "")}; " +
+                     "doc_rebuild lists the errors.");
+        return (true, mine, theirs);
     }
 
     // ================================================================== asm_replace

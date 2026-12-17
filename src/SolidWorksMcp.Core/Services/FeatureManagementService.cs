@@ -1412,7 +1412,7 @@ public sealed partial class FeatureManagementService(SwSession session)
         }, RunOptions.Write(doc) with { Timeout = LongTimeout, ReadOnlyOk = true }, ct).ConfigureAwait(false);
 
     /// <summary>The other open documents that hold unsaved changes now (S148 b).</summary>
-    private static List<IModelDoc2> OtherDocsUnsaved(SwContext ctx, IModelDoc2 d)
+    internal static List<IModelDoc2> OtherDocsUnsaved(SwContext ctx, IModelDoc2 d)
     {
         var list = new List<IModelDoc2>();
         foreach (var o in ctx.App.Documents())
@@ -1428,7 +1428,7 @@ public sealed partial class FeatureManagementService(SwSession session)
     /// S148 (b): the documents a rebuild made unsaved (clean before it), apart: those the server may save (owned, adopted)
     /// and those it may not (the user's, read-only). A forced rebuild marks every document the assembly references.
     /// </summary>
-    private static (List<string> Mine, List<string> Theirs) NewlyUnsaved(SwContext ctx, IModelDoc2 d, List<IModelDoc2> before)
+    internal static (List<string> Mine, List<string> Theirs) NewlyUnsaved(SwContext ctx, IModelDoc2 d, List<IModelDoc2> before)
     {
         List<string> mine = [], theirs = [];
         foreach (var o in OtherDocsUnsaved(ctx, d))
