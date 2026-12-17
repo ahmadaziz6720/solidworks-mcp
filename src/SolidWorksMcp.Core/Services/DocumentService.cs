@@ -226,6 +226,7 @@ public sealed class DocumentService(SwSession session)
                     if (saved.Length == 0)
                         throw SwException.InvalidArgument($"'{ctx.Title(target)}' has never been saved, so it has no file yet.",
                             "Use mode 'as' with a path (e.g. bracket.sldprt, saved under the output folder).");
+                    RefuseEmptyLibraryFeatureSave(saved, libBefore);
                     CheckVersionUpgrade(ctx, saved);
                     parts = WriteUnwrittenComponents(ctx, target);
                     if (!target.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref warnings) || errors != 0)
@@ -529,6 +530,21 @@ public sealed class DocumentService(SwSession session)
             $"SOLIDWORKS wrote '{saved}', but it was written without a sketch in its library feature " +
             $"({(after is null ? "the part has none" : "LibFeat holds nothing")}): as a weldment profile it has no profile.",
             "Close it without saving and open the last good copy (the file before, or doc_activate's backup).");
+    }
+
+    /// <summary>
+    /// S134: a save in place of a .sldlfp whose library feature already holds nothing (SOLIDWORKS dissolved it, e.g. on a
+    /// copy to a .sldprt) would overwrite the file, often the only good one, with a profile that has no sketch; refused
+    /// before writing, the file left as it was. The check after the save (<see cref="CheckLibraryFeature"/>) would fail it.
+    /// </summary>
+    internal static void RefuseEmptyLibraryFeatureSave(string saved, List<string>? contents)
+    {
+        if (!IsLibFeatPath(saved) || contents is { Count: > 0 }) return;
+        throw new SwException(ErrorCodes.IoError,
+            $"Refused to save '{saved}' in place: the open part's library feature " +
+            $"{(contents is null ? "is gone" : "holds nothing")} (SOLIDWORKS dissolved it, as a copy to a .sldprt does), " +
+            "so the profile would be written without its sketch. Nothing was written.",
+            "Close it without saving (doc_close discard:true) and open the .sldlfp again; it is unchanged on disk.");
     }
 
     private static string WithNativeExtension(string path, int docType)

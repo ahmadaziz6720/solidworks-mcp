@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S134 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208 to S236, S239 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208 to S236, S239 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1238,7 +1238,7 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S65 (t): probed (S207, found: `RunCommand(swCommands_Skg_Cancel)`, its Yes/No prompt answered by a dialog rule for that call only; sketch_finish's description changed, three others trimmed, `docs/tools.md` regenerated; `dialog_list` reads a task dialog's text empty, to go into findings.md at the group's check; default model, 262k tokens, 21.5 min, 153 calls; 2b2598a)
 - [x] Group 4: full live tests and release (build: `20261214-135811`, 2026-12-14, on `3f7a705`, which adds S237; the full live tests not finished, on the owner's word: "gausah jalankan test"; the partial run below stopped at `M0LiveTests` on 2026-12-11, its failures (FaceEdit 1, Properties 1, Assembly 1, Export 12) not read; live tests on 2b2598a started 2026-12-11 07:11 by `run-1127\group4-launch.ps1`, pid 1252, 2.1 GB free before, every class as group 3's list, output `group4.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP4-1127 START`; the commits from ceefc0a on not pushed yet)
 - [x] Group 4: scenario test, on build `20261217-164952` (session id: ee3ad8fb-c43f-4872-aff2-38f7417f9806; check session 03:00 to 03:07, 153 calls, entry 3f66d1c; sixteen held, closed (S143 for its case); S264 to S267 new, into groups 10, 8, 8 and 6; release page of build 20261214-135811 updated; sort subagent default model 163k tokens, 4 min, 29 calls; launcher `run-1127\check4.ps1`, output `check4.out.txt`; 3.3 GB free before SOLIDWORKS started from its exe at 2026-12-18, pid 15288; started 02:58 by `Start-Process`, launcher pid 3148, which died with its session at 02:59, 15 s in, no `EXIT` line; resumed 02:59 by `-Resume`, started through `Win32_Process.Create` so it sits outside the starting tool's process tree, launcher pid 14868), its entry committed and sorted
-- [ ] S134: committed
+- [x] S134: committed (refused before writing as `IO_ERROR`; default model, 115k tokens, 6 min, 45 calls)
 - [ ] S263: probed
 - [ ] S209: committed
 - [ ] S208, S210 (a), (c) and (e): committed
@@ -3069,33 +3069,6 @@ Decided 2026-11-22 by the run, not the owner: left out of the run, by the run's 
 point needing the owner (a choice, a large change), a new Open item, not in this run",
 because it needs a probe first and may be SOLIDWORKS' own: for the next plan.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first (an extra the owner chose) (`## Run 2026-11-27`).
-
-### S134 - `doc_save` in place of a library feature part already known dissolved overwrites the only good file before it refuses - OPEN 2026-11-24
-
-Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
-3, its small part; bears on S100 (held and closed by the same point). On an owned copy of a
-profile opened by `doc_open`, `doc_save {mode:"copy"}` to a `.sldprt` was `VERIFY_FAILED`
-naming the file written and "SOLIDWORKS dissolved the open part's library feature (it held
-Sketch1)", with the hint to close without saving; a `doc_save` in place after it was
-`VERIFY_FAILED` "written without a sketch in its library feature", but by then the `.sldlfp`
-on disk, the only good file (a document opened by `doc_open` has no backup), had been
-overwritten, while the hint said "open the last good copy (the file before, or
-doc_activate's backup)". The server already knew the open document dissolved from the first
-call, so the save in place could have been refused before writing. Not reported `ok`.
-
-Local, small, in group 6's files (`DocumentService.cs` saves).
-Decided 2026-11-24 by the run, not the owner: a save in place of a part already known
-dissolved is refused before writing, the file on disk left as it was. Test to start from: an
-owned copy of a shipped profile opened by `doc_open`, `doc_save {mode:"copy"}` to a
-`.sldprt`, then `doc_save` in place: refused, the `.sldlfp` on disk unchanged and reopening
-with `LibFeat1` holding its sketch (fails now: written without its sketch, then
-`VERIFY_FAILED`; the second save of
-`WeldmentLiveTests.A_save_that_leaves_a_library_feature_part_without_its_sketch_is_verify_failed`
-expects that write and changes with it). Default model.
-Decided 2026-11-24 by the run, not the owner: taken into group 7, by the run's rule "a new
-point, small and in the group's files, a later step of this run ... taken into the next
-group", because it bears on S100 (d)'s own check and risks the user's only good file.
-Carried 2026-11-27 into the run of 2026-11-27, group 5, its decision as written: the run of 2026-11-21 closed on the owner's word (`## Run 2026-11-27`).
 
 ### S135 - A hole table with no `atMm` is placed over the title block: the free-space search does not place tables - OPEN 2026-11-24
 
@@ -5248,3 +5221,69 @@ Test before: `ContractTests.Vba_run_asks_the_user_unless_SWMCP_VBA_PROMPT_is_off
 Tests after: that test 2/2 (the mark kept with the prompt on, gone with it off, on no other tool either way); `ContractTests` 9/9; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok. Through the debug exe over stdio (`tools/mcp_client.py`, `SWMCP_VBA=on`): `vba_run`'s `_meta` `{'anthropic/requiresUserInteraction': True}` with the variable unset and with `on`, `{}` with `off`.
 Made stricter: none; with the variable unset the catalog is as before.
 Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
+
+### S134 - `doc_save` in place of a library feature part already known dissolved overwrites the only good file before it refuses - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+3, its small part; bears on S100 (held and closed by the same point). On an owned copy of a
+profile opened by `doc_open`, `doc_save {mode:"copy"}` to a `.sldprt` was `VERIFY_FAILED`
+naming the file written and "SOLIDWORKS dissolved the open part's library feature (it held
+Sketch1)", with the hint to close without saving; a `doc_save` in place after it was
+`VERIFY_FAILED` "written without a sketch in its library feature", but by then the `.sldlfp`
+on disk, the only good file (a document opened by `doc_open` has no backup), had been
+overwritten, while the hint said "open the last good copy (the file before, or
+doc_activate's backup)". The server already knew the open document dissolved from the first
+call, so the save in place could have been refused before writing. Not reported `ok`.
+
+Local, small, in group 6's files (`DocumentService.cs` saves).
+Decided 2026-11-24 by the run, not the owner: a save in place of a part already known
+dissolved is refused before writing, the file on disk left as it was. Test to start from: an
+owned copy of a shipped profile opened by `doc_open`, `doc_save {mode:"copy"}` to a
+`.sldprt`, then `doc_save` in place: refused, the `.sldlfp` on disk unchanged and reopening
+with `LibFeat1` holding its sketch (fails now: written without its sketch, then
+`VERIFY_FAILED`; the second save of
+`WeldmentLiveTests.A_save_that_leaves_a_library_feature_part_without_its_sketch_is_verify_failed`
+expects that write and changes with it). Default model.
+Decided 2026-11-24 by the run, not the owner: taken into group 7, by the run's rule "a new
+point, small and in the group's files, a later step of this run ... taken into the next
+group", because it bears on S100 (d)'s own check and risks the user's only good file.
+Carried 2026-11-27 into the run of 2026-11-27, group 5, its decision as written: the run of 2026-11-21 closed on the owner's word (`## Run 2026-11-27`).
+Cause: the save in place wrote first and read the library feature after: `doc_save` read
+the part's library feature before the save (`libBefore`) but only judged it once
+`Save3` had written the `.sldlfp`, so a part the server already knew dissolved (its
+`LibFeat1` empty since the copy to a `.sldprt`) overwrote the file before
+`VERIFY_FAILED`.
+Decided 2026-12-18 by the run, not the owner: the refusal is `IO_ERROR` ("a file problem,
+including a refused overwrite", `docs/DESIGN.md`), not `VERIFY_FAILED`, because nothing is
+written and nothing failed to verify; its message ends "Nothing was written." and the hint
+says the `.sldlfp` is unchanged on disk.
+Decided 2026-12-18 by the run, not the owner: the condition is the file's own (a `.sldlfp`
+saved in place whose library feature holds nothing or is gone), read from the tree before
+the write, not a mark the copy's `VERIFY_FAILED` leaves on the document, because it is
+exactly what the check after the save already fails, so no save that was `ok` is refused,
+and it holds however the feature was dissolved; `as` and `copy` are left as they were
+(they write another file, the check after them stands).
+Fix: `DocumentService.RefuseEmptyLibraryFeatureSave` (new), called in the in-place branch
+before `Save3`, throws `IO_ERROR` "Refused to save '<file>' in place: the open part's
+library feature holds nothing (SOLIDWORKS dissolved it, as a copy to a .sldprt does), so
+the profile would be written without its sketch. Nothing was written." No description
+changed.
+Test before: `WeldmentLiveTests.A_save_that_leaves_a_library_feature_part_without_its_sketch_is_verify_failed`,
+its second save now expecting the refusal (the `.sldlfp` byte for byte as before, then
+reopened read-only with a sketch in its library feature), failed: "doc_save in place of
+the dissolved part rewrote '...\lfp_guard_tube.sldlfp' (42982 bytes, was 74903); it ended
+VERIFY_FAILED: SOLIDWORKS wrote '...', but it was written without a sketch in its library
+feature (LibFeat holds nothing): as a weldment profile it has no profile."
+Tests after: that test and the live tests that save or open library feature parts or save
+in place (`WeldmentLiveTests` `A_library_feature_part_adopted_and_redrawn_keeps_its_profile_sketch_when_saved`,
+`A_part_saved_as_sldlfp_reopens_with_its_sketch_and_makes_a_member`,
+`A_library_feature_part_lists_its_wrapper_as_internal_and_its_sketch_as_the_profile`,
+`A_shipped_profile_copied_to_a_temp_folder_opens_as_a_part_with_its_sizes`,
+`M0LiveTests.Dirty_reads_unsaved_changes_made_through_another_process`,
+`AssemblyLiveTests.A_step_from_an_unrelated_folder_inserted_into_a_saved_assembly_resolves_on_reopen_after_save_in_place`)
+7/7; unit tests 380/380; `check_repo` ok. Not run: `--check-catalog` and the catalog test
+(no description changed).
+Made stricter: a save in place of a `.sldlfp` whose library feature holds nothing is
+refused before writing (`IO_ERROR`), where it wrote the file and then was `VERIFY_FAILED`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.

@@ -598,9 +598,12 @@ public class WeldmentLiveTests(LiveFixture fx) : LiveTest(fx)
     [Fact]
     public async Task A_save_that_leaves_a_library_feature_part_without_its_sketch_is_verify_failed()
     {
-        // SOLIDWORKS dissolves the library feature of the open document when it writes a copy of it as a .sldprt; that copy,
-        // and every later save of the .sldlfp (which would write a profile with no sketch), is VERIFY_FAILED, not ok.
+        // SOLIDWORKS dissolves the library feature of the open document when it writes a copy of it as a .sldprt; that copy
+        // is VERIFY_FAILED, not ok, and a later save in place (which would write a profile with no sketch) is refused before
+        // it writes (S134): the .sldlfp on disk, the only good file of a document doc_open opened, stays as it was.
         var (dir, copy) = await ShippedTubeCopyAsync("lfp_guard_tube");
+        byte[] original = await File.ReadAllBytesAsync(copy);
+        var stamp = File.GetLastWriteTimeUtc(copy);
         var docs = new DocumentService(S);
         try
         {
@@ -615,10 +618,20 @@ public class WeldmentLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(ErrorCodes.VerifyFailed, e.Code);
             Assert.Contains(prt, e.Message, StringComparison.OrdinalIgnoreCase);
             Assert.True(File.Exists(prt));
-            var inPlace = await Assert.ThrowsAsync<SwException>(() => docs.SaveAsync(doc, "inPlace", null, overwrite: false));
-            Assert.Equal(ErrorCodes.VerifyFailed, inPlace.Code);
-            Assert.Contains("written without", inPlace.Message);
-            await docs.CloseAsync(doc, save: false, discard: true);
+            var inPlace = await Record.ExceptionAsync(() => docs.SaveAsync(doc, "inPlace", null, overwrite: false));
+            await docs.CloseAsync(doc, save: false, discard: true); // SOLIDWORKS holds the open file: read it once closed
+            bool rewritten = File.GetLastWriteTimeUtc(copy) != stamp || !(await File.ReadAllBytesAsync(copy)).AsSpan().SequenceEqual(original);
+            Assert.False(rewritten, $"doc_save in place of the dissolved part rewrote '{copy}' ({new FileInfo(copy).Length} bytes, " +
+                $"was {original.Length}); it ended {(inPlace is SwException s ? $"{s.Code}: {s.Message}" : inPlace?.Message ?? "ok")}");
+            var refused = Assert.IsType<SwException>(inPlace);
+            Assert.Equal(ErrorCodes.IoError, refused.Code);
+            Assert.Contains("Nothing was written", refused.Message);
+
+            var back = await new OpenService(S).OpenAsync(copy, readOnly: true, null);
+            Track(back.Document.Handle);
+            var reopened = await LibraryFeatureSketchesAsync(back.Document.Handle);
+            Assert.True(reopened.Sketches.Count > 0, "The .sldlfp reopens without a sketch in its library feature: " + reopened.Tree);
+            await docs.CloseAsync(back.Document.Handle, save: false, discard: true);
         }
         finally
         {
