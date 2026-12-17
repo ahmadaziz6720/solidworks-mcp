@@ -886,7 +886,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   swThisConfiguration = 1, null)`, `IComponent2.SetSuppression2` / `ReferencedConfiguration`, a per-configuration
   `CustomPropertyManager[name]`, `IPartDoc.SetMaterialPropertyName2(name, db, material)`; the other configurations keep
   their values. Read without activating: `IDimension.GetSystemValue3(swSpecifyConfiguration = 3, string[] names)` gives one
-  value per name, `IFeature.IsSuppressed2(3, names)` one flag per name, and a component as a configuration has it comes
+  value per name (after a reopen too), except for a dimension an equation drives (a global set per configuration): 0 for
+  every configuration but the active one, `GetValue3` the active one's value, rebuilt or not; only activating reads it,
+  and that dirties the document (VERIFIED 2026-12-18). `IFeature.IsSuppressed2(3, names)` gives one flag per name, and a component as a configuration has it comes
   from `IConfiguration.GetRootComponent3(true).GetChildren()` (suppression and referenced configuration both read
   correctly). A fillet too big for its faces doesn't fail (it overflows); a shell wall thicker than the part does.
 - **Display states.** `IConfiguration.GetDisplayStates()` lists the active configuration's, the active one first;

@@ -162,6 +162,86 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(30.0, again["Long"].Values["D1@Boss-Extrude1"]);
     }
 
+    /// <summary>A part with three configurations of one length (100, 150, 400), saved, closed and opened again.</summary>
+    private async Task<(string Doc, string Start)> ReopenedLengthsAsync(string name)
+    {
+        string doc = await HoledBlockAsync(name);
+        string start = (await P.ConfigListAsync(doc)).Active;
+        await P.ConfigTableAsync(doc, [Row(start, ("D1@Boss-Extrude1", 100)), Row("Mid", ("D1@Boss-Extrude1", 150)), Row("Long", ("D1@Boss-Extrude1", 400))]);
+        Directory.CreateDirectory(_dir);
+        string path = (await Docs.SaveAsync(doc, "as", Path.Combine(_dir, $"{name}_{_tag}.sldprt"), false)).SavedTo!;
+        await Docs.CloseAsync(doc, save: false, discard: true);
+        var o = await new OpenService(S).OpenAsync(path, false, null);
+        Track(o.Document.Handle);
+        return (o.Document.Handle, start);
+    }
+
+    [Fact]
+    public async Task A_dimension_an_equation_drives_is_left_empty_in_a_configuration_not_active_never_read_as_0()
+    {
+        // S263: a global set per configuration drives the length. SOLIDWORKS gives GetSystemValue3 with another configuration
+        // named 0 (GetValue3 the active one's value), reopened or not; the table showed 0 for them, reported ok.
+        string part = await HoledBlockAsync("cfg_eq");
+        string start = (await P.ConfigListAsync(part)).Active;
+        await P.EquationSetAsync(part, "\"L\"", "100mm");
+        await P.EquationSetAsync(part, "D1@Boss-Extrude1", "\"L\"");
+        await P.ConfigAddAsync(part, "Mid", activate: true);
+        await P.ConfigAddAsync(part, "Long", activate: true);
+        Assert.Equal(0, await TestHooks.SetGlobalInConfigAsync(S, part, "Mid", "L", 150));
+        Assert.Equal(0, await TestHooks.SetGlobalInConfigAsync(S, part, "Long", "L", 400));
+        await P.ConfigActivateAsync(part, start);
+        Directory.CreateDirectory(_dir);
+        string path = (await Docs.SaveAsync(part, "as", Path.Combine(_dir, $"cfg_eq_{_tag}.sldprt"), false)).SavedTo!;
+        await Docs.CloseAsync(part, save: false, discard: true);
+        var o = await new OpenService(S).OpenAsync(path, false, null);
+        string doc = o.Document.Handle;
+        Track(doc);
+
+        // The columns that differ: the length is not read outside the active row, so it is no column, and the warning names it.
+        var auto = await P.ConfigTableAsync(doc, null);
+        Assert.DoesNotContain(auto.Rows.SelectMany(r => r.Values), kv => kv.Key == "D1@Boss-Extrude1" && kv.Value is 0.0);
+        Assert.DoesNotContain("D1@Boss-Extrude1", auto.Columns);
+        var w = Assert.Single(auto.Warnings ?? [], x => x.Contains("D1@Boss-Extrude1"));
+        Assert.Contains("not active", w);
+
+        // Named: the active row read, the others empty (not 0) and named in the warning.
+        var named = await P.ConfigTableAsync(doc, null, ["D1@Boss-Extrude1"]);
+        var byName = named.Rows.ToDictionary(x => x.Configuration);
+        Assert.Equal(100.0, byName[start].Values["D1@Boss-Extrude1"]);
+        Assert.Null(byName["Mid"].Values["D1@Boss-Extrude1"]);
+        Assert.Null(byName["Long"].Values["D1@Boss-Extrude1"]);
+        var wn = Assert.Single(named.Warnings ?? [], x => x.Contains("D1@Boss-Extrude1"));
+        Assert.Contains("'Mid'", wn);
+        Assert.Contains("'Long'", wn);
+        Assert.DoesNotContain($"'{start}'", wn);
+
+        // A read changes nothing: the active configuration kept, the document left clean.
+        Assert.Equal(start, named.Active);
+        Assert.False(Assert.Single((await Docs.ListAsync()).Documents, d => d.Handle == doc).Dirty);
+
+        // Activated, a configuration's row reads its own length.
+        await P.ConfigActivateAsync(doc, "Long");
+        var longRow = (await P.ConfigTableAsync(doc, null, ["D1@Boss-Extrude1"])).Rows.Single(r => r.Configuration == "Long");
+        Assert.Equal(400.0, longRow.Values["D1@Boss-Extrude1"]);
+    }
+
+    [Fact]
+    public async Task A_table_read_after_reopening_gives_each_configuration_its_own_length()
+    {
+        // S263's first suspect, held: values set per configuration read right without activating, after a reopen too.
+        var (doc, start) = await ReopenedLengthsAsync("cfg_reopen");
+        var t = await P.ConfigTableAsync(doc, null);
+        var byName = t.Rows.ToDictionary(x => x.Configuration);
+        Assert.Equal(start, t.Active);
+        Assert.Equal(100.0, byName[start].Values["D1@Boss-Extrude1"]);
+        Assert.Equal(150.0, byName["Mid"].Values["D1@Boss-Extrude1"]);
+        Assert.Equal(400.0, byName["Long"].Values["D1@Boss-Extrude1"]);
+        var named = (await P.ConfigTableAsync(doc, null, ["D1@Boss-Extrude1"])).Rows.ToDictionary(x => x.Configuration);
+        Assert.Equal(150.0, named["Mid"].Values["D1@Boss-Extrude1"]);
+        Assert.Equal(400.0, named["Long"].Values["D1@Boss-Extrude1"]);
+        Assert.Equal(start, (await P.ConfigListAsync(doc)).Active);
+    }
+
     [Fact]
     public async Task A_table_that_breaks_a_feature_is_undone_completely()
     {

@@ -273,4 +273,23 @@ internal static class TestHooks
                     texts[c.Name2] = it.Text;
             return texts;
         }, RunOptions.Read(doc));
+
+    /// <summary>
+    /// Activates <paramref name="cfg"/> and sets the global variable <paramref name="name"/> (mm) in that configuration only
+    /// (IEquationMgr.SetEquationAndConfigurationOption, swThisConfiguration), then rebuilds; no tool sets a global per
+    /// configuration yet (S252). Returns the call's status (0 = done).
+    /// </summary>
+    public static Task<int> SetGlobalInConfigAsync(SwSession s, string doc, string cfg, string name, double mm) =>
+        s.RunAsync("test_global_in_config", ctx =>
+        {
+            var d = ctx.Doc;
+            d.ShowConfiguration2(cfg);
+            var eq = d.GetEquationMgr();
+            int idx = Enumerable.Range(0, eq.GetCount())
+                .Last(i => eq.Equation[i].Replace(" ", "").StartsWith($"\"{name}\"=", StringComparison.OrdinalIgnoreCase));
+            int r = eq.SetEquationAndConfigurationOption(idx, $"\"{name}\" = {mm.ToString(System.Globalization.CultureInfo.InvariantCulture)}mm",
+                (int)swInConfigurationOpts_e.swThisConfiguration, null);
+            d.EditRebuild3();
+            return r;
+        }, RunOptions.Write(doc));
 }

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208 to S236, S239 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S194, S196 to S198, S203, S208 to S236, S239 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1238,8 +1238,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S65 (t): probed (S207, found: `RunCommand(swCommands_Skg_Cancel)`, its Yes/No prompt answered by a dialog rule for that call only; sketch_finish's description changed, three others trimmed, `docs/tools.md` regenerated; `dialog_list` reads a task dialog's text empty, to go into findings.md at the group's check; default model, 262k tokens, 21.5 min, 153 calls; 2b2598a)
 - [x] Group 4: full live tests and release (build: `20261214-135811`, 2026-12-14, on `3f7a705`, which adds S237; the full live tests not finished, on the owner's word: "gausah jalankan test"; the partial run below stopped at `M0LiveTests` on 2026-12-11, its failures (FaceEdit 1, Properties 1, Assembly 1, Export 12) not read; live tests on 2b2598a started 2026-12-11 07:11 by `run-1127\group4-launch.ps1`, pid 1252, 2.1 GB free before, every class as group 3's list, output `group4.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP4-1127 START`; the commits from ceefc0a on not pushed yet)
 - [x] Group 4: scenario test, on build `20261217-164952` (session id: ee3ad8fb-c43f-4872-aff2-38f7417f9806; check session 03:00 to 03:07, 153 calls, entry 3f66d1c; sixteen held, closed (S143 for its case); S264 to S267 new, into groups 10, 8, 8 and 6; release page of build 20261214-135811 updated; sort subagent default model 163k tokens, 4 min, 29 calls; launcher `run-1127\check4.ps1`, output `check4.out.txt`; 3.3 GB free before SOLIDWORKS started from its exe at 2026-12-18, pid 15288; started 02:58 by `Start-Process`, launcher pid 3148, which died with its session at 02:59, 15 s in, no `EXIT` line; resumed 02:59 by `-Resume`, started through `Win32_Process.Create` so it sits outside the starting tool's process tree, launcher pid 14868), its entry committed and sorted
-- [x] S134: committed (refused before writing as `IO_ERROR`; default model, 115k tokens, 6 min, 45 calls)
-- [ ] S263: probed
+- [x] S134: committed (refused before writing as `IO_ERROR`; default model, 115k tokens, 6 min, 45 calls; 931b9a7)
+- [x] S263: probed (found: a dimension driven by a global set per configuration has no value of its own there, `GetSystemValue3` 0; such a cell now empty and warned of, never activated; one SOLIDWORKS restart, it refused every equation; default model, 168k tokens, 12.5 min, 61 calls)
 - [ ] S209: committed
 - [ ] S208, S210 (a), (c) and (e): committed
 - [ ] S194: committed
@@ -5128,23 +5128,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S263 - `config_table` reads 0 for every dimension of a configuration that is not active, reported `ok` - OPEN 2026-12-18
-
-**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-17 ("two
-bought-part placeholders", point 3) and 2026-12-18 ("a frame's revision", point 7), build
-`20261217-164952`. Read with no rows on a part with six configurations and on an assembly: the
-active one's values right, every dimension of the others 0 (a length of 150 and of 497.45
-there), with no word that they were not read; the `$STATE` columns were right. Taken at its
-word, every other configuration is empty. The value comes from `GetSystemValue3` with the
-configuration named (`ValuesIn`, `PropertiesService.ConfigTable.cs`).
-
-Proposed: a probe of why it gives 0 (a configuration never rebuilt since the open is the
-suspect); then each read by activating it, or the cell left empty with a warning. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S264 - The over-defining refusal names no free end point when no segment is under-defined, and a model edge only as "a model entity" - OPEN 2026-12-18
 
 Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
@@ -5285,5 +5268,73 @@ in place (`WeldmentLiveTests` `A_library_feature_part_adopted_and_redrawn_keeps_
 (no description changed).
 Made stricter: a save in place of a `.sldlfp` whose library feature holds nothing is
 refused before writing (`IO_ERROR`), where it wrote the file and then was `VERIFY_FAILED`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S263 - `config_table` reads 0 for every dimension of a configuration that is not active, reported `ok` - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-17 ("two
+bought-part placeholders", point 3) and 2026-12-18 ("a frame's revision", point 7), build
+`20261217-164952`. Read with no rows on a part with six configurations and on an assembly: the
+active one's values right, every dimension of the others 0 (a length of 150 and of 497.45
+there), with no word that they were not read; the `$STATE` columns were right. Taken at its
+word, every other configuration is empty. The value comes from `GetSystemValue3` with the
+configuration named (`ValuesIn`, `PropertiesService.ConfigTable.cs`).
+
+Proposed: a probe of why it gives 0 (a configuration never rebuilt since the open is the
+suspect); then each read by activating it, or the cell left empty with a warning. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Probe 2026-12-18 by the run (a raw probe in a live test, nothing kept of it): (1) the step's
+test, three lengths 100, 150 and 400 set per configuration by `config_table`, saved, closed and
+opened again: `GetSystemValue3` with each configuration named, all three at once or `swAll`,
+read 100, 150, 400, `IConfiguration.GetParameters` gave `D1@Boss-Extrude1` per configuration,
+`NeedsRebuild` false: never rebuilt since the open is not the cause, and that test passed on the
+code before. (2) The entries' case, a global `"L"` driving the length and set per configuration
+(`SetEquationAndConfigurationOption`, this configuration only), in the same session and opened
+again alike: `GetSystemValue3(swSpecifyConfiguration)` 100, 0, 0 (each name alone too, `swAll`
+the same, the `Parameter()` form the same), `GetValue3` 100 for each (the active one's value),
+the obsolete `GetSystemValue2` 0, `GetParameters` no dimension, only
+`$VALUE@L@Equations='=150mm` and `'=400mm`, `NeedsRebuild` true for one and false for the other,
+both 0. Activating each read 150 and 400, and left the document dirty (clean after the open,
+dirty from the first activation, still dirty with the first configuration back); after it the
+read without activating still gave 0. Also met: `config_table {columns:['D1@Boss-Extrude1']}`
+with no rows refused the column, "a driven (reference) dimension; set the driving one", in a
+read.
+Cause: SOLIDWORKS keeps no value per configuration for a dimension an equation drives:
+`GetSystemValue3` with another configuration named gives 0, and the auto columns took 100, 0, 0
+as values that differ.
+Decided 2026-12-18 by the run, not the owner: the cell left empty with a warning, not read by
+activating each configuration, because a read must not change the document: activating left it
+dirty in the probe and moves its stamp (S81's warning on the next call), no read tool activates
+a configuration, and it is the smaller change.
+Decided 2026-12-18 by the run, not the owner: a value not read is one of a configuration that is
+not active where the dimension is driven or `GetSystemValue3` gives 0 (a driving dimension is
+never 0), because the probe gave 0 and `GetValue3` gave the active value, and the assembly of the
+second entry was not probed; with no rows such a dimension is a column only when the values read
+differ, and the warning names it either way.
+Decided 2026-12-18 by the run, not the owner: with no rows a driven or read-only dimension is
+taken as a column, the refusal kept for rows, because a read sets nothing.
+Fix: `DimValuesIn` (new, `PropertiesService.ConfigTable.cs`) gives null where the value is not
+read, used by `ReadIn` and `AutoColumns`; `ReadTable` collects the dimensions not read and warns
+once, grouped by configuration: "Not read in a configuration that is not active, so left empty
+or out of the columns that differ: D1@Boss-Extrude1 in 'Mid', 'Long'. SOLIDWORKS gives no value
+there for a dimension an equation drives; config_activate one and read again."; `ParseColumn`
+takes `write`, false in a read. `TestHooks.SetGlobalInConfigAsync` (new) sets a global in one
+configuration for the test. `docs/solidworks-api-notes.md` (configuration tables) says it. No
+description changed.
+Test before: `ConfigurationLiveTests.A_dimension_an_equation_drives_is_left_empty_in_a_configuration_not_active_never_read_as_0`
+(the global case, saved, closed, reopened) failed: "Assert.DoesNotContain() Failure: Filter
+matched in collection ... ["D1@Boss-Extrude1"] = 100, ["D1@Boss-Extrude1"] = 0,
+["D1@Boss-Extrude1"] = 0". The step's own test,
+`A_table_read_after_reopening_gives_each_configuration_its_own_length`, passed before and is
+kept as the guard that stored values are still read.
+Tests after: the `config_table` live tests of `ConfigurationLiveTests` (`A_*`, `An_*`, the two
+new among them) 8/8; unit tests 380/380; `check_repo` ok. Not run: `--check-catalog` and the
+catalog test (no description changed).
+Made stricter: a dimension's cell outside the active configuration is empty and warned about
+where SOLIDWORKS gives no value, where it was 0, reported `ok`.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

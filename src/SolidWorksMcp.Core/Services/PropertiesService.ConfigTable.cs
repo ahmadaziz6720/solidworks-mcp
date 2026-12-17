@@ -89,19 +89,42 @@ public sealed partial class PropertiesService
     {
         var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
         var names = ConfigNames(d);
+        var unread = new Dictionary<string, List<string>>(StringComparer.Ordinal); // dimension → configurations not read
         var cols = columns is { Count: > 0 }
-            ? columns.Select(c => ParseColumn(d, c)).DistinctBy(c => c.Name).ToList()
-            : AutoColumns(ctx, d, names);
+            ? columns.Select(c => ParseColumn(d, c, write: false)).DistinctBy(c => c.Name).ToList()
+            : AutoColumns(ctx, d, names, unread);
         var rows = names.Select(n => new ConfigTableRowResult
         {
             Configuration = n,
-            Values = cols.ToDictionary(c => c.Name, c => Shown(c, ReadIn(d, c, n))),
+            Values = cols.ToDictionary(c => c.Name, c =>
+            {
+                var v = ReadIn(d, c, n);
+                if (v is null && c.Kind == ColKind.Dimension) NotRead(unread, c.Name, n);
+                return Shown(c, v);
+            }),
         }).ToList();
+        if (unread.Count > 0) ctx.Warn(UnreadWarning(unread));
         return new ConfigTableResult { Doc = ctx.Title(d), Active = ActiveConfig(d), Columns = cols.Select(c => c.Name).ToList(), Rows = rows };
     }
 
+    private static void NotRead(Dictionary<string, List<string>> unread, string dim, string cfg)
+    {
+        if (!unread.TryGetValue(dim, out var list)) unread[dim] = list = [];
+        if (!list.Contains(cfg, StringComparer.Ordinal)) list.Add(cfg);
+    }
+
+    /// <summary>One sentence for the dimensions not read, grouped by the configurations they were not read in.</summary>
+    private static string UnreadWarning(IReadOnlyDictionary<string, List<string>> unread)
+    {
+        const int MaxDims = 8;
+        var groups = unread.GroupBy(kv => string.Join(", ", kv.Value.Select(c => $"'{c}'")), kv => kv.Key)
+            .Select(g => $"{string.Join(", ", g.Take(MaxDims))}{(g.Count() > MaxDims ? $" and {g.Count() - MaxDims} more" : "")} in {g.Key}");
+        return $"Not read in a configuration that is not active, so left empty or out of the columns that differ: {string.Join("; ", groups)}. " +
+               "SOLIDWORKS gives no value there for a dimension an equation drives; config_activate one and read again.";
+    }
+
     /// <summary>Dimensions, feature states, configuration-specific properties and the material that differ between configurations.</summary>
-    private static List<TableColumn> AutoColumns(SwContext ctx, IModelDoc2 d, string[] names)
+    private static List<TableColumn> AutoColumns(SwContext ctx, IModelDoc2 d, string[] names, Dictionary<string, List<string>> unread)
     {
         var cols = new List<TableColumn>();
         if (names.Length < 2)
@@ -112,14 +135,18 @@ public sealed partial class PropertiesService
             return cols;
         }
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string active = ActiveConfig(d);
         foreach (var f in Tree.WalkAll(d))
         {
             if (Tree.SystemTypes.Contains(f.GetTypeName2())) continue;
             foreach (var di in FeatureVerifier.Dimensions(f))
             {
                 if (!seen.Add(di.Name) || d.DimensionNamed(di.Name) is not { } dim) continue;
-                var v = ValuesIn(dim, names);
-                if (v.Length == names.Length && v.Max() - v.Min() > 1e-12)
+                var v = DimValuesIn(dim, names, active);
+                var read = v.OfType<double>().ToList();
+                for (int i = 0; i < names.Length; i++)
+                    if (v[i] is null) NotRead(unread, di.Name, names[i]);
+                if (read.Count > 1 && read.Max() - read.Min() > 1e-12)
                     cols.Add(new TableColumn { Name = di.Name, Kind = ColKind.Dimension, DimType = dim.GetType(), Target = di.Name });
             }
             var s = StatesIn(f, names);
@@ -310,7 +337,8 @@ public sealed partial class PropertiesService
         }
     }
 
-    private static TableColumn ParseColumn(IModelDoc2 d, string raw)
+    /// <summary>A column by name; <paramref name="write"/> refuses a dimension that can't be set (driven or read-only).</summary>
+    private static TableColumn ParseColumn(IModelDoc2 d, string raw, bool write = true)
     {
         string name = (raw ?? "").Trim();
         if (name.Length == 0) throw SwException.InvalidArgument("A column name is empty.");
@@ -351,9 +379,9 @@ public sealed partial class PropertiesService
                   ?? throw new SwException(ErrorCodes.EntityNotFound, $"No dimension named '{name}'.",
                       "dimension_list shows the names (D1@Boss-Extrude1); other columns start with $: $STATE@, $PRP@, $MATERIAL, $CONFIGURATION@.");
         string full = FeatureVerifier.ShortName(dim.FullName);
-        if (dim.DrivenState == (int)swDimensionDrivenState_e.swDimensionDriven)
+        if (write && dim.DrivenState == (int)swDimensionDrivenState_e.swDimensionDriven)
             throw SwException.InvalidArgument($"'{full}' is a driven (reference) dimension; set the driving one.");
-        if (dim.ReadOnly)
+        if (write && dim.ReadOnly)
             throw SwException.InvalidArgument($"'{full}' is read-only (a design table or link drives it).");
         return new TableColumn { Name = full, Kind = ColKind.Dimension, DimType = dim.GetType(), Target = full };
     }
@@ -457,7 +485,7 @@ public sealed partial class PropertiesService
         switch (c.Kind)
         {
             case ColKind.Dimension:
-                return d.DimensionNamed(c.Name) is { } dim && ValuesIn(dim, [cfg]) is [double v] ? v : null;
+                return d.DimensionNamed(c.Name) is { } dim && DimValuesIn(dim, [cfg], ActiveConfig(d)) is [double v] ? v : null;
             case ColKind.State when !c.IsComponent:
                 return EntityResolver.FeatureByName(d, c.Target) is { } f && StatesIn(f, [cfg]) is [bool s] ? s : null;
             case ColKind.Property:
@@ -504,6 +532,20 @@ public sealed partial class PropertiesService
     {
         try { return ComArgs.Doubles((object?)dim.GetSystemValue3((int)swInConfigurationOpts_e.swSpecifyConfiguration, cfgs)); }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return []; }
+    }
+
+    /// <summary>
+    /// A dimension's value per configuration, null where SOLIDWORKS gives none: for a dimension an equation drives (a global
+    /// set per configuration) GetSystemValue3 with another configuration named gives 0 and GetValue3 the active one's value,
+    /// reopened or not, rebuilt or not; only activating it reads it (S263). A driving dimension is never 0.
+    /// </summary>
+    private static double?[] DimValuesIn(IDimension dim, string[] cfgs, string active)
+    {
+        var raw = ValuesIn(dim, cfgs);
+        bool driven = Safe(() => dim.DrivenState) == (int)swDimensionDrivenState_e.swDimensionDriven;
+        return cfgs.Select((n, i) =>
+            n == active ? (raw.Length == cfgs.Length ? raw[i] : Safe(() => dim.SystemValue))
+            : raw.Length != cfgs.Length || driven || raw[i] == 0 ? null : (double?)raw[i]).ToArray();
     }
 
     private static bool[] StatesIn(IFeature f, string[] cfgs)
