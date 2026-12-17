@@ -27,11 +27,15 @@ S261; new parts S64 (w) and (x), S65 (aa) to (cc), S99 (c), S149 (c), S151 (e), 
 (e), S214 (d) and (e), S224 (b). Met again most: S81 (twelve entries, now with a lead in the
 code), S177 (eleven, before S238's fix), S149 (nine), S191 (eight), S208 (five), S109 (three
 times in one session). The slow calls of those entries are S238's, before its fix.
+Planned 2026-12-18, on the owner's third answer: S118, S208 to S263, S81 and S109 (both no
+longer parked) taken into the run of 2026-11-27, its steps not started regrouped by importance
+into groups 5 to 11; left out S105, S224, S235, S245, S246 and S258. The run goes on with group
+4's scenario test.
 Sorted 2026-12-17, the scenario test of build `20261217-164952` (findings 2026-12-17): S238 held
 and closed; S239 new (center marks doubled, reported `ok`), S240 new (a `TIMEOUT` naming a window
 that is no dialog) and S241 new (`doc_open` slow with many documents loaded, what S238 left);
 S109 and S231 met again, the connection lost once in three on one call; S177, S149, S81 and S5
-met again. None taken into the run. Next: the owner's decisions on S239 to S241.
+met again. Taken into the run 2026-12-18.
 Sorted 2026-12-12, 61 working sessions' entries of 2026-12-08 to 2026-12-12 on build
 `20261130-090728`: S208 to S236 new, reported `ok` while wrong or misleading S208 (several
 components named in `asm_interference` passing clashes with the rest), S209 (a stale
@@ -42,8 +46,7 @@ S89 held and closed (a launched SOLIDWORKS reached by a later server process); S
 (eighteen times) and S109 (in ten entries: a reached SOLIDWORKS leaving the running object
 table, S231 its reporting) met again, both parked "taken up when met again"; S177 in fourteen
 entries, S92, S149 and S180 eight times each, S191 seven, S187 six; S154, S190, S202, S205 and
-S206 met on the build before their fixes. None taken into the run. Next: the owner's decisions
-on S208 to S236, on S109 and S81, and on S118; S209, S219, S208 and S231 first.
+S206 met on the build before their fixes. Taken into the run 2026-12-18.
 Sorted 2026-12-05, 32 working sessions' entries of 2026-11-27 to 2026-12-04 on builds
 `20261127-085502` and `20261130-090728`: S177 to S199 new, reported `ok` while wrong S190
 (`asm_interference` with a subassembly named passing its children's clashes) and S199
@@ -172,7 +175,8 @@ to S142 committed, S101 fixed in the tree, the rest not started), its section in
 `closed_items.md`, its leftovers filed as S158 and S159. A run is planned, `## Run
 2026-11-27` below: 42 points of 31 items in six groups, each its own build and scenario
 test, what was left of group 7 first; on 2026-12-05 the items sorted that day were added to
-it, 35 steps of 27 items in groups 4 to 6 and two new groups 7 and 8.
+it, 35 steps of 27 items in groups 4 to 6 and two new groups 7 and 8. Regrouped 2026-12-18:
+94 steps in groups 5 to 11, by importance.
 
 ## Run 2026-11-27
 
@@ -197,6 +201,15 @@ hold for them unchanged; new options are paid for by trimming (the catalog read
 `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, on build `20261130-090728`,
 2026-12-05), a new tool (S182's `feature_reorder`, S192's `appearance_list`) bringing its
 own 1536 bytes.
+
+Regrouped 2026-12-18, before group 4's check, on the owner's third answer (below): the items
+sorted 2026-12-12, 12-17 and 12-18 (S208 to S263, S118, and S81 and S109, parked until met again
+and met again since) join the run, 50 new steps, and the 94 steps not started
+stand in seven groups, 5 to 11, by importance: first what is reported `ok` while wrong or can
+lose work (5 to 7), then what costs a session most (8 and 9), then hints and new tools (10 and
+11). Within a group the first steps weigh most, so a run cut short leaves the least. The run's
+rules below hold unchanged; each group is its own build and scenario test. Left out: the new
+options the owner did not take (S105, S224, S235, S245, S246, S258).
 
 ### How it runs
 
@@ -314,6 +327,12 @@ own 1536 bytes.
   case the scenario project makes) keeps its Waiting status, its proof moved to the first
   session that meets it, as S89 and S118 were. The next group starts only after the check
   is sorted.
+- **Group 4's check runs on build `20261217-164952`**, the one registered since 2026-12-17 in
+  the three projects, which holds every commit of group 4 (`3f7a705` is its ancestor). Decided
+  2026-12-18 in the plan, not the owner, because a check of `20261214-135811` would test a build
+  no session runs. It names a part inside a subassembly in `asm_interference` as well as the
+  subassembly (S190, S210 (e)). S237's proof is not in it: `claude_solidworks` registers no
+  `SWMCP_VBA`.
 - **The check's brief** is the items' failure cases from their records, not the fixes: the
   scenario project's `reports/uji-skenario.md` reads the S-items named in the sentence.
 
@@ -528,32 +547,111 @@ line in `part_derive`'s description, not an `into`).
     trimming. Test: a sketch edited, finished with `discard`, the volume unchanged (fails
     now: no option; `doc_undo` reopens the sketch). Not found: Open with the probe
     recorded.
-- **Group 5, documents, session and drawings** (`DocumentService.cs`, `SessionService.cs`,
-  `PartFeatureService.Mirror.cs`, `BodyService.cs`, `FeatureManagementService.cs`
-  `feature_delete`, `DrawingService*.cs`), with the owner's extras, and S189, S193 and
-  S60 (e) added 2026-12-05:
+
+Groups 5 to 8 of 2026-12-05 were regrouped 2026-12-18, on the owner's third answer, none of them
+started: the groups below, most important first, hold their 44 steps and the steps added that
+day. An item's older line that names group 5, 6, 7 or 8 means the groups of 2026-12-05; *Where
+the run stands* is the order.
+
+- **Group 5, results reported `ok` while wrong: assemblies and configurations**
+  (`AssemblyService.cs`, `AssemblyMath.cs`, `PropertiesService.ConfigTable.cs`,
+  `PropertiesService.cs` `equation_set`, `ReviewService.cs`, `DocumentService.cs` saves):
   - **S134** (default model), as written in the run of 2026-11-21: a save in place of a
     library feature part already known dissolved is refused before writing. Test: an owned
     copy of a shipped profile, `doc_save {mode:"copy"}` to a `.sldprt`, then `doc_save` in
     place: refused, the `.sldlfp` unchanged and reopening with its sketch (fails now:
     overwritten, then `VERIFY_FAILED`).
-  - **S137** (Sonnet): `doc_close` of a part an open drawing or assembly uses names those
-    documents ("the drawing <name> uses it; close it first, or close the part with it") and
-    says whether the discard took. Test: an owned part and its drawing open, `doc_close
-    {discard:true}` on the part (fails now: `VERIFY_FAILED` with a dialog's hint).
-  - **S138** (Sonnet): `doc_activate {allowEdit:true}` on a document opened read-only warns
-    that `allowEdit` does not apply, with S98's reopen hint. Test: that call (fails now:
-    "Active and targeted.", nothing more).
-  - **S139**, a probe (default model): which call leaves a drawing dirty after a save (the
-    save as, the PDF export, the drawing's rebuild touching its part's cut list); then that
-    call says so, or leaves the flag as it found it. Test: a drawing saved as, then exported
-    to PDF, `doc_list` reading it clean (fails now: `dirty: true`).
+  - **S263** (a probe, default model), added 2026-12-18: why `GetSystemValue3` with a
+    configuration named gives 0 where that configuration is not active (`ValuesIn`): never
+    rebuilt since the open, or the call's form; then the value read right, if need be by
+    activating each configuration and putting the active one back, or the cell left empty with
+    a warning that it was not read. Never a 0 that was not read. Test: a part with three
+    configurations of one length (100, 150, 400), saved, closed and opened again,
+    `config_table` with no rows (fails now: 0 for the two not active).
+  - **S209** (default model), added 2026-12-18: `asm_interference` rebuilds what is pending in
+    the assembly and its components before it detects, as a forced rebuild does, and says so;
+    on a document it may not rebuild, the result carries a warning that the geometry may be
+    older than its parts. Test: an assembly whose part was grown into its neighbour by
+    `dimension_set` through the part's own document, then `asm_interference` (fails now: the
+    pairs of before); the `includeCoincident` case of a component just moved and fixed.
+  - **S208, S210 (a), (c) and (e)** (default model), added 2026-12-18: with several names the
+    check line says "among" them and counts apart the pairs that involve only one of the
+    names, so a clash with the rest is never read as none; `listed`, `overlapping` and
+    `touching` are given for what the filter kept, the whole assembly's beside them; a nested
+    name is matched as SOLIDWORKS lists it ((e): first the test, as S190's fix may hold it
+    already); unfiltered, the check line says that pairs inside each subassembly are not
+    included ((a)); a target that is open but not active is activated first, and one loaded
+    only as a component is refused naming `doc_open` ((c)). No new option. Test: two parts
+    named, each overlapping a third (fails now: "0 of the N involve", `count: 0`, no word).
+  - **S194** (Sonnet): each `asm_interference` pair says when one of its bodies is hidden
+    in its part (`hidden: true` per pair) and the check line counts them. Test: a part with
+    a hidden body overlapping another component (fails now: the pair listed, no word).
+    Added 2026-12-18: a component hidden in the assembly is marked as well as a body hidden in
+    its part (36 of 121 pairs, met again 2026-12-15); one left out because it is hidden is
+    said.
+  - **S219** (default model), added 2026-12-18: `asm_mate_list` and `model_review` report a
+    mate whose entity has no component as in error ("its component is gone"), `inError`
+    counting it; (b) `asm_component_list` right after an open with a pending rebuild marks
+    `constrained` as read before it. Test: a subassembly swapped on disk for a copy that lacks
+    a child mated from outside (fails now: `inError` 0, review clean).
+  - **S257** (Sonnet), added 2026-12-18: `model_review` lists the references missing on disk
+    at any level, as `doc_open` does, as errors. Test: an assembly whose subassembly's part
+    file was renamed away (fails now: 0 errors, 0 warnings).
+  - **S252** (default model), added 2026-12-18: `equation_set` takes `configs: this | all`
+    (default `all`, what it does now) through `SetEquationAndConfigurationOption`, reads the
+    value back in every configuration it wrote, and names them; with `all` on a document with
+    more than one configuration whose values differed before, it warns which were overwritten.
+    Paid for by trimming. Test: a global 150 in one configuration and 400 in another, set to
+    200 with `this` (fails now: no option, both overwritten, no word).
+  - **S253** (default model), added 2026-12-18: `asm_component_set` takes the same `configs`
+    for `configuration` and `suppressed`, as `feature_suppress_set` has, and with `this` names
+    the assembly's configurations left as they were. Paid for by trimming. Test: an assembly
+    of two configurations, a component's configuration set (fails now: the other keeps the old
+    one, no word).
+  - **S229** (default model), added 2026-12-18: `asm_mate_add` takes the same `configs`: with
+    `this` the mate is suppressed in the others; the result names the configurations it is
+    active in. Paid for by trimming. Test: a mate added in one of two configurations (fails
+    now: active in both, no word).
+  - **S191** (default model): `distance` and `angle` mates with `flip` not given keep the
+    side the component is on: when the solve lands on the far side (S83's check), the mate
+    is made again flipped, once, and the result says so; `flip` given is taken as given; no
+    new option. Test: a subassembly inserted at its exact place, a distance mate to where it
+    is (fails now: moved to the mirror side, warned).
+    Added 2026-12-18: met in eight more entries, the costliest of a job's mates. A rule seen
+    on build `20261217-164952`, to test first: without `flip` the component lands on the
+    positive side of the second plane's normal as the result prints it; where it holds, the
+    side is known before the solve and the second mate is not needed. The warning's "before"
+    is the component's place at the call, not a deleted mate's.
+  - **S118** (a probe, default model), added 2026-12-18: the rows `equation_list` did not
+    judge on 2026-12-09 (a row over a dimension, over a name with no row, a single row); then
+    the sign widened to those it can judge with no false alarm, by unit tests, else the
+    warning not given and the item says which rows stay unjudged. The widened sign was seen
+    right live on 2026-12-13. Test: the interop-free rule on those rows.
+- **Group 6, the connection, false alarms and the cost of a session** (`SwContext.cs`,
+  `DocumentRegistry.cs`, `SessionService.cs`, `SessionNotes.cs`, `Com/StaDispatcher.cs`,
+  `Com/OperationContext.cs`, `DocumentService.cs` `doc_list`):
+  - **S109** (a probe, default model), added 2026-12-18: what makes a reached SOLIDWORKS leave
+    the running object table (unsaved work lost each time): the server's own pointer kept and
+    tried after the table lost it (whether the process still answers through it), then a walk
+    of every face of a large assembly repeated with S238's flag held and not, a second server
+    process attached, and ten idle minutes. Found: the pointer kept alive or the table entered
+    again, so `sw_connect` recovers it. Not found: S109 parked again with the probe recorded,
+    S231's wording the way out. Half a day at most.
+  - **S231** (default model), added 2026-12-18: `0x800706B5` and `0x800706BA` answer
+    `NOT_CONNECTED`, the hint saying that SOLIDWORKS left the running object table while it
+    runs, that a reconnect does not recover it, and that the user saves from its window and
+    restarts it; "it closed or crashed" only when the process is gone; `sw_status` keeps
+    answering with that note. In an interop-free rule with unit tests (fails now: the raw
+    `INTERNAL`, "still starting").
   - **S150 (a)** (default model): `NOT_CONNECTED` where the one `SLDWORKS.exe` is out of the
     running object table, has no main window and started 3 minutes or more before names it
     a leftover of a closed SOLIDWORKS ("end SLDWORKS.exe (pid …) and start SOLIDWORKS from
     its exe"), in an interop-free function with a unit test (not made live). Test: the
     rule's cases, a 4 h old windowless process and a 30 s old one (fails now: "still
     starting" for both).
+    Added 2026-12-18: an empty `MainWindowTitle` is no sign alone (a fresh SOLIDWORKS read it
+    empty for 170 s): the rule also asks for no visible top-level window by `EnumWindows`, and
+    names the working set.
   - **S189**, a probe (default model), added 2026-12-05, right after S150 (a), in the same
     function: whether SOLIDWORKS 2023 started from its exe enters the running object table
     late or never (the server's own `GetActiveObject` tried over time); then
@@ -562,66 +660,48 @@ line in `part_derive`'s description, not an `into`).
     instead of "still starting", in the interop-free rule with a unit test. Test: the
     rule's cases, a windowed process 8 min old not in the table and one 30 s old (fails
     now: "still starting" for both). Bears on S89 (Waiting): its proof stays as it is.
+    Added 2026-12-18: met 55 minutes after a start from the shell (2026-12-15), an unattended
+    run stopped by the wording: the message says that the user has to save, close and restart
+    SOLIDWORKS, and that waiting does not help.
   - **S150 (b)** (Sonnet): `sw_status` reports the attached process's id and start time,
     from the process the server is attached to, and lists any other `SLDWORKS.exe` as
     leftovers. Test: `sw_status`'s pid equal to the attached one's (fails now: no pid; the
     start time of the first process found).
-  - **S193** (default model), added 2026-12-05: `doc_activate` by a handle whose document
-    pointer went stale resolves the handle again by its path or title before
-    `DOC_CLOSED`, and returns that handle. Test: a targeted document closed and opened again
-    outside the server (by the test through the API), then `doc_activate` by the old handle
-    (fails now: `DOC_CLOSED`, while by title it works).
   - **S60 (e)** (Sonnet), added 2026-12-05: `sw_status` reports free physical memory and
     the attached SOLIDWORKS' working set and private bytes (fields), and warns when free
     memory is under 1 GB or the working set under half the private bytes (paging), naming
     a restart. Test: the fields present and matching the process's own counters (fails
     now: none). S60 stays parked for (a).
-  - **S157** (Sonnet): (a) `part_derive {kind:"insert"}` lists the new bodies' ids, as
-    `feature_mirror` and `body_delete` do; (b) a `body_delete` feature named `-1` is renamed
-    by the server to a readable default (`Body-Delete<n>`), no new option; (c) the folders a
-    Mirror Part feature carries (`Solid Bodies`, `Surface Bodies`, `Planes`, their end tags)
-    left out of `feature_delete`'s "not planned" list. Tests: each (fails now: no ids; `-1`;
-    ten warnings).
-  - **S135** (default model), as written in the run of 2026-11-21: a table with no `atMm`
-    is placed by the views' free-space search, clear of the title block, or warned with an
-    `atMm` hint. Test: a hole table with no `atMm` below a 1:2 plan (fails now: over the
-    title block).
-  - **S65 (m)** (Sonnet): the refusal of a drawing tool for a view on another sheet names
-    `drw_sheet_setup {sheet}` as the way to make it current (the hint in
-    `DrawingService.cs` says "switch sheets in SOLIDWORKS"). Test: `drw_annotation_list
-    {view}` on a view of Sheet1 with Sheet2 current (fails now: the hint names no tool).
-  - **S136**, a probe (default model): whether SOLIDWORKS lists a section line's letters as
-    annotations of the parent view, or gives their place another way (the section line's
-    ends), so the overlap check counts them; then they are counted and warned of (or moved).
-    Test: a vertical cut drawn after a hole table whose letter falls on the table (fails
-    now: "no overlaps"). Not found: Open with the probe recorded.
-  - **S129**, a probe (default model): where the API puts an auxiliary view's arrow for the
-    edge the call picks, whether the pick point decides it, and whether it can be moved
-    next to the edge or its place read and warned of when it lies on another view. Test: an
-    auxiliary view square to an edge at 24.23° in a 1:2 plan (fails now: arrow about 90 mm
-    off). SOLIDWORKS' own and not movable: Open with the probe recorded.
-- **Group 6, batch calls and descriptions** (`FeatureManagementTools.cs` and
-  `FeatureManagementService.cs` `feature_rename`, `DocumentService.cs` and
-  `SessionService.cs` `doc_list` and `sw_status`, `AssemblyService.cs` mates,
-  `PropertiesService.ConfigTable.cs`, the tools' descriptions; added 2026-12-05,
-  `Com/StaDispatcher.cs` for S177 and S188):
-  - **S149 (a)** (Sonnet): `feature_rename` takes `renames: [{name, to}, ...]` beside one,
-    all or none. Test: three renames in one call (fails now: one a call).
+  - **S81** (default model), added 2026-12-18: the lead first: the stamp is recorded after a
+    write only, so a read tool that moves it (`asm_interference`, `view_screenshot`) makes the
+    next write warn of the user. After every call, reads too, a document that was clean at the
+    bind gets the stamp it now has (`StampSeen`), `ServerWritesStamp` and `doc_undo`'s limit
+    left as they are; the same for `config_activate` and `vba_run`. Test: `asm_interference`
+    on an assembly of two parts, then `doc_save` (to fail now with "was modified outside this
+    server"; where it does not, the same after `view_screenshot`, `config_activate` and a
+    forced rebuild, the stamp logged after each); a change made through the API outside the
+    server still warns.
+  - **S251** (a probe, default model), added 2026-12-18: which call sets the save flag:
+    `asm_interference`, `model_measure`, `view_screenshot`, `edge_list`, the open of an
+    assembly with a pending rebuild, `asm_insert` and `asm_component_set` of a part in another
+    configuration; then `doc_list`, `sw_status` and `doc_close` say that a document is dirty
+    from the server's reads or from its opening only. The flag itself is not cleared: a wrong
+    clear would lose a user's edit. Test: an assembly saved, `asm_interference`, `doc_list`
+    (fails now: `dirty: true`, no word).
+  - **S139**, a probe (default model): which call leaves a drawing dirty after a save (the
+    save as, the PDF export, the drawing's rebuild touching its part's cut list); then that
+    call says so, or leaves the flag as it found it. Test: a drawing saved as, then exported
+    to PDF, `doc_list` reading it clean (fails now: `dirty: true`).
+    Added 2026-12-18: after S251, with its result: a drawing is its third case.
   - **S149 (b)** (default model): `doc_list` takes a filter (owned, dirty), and `sw_status`
     lists the owned and the dirty documents in full and counts the rest ("31 more open;
     doc_list lists them"). Test: 36 documents open, `sw_status` listing only the owned
     and dirty ones (fails now: all in full).
-  - **S151** (Sonnet): a clause each in the descriptions of `sketch_convert` (a face's
-    edges converted as construction to dimension from them), `part_derive` (mirror: the
-    part stays linked to its source) and `ref_plane` (a negative offset is stored as a flip
-    with a positive value), paid for by trimming. Verified by `--check-catalog` and the
-    contract test, not by a live test. Added 2026-12-05 to the same step: **S151 (d)**, a
-    clause in `feature_delete`'s description (it deletes an assembly component, its dry run
-    listing the component's mates, `deleteChildren` removing them) and in `face_list`'s
-    (`normal` is the filter for a planar face, not `parallelTo`); **S65 (v)**, a line in
-    `weldment_member`'s description that a member's lost segment is refilled by a new line
-    in its path sketch, no member edit; **S177 (c)**, the cost of `asm_mate_list` and of
-    `edge_list` on a component of a large assembly in their descriptions.
+    Added 2026-12-18: the most met cost (nine entries, 20 000 characters a call). With it S149
+    (c), in the same form: `asm_component_list` takes the filter of a name prefix and of
+    components not fully constrained, and `doc_rebuild`'s `leftDirtyForeign` is a count with
+    the first five names; no stale `TIMEOUT` note on a call that answered. Paid for by
+    trimming.
   - **S177 (a) and (b)** (default model), added 2026-12-05: a call whose tool is marked
     `ReadOnly` (30 tools) waits up to 120 s for its turn; a write still 20 s
     (`MaxQueueWait`, `SWMCP_QUEUE_WAIT_S`), as the state may change behind it; the BUSY
@@ -630,6 +710,20 @@ line in `part_derive`'s description, not an `into`).
     Tests: offline, on `StaDispatcher` with a 25 s blocker, a read queued behind it starts
     and a write is BUSY at 20 s (fails now: both BUSY), and the message's times with two
     calls queued ahead.
+  - **S193** (default model), added 2026-12-05: `doc_activate` by a handle whose document
+    pointer went stale resolves the handle again by its path or title before
+    `DOC_CLOSED`, and returns that handle. Test: a targeted document closed and opened again
+    outside the server (by the test through the API), then `doc_activate` by the old handle
+    (fails now: `DOC_CLOSED`, while by title it works).
+  - **S236** (default model), added 2026-12-18: a `doc` path that names a document loaded only
+    as a component of an open assembly is taken as `doc_activate` takes it, or refused naming
+    `doc_open {readOnly}`; a running call whose SOLIDWORKS used no CPU past its limit is
+    reported as hung by `sw_status`, its time from the clock, not from the polls. Test:
+    `feature_list {doc:<a component's path>}` (first whether it still hangs since S238); the
+    hung rule by unit test.
+  - **S240** (Sonnet), added 2026-12-18: a window with no title and no button is left out of
+    "Dialogs seen" and of `sw_status`'s note (`OperationContext.DescribeSeenDialogs`). Test:
+    offline, such a window beside a real dialog (fails now: both named).
   - **S188 (a)** (default model), added 2026-12-05: `sw_connect {launch:true}` checks that
     its caller is still there (the call's cancellation) before it starts SOLIDWORKS, and
     starts nothing when it is not. Test: offline where the launch is behind an interface,
@@ -641,25 +735,73 @@ line in `part_derive`'s description, not an `into`).
     names in `recentOps` the document it opened, or says none is open. Test: a STEP AP242
     file where SOLIDWORKS 2023 can write one (else the dialog rule by unit test), opened
     with no dialog (fails now: `DIALOG_BLOCKING`).
-  - **S65 (o)**, a probe (default model): whether SOLIDWORKS takes a distance mate of 0;
-    then 0 allowed, or the refusal says to use `coincident` and that a variable reaching 0
-    needs it. Test: `asm_mate_add {type:"distance", distanceMm:0}` (fails now: refused by
-    the schema with no word of coincident).
-  - **S65 (r)** (Sonnet): one line in `part_derive`'s description that a part keeps its
-    file when mirrored in place by `part_derive {kind:"insert"}`, `feature_mirror
-    {bodies}` and `body_delete` (S157 makes that route's results whole), paid for by
-    trimming; no `into`. Verified by `--check-catalog` and the contract test.
-  - **S65 (s)**, a probe (default model): the header SOLIDWORKS' design table takes for a
-    global variable (`<name>@equations` or `$VALUE@<name>@equations`); then `config_table`
-    takes a global-variable column, each configuration's value read back. Test: five
-    configurations of a bore global (fails now: refused). Not found: Open with the probe
-    recorded.
-- **Group 7, assembly solves, mates and measures** (`AssemblyService.cs` mates, moves,
-  interference and inserts, `AssemblyService.Structure.cs`, `MeasureService.cs`,
-  `InspectService.cs` `face_list`), added 2026-12-05:
-  - **S194** (Sonnet): each `asm_interference` pair says when one of its bodies is hidden
-    in its part (`hidden: true` per pair) and the check line counts them. Test: a part with
-    a hidden body overlapping another component (fails now: the pair listed, no word).
+- **Group 7, results reported `ok` while wrong: parts, sheet metal and drawings**
+  (`SheetMetalService*.cs`, `FeatureService.Fillets.cs`, `CircularPatternSense.cs`,
+  `SketchEditService.cs`, `DrawingService*.cs`):
+  - **S248** (default model), added 2026-12-18: `sheetmetal_flatten` measures the flat in its
+    own plane (the flat face's outline along its longest edge and across it) and gives the
+    sheet's thickness; the DXF export's check uses the same. Test: a 1.2 plate of 200 x 100 on
+    a plane at 30 deg, flattened (fails now: the axis-aligned box and a false thickness).
+  - **S260** (default model), added 2026-12-18: `feature_fillet` fails and rolls back, naming
+    the bodies, when an edge asked for has no round (the code 13 among its warnings, or no new
+    face beside that edge), as `feature_chamfer` does; (b) no "0 mm wide" warning on a disc's
+    rim. Test: one edge on each of two bodies in one call (fails now: `ok`, one body rounded);
+    a plain disc's rim (fails now: the warning).
+  - **S234** (default model), added 2026-12-18: with `propagate:false`, the new face's extent
+    along the edge against the edge picked: longer by more than the radius, a warning naming
+    both lengths. Test: the finding's case, a 5 mm stretch collinear with a 30 mm edge past a
+    tangent boss (fails now: `ok`, 30 mm rounded).
+  - **S249** (a probe, default model), added 2026-12-18: whether the profile's ends can be
+    related to the edge's when the flange is made (collinear or coincident to the edge's
+    vertices in `sheetmetal_edge_flange`'s sketch), so a wider base takes the flange with it;
+    then it is made so for a flange of the whole edge, and the result says whether it follows.
+    Test: a flange on a 100 edge, the base made 140 (fails now: the flange 100 long, `ok`).
+    Not found: the result warns that the profile keeps its length, and the item stays Open
+    with the probe recorded.
+  - **S247** (default model), added 2026-12-18: the growth read on the new faces of the flange
+    or the bent leg (their reach along the sheet's normal from the edge or the bend line), not
+    on the part's box, in `sheetmetal_edge_flange`, `sheetmetal_bend` and
+    `sheetmetal_miter_flange`; the bend's hint names `flip`; "Rollback incomplete" only for a
+    feature still in the tree. Test: a pan's second pair of flanges, and a second bend back
+    toward the first leg (fail now: `VERIFY_FAILED`, the geometry right).
+  - **S198** (default model): `sheetmetal_edge_flange` kept by `keepOnFailure` reads the
+    feature's rebuild state and the body check before it reports, and warns of each; no
+    refusal of edges meeting at a corner. Test: four edges meeting at corners (fails now:
+    the volume only, while the feature carries error 51 and the body six faults).
+    Added 2026-12-18: met again three times, once `ok` with no `keepOnFailure`: the body check
+    runs after every flange call, kept or not.
+  - **S228** (default model), added 2026-12-18: (a) an `{at}` in a point dimension
+    (`vertical`, `horizontal`) that finds no point within its tolerance is refused, naming the
+    nearest point and segment, not given to the segment; (b) a bare `{at}` in an open sketch
+    resolves to a sketch point first; (c) the hint names two points 0 apart in that direction.
+    Test: the finding's `[0,43.5]` beside a point at `[1,43.5]` (fails now: `ok` on the
+    slanted line).
+  - **S223** (Sonnet), added 2026-12-18: the check line of `feature_pattern_circular` names
+    the side of the first copy in model terms (its centroid's direction from the axis) in
+    every form. Test: the same rib pattern with and without `reverse`, two different lines
+    (fails now: the same words).
+  - **S222** (default model), added 2026-12-18: the clearance check takes a dimension's lines
+    and arrows with its text (`GetLineAtIndex`, `GetArrowHeadAtIndex` of the display
+    dimension's data, probed first). Test: a chain dimension whose line runs into the title
+    block, its text outside (fails now: "clear of ... the title block").
+  - **S136**, a probe (default model): whether SOLIDWORKS lists a section line's letters as
+    annotations of the parent view, or gives their place another way (the section line's
+    ends), so the overlap check counts them; then they are counted and warned of (or moved).
+    Test: a vertical cut drawn after a hole table whose letter falls on the table (fails
+    now: "no overlaps"). Not found: Open with the probe recorded.
+  - **S239** (Sonnet), added 2026-12-18: holes that have a mark are skipped and counted
+    (`alreadyMarked`), so a second call adds 0 and says why. Test: the call twice on a view of
+    four holes (fails now: 8 marks).
+  - **S262** (Sonnet), added 2026-12-18: 0 marks added on a view with circular edges seen
+    face-on and no mark there: a warning that names the long session's state and the restart.
+    Not made live on purpose (30 drawings): the rule by unit test. Right after S239, whose
+    count it reads.
+  - **S135** (default model), as written in the run of 2026-11-21: a table with no `atMm`
+    is placed by the views' free-space search, clear of the title block, or warned with an
+    `atMm` hint. Test: a hole table with no `atMm` below a 1:2 plan (fails now: over the
+    title block).
+- **Group 8, assembly mates, measures and moves** (`AssemblyService*.cs`, `MeasureService.cs`,
+  `InspectService.cs` `face_list`, `EntityResolver.cs`):
   - **S197 (a)** (Sonnet): `model_measure` of two parallel planar faces gives their normal
     distance beside `parallel: true`, in a part and between components. Test: two
     components' facing parallel faces (fails now: `angleDeg: 0, parallel: true`, no
@@ -668,6 +810,8 @@ line in `part_derive`'s description, not an `into`).
     distance over its bodies, the face named, as S172 does for a part's body) and a
     component's body by its name (`{type:"body", component, name}`); no new option. Test:
     two components (fails now: refused "resolved to component").
+    Added 2026-12-18: with it S203, the same reference: `{type:"body", name, component}` taken
+    as that component's body, not as its feature.
   - **S196** (default model): on an over-defined `asm_mate_add`, the hint lists the other
     mates that went into error and says a conflict among existing mates is likely when none
     of them touches the new mate's components; a failed mate's rollback puts the component
@@ -680,16 +824,50 @@ line in `part_derive`'s description, not an `into`).
     with a warning when one moved by more than 1 mm or 1 % of its box. Test: a mate that
     moves a frame whose in-context features another part references (fails now: `moved:
     [<frame>]` only); a part edit that moves a mated component.
-  - **S191** (default model): `distance` and `angle` mates with `flip` not given keep the
-    side the component is on: when the solve lands on the far side (S83's check), the mate
-    is made again flipped, once, and the result says so; `flip` given is taken as given; no
-    new option. Test: a subassembly inserted at its exact place, a distance mate to where it
-    is (fails now: moved to the mirror side, warned).
   - **S178** (default model): every point a result gives for a component names its frame
     (`asm_mate_add`'s `pickMm` as the assembly's, labelled), and `face_list
     {where:{component, near}}` reads `near` in the component's coordinates, as `at` with
     `component` does (the server's instructions, rule 4). Test: a component turned in the
     assembly, `face_list` by a part-coordinate point (fails now: no face found).
+  - **S220** (Sonnet), added 2026-12-18: a subassembly named in `face_list`, `edge_list` or
+    `vertex_list` matches its descendants' faces, read as S190's fix reads names (`AsmMath`),
+    and a name that matches nothing warns. Test: a subassembly of two parts, its lowest plane
+    face asked (fails now: `total: 0`).
+  - **S255** (Sonnet), added 2026-12-18: `asm_component_list`'s `mates` counts mates that name
+    a descendant too, apart (`matesToChildren`); each entity of `asm_mate_list` carries its
+    point, its frame named as S178 gives it. Test: a subassembly mated by its parts' faces
+    (fails now: `mates: 0`).
+  - **S232** (a probe, default model), added 2026-12-18: what `constrained` reads for a
+    component held by distance mates; then the flag right (`fully` where no freedom is left),
+    or the result saying that a distance mate's flip is counted. Test: three planes, one
+    coincident and two distances (fails now: `under`). Not found: Open with the probe
+    recorded.
+  - **S233** (a probe, default model), added 2026-12-18: a part inserted into an open
+    subassembly, saved, the parent force-rebuilt: which step makes the parent's component tree
+    read the new child (the parent's own reload, `ReloadOrReplace` of the component, a close
+    and a reopen); then the warning names the step that works, or the tool does it. Test: that
+    case (fails now: 11 children against 12 after what the warning asks).
+  - **S210 (b) and (d)** (default model), added 2026-12-18: (b) a probe of touching pairs
+    across a subassembly's boundary, then they are listed or the check line says they are not;
+    (d) each overlap's box in the result, beside its volume. Test: a part resting on a
+    subassembly's child (b); two cubes overlapping by a known box (d) (fails now: no box).
+  - **S254** (default model), added 2026-12-18: a symmetric mate of planes refused is tried
+    once with the other alignment; the hint names alignment, and that two faces of one
+    component are not taken. Test: two components' planes facing opposite ways about an
+    assembly plane (fails now: `FEATURE_FAILED`, status 0).
+  - **S243** (default model), added 2026-12-18: `{component, type:"axis", at}` on a
+    cylindrical or conical face resolves to its axis for a mate and a measure; no new option.
+    Test: a concentric-free distance mate from a plane to a hole's axis (fails now: refused).
+  - **S259** (a probe, default model), added 2026-12-18: a part replaced by one modelled anew
+    with the same holes: whether a failed mate can be re-pointed to the face at the same place
+    (`EditMate` or a new mate and the old one deleted); then `asm_replace` does it and names
+    each mate, or warns how many are in error and that only a copy of the old part keeps them.
+    Test: a plate on two concentric mates and a coincident one, replaced (fails now: all in
+    error 51).
+  - **S244** (default model), added 2026-12-18: the check of `asm_structure {kind:"form"}`
+    follows the components by their persistent ids, not their names; a form that fails is
+    dissolved, its leftover named when that fails. Test: the finding's case, four mated parts
+    and a fifth, with `saveTo` (fails now: `VERIFY_FAILED`, the virtual subassembly left).
   - **S186 (a) and (b)** (default model): `asm_insert {like: <component>}` places the new
     component at that component's transform (the replace of a part inside a virtual
     subassembly, with `asm_component_set {suppressed:true}` of the old one); paid for by
@@ -697,10 +875,9 @@ line in `part_derive`'s description, not an `into`).
     returned 2): resolved, or the refusal saying it is virtual. Test: a STEP import's
     nested part suppressed and a new one inserted `like` it, origin within 0.001 mm (fails
     now: no option).
-- **Group 8, rebuild faults, references, saving and appearances** (`ReviewService.cs`,
-  `DocumentService.cs`, `SheetMetalService.cs`, `FeatureManagementService.cs`,
-  `PropertiesService.cs` `material_set` and appearances, `AssemblyService.cs` virtual
-  components, a new `feature_reorder`), added 2026-12-05; thirteen steps, the run's largest:
+- **Group 9, rebuild faults, references, saving and deletes** (`ReviewService.cs`,
+  `DocumentService.cs`, `OpenService.cs`, `PackService.cs`, `FeatureManagementService.cs`,
+  `PropertiesService.cs`, `AutomationService.cs`):
   - **S180**, a probe (default model): what `model_review`'s `needs_rebuild` reads on an
     assembly right after a forced rebuild with no errors (a part's dirty flag, the load
     warning, a flag the rebuild leaves); then cleared by the rebuild, or the warning naming
@@ -717,25 +894,14 @@ line in `part_derive`'s description, not an `into`).
     converted loop that gained segments; a driven sketch that fails says whether its contour
     is still a closed loop. Test: the finding's zero offset of a face's loop, a cut before
     it notching the face (fails now: 0 errors, 0 warnings).
-  - **S198** (default model): `sheetmetal_edge_flange` kept by `keepOnFailure` reads the
-    feature's rebuild state and the body check before it reports, and warns of each; no
-    refusal of edges meeting at a corner. Test: four edges meeting at corners (fails now:
-    the volume only, while the feature carries error 51 and the body six faults).
-  - **S182**, a probe (default model): why `ReorderFeature` returned `False` (its arguments,
-    `swMoveLocation_e`, the feature's references to later faces); then a new tool
-    `feature_reorder {feature, before|after}`, its refusal naming why SOLIDWORKS refuses.
-    Test: a cut moved before a mirror so the mirror takes it (fails now: no tool). Not
-    found: Open with the probe recorded.
-  - **S185 (a) and (c)** (default model): `sketch_info` and `feature_info` name a feature's
-    external references (component, entity, in context, out of context or broken, from
-    `ListExternalFileReferences2` through the typed interop), `model_review` names a broken
-    one by the feature that holds it; `feature_delete`'s dry run names parts of the open
-    assembly with references into what it deletes. Test: a part sketch related to another
-    component's sketch point (fails now: `fully`, nothing named). (d) out of this run.
-  - **S185 (b)**, a probe (default model): `LockAllExternalReferences` and its unlock on a
-    part in its assembly's context (`False` from `vba_run`); then `asm_component_set
-    {lockExternalRefs}`, read back, paid for by trimming. Not found: Open with the probe
-    recorded.
+    Added 2026-12-18: with them S179 (f): `model_review` of a sheet-metal part says whether
+    its flat pattern has an error, or that it did not look.
+  - **S215** (default model), added 2026-12-18: absorbed sketches the first pass leaves are
+    deleted in a second pass of the same call, with the equations on them when
+    `deleteEquations` is given; equations left are listed (`keptEquations`); a delete whose
+    check fails puts back what it deleted, or says what is gone; no `'?'` in a message. Test:
+    a through cut whose parent is a boss deleted with it, both with driven sketches (fails
+    now: the sketch and its equations left).
   - **S187 (a) and (b)** (default model): the documents a server import made (`doc_open` of
     a STEP assembly, `asm_insert` of a STEP) are the server's own, saved by `doc_save` and
     edited with no `allowEdit`, and stay so when opened again from the files it wrote.
@@ -746,6 +912,148 @@ line in `part_derive`'s description, not an `into`).
     `{references:true}` (the target and what it references); `doc_close` says of each
     document it took with it whether it was saved; paid for by trimming. Test: an assembly
     with dirty owned parts saved `all`, none dirty after (fails now: no option).
+    Added 2026-12-18: `all` leaves out a document opened read-only and one the server did not
+    open itself, listed as skipped: a forced rebuild lists read-only parts from other folders
+    as dirty with access `owned` (2026-12-16), and a save of everything would write them.
+  - **S211** (default model), added 2026-12-18: `asm_insert`, `doc_open` and `model_review`
+    warn when a component's loaded path differs from the one its assembly stores, naming both.
+    Test: two parts of one file name in two folders, one open, an assembly of the other opened
+    (fails now: no word).
+  - **S250** (default model), added 2026-12-18: `config_activate` and `sheetmetal_flatten` are
+    made on a document this server opened read-only; the flatten is folded back before the
+    call returns; a document the user has open stays refused. Test: both on an owned read-only
+    part, its file unchanged (fails now: `NOT_OWNED`).
+  - **S137** (Sonnet): `doc_close` of a part an open drawing or assembly uses names those
+    documents ("the drawing <name> uses it; close it first, or close the part with it") and
+    says whether the discard took. Test: an owned part and its drawing open, `doc_close
+    {discard:true}` on the part (fails now: `VERIFY_FAILED` with a dialog's hint).
+    Added 2026-12-18: met again on parts an open assembly loads: the same wording.
+  - **S138** (Sonnet): `doc_activate {allowEdit:true}` on a document opened read-only warns
+    that `allowEdit` does not apply, with S98's reopen hint. Test: that call (fails now:
+    "Active and targeted.", nothing more).
+  - **S230** (default model), added 2026-12-18: a `vba_run` whose bound document went during
+    the run returns its echo lines and says the document is closed, not `ENTITY_STALE`;
+    documents this server's own closed assembly had loaded are its own to close. A close of
+    the user's documents is not in it: the owner's choice. Test: a run that closes its target
+    (fails now: `ENTITY_STALE`, the lines lost).
+  - **S214** (default model), added 2026-12-18: after a run the server reads the target back:
+    the rollback bar not at the end is named ((c)), a document that gives no units or equation
+    manager is named broken with the restart ((e)); a macro engine that answers nothing is
+    told by `sw_status` after a failed run ((b)); a script that uses an `sw...` enum name is
+    warned that it reads empty ((d)). Test: a run that leaves the bar mid-tree (fails now: no
+    word); the enum rule by unit test.
+  - **S227, S242 and S216** (default model), added 2026-12-18: one step, the same refusal text
+    and warning: a refusal names a dependent row that stands above the variable it reads,
+    `sqr` for `sqrt`, and the bare form for a decimal with `deg`; a refused batch is tried row
+    by row before it is rolled back, and the rows that hold apart are named; no bare-number
+    warning for a count, a factor, a function's argument or an angle, and one warning a call
+    for the same text. Tests: `sqrt(2)`, `5.5deg`, `Lanes = 5`, two rows that hold one by one
+    (fail now: the syntax hint, the warnings).
+  - **S185 (a) and (c)** (default model): `sketch_info` and `feature_info` name a feature's
+    external references (component, entity, in context, out of context or broken, from
+    `ListExternalFileReferences2` through the typed interop), `model_review` names a broken
+    one by the feature that holds it; `feature_delete`'s dry run names parts of the open
+    assembly with references into what it deletes. Test: a part sketch related to another
+    component's sketch point (fails now: `fully`, nothing named). (d) out of this run.
+  - **S256** (a probe, default model), added 2026-12-18: three dimensions of one rectangle in
+    one `dimension_set`, through values that cross the origin or have no solution, twenty
+    times; found: the order or a solve per value that holds. Not reproduced: parked, the probe
+    recorded.
+  - **S241** (default model), added 2026-12-18: the reads `doc_open` makes counted with many
+    documents loaded; then `OwnedLoaderOf`, `OpenService` and `TopDownService` matched through
+    S238's `OpenIndex`. Test: the count of path reads with 60 parts loaded, as S238's test
+    does (fails now: it grows with the pairs).
+- **Group 10, hints, noise and descriptions** (`PackService.cs`, `PartFeatureService*.cs`,
+  `SketchEditService.cs`, `DrawingService.cs`, `InspectService.cs`, `BodyService.cs`, the
+  tools' descriptions):
+  - **S212** (default model), added 2026-12-18: `doc_pack` goes on when a reference was
+    already missing before the copy, named in its result; no new option. Test: an assembly
+    with one part's file renamed away (fails now: refused).
+  - **S218** (default model), added 2026-12-18: a probe first: the unsaved assembly or the
+    file not loaded; then the insert works, or the hint names `doc_save {mode:"as"}`. Test:
+    `asm_insert` of a closed part into an assembly just made (fails now: the hint blames the
+    file).
+  - **S225** (Sonnet), added 2026-12-18: a boss that lowers the body count by more than its
+    own body names the bodies it joined. Test: a tube on a flange body that lies on a floor
+    body (fails now: `bodyCountDelta: -1` alone).
+  - **S226** (default model), added 2026-12-18: `sketch_info` lists free sketch points and an
+    arc's mid point; `sketch_delete` names the points it leaves and the dimensions that went.
+    Test: the finding's virtual sharp (fails now: `under`, nothing named).
+  - **S217** (default model), added 2026-12-18: a pattern's or mirror's area line says that
+    copies coincide with geometry already there where the volume per instance matches the
+    seed's, not that they overlap. Test: the finding's two-lane case (fails now: "instances
+    overlap, merge or are clipped").
+  - **S221** (default model), added 2026-12-18: with an explicit scale `drw_views_standard`
+    lays the views in the sheet's free area, or its warning names each view to move and where.
+    Test: 1:1 on A3 of the finding's size (fails now: views off the sheet).
+  - **S213** (Sonnet), added 2026-12-18: `asm_component_move`'s refusal of a flexible
+    subassembly's child says that no tool moves it and names a mate in the parent as the way,
+    in place of "Move '...' instead"; moving it is not in this run (an option the owner did
+    not take). Test: that call (fails now: the wrong way named).
+  - **S261** (Sonnet), added 2026-12-18: `model_info` says that no material is set beside its
+    mass. Test: a new cube (fails now: the mass alone).
+  - **S157** (Sonnet): (a) `part_derive {kind:"insert"}` lists the new bodies' ids, as
+    `feature_mirror` and `body_delete` do; (b) a `body_delete` feature named `-1` is renamed
+    by the server to a readable default (`Body-Delete<n>`), no new option; (c) the folders a
+    Mirror Part feature carries (`Solid Bodies`, `Surface Bodies`, `Planes`, their end tags)
+    left out of `feature_delete`'s "not planned" list. Tests: each (fails now: no ids; `-1`;
+    ten warnings).
+    Added 2026-12-18: (b) covers every tool that names a feature `-1` or `-2` (`body_move
+    {copies}` too).
+  - **S65 (m)** (Sonnet): the refusal of a drawing tool for a view on another sheet names
+    `drw_sheet_setup {sheet}` as the way to make it current (the hint in
+    `DrawingService.cs` says "switch sheets in SOLIDWORKS"). Test: `drw_annotation_list
+    {view}` on a view of Sheet1 with Sheet2 current (fails now: the hint names no tool).
+  - **S129**, a probe (default model): where the API puts an auxiliary view's arrow for the
+    edge the call picks, whether the pick point decides it, and whether it can be moved
+    next to the edge or its place read and warned of when it lies on another view. Test: an
+    auxiliary view square to an edge at 24.23° in a 1:2 plan (fails now: arrow about 90 mm
+    off). SOLIDWORKS' own and not movable: Open with the probe recorded.
+  - **S149 (a)** (Sonnet): `feature_rename` takes `renames: [{name, to}, ...]` beside one,
+    all or none. Test: three renames in one call (fails now: one a call).
+  - **S151** (Sonnet): a clause each in the descriptions of `sketch_convert` (a face's
+    edges converted as construction to dimension from them), `part_derive` (mirror: the
+    part stays linked to its source) and `ref_plane` (a negative offset is stored as a flip
+    with a positive value), paid for by trimming. Verified by `--check-catalog` and the
+    contract test, not by a live test. Added 2026-12-05 to the same step: **S151 (d)**, a
+    clause in `feature_delete`'s description (it deletes an assembly component, its dry run
+    listing the component's mates, `deleteChildren` removing them) and in `face_list`'s
+    (`normal` is the filter for a planar face, not `parallelTo`); **S65 (v)**, a line in
+    `weldment_member`'s description that a member's lost segment is refilled by a new line
+    in its path sketch, no member edit; **S177 (c)**, the cost of `asm_mate_list` and of
+    `edge_list` on a component of a large assembly in their descriptions.
+    Added 2026-12-18: with it S151 (e), a clause in `sheetmetal_edge_flange`'s description:
+    the length runs from the base's inner face. S177 (c)'s costs read again first: since S238
+    `asm_mate_list` takes 1.4 s, so the clause is for `face_list` and `vertex_list` with no
+    component.
+  - **S65 (o)**, a probe (default model): whether SOLIDWORKS takes a distance mate of 0;
+    then 0 allowed, or the refusal says to use `coincident` and that a variable reaching 0
+    needs it. Test: `asm_mate_add {type:"distance", distanceMm:0}` (fails now: refused by
+    the schema with no word of coincident).
+    Added 2026-12-18: and 0 on an angle mate's dimension in `dimension_set`, refused the same
+    way.
+  - **S65 (r)** (Sonnet): one line in `part_derive`'s description that a part keeps its
+    file when mirrored in place by `part_derive {kind:"insert"}`, `feature_mirror
+    {bodies}` and `body_delete` (S157 makes that route's results whole), paid for by
+    trimming; no `into`. Verified by `--check-catalog` and the contract test.
+- **Group 11, new tools and appearances** (a new `feature_reorder` and `appearance_list`,
+  `PropertiesService.cs`, `AssemblyService.cs` virtual components):
+  - **S182**, a probe (default model): why `ReorderFeature` returned `False` (its arguments,
+    `swMoveLocation_e`, the feature's references to later faces); then a new tool
+    `feature_reorder {feature, before|after}`, its refusal naming why SOLIDWORKS refuses.
+    Test: a cut moved before a mirror so the mirror takes it (fails now: no tool). Not
+    found: Open with the probe recorded.
+  - **S65 (s)**, a probe (default model): the header SOLIDWORKS' design table takes for a
+    global variable (`<name>@equations` or `$VALUE@<name>@equations`); then `config_table`
+    takes a global-variable column, each configuration's value read back. Test: five
+    configurations of a bore global (fails now: refused). Not found: Open with the probe
+    recorded.
+    Added 2026-12-18: after S252: a global set per configuration by `equation_set` may be
+    enough; the probe is still made, and where it finds no way S252's route is the answer.
+  - **S185 (b)**, a probe (default model): `LockAllExternalReferences` and its unlock on a
+    part in its assembly's context (`False` from `vba_run`); then `asm_component_set
+    {lockExternalRefs}`, read back, paid for by trimming. Not found: Open with the probe
+    recorded.
   - **S186 (c)** (Sonnet): `asm_component_set {saveAs: <path>}` saves a virtual component
     to its own file (`SaveVirtualComponent`), the component renamed and its mates kept, read
     back; paid for by trimming. Test: a virtual part saved, a forced rebuild clean (fails
@@ -761,20 +1069,27 @@ line in `part_derive`'s description, not an `into`).
     `appearance_set {appearance: <p2m name or path>}` beside `colorRgb`, the save flag set
     so `doc_save` writes it. Test: a library appearance applied and listed (fails now: no
     tool, no option).
+    Added 2026-12-18: `appearance_set` takes a list of targets in one call, and its
+    description says that a colour set on a part with a library appearance keeps the finish
+    (both met 2026-12-16); a p2m's own colour is set by the part's `MaterialPropertyValues`
+    after it.
   - **S65 (u)**, a probe (default model): `IBody2.SetMaterialPropertyName2` through the
     typed interop (438 from `vba_run`'s late binding); then `material_set {body}` (id or
     name), read back per body, the cut list's MATERIAL with it, paid for by trimming. Not
     found: Open with the probe recorded.
 - **For the owner**: nothing to prepare.
 - **Out of this run**: S4, S5, S7, S12 (wait on upstream); S10, S11, S33, S34 (parked,
-  taken up when a job needs them); S60 (a), S81, S109 (parked, taken up when met again);
+  taken up when a job needs them); S60 (a) (parked, taken up when met again);
   S64 (b) (left out on the owner's word, 2026-11-16); S64 (j), (m) to (p), S65 (b)'s move
   and (f) to (l), S79 (a), S80 (b), S82 (b), S85, S86 (b), S92 (c), S94, S96, S99, S105
   (not in the owner's scope for this run: the next plan); S158 and S159 (the run of
   2026-11-21's leftovers, filed at its closing: the next plan); S161 and S162 (filed
   2026-11-27 from group 1's scenario test: the next plan, S162 the owner's choice of a
   result's shape); S168 (filed 2026-11-29 from group 2's scenario test: the next plan);
-  S175 and S176 (filed 2026-11-30 from group 3's scenario test: the next plan); S185 (d) (left out on the owner's word, 2026-12-05); S65 (i)'s start offset of 0, met again 2026-12-03 (not in the owner's scope for this run); S89 and S118 (Waiting, proved by a session that meets their case).
+  S175 and S176 (filed 2026-11-30 from group 3's scenario test: the next plan); S185 (d) (left out on the owner's word, 2026-12-05); S65 (i)'s start offset of 0, met again 2026-12-03 (not in the owner's scope for this run); S89 (closed 2026-12-12).
+  Added 2026-12-18: S105, S224, S235, S245, S246 and S258 (new options or tools, offered that
+  day and not taken, or not offered: S246, a signed dimension; they stay Open); S192 (g), S64
+  (s) to (x), S65 (w) to (cc), S99 (c) and S179 (e) (new parts of older items, the next plan).
 
 ### Lessons
 
@@ -835,6 +1150,22 @@ groups too):
   waktu blocker dengan benar. Biaya asm_mate_list dan edge_list pada komponen assembly
   besar disebut di deskripsinya."
 
+2026-12-18, the owner, in a third `AskUserQuestion` call, on sorting the findings and putting
+the run in order of importance ("sort finding trus susun ulang ke dalam run yang sedang aktif
+dengan urutan prioritas paling penting yang dikerjain pertama"):
+
+- Scope: **"Temuan 8-18 Des (Recommended)"**: "S118, S208-S236, S239-S241, item baru dari sort
+  ini, plus S81 dan S109 dibuka lagi karena sering ketemu. Perkiraan 40-50 langkah tambahan.
+  Sisa lama yang dulu ditunda tetap untuk rencana berikutnya." Its question named the grants
+  as holding: "Izin run yang lama (push, tag, rilis, registrasi, uji skenario headless,
+  restart SOLIDWORKS) tetap berlaku untuk grup baru."
+- New options, one of four: **"Per konfigurasi (Recommended)"**: "equation_set,
+  asm_component_set dan asm_mate_add bisa diarahkan ke satu konfigurasi atau semua. Sekarang
+  butuh vba_run atau panggilan berulang." Not taken: placement in an assembly (S224), views
+  and selection (S105, S235, S245), render and lights (S258).
+- Commits: **"Commit dan push semua (Recommended)"**: "Tiga commit terpisah: entri sesi lain,
+  hasil sort, lalu rencana run yang disusun ulang. Semuanya di-push ke origin/sw2023."
+
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered (2026-11-27)
@@ -884,59 +1215,115 @@ groups too):
 - [x] S184 (b): committed (S206, S184 closed; sketch_delete's description changed, three others trimmed, `docs/tools.md` regenerated; default model, 217k tokens, 16 min, 97 calls; 6bd9c67)
 - [x] S65 (t): probed (S207, found: `RunCommand(swCommands_Skg_Cancel)`, its Yes/No prompt answered by a dialog rule for that call only; sketch_finish's description changed, three others trimmed, `docs/tools.md` regenerated; `dialog_list` reads a task dialog's text empty, to go into findings.md at the group's check; default model, 262k tokens, 21.5 min, 153 calls; 2b2598a)
 - [x] Group 4: full live tests and release (build: `20261214-135811`, 2026-12-14, on `3f7a705`, which adds S237; the full live tests not finished, on the owner's word: "gausah jalankan test"; the partial run below stopped at `M0LiveTests` on 2026-12-11, its failures (FaceEdit 1, Properties 1, Assembly 1, Export 12) not read; live tests on 2b2598a started 2026-12-11 07:11 by `run-1127\group4-launch.ps1`, pid 1252, 2.1 GB free before, every class as group 3's list, output `group4.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP4-1127 START`; the commits from ceefc0a on not pushed yet)
-- [ ] Group 4: scenario test (session id: ), its entry committed and sorted
+- [ ] Group 4: scenario test, on build `20261217-164952` (session id: ), its entry committed and sorted
 - [ ] S134: committed
-- [ ] S137: committed
-- [ ] S138: committed
-- [ ] S139: probed
+- [ ] S263: probed
+- [ ] S209: committed
+- [ ] S208, S210 (a), (c) and (e): committed
+- [ ] S194: committed
+- [ ] S219: committed
+- [ ] S257: committed
+- [ ] S252: committed
+- [ ] S253: committed
+- [ ] S229: committed
+- [ ] S191: committed
+- [ ] S118: probed
+- [ ] Group 5: full live tests and release (build: )
+- [ ] Group 5: scenario test (session id: ), its entry committed and sorted
+- [ ] S109: probed
+- [ ] S231: committed
 - [ ] S150 (a): committed
 - [ ] S189: probed
 - [ ] S150 (b): committed
-- [ ] S193: committed
 - [ ] S60 (e): committed
-- [ ] S157: committed
-- [ ] S135: committed
-- [ ] S65 (m): committed
-- [ ] S136: probed
-- [ ] S129: probed
-- [ ] Group 5: full live tests and release (build: )
-- [ ] Group 5: scenario test (session id: ), its entry committed and sorted
-- [ ] S149 (a): committed
-- [ ] S149 (b): committed
-- [ ] S151, S151 (d), S65 (v), S177 (c): committed
-- [ ] S65 (o): probed
-- [ ] S65 (r): committed
-- [ ] S65 (s): probed
+- [ ] S81: committed
+- [ ] S251: probed
+- [ ] S139: probed
+- [ ] S149 (b) and (c): committed
 - [ ] S177 (a) and (b): committed
+- [ ] S193: committed
+- [ ] S236: committed
+- [ ] S240: committed
 - [ ] S188 (a): committed
 - [ ] S188 (b): committed
 - [ ] Group 6: full live tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its entry committed and sorted
-- [ ] S194: committed
-- [ ] S197 (a): committed
-- [ ] S197 (b): committed
-- [ ] S196: committed
-- [ ] S183: committed
-- [ ] S191: committed
-- [ ] S178: committed
-- [ ] S186 (a) and (b): committed
+- [ ] S248: committed
+- [ ] S260: committed
+- [ ] S234: committed
+- [ ] S249: probed
+- [ ] S247: committed
+- [ ] S198: committed
+- [ ] S228: committed
+- [ ] S223: committed
+- [ ] S222: committed
+- [ ] S136: probed
+- [ ] S239: committed
+- [ ] S262: committed
+- [ ] S135: committed
 - [ ] Group 7: full live tests and release (build: )
 - [ ] Group 7: scenario test (session id: ), its entry committed and sorted
+- [ ] S197 (a): committed
+- [ ] S197 (b) and S203: committed
+- [ ] S196: committed
+- [ ] S183: committed
+- [ ] S178: committed
+- [ ] S220: committed
+- [ ] S255: committed
+- [ ] S232: probed
+- [ ] S233: probed
+- [ ] S210 (b) and (d): committed
+- [ ] S254: committed
+- [ ] S243: committed
+- [ ] S259: probed
+- [ ] S244: committed
+- [ ] S186 (a) and (b): committed
+- [ ] Group 8: full live tests and release (build: )
+- [ ] Group 8: scenario test (session id: ), its entry committed and sorted
 - [ ] S180: probed
 - [ ] S179 (b) and (d): committed
-- [ ] S179 (a) and (c): committed
-- [ ] S198: committed
-- [ ] S182: probed
-- [ ] S185 (a) and (c): committed
-- [ ] S185 (b): probed
+- [ ] S179 (a), (c) and (f): committed
+- [ ] S215: committed
 - [ ] S187 (a) and (b): committed
 - [ ] S187 (c) to (e): committed
+- [ ] S211: committed
+- [ ] S250: committed
+- [ ] S137: committed
+- [ ] S138: committed
+- [ ] S230: committed
+- [ ] S214: committed
+- [ ] S227, S242 and S216: committed
+- [ ] S185 (a) and (c): committed
+- [ ] S256: probed
+- [ ] S241: committed
+- [ ] Group 9: full live tests and release (build: )
+- [ ] Group 9: scenario test (session id: ), its entry committed and sorted
+- [ ] S212: committed
+- [ ] S218: committed
+- [ ] S225: committed
+- [ ] S226: committed
+- [ ] S217: committed
+- [ ] S221: committed
+- [ ] S213: committed
+- [ ] S261: committed
+- [ ] S157: committed
+- [ ] S65 (m): committed
+- [ ] S129: probed
+- [ ] S149 (a): committed
+- [ ] S151, S151 (d) and (e), S65 (v), S177 (c): committed
+- [ ] S65 (o): probed
+- [ ] S65 (r): committed
+- [ ] Group 10: full live tests and release (build: )
+- [ ] Group 10: scenario test (session id: ), its entry committed and sorted
+- [ ] S182: probed
+- [ ] S65 (s): probed
+- [ ] S185 (b): probed
 - [ ] S186 (c): committed
 - [ ] S192 (a) and (d): committed
 - [ ] S192 (e) and (f): committed
 - [ ] S65 (u): probed
-- [ ] Group 8: full live tests and release (build: )
-- [ ] Group 8: scenario test (session id: ), its entry committed and sorted
+- [ ] Group 11: full live tests and release (build: )
+- [ ] Group 11: scenario test (session id: ), its entry committed and sorted
 - [ ] The report
 
 ## Open
@@ -2096,7 +2483,7 @@ rectangle's corners 2 mm off, to another unused sketch's line and to the origin'
 relations deleted by hand before dimensioning. A construction centre `rectangle` sent with four
 circles on its corners failed `VERIFY_FAILED` "4 lines created".
 
-### S81 - "modified outside this server (by the user?)" again after the server's own changes - OPEN 2026-11-16, parked: probed 2026-11-22, not reproduced, taken up when met again
+### S81 - "modified outside this server (by the user?)" again after the server's own changes - OPEN 2026-11-16
 
 Sorted out of the entries of 2026-11-16 ("an edit of two mirrored printed parts", point 2;
 "layout sketches added to an existing part", point 4), on build `20261116-124830`, which
@@ -2198,6 +2585,9 @@ tools. A read that moves the document's stamp leaves the old one on record, so t
 reads the server's own change as the user's. S251 (reads that leave a document dirty) is the
 same calls. The probe of 2026-11-22 ran no read tool between its writes, which fits its not
 reproducing.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S82 - `sketch_constrain` angular where two lines meet only virtually turns the shape inside out, reported `ok` - OPEN 2026-11-16
 
@@ -2558,8 +2948,10 @@ Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", poin
 one sketch left shown drew a line through every parent up to the top assembly, hidden by
 `vba_run` (`BlankSketch`); `model_review` does not name a sketch left shown; `ref_coordsys`
 leaves its `3DSketch1` shown.
+Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
+taken; stays Open.
 
-### S109 - `NOT_CONNECTED` after `asm_component_move` and `doc_rebuild` on a subassembly open beside its parent, SOLIDWORKS responding - OPEN 2026-11-21, parked: probed 2026-11-22, not reproduced, taken up when met again
+### S109 - `NOT_CONNECTED` after `asm_component_move` and `doc_rebuild` on a subassembly open beside its parent, SOLIDWORKS responding - OPEN 2026-11-21
 
 Sorted out of the entry of 2026-11-18 ("a shared global variable changed in two parts",
 point 6), on build `20261118-060615`. In an assembly's limit-mate configuration a component
@@ -2630,6 +3022,9 @@ and 12), build `20261214-135811`, three times in one session: twice with another
 server in `otherServerPids`, once with none, on a SOLIDWORKS this server had launched 10 min and
 8 good calls before; responding, no dialog. `sw_connect` never brought it back, also after the
 other server was ended; only a restart did.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - OPEN 2026-11-22
 
@@ -3613,7 +4008,9 @@ feature whatever the type, and `BodyByName` never sees a component. A body is me
 only (S172: "In an assembly, measure faces of its components"), so the call is refused either way;
 the refusal names the wrong cause, and S174's hint stays off a reference with a `type` or a
 `component`. Local. Not decided.
-
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S118 - S112's sign misses S92's state when the globals are whole numbers: every derived row read 0 with no warning, and a batch refused blaming the expression, reported `ok` - OPEN 2026-12-12
 
@@ -3716,6 +4113,9 @@ A line 2026-12-18 (findings 2026-12-13 (3), point 1), build `20261130-090728`: t
 seen live for the first time, and right: "all 3 rows defined from globals that read non-zero as
 0" on a part, before any write. So the rule works where its rows are judged; the probe is of the
 rows of 2026-12-09 it did not judge.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the probe as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S208 - `asm_interference` with several components named keeps only the pairs among them, its check line saying "involve": a clash with the rest reads as none - OPEN 2026-12-12
 
@@ -3743,6 +4143,9 @@ point 6; 2026-12-16, "library finishes", point 9; "a sheet-metal console", point
 involves each of the names in one call, where one call a component re-runs the whole detection
 (57 s each). `listed`, `overlapping` and `touching` then give the whole assembly's totals beside
 the filtered `count`, and a multibody part is listed once per body (26 rows for one pair).
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S209 - `asm_interference` on an assembly whose parts changed reads the geometry before its rebuild: `count: 0` where a forced rebuild finds 18 pairs - OPEN 2026-12-12
 
@@ -3766,6 +4169,9 @@ Met again 2026-12-16 (findings 2026-12-16, "a sheet-metal console", point 9), bu
 fixed it read 0 contacts of 190 where the component touches; after `doc_rebuild`, 2 each. Not
 met 2026-12-15 ("a welded tube frame", point 11): an assembly opened needing a rebuild gave the
 same figures after a forced one.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S210 - `asm_interference` leaves out unsaid what it did not check, gives no overlap's box, and refuses an assembly that is not active with no hint - OPEN 2026-12-12
 
@@ -3804,6 +4210,10 @@ pairs with it, and the result does not say whether pairs of that part with other
 components were matched. Bears on S190 (Waiting): its scenario test has to name a nested part
 too. The same pair was listed once as an overlap and once as a 0 mm3 contact. Proposed: the
 nested name matched as listed, or the check line saying it was not. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5 ((a), (c) and (e);
+(b) and (d) group 8). Decided 2026-12-18 in the plan, not the owner: the fix as its step there
+says, because it is the smallest change that makes the result true or names the way (`## Run
+2026-11-27`).
 
 ### S211 - A component loaded from a same-named document of another folder, and no result says so - OPEN 2026-12-12
 
@@ -3825,6 +4235,9 @@ lists the open document's path, not the stored one.
 Proposed by the sessions: `asm_insert`, `doc_open` and `model_review` warn when a component's
 loaded path differs from the path stored in its assembly, or when two loaded documents of one
 file name come from different folders. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - OPEN 2026-12-12
 
@@ -3842,6 +4255,9 @@ refused, as its description says (a close and a reopen).
 
 Proposed by the session: an option to leave a reference already missing as it is, named in the
 result. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S213 - `asm_component_move` refuses a child of a flexible subassembly, which no tool moves in the parent - OPEN 2026-12-12
 
@@ -3853,6 +4269,9 @@ Move '…' instead.", which a flexible subassembly does not. Left as found.
 
 Proposed by the session: moving a child of a flexible subassembly in its parent. Local. Not
 decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S214 - `vba_run` leaves SOLIDWORKS in states later calls do not report: a macro engine hung for every later run and server, a feature left rolled back - OPEN 2026-12-12
 
@@ -3894,6 +4313,9 @@ configuration active; the part was left unsaved. After a restart, with no assemb
 same run was clean. Lesson until probed: configurations are added to a part with no open
 assembly using it. Proposed: after a run, the target read back (its units, its equation manager)
 and a broken one named with the restart. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S215 - `feature_delete` leaves absorbed sketches and their equations that its dry run listed as going, and a failed verify leaves the features deleted - OPEN 2026-12-12
 
@@ -3924,6 +4346,9 @@ features", point 2; 2026-12-15, "a read-only check of a large assembly", point 1
 (10, and 2) left, warned of, a second call each. On a sheet-metal part's Sheet-Metal feature,
 base-flange plane and Flat-Pattern `VERIFY_FAILED` "'?' still exist" on 4 of 4 parts though
 every named feature was gone: the '?' names nothing.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - OPEN 2026-12-12
 
@@ -3940,6 +4365,9 @@ in its own words. Noise; the results were right.
 Proposed by the sessions: no warning for a number that divides, multiplies, adds to a unitless
 term or is a function's argument, or for a whole number set to a global with no unit; one
 warning per call for the same text. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S217 - A pattern's or mirror's area line warns of overlap where the copies coincide with geometry already there by design - OPEN 2026-12-12
 
@@ -3957,6 +4385,9 @@ the warnings; the results were right.
 Proposed by the session: a copy that coincides with geometry already there named as such, not
 as a possible fault (the volume per instance against the seed's tells them apart). Local. Not
 decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S218 - `asm_insert` into a new assembly not yet saved fails, the hint blaming the file - OPEN 2026-12-12
 
@@ -3970,6 +4401,9 @@ assembly, the file not yet loaded) is the cause was not probed. One call lost.
 
 Proposed by the session: a probe of which; then the hint names a save of the new assembly
 first, or the server loads the file or saves the assembly itself. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S219 - Mates whose components are gone read healthy: no `component` in `asm_mate_list`, `inError` 0, rebuild and review clean - OPEN 2026-12-12
 
@@ -3989,6 +4423,9 @@ right after that open and before any rebuild, read both swapped subassemblies `"
 Proposed by the session: a mate whose entity has no component reported in error by
 `asm_mate_list` and `model_review`; (b) `constrained` read after a rebuild, or marked stale
 before one. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S220 - A subassembly's name as `face_list`'s component filter matches none of its children's faces, unsaid - OPEN 2026-12-12
 
@@ -4005,6 +4442,9 @@ Met again 2026-12-12 and 12-15 (findings 2026-12-12, "a second upright placed", 
 2026-12-15, "a welded tube frame", point 17), builds `20261130-090728` and `20261214-135811`:
 `total: 0` for subassemblies of 14 and 29 components; read as "nothing there", it would have
 passed a clearance.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - OPEN 2026-12-12
 
@@ -4017,6 +4457,9 @@ them out by hand at 1:1, each move's overlap check clean.
 Proposed by the session: with an explicit scale, the views laid out from the sheet's drawable
 area and the title block's box, or the warning saying which views to move where. Local. Not
 decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S222 - A dimension's clearance check reads its text box only: a dimension line into the title block passes as clear - OPEN 2026-12-12
 
@@ -4030,6 +4473,9 @@ session read had passed it. Fixed by moving the view up 8 and the text above the
 
 Proposed by the session: the clearance check takes the extent of the dimension's lines and
 arrows, not only its text. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S223 - `feature_pattern_circular`'s check reads the same for both senses - OPEN 2026-12-12
 
@@ -4046,6 +4492,9 @@ sense is named in some forms and not in this one.
 Proposed by the session: the check names the side of the first copy in model terms (its
 centroid's direction from the axis, or the signed angle about the axis's world direction).
 Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S224 - `asm_replace` takes no placement: a replacing part whose origin or axes differ costs three calls an instance - OPEN 2026-12-12
 
@@ -4065,6 +4514,8 @@ Local. Not decided.
 and 2026-12-16 ("library finishes", point 9; "a sheet-metal console", point 18), build
 `20261214-135811`: `asm_component_move` refuses a fixed component, so each takes three calls
 (float, move, fix), 21 for 7 components. Proposed: a `keepFixed` option. Local. Not decided.
+Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
+taken; stays Open.
 
 ### S225 - A boss with `merge` on joins bodies beyond the one it touches, the result giving only the body count - OPEN 2026-12-12
 
@@ -4079,6 +4530,9 @@ body, the result names the bodies it joined. Local, small. Not decided.
 Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a second read-only check", point 12;
 2026-12-16, "a sheet-metal console", point 5), build `20261214-135811`: a head merged the plate
 its stem stood on, and a chain of touching bodies became one, `bodyCountDelta` the only sign.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - OPEN 2026-12-12
 
@@ -4095,6 +4549,9 @@ out not to be needed.
 
 Proposed by the sessions: `sketch_info` lists free points and an arc's mid point;
 `sketch_delete` names the points it leaves orphaned. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S227 - `equation_set` refuses rows that hold apart or in another order, its hint blaming the expression or S92's state - OPEN 2026-12-12
 
@@ -4114,6 +4571,9 @@ the length first, held. Neither reported `ok`.
 Proposed by the sessions: a refusal names a dependent row that stands above the variable it
 reads, and the workaround (restate it in the same call); a refused batch is tried row by row
 before it is rolled back, or the hint says the rows may hold apart. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S228 - `sketch_constrain`'s point references: an `{at}` meant as a point taken as a segment for a point dimension, a bare `{at}` refused naming face, edge or vertex, a dimension between points 0 apart failing unexplained - OPEN 2026-12-12
 
@@ -4137,6 +4597,9 @@ Proposed by the sessions: (a) when an `{at}` meant for a point dimension (`verti
 the check; (b) a bare `{at}` in an open sketch resolves to a sketch point, or the description
 and the hint name `type:"sketch_point"`; (c) the hint names a zero current distance, or the
 point is nudged first. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S229 - `asm_mate_add` takes no configurations: a new mate comes in unsuppressed where the mate it replaces was suppressed - OPEN 2026-12-12
 
@@ -4148,6 +4611,9 @@ say so and there is no `configs` option. Workaround: `config_activate`, `feature
 
 Proposed by the session: a `configs` option on `asm_mate_add`, or the result naming the
 configurations the mate is active in. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S230 - Documents an earlier server process opened cannot be closed on the user's word, and a `vba_run` that closes its own target returns `ENTITY_STALE` - OPEN 2026-12-12
 
@@ -4168,6 +4634,9 @@ Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", poin
 assembly had loaded stayed open, `foreign` and dirty, and `doc_close {discard:true}` refused
 them; SOLIDWORKS was ended to clear them. A `vba_run` that closed the target ended
 `ENTITY_STALE` and lost all its echo lines, though its work was done.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - OPEN 2026-12-12
 
@@ -4193,6 +4662,9 @@ keeps answering, with that note. Local. Not decided.
 Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 6), build
 `20261217-164952`: the call that lost it said "it closed or crashed" of a process that ran on and
 responded, and `sw_status` answered with its data and the note "it may still be starting".
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12
 
@@ -4205,6 +4677,9 @@ distance mate's flip as a freedom.
 
 Proposed: a probe of what the flag reads for a distance mate; then the flag right, or the
 result saying why. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S233 - A parent keeps reading a stale subassembly after the save and the forced rebuild its warning asks for - OPEN 2026-12-12
 
@@ -4223,6 +4698,9 @@ check it. No call reported success wrongly.
 Proposed by the session: when the counts still differ after the save and the rebuild, the
 warning gives a step that works, or the tool does it (the parent closed and reopened, or the
 subassembly component reloaded, `ReloadOrReplace`). Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S234 - `feature_fillet` with `propagate:false` rounds a longer edge than the one picked - OPEN 2026-12-12
 
@@ -4241,6 +4719,9 @@ Proposed by the session: `feature_fillet {propagate:false}` says when SOLIDWORKS
 edge than the one picked (the new face's extent against the edge's); `feature_extrude` or
 `model_check` warns of a new face tangent to another along that face's boundary edge (a
 zero-width strip a fillet cannot roll on). Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S235 - No tool reads what the user has selected in SOLIDWORKS - OPEN 2026-12-12
 
@@ -4251,6 +4732,8 @@ locale's decimal comma in `Format`), a first try failing on an escaped `&`.
 
 Proposed by the session: a `selection_list` tool giving each selected entity's type, id, pick
 point and component. Local, a new tool. Not decided.
+Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
+taken; stays Open.
 
 ### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - OPEN 2026-12-12
 
@@ -4267,6 +4750,9 @@ as hung by `sw_status`. Local. Not decided.
 A line 2026-12-15 (findings 2026-12-15, "a read-only check of a large assembly", point 10),
 build `20261214-135811`: `sw_status`'s `runningOperation` read 121, 124, 130 and 142 s across
 several minutes of real time, as if the counter advanced only when polled.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - OPEN 2026-12-17
 
@@ -4277,6 +4763,9 @@ while the drawing holds two marks on each hole.
 
 Proposed: holes already marked are skipped and counted, or the call warns when a view had marks
 before it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - OPEN 2026-12-17
 
@@ -4292,6 +4781,9 @@ Met again 2026-12-13 and 12-16 (findings 2026-12-13, "a printed part's twelve fe
 3; 2026-12-16, "a turned and drilled tube", point 3), builds `20261130-090728` and
 `20261214-135811`: the same window in `sw_status`'s note, `dialog_list` right after listing
 none, and once listed right after a launch.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - OPEN 2026-12-17
 
@@ -4304,6 +4796,9 @@ is not measured.
 
 Proposed: those three matched through S238's `OpenIndex`, after a count of the reads `doc_open`
 makes. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S242 - `equation_set` refuses `sqrt` and a decimal with `deg` with a hint on syntax, and warns for the form it needs - OPEN 2026-12-18
 
@@ -4318,6 +4813,9 @@ Bears on S216 (the bare-number warning) and S227 (a hint that blames the express
 
 Proposed: the hint names `sqr` when the expression holds `sqrt`, and the bare form when it holds
 a decimal with `deg`; no bare-number warning for an angle's decimal. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S243 - A cylindrical face's axis cannot be a mate entity: `type:"axis"` with `at` is refused - OPEN 2026-12-18
 
@@ -4328,6 +4826,9 @@ axis per hole was added to the part, four calls.
 
 Proposed: `type:"axis"` with `at` on a cylinder or a cone resolves to its axis. Local. Not
 decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S244 - `asm_structure {kind:"form"}` fails its check and leaves the parts in an unsaved virtual subassembly - OPEN 2026-12-18
 
@@ -4340,6 +4841,9 @@ the parts up by the names the form renumbers.
 
 Proposed: the check follows the components, not their names; a form that fails is dissolved, or
 its leftover named. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S245 - `view_screenshot` does not say how the view is turned, and has no zoom to a component, free angle or named view - OPEN 2026-12-18
 
@@ -4353,6 +4857,8 @@ or shows a named view.
 
 Proposed: the screen's up and right as model vectors in the result; a `zoomTo` a component or a
 box. Local, new options. Not decided.
+Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
+taken; stays Open.
 
 ### S246 - A sketch dimension's side cannot be given: from the origin it lands on the positive side, and a negative value is refused - OPEN 2026-12-18
 
@@ -4363,6 +4869,8 @@ wanted, then dimensioned, it held. `dimension_set` refuses a negative value, so 
 cross the origin.
 
 Proposed: a signed value, or a side option. Local, a new option. Not decided.
+Decided 2026-12-18 in the plan, not the owner: not in the run of 2026-11-27, because it is a new
+option and was not offered; the next plan.
 
 ### S247 - Right edge flanges and bends are refused: their checks read the whole part's box - OPEN 2026-12-18
 
@@ -4380,6 +4888,9 @@ naming "the other fixed side" where `flip` was the fix. Three times a valid edge
 
 Proposed: the growth measured on the new flange's or leg's own faces, not the part's box. Local.
 Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S248 - `sheetmetal_flatten` gives a tilted flat's size and thickness from the axis-aligned box, reported `ok` - OPEN 2026-12-18
 
@@ -4392,6 +4903,9 @@ check line says only that the flat may lie skew. Three parts could not be read f
 
 Proposed: the size measured in the flat's own plane, the thickness the sheet's. Local. Not
 decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - OPEN 2026-12-18
 
@@ -4406,6 +4920,9 @@ re-points one.
 
 Proposed: a probe of relating the profile's ends to the edge's as the flange is made, so it
 follows; else the result says it does not follow. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - OPEN 2026-12-18
 
@@ -4418,6 +4935,9 @@ editable and closed it discarding, or worked on renamed copies.
 
 Proposed: both allowed on a document this server opened read-only, the configuration or the fold
 put back for a flatten, since nothing is saved there. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S251 - Reads and inserts leave documents dirty with no edit made, so a check cannot tell its own reads from a change - OPEN 2026-12-18
 
@@ -4433,6 +4953,9 @@ the part dirty, so each later insert warned "has unsaved changes".
 
 Proposed: a probe of which call sets the flag; then a read gives it back as it found it, or the
 result and `doc_close` say that only reads or the opening set it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - OPEN 2026-12-18
 
@@ -4447,6 +4970,9 @@ rebuild, right in every case, up to five configurations in one run.
 
 Proposed: `configs: this | all` as `dimension_set` has, and the result naming the configurations
 written. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - OPEN 2026-12-18
 
@@ -4457,6 +4983,9 @@ have `configs` and report it. Workaround: `config_activate` and the same calls a
 
 Proposed: the same `configs: this | all`, or a warning naming the configurations left as they
 were. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - OPEN 2026-12-18
 
@@ -4469,6 +4998,9 @@ round by a distance mate and two coincident ones.
 
 Proposed: the other alignment tried once; the hint names alignment and the one-component case.
 Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S255 - `asm_component_list`'s `mates` leaves out mates to a subassembly's children, and `asm_mate_list` gives faces with no position - OPEN 2026-12-18
 
@@ -4480,6 +5012,9 @@ each needing a `model_measure`.
 
 Proposed: the count takes mates that name a descendant; each entity of `asm_mate_list` carries
 its point. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S256 - `dimension_set` of three dimensions of one sketch hung SOLIDWORKS - OPEN 2026-12-18
 
@@ -4491,6 +5026,9 @@ Met once.
 
 Proposed: a probe: the batch on a rectangle driven from the origin, values that pass through a
 state with no solution, repeated; not reproduced: parked. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S257 - `model_review` does not name a missing reference inside a subassembly - OPEN 2026-12-18
 
@@ -4501,6 +5039,9 @@ inside a subassembly.
 
 Proposed: `model_review` lists references missing on disk, as `doc_open` does. Local. Not
 decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S258 - No tool renders, or lists, adds or sets a light - OPEN 2026-12-18
 
@@ -4515,6 +5056,8 @@ added changed nothing visible, the scene's own directional lights did.
 
 Proposed: a `view_render` tool (`docs/DESIGN.md` names one) and a light tool. Local, two new
 tools. Not decided.
+Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
+taken; stays Open.
 
 ### S259 - `asm_replace` with `reattachMates` left all 12 mates in error for a part with the same holes on the same origin - OPEN 2026-12-18
 
@@ -4527,6 +5070,9 @@ which a part modelled anew does not have; not probed.
 
 Proposed: a probe of re-pointing a mate to the face at the same place; else a warning before the
 replace that the mates of a part not copied from the old one will fail. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S260 - `feature_fillet` on edges of several bodies rounds one body and reports success - OPEN 2026-12-18
 
@@ -4538,6 +5084,9 @@ disc it warns "0 mm wide ... the round reaching 6 mm into it", wrongly (S124's w
 
 Proposed: refused as the chamfer is, naming the bodies, when an edge asked for has no round; (b)
 the width of a disc's face read across it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S261 - `model_info` gives a mass with no material set and does not say so - OPEN 2026-12-18
 
@@ -4546,6 +5095,9 @@ sheet-metal console", point 20), build `20261214-135811`: the mass at density 10
 warning beside it. Near S30 (closed).
 
 Proposed: `model_info` says that no material is set beside the mass. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - OPEN 2026-12-18
 
@@ -4558,6 +5110,9 @@ session falls into.
 
 Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
 Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S263 - `config_table` reads 0 for every dimension of a configuration that is not active, reported `ok` - OPEN 2026-12-18
 
@@ -4572,6 +5127,9 @@ configuration named (`ValuesIn`, `PropertiesService.ConfigTable.cs`).
 Proposed: a probe of why it gives 0 (a configuration never rebuilt since the open is the
 suspect); then each read by activating it, or the cell left empty with a warning. Local. Not
 decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
 
 ## Waiting
 
