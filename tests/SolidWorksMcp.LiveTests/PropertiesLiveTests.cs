@@ -583,6 +583,29 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Rows_over_a_dimension_with_no_row_are_judged_from_the_model_and_a_healthy_part_carries_no_warning()
+    {
+        // S118: the sign evaluates each row from the rows' own definitions; a dimension with no row is read from the model.
+        var (doc, depth, slotDepth, _) = await SlotBlockAsync("equations_unjudged");
+        var r = await P.EquationSetManyAsync(doc, [Eq("g", "40mm"), Eq("half", "\"g\" / 2"), Eq(depth, "\"half\""),
+            Eq("k", $"\"{slotDepth}\" * 2"), Eq("u", $"\"{depth}\" + 1mm")]);
+        Assert.Null(r.Warnings);
+        var list = await P.EquationListAsync(doc);
+        Assert.Null(list.Warnings);
+        Assert.Equal(10, list.Equations.Single(e => e.Lhs == "k").Value!.Value, 1e-6);
+
+        // S92's state cannot be brought on: its reads (every row from others 0) judged over this part's rows and model.
+        var named = await S.RunAsync("test", ctx =>
+        {
+            var (rows, known, lin, ang) = PropertiesService.ReadForSign(ctx);
+            var state = rows.Select(e => (e.Lhs, e.Text, e.Global == true,
+                EquationReadback.Rhs(e.Text) is { } rhs && EquationReadback.Literal(rhs) is null ? 0 : e.Value));
+            return EquationReadback.Misreads(state, lin, ang, known).Select(m => m.Lhs).Order(StringComparer.Ordinal).ToList();
+        }, RunOptions.Read(doc));
+        Assert.Equal(new[] { depth, "half", "k", "u" }.Order(StringComparer.Ordinal), named);
+    }
+
+    [Fact]
     public async Task A_batch_with_a_row_that_fails_leaves_the_model_as_it_was()
     {
         var (doc, depth, slotDepth, _) = await SlotBlockAsync("equations_batch_bad");

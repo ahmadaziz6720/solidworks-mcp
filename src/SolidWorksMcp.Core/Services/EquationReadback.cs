@@ -7,7 +7,7 @@ namespace SolidWorksMcp.Core.Services;
 
 /// <summary>
 /// A global variable set to a plain number that SOLIDWORKS reads back as another value, or (<paramref name="FromOthers"/>)
-/// a row defined from globals that read non-zero, read as 0 as every other such row is (S118).
+/// a row defined from others that evaluates to non-zero, read as 0 (or as its numbers alone) as every other such row is (S118).
 /// </summary>
 public sealed record GlobalMisread(string Lhs, string Text, double Read, bool FromOthers = false);
 
@@ -93,11 +93,14 @@ internal static class EquationReadback
     /// <summary>
     /// Every global variable defined by a plain number whose value read back is another (rows as equation_list reads them;
     /// lin and ang are the document's meters and radians per unit). A row with no value, or not a plain number, or in a
-    /// unit not known here, is not judged. In the state a whole number reads right, so the rows defined from globals are
-    /// judged too (S118): when two or more of them use only globals that read non-zero and every one of those reads 0,
-    /// each is named. One such row alone, or one 0 beside others that are not, can be a healthy part's ("g" - "h").
+    /// unit not known here, is not judged. In the state a whole number reads right, so the rows defined from others are
+    /// judged too (S118): each is evaluated from the rows' own definitions, through globals, dimension rows and the
+    /// dimensions with no row whose values <paramref name="known"/> gives (document units); when every row that evaluates
+    /// to a non-zero value reads 0, or its numbers alone with every name taken as 0 ("W" + 5mm as 5), each is named. A row
+    /// that evaluates to 0, or uses a function, a comment or a name with no row and no value, is not judged.
     /// </summary>
-    public static List<GlobalMisread> Misreads(IEnumerable<(string Lhs, string Text, bool Global, double? Value)> rows, double lin, double ang)
+    public static List<GlobalMisread> Misreads(IEnumerable<(string Lhs, string Text, bool Global, double? Value)> rows, double lin, double ang,
+        IReadOnlyDictionary<string, double>? known = null)
     {
         var all = rows.ToList();
         var found = new List<GlobalMisread>();
@@ -108,29 +111,123 @@ internal static class EquationReadback
             if (!LiteralAgrees(read, lit, lin, ang) && !found.Any(f => string.Equals(f.Lhs, r.Lhs, StringComparison.OrdinalIgnoreCase)))
                 found.Add(new GlobalMisread(r.Lhs, r.Text, read));
         }
-        var derived = FromNonZeroGlobals(all);
-        if (derived.Count >= 2 && derived.All(r => r.Value == 0))
-            found.AddRange(derived.Where(r => !found.Any(f => string.Equals(f.Lhs, r.Lhs, StringComparison.OrdinalIgnoreCase)))
-                .Select(r => new GlobalMisread(r.Lhs, r.Text, 0, FromOthers: true)));
+        var derived = FromOthers(all, lin, ang, known);
+        if (derived.Count > 0 && derived.All(d => d.InState))
+            found.AddRange(derived.Where(d => !found.Any(f => string.Equals(f.Lhs, d.Row.Lhs, StringComparison.OrdinalIgnoreCase)))
+                .Select(d => new GlobalMisread(d.Row.Lhs, d.Row.Text, d.Row.Value!.Value, FromOthers: true)));
         return found;
     }
 
     /// <summary>
-    /// The rows with a value that are not a plain number and use at least one name, every name a global variable of the
-    /// document that reads non-zero (a row over a 0, a dimension or a name with no row could be 0 on a healthy part).
+    /// The rows with a value that are not a plain number and evaluate, from the rows' definitions, to a value that is
+    /// neither 0 nor what the row's numbers give alone; each with whether it reads as in the state (0, or those numbers
+    /// alone) and not its value (in document units or SI).
     /// </summary>
-    private static List<(string Lhs, string Text, bool Global, double? Value)> FromNonZeroGlobals(
-        List<(string Lhs, string Text, bool Global, double? Value)> rows)
+    private static List<((string Lhs, string Text, bool Global, double? Value) Row, bool InState)> FromOthers(
+        List<(string Lhs, string Text, bool Global, double? Value)> rows, double lin, double ang, IReadOnlyDictionary<string, double>? known)
     {
-        var globals = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var r in rows.Where(r => r.Global)) globals.TryAdd(r.Lhs.Trim(), r.Value);
-        return rows.Where(r =>
+        var defs = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in rows) defs.TryAdd(r.Lhs.Trim(), Rhs(r.Text));
+        var memo = new Dictionary<string, double?>(StringComparer.OrdinalIgnoreCase);
+        var busy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        double? Resolve(string name)
         {
-            if (r.Value is null || Rhs(r.Text) is not { } rhs || Literal(rhs) is not null) return false;
-            var names = QuotedRx.Matches(rhs).Select(m => m.Groups[1].Value.Trim()).ToList();
-            return names.Count > 0 && names.All(n => globals.TryGetValue(n, out var v) && v is double x && x != 0);
-        }).ToList();
+            if (memo.TryGetValue(name, out var v)) return v;
+            if (!defs.TryGetValue(name, out var rhs)) return known is not null && known.TryGetValue(name, out var k) ? k : null;
+            if (rhs is null || !busy.Add(name)) return null; // no expression, or a circular reference
+            v = Evaluate(rhs, Resolve, lin, ang);
+            busy.Remove(name);
+            return memo[name] = v;
+        }
+        bool Agree(double read, double v) => Close(read, v) || Close(read, v * lin) || Close(read, v * ang);
+        var list = new List<((string Lhs, string Text, bool Global, double? Value) Row, bool InState)>();
+        foreach (var r in rows)
+        {
+            if (r.Value is not double read || Rhs(r.Text) is not { } rhs || Literal(rhs) is not null) continue;
+            if (Resolve(r.Lhs.Trim()) is not double t || Close(t, 0)) continue;
+            double? alone = Evaluate(rhs, _ => 0, lin, ang);
+            if (alone is double a && Close(t, a)) continue;
+            list.Add((r, !Agree(read, t) && (read == 0 || alone is double z && Agree(read, z))));
+        }
+        return list;
     }
+
+    /// <summary>The names an equation uses that no row defines (dimensions driven in the model), each once.</summary>
+    public static List<string> NamesWithNoRow(IEnumerable<string> texts)
+    {
+        var list = texts.ToList();
+        var lhs = new HashSet<string>(list.Select(t => QuotedRx.Match(t) is { Success: true } m ? m.Groups[1].Value.Trim() : ""),
+            StringComparer.OrdinalIgnoreCase);
+        return list.Select(Rhs).OfType<string>().SelectMany(rhs => QuotedRx.Matches(rhs).Select(m => m.Groups[1].Value.Trim()))
+            .Where(n => !lhs.Contains(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// An equation's right-hand side evaluated in document units: numbers (a unit converted to the document's, a bare
+    /// number taken as one), quoted names through <paramref name="resolve"/>, + - * / ^ and parentheses. Null for anything
+    /// else (a function, a comment, an unknown unit or name, a chained power, a division by 0), so such a row is not judged.
+    /// </summary>
+    public static double? Evaluate(string rhs, Func<string, double?> resolve, double lin, double ang)
+    {
+        int i = 0;
+        double? r = Sum();
+        Skip();
+        return r is double v && i == rhs.Length && double.IsFinite(v) ? v : null;
+
+        void Skip() { while (i < rhs.Length && char.IsWhiteSpace(rhs[i])) i++; }
+        bool Eat(char c) { Skip(); if (i < rhs.Length && rhs[i] == c) { i++; return true; } return false; }
+        double? Sum()
+        {
+            double? a = Product();
+            while (a is not null)
+                if (Eat('+')) a = Product() is double b ? a + b : null;
+                else if (Eat('-')) a = Product() is double b ? a - b : null;
+                else break;
+            return a;
+        }
+        double? Product()
+        {
+            double? a = Signed();
+            while (a is not null)
+                if (Eat('*')) a = Signed() is double b ? a * b : null;
+                else if (Eat('/')) a = Signed() is double b && b != 0 ? a / b : null;
+                else break;
+            return a;
+        }
+        double? Signed() => Eat('-') ? -Signed() : Eat('+') ? Signed() : Power();
+        double? Power()
+        {
+            double? a = Atom();
+            if (a is null || !Eat('^')) return a;
+            double? b = Eat('-') ? -Atom() : Atom();
+            if (b is null || Eat('^')) return null; // a chained power's order is not pinned down here
+            double p = Math.Pow(a.Value, b.Value);
+            return double.IsFinite(p) ? p : null;
+        }
+        double? Atom()
+        {
+            Skip();
+            if (i >= rhs.Length) return null;
+            if (rhs[i] == '(') { i++; double? v = Sum(); return Eat(')') ? v : null; }
+            if (rhs[i] == '"')
+            {
+                int end = rhs.IndexOf('"', i + 1);
+                if (end < 0) return null;
+                string name = rhs[(i + 1)..end].Trim();
+                i = end + 1;
+                return resolve(name);
+            }
+            var m = NumberRx.Match(rhs, i);
+            if (!m.Success || m.Index != i) return null;
+            i += m.Length;
+            double n = double.Parse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture);
+            string unit = m.Groups[2].Value.ToLowerInvariant();
+            if (unit.Length == 0) return n;
+            return UnitFactor(unit) is { } u ? n * u.Factor / (u.Angle ? ang : lin) : null;
+        }
+    }
+
+    private static readonly Regex NumberRx = new(@"(\d+\.?\d*|\.\d+)([A-Za-zµ°]*)", RegexOptions.CultureInvariant);
 
     /// <summary>The sign, as a sentence without its full stop: which globals read as what, and the state it shows.</summary>
     public static string Sign(IReadOnlyList<GlobalMisread> misreads)
@@ -142,12 +239,13 @@ internal static class EquationReadback
             reads.Add(string.Join(", ", plain.Take(4).Select(m => $"{m.Text.Trim()} as {F(m.Read)}")) +
                       (plain.Count > 4 ? $" and {plain.Count - 4} more" : ""));
         if (derived.Count > 0)
-            reads.Add($"all {derived.Count} rows defined from globals that read non-zero as 0 (" +
+            reads.Add((derived.Count == 1 ? "the one row" : $"all {derived.Count} rows") + " defined from others that evaluate to non-zero as 0" +
+                      (derived.Any(m => m.Read != 0) ? " or as their numbers alone, the names taken as 0" : "") + " (" +
                       string.Join(", ", derived.Take(3).Select(m => $"\"{m.Lhs}\"")) +
                       (derived.Count > 3 ? $" and {derived.Count - 3} more" : "") + ")");
         var what = new List<string>();
         if (plain.Count > 0) what.Add("a global set to a number read back as another");
-        if (derived.Count > 0) what.Add("rows over non-zero values all read 0");
+        if (derived.Count > 0) what.Add("rows over non-zero values read as if every name were 0");
         return "SOLIDWORKS reads " + string.Join("; it reads ", reads) + ": " + string.Join(" and ", what) +
                ", the sign of the state in which SOLIDWORKS refuses or misreads every equation, in any document, until it is restarted";
     }

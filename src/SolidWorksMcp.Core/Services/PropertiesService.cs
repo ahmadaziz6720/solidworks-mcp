@@ -755,12 +755,11 @@ public sealed partial class PropertiesService(SwSession session)
     public Task<EquationListResult> EquationListAsync(string? doc, CancellationToken ct = default) =>
         session.RunAsync("equation_list", ctx =>
         {
-            var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
-            var rows = ReadEquations(EquationMgr(d));
-            var (lin, ang) = DocUnitFactors(d);
+            var (rows, known, lin, ang) = ReadForSign(ctx);
             // S92 (b): a global set to a number read back as another is the state that refuses equations; nothing here is true then.
-            if (Misreads(rows, lin, ang) is { Count: > 0 } misread) ctx.Warn(EquationReadback.ListWarning(misread, SwStarted(ctx)));
-            return new EquationListResult { Doc = ctx.Title(d), Equations = rows };
+            if (EquationReadback.Misreads(rows.Select(e => (e.Lhs, e.Text, e.Global == true, e.Value)), lin, ang, known) is { Count: > 0 } misread)
+                ctx.Warn(EquationReadback.ListWarning(misread, SwStarted(ctx)));
+            return new EquationListResult { Doc = ctx.Title(ctx.Doc), Equations = rows };
         }, RunOptions.Read(doc), ct);
 
     public Task<EquationSetResult> EquationSetAsync(string? doc, string? lhs, string? expression, string? configs = "all",
@@ -835,7 +834,7 @@ public sealed partial class PropertiesService(SwSession session)
         var em = EquationMgr(d);
         var before = ReadEquations(em);
         var (lin, ang) = DocUnitFactors(d);
-        var misreadBefore = Misreads(before, lin, ang); // S92: the sign of S58 (b)'s state, read before the first write
+        var misreadBefore = Misreads(d, before, lin, ang); // S92: the sign of S58 (b)'s state, read before the first write
         var prevs = plan.Select(p => before.FirstOrDefault(e => EquationText.SameLhs(e.Lhs, p.Key))).ToList();
         // The equations as they will stand after the call: a name another row of the batch defines is a known one.
         var planned = before.Where(e => !plan.Any(p => EquationText.SameLhs(e.Lhs, p.Key)))
@@ -963,7 +962,7 @@ public sealed partial class PropertiesService(SwSession session)
         List<EquationCheck> Verify()
         {
             var now = ReadEquations(em);
-            misread = [.. Misreads(now, lin, ang), .. misreadBefore.Where(b => !now.Any(e => EquationText.SameLhs(e.Lhs, b.Lhs)))];
+            misread = [.. Misreads(d, now, lin, ang), .. misreadBefore.Where(b => !now.Any(e => EquationText.SameLhs(e.Lhs, b.Lhs)))];
             return plan.Select((p, i) => VerifyEquation(d, now, p, prevs[i], lin, ang, misread.Count > 0)).ToList();
         }
 
@@ -1341,9 +1340,50 @@ public sealed partial class PropertiesService(SwSession session)
 
     private static bool Close(double a, double b) => EquationReadback.Close(a, b);
 
-    /// <summary>The globals set to a plain number that read back as another value (S92: the sign of S58 b's state).</summary>
-    private static List<GlobalMisread> Misreads(IEnumerable<EquationRow> rows, double lin, double ang) =>
-        EquationReadback.Misreads(rows.Select(e => (e.Lhs, e.Text, e.Global == true, e.Value)), lin, ang);
+    /// <summary>
+    /// The globals set to a plain number that read back as another value, and the rows from others read as if every name
+    /// were 0 (S92, S118: the sign of S58 b's state); a dimension an equation uses with no row of its own is read from the
+    /// model (in the state the model's dimensions read right).
+    /// </summary>
+    private static List<GlobalMisread> Misreads(IModelDoc2 d, IReadOnlyList<EquationRow> rows, double lin, double ang) =>
+        EquationReadback.Misreads(rows.Select(e => (e.Lhs, e.Text, e.Global == true, e.Value)), lin, ang,
+            DimensionsWithNoRow(d, rows.Select(e => e.Text), lin, ang));
+
+    /// <summary>
+    /// The target part's or assembly's equations as equation_list reads them, with what the sign of S92's state is judged
+    /// against: the dimensions with no row of their own (document units) and the document's unit factors.
+    /// </summary>
+    internal static (List<EquationRow> Rows, Dictionary<string, double> Known, double Lin, double Ang) ReadForSign(SwContext ctx)
+    {
+        var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
+        var rows = ReadEquations(EquationMgr(d));
+        var (lin, ang) = DocUnitFactors(d);
+        return (rows, DimensionsWithNoRow(d, rows.Select(e => e.Text), lin, ang), lin, ang);
+    }
+
+    /// <summary>
+    /// The value in document units of each dimension an equation uses that has no row of its own (S118), read from the
+    /// model; a name that is no dimension, or of a type not converted here, is left out (the row over it is not judged).
+    /// </summary>
+    private static Dictionary<string, double> DimensionsWithNoRow(IModelDoc2 d, IEnumerable<string> texts, double lin, double ang)
+    {
+        var known = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (string name in EquationReadback.NamesWithNoRow(texts).Where(n => n.Contains('@')))
+        {
+            if (Dim(d, name) is not { } dim) continue;
+            try
+            {
+                double v = dim.SystemValue;
+                int type = dim.GetType();
+                if (!double.IsFinite(v)) continue;
+                if (type == (int)swDimensionParamType_e.swDimensionParamTypeDoubleLinear) known[name] = v / lin;
+                else if (type == (int)swDimensionParamType_e.swDimensionParamTypeDoubleAngular) known[name] = v / ang;
+                else if (type == (int)swDimensionParamType_e.swDimensionParamTypeInteger) known[name] = v;
+            }
+            catch (COMException ex) when (!ComArgs.IsDisconnect(ex)) { /* not read: the rows over it are not judged */ }
+        }
+        return known;
+    }
 
     // ------------------------------------------------------------------ configurations
 

@@ -42,7 +42,7 @@ public class EquationReadbackTests
             Row("W", "100mm", 100), Row("D1@Sketch1", "59.614mm", 59, global: false),
         };
         var m = EquationReadback.Misreads(rows, Lin, Ang);
-        Assert.Equal(["g", "k", "s"], m.Select(x => x.Lhs));
+        Assert.Equal(["g", "k", "s", "h"], m.Select(x => x.Lhs)); // "h" from others, read 0 (S118)
         Assert.Equal(60, m[0].Read);
         string sign = EquationReadback.Sign(m);
         Assert.Contains("\"g\" = 60.4mm as 60", sign);
@@ -134,7 +134,7 @@ public class EquationReadbackTests
         Assert.Equal(["D1@Sketch1", "D2@Sketch1", "D1@Boss-Extrude1", "half"], m.Select(x => x.Lhs));
         Assert.All(m, x => Assert.True(x.FromOthers));
         string sign = EquationReadback.Sign(m);
-        Assert.Contains("all 4 rows defined from globals that read non-zero as 0", sign);
+        Assert.Contains("all 4 rows defined from others that evaluate to non-zero as 0", sign);
         Assert.Contains("D1@Sketch1", sign);
         Assert.Contains("until it is restarted", sign);
 
@@ -144,7 +144,7 @@ public class EquationReadbackTests
         Assert.Contains("the expression is likely not at fault", state.Message);
         Assert.DoesNotContain("Check the expression", state.Hint);
         Assert.Contains("restart SOLIDWORKS", state.Hint);
-        Assert.Contains("all 4 rows defined from globals", EquationReadback.ListWarning(m));
+        Assert.Contains("all 4 rows defined from others", EquationReadback.ListWarning(m));
     }
 
     [Fact]
@@ -166,9 +166,9 @@ public class EquationReadbackTests
     }
 
     [Fact]
-    public void A_single_row_read_0_or_rows_over_a_global_of_0_are_not_judged()
+    public void A_row_that_is_truly_0_or_over_a_name_with_no_value_is_not_judged()
     {
-        // One row alone can be 0 on a healthy part; a row over a global of 0 (or over a name with no row) can be 0 too.
+        // A row that evaluates to 0 is 0 on a healthy part too; a name with no row and no value read is not evaluated.
         Assert.Empty(EquationReadback.Misreads([Row("g", "60mm", 60), Row("h", "60mm", 60), Row("gap", "\"g\" - \"h\"", 0)], Lin, Ang));
         var rows = new[]
         {
@@ -177,6 +177,104 @@ public class EquationReadbackTests
             Row("D3@Sketch1", "\"X\" * 2", 0, global: false), Row("D4@Sketch1", "\"D1@Sketch2\" * 2", 0, global: false),
         };
         Assert.Empty(EquationReadback.Misreads(rows, Lin, Ang));
+    }
+
+    // S118's probe: the rows the sign did not judge when a part's derived rows all read 0 with no warning. Each is judged
+    // by its expression evaluated from the rows' own definitions (and, for a dimension with no row, its value in the model).
+    [Fact]
+    public void Rows_over_a_dimension_or_a_derived_global_that_read_0_are_the_sign()
+    {
+        // A length decoupled from a pitch: a chain through a derived global and through a dimension row.
+        var rows = new[]
+        {
+            Row("L", "120mm", 120), Row("n", "4", 4), Row("pitch", "\"L\" / \"n\"", 0),
+            Row("D1@Sketch1", "\"pitch\" * 3", 0, global: false),
+            Row("D2@Sketch1", "\"D1@Sketch1\" / 2", 0, global: false),
+        };
+        var m = EquationReadback.Misreads(rows, Lin, Ang);
+        Assert.Equal(["pitch", "D1@Sketch1", "D2@Sketch1"], m.Select(x => x.Lhs));
+        Assert.All(m, x => Assert.True(x.FromOthers));
+    }
+
+    [Fact]
+    public void A_row_over_a_dimension_with_no_row_is_judged_from_the_dimension_s_value()
+    {
+        var rows = new[]
+        {
+            Row("W", "120mm", 120),
+            Row("D1@Sketch1", "\"W\" - \"D3@Sketch1\"", 0, global: false),
+            Row("D2@Sketch1", "\"D3@Sketch1\" * 2", 0, global: false),
+        };
+        Assert.Equal(["D3@Sketch1"], EquationReadback.NamesWithNoRow(rows.Select(r => r.Text)));
+        var known = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["D3@Sketch1"] = 20 };
+        Assert.Equal(["D1@Sketch1", "D2@Sketch1"], EquationReadback.Misreads(rows, Lin, Ang, known).Select(x => x.Lhs));
+        // Its value not read: not judged.
+        Assert.Empty(EquationReadback.Misreads(rows, Lin, Ang));
+    }
+
+    [Fact]
+    public void A_single_row_that_evaluates_to_non_zero_and_reads_0_is_the_sign()
+    {
+        var m = EquationReadback.Misreads([Row("W", "120mm", 120), Row("D1@Boss-Extrude1", "\"W\" / 2", 0, global: false)], Lin, Ang);
+        Assert.Equal(["D1@Boss-Extrude1"], m.Select(x => x.Lhs));
+        Assert.Contains("the one row defined from others that evaluate to non-zero as 0 (\"D1@Boss-Extrude1\")", EquationReadback.Sign(m));
+    }
+
+    [Fact]
+    public void A_row_that_reads_its_numbers_alone_counts_as_read_in_the_state()
+    {
+        // In the state a row read its literal part, the names taken as 0 ("W" + 5mm as 5).
+        var rows = new[]
+        {
+            Row("W", "120mm", 120), Row("D1@Sketch1", "\"W\" + 5mm", 5, global: false),
+            Row("D2@Sketch1", "\"W\"", 0, global: false),
+        };
+        var m = EquationReadback.Misreads(rows, Lin, Ang);
+        Assert.Equal(["D1@Sketch1", "D2@Sketch1"], m.Select(x => x.Lhs));
+        Assert.Contains("names taken as 0", EquationReadback.Sign(m));
+    }
+
+    [Fact]
+    public void The_widened_rows_read_right_or_truly_0_or_not_evaluable_show_no_sign()
+    {
+        var known = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["D3@Sketch1"] = 20 };
+        var healthy = new[]
+        {
+            Row("L", "120mm", 120), Row("n", "4", 4), Row("pitch", "\"L\" / \"n\"", 30),
+            Row("D1@Sketch1", "\"pitch\" * 3", 90, global: false), Row("D2@Sketch1", "\"D1@Sketch1\" / 2", 45, global: false),
+            Row("D4@Sketch1", "\"L\" - \"D3@Sketch1\"", 100, global: false), Row("D5@Sketch1", "\"L\" + 5mm", 125, global: false),
+        };
+        Assert.Empty(EquationReadback.Misreads(healthy, Lin, Ang, known));
+        // Read in SI, as the value may be.
+        Assert.Empty(EquationReadback.Misreads([Row("W", "120mm", 120), Row("D1@Sketch1", "\"W\" / 2", 0.06, global: false)], Lin, Ang));
+        // Truly 0 through a chain; an unknown name SOLIDWORKS keeps and reads 0; a function; a power; a division by 0.
+        var notJudged = new[]
+        {
+            Row("g", "60mm", 60), Row("h", "60mm", 60), Row("gap", "\"g\" - \"h\"", 0), Row("z", "\"n\"", 0), Row("n", "0", 0),
+            Row("D1@Sketch1", "\"gap\" * 2", 0, global: false), Row("D2@Sketch1", "\"Nope\" * 2", 0, global: false),
+            Row("D3@Sketch1", "sin(\"g\")", 0, global: false), Row("D4@Sketch1", "\"g\" ^ 2 ^ 2", 0, global: false),
+            Row("D5@Sketch1", "\"g\" / \"n\"", 0, global: false), Row("D6@Sketch1", "\"g\" 'note", 0, global: false),
+        };
+        Assert.Empty(EquationReadback.Misreads(notJudged, Lin, Ang));
+    }
+
+    [Fact]
+    public void Expressions_evaluate_in_document_units()
+    {
+        double? Ev(string rhs) => EquationReadback.Evaluate(rhs, n => n == "W" ? 120 : null, Lin, Ang);
+        Assert.Equal(125, Ev("\"W\" + 5mm")!.Value, 9);
+        Assert.Equal(145.4, Ev("\"W\" + 1in")!.Value, 9);
+        Assert.Equal(-50, Ev("-(\"W\" - 20mm) / 2")!.Value, 9);
+        Assert.Equal(30, Ev("30deg")!.Value, 9);
+        Assert.Equal(250, Ev("2 * \"W\" + 1cm")!.Value, 9);
+        Assert.Equal(14400, Ev("\"W\" ^ 2")!.Value, 9);
+        Assert.Equal(-4, Ev("-2 ^ 2")!.Value, 9);
+        Assert.Null(Ev("2 ^ 3 ^ 2"));
+        Assert.Null(Ev("\"X\" + 1mm"));
+        Assert.Null(Ev("\"W\" / 0"));
+        Assert.Null(Ev("abs(\"W\")"));
+        Assert.Null(Ev("3furlong"));
+        Assert.Null(Ev("\"W\" +"));
     }
 
     [Fact]

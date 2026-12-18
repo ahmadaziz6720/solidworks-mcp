@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1253,8 +1253,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - Added 2026-12-18 on the owner's word ("lo stop di grup 5 sampe build dan bisa kepake"): this session stops once group 5's release is registered in the three projects; group 5's scenario test and what follows go to the next session
 - [x] S253: committed (default `this`, what it did, now warning of the configurations that differ; asm_component_set's description changed, asm_component_move's trimmed, `docs/tools.md` regenerated, catalog 253 603 of 253 604 bytes; default model, 164k tokens, 14.5 min, 68 calls; 3f81dbf)
 - [x] S229: committed (default `all`, what it did; the assembly template's 'Default' suppresses new mates, now warned of; asm_mate_add's description changed, its own text trimmed, `docs/tools.md` regenerated; default model, 189k tokens, 22 min, 86 calls; it watched its live test by a background `Monitor`, against the brief's foreground rule, with no harm; 6eea4c3)
-- [x] S191: committed (`flip` left out now keeps the side: a crossed mate made again flipped, once, and said; the side rule of the item held live; an older test given `flip: false` for its precondition; asm_mate_add's description changed and trimmed, `docs/tools.md` regenerated; default model, 211k tokens, 77 min, 103 calls, most of it one 11-test batch moved to the background and ended for low memory, rerun after a SOLIDWORKS restart; lesson written)
-- [ ] S118: probed
+- [x] S191: committed (`flip` left out now keeps the side: a crossed mate made again flipped, once, and said; the side rule of the item held live; an older test given `flip: false` for its precondition; asm_mate_add's description changed and trimmed, `docs/tools.md` regenerated; default model, 211k tokens, 77 min, 103 calls, most of it one 11-test batch moved to the background and ended for low memory, rerun after a SOLIDWORKS restart; lesson written; e74935b)
+- [x] S118: probed (found: the sign judged only rows of two or more non-zero globals; each row now evaluated from the rows' own definitions, a dimension with no row read from the model, one judged row enough; rows with a function or chained power left unjudged, looser than before; no description changed; default model, 205k tokens, 16 min, 89 calls)
 - [ ] Group 5: full live tests and release (build: )
 - [ ] Group 5: scenario test (session id: ), its entry committed and sorted
 - [ ] S109: probed
@@ -3952,111 +3952,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S118 - S112's sign misses S92's state when the globals are whole numbers: every derived row read 0 with no warning, and a batch refused blaming the expression, reported `ok` - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-030022`), point
-5, on S112's fix (Closed); S92's state met live. A part with ten globals, all set to whole
-numbers (`120mm`, `80mm`, ...), and thirteen dimension equations driven by them, opened
-read-only as the session's first equation read: `equation_list` read the ten globals right
-and every one of the thirteen dimension rows `"value":0`, reported `ok`, no warning. One
-batch `equation_set` of the ten globals to new values: `VERIFY_FAILED` "SOLIDWORKS kept the
-previous equation "<global>"= 120mm and did not take 140mm (a value the dimension can't
-have, such as 0?) ... and 6 more", hint "Check the expression (units, quoted names, existing
-variables)", rolled back: the expression blamed, S112 (a)'s restart wording absent. Cause:
-S112's sign is a global set to a plain number that reads back another value; in the state
-only a decimal number reads wrong (cut at the point) and a whole number reads right, so a
-document whose globals are whole numbers shows no sign though every derived row reads 0. The
-single `Add2` refusal on a new part did name the state (S116's proof, point 1).
-
-Local, in group 2's files (`EquationReadback.cs`, the equation tools).
-Decided 2026-11-22 by the run, not the owner: the sign is also a dimension row that reads 0
-while the globals it uses read non-zero (or a dimension row's value against the dimension's
-own value read from the model); and in a batch where every row is refused while that sign
-shows, the refusal names the state and the restart before the expression. Test to start
-from: the interop-free rule by unit tests (fails now: no such rule); the live equation tests
-passing in the good state. Default model.
-Decided 2026-11-22 by the run, not the owner: taken into group 4, by the run's rule "a new
-point, small and in the group's files, a later step of this run ... taken into the next
-group", because it extends S112's own sign and message in the equation files, found by group
-3's check.
-Cause: S112's sign judged only a global set to a plain number; in the state a whole number
-reads right, and the rows defined from others, which all read 0, were not judged, so
-`Misreads` came back empty and both tools went on as in the good state.
-Fix: `EquationReadback.Misreads` (`src/SolidWorksMcp.Core/Services/EquationReadback.cs`) also
-judges the rows that are not a plain number and use only globals of the document that read
-non-zero: when two or more such rows have a value and every one of them reads 0, each is
-named (`GlobalMisread.FromOthers`), and `Sign` reads "SOLIDWORKS reads all 13 rows defined
-from globals that read non-zero as 0 ("D1@Sketch1", ... and 10 more): rows over non-zero
-values all read 0, the sign of the state ...". `equation_list` and `equation_set` read the
-sign through `Misreads` already, so the list warns, and a batch refused while it shows (the
-scenario test's ten globals) names the state and the restart with S112's hint in place of
-"Check the expression", "kept the previous equation" dropping its guess at the value. How
-it keeps a healthy part clean: a row over a global of 0, over a dimension or over a name
-with no row is not judged, one such row alone is not judged, and one row of 0 beside
-another that is not (`"g" - "h"` with `g` = `h`) shows no sign. No description changed.
-Before: the new `EquationReadbackTests.Every_row_from_non_zero_globals_read_0_is_the_sign_when_the_globals_are_whole_numbers`
-(three whole-number globals read right, three dimension rows and a global from them read
-0) failed, "Assert.Equal() Failure: Collections differ ... Expected: ["D1@Sketch1",
-"D2@Sketch1", "D1@Boss-Extrude1", "half"] Actual: []". After: it passes, with three more
-new tests for a healthy part (the same rows read right; a 0 beside a non-zero row; a single
-row of 0 and rows over a global of 0, a dimension or an unknown name: no sign), unit tests
-343/343; live, every test that calls `equation_list` or `equation_set` (the eleven of
-`PropertiesLiveTests`, six of `FeatureManagementLiveTests`, three of `AssemblyLiveTests`,
-the equal chamfer one of `PartFeatureLiveTests`), 21/21 in the good state, no warning where
-none was; `PropertiesOfflineTests` 22/22; `check_repo` ok. No live case of the state (S92
-(c)'s probe did not bring it on): the new sign is proved by the unit tests only.
-Made stricter: `equation_list` and `equation_set` warn, and a refusal names the state, on a
-document where every row from non-zero globals reads 0; nothing that passed is refused.
-Decided 2026-11-22 by the run, not the owner: the sign is a row over non-zero globals read 0,
-judged from the rows alone, not a dimension row against the dimension's value read from the
-model, because it needs no other read of the model, covers a global defined from others as
-well, and stays interop-free for the unit tests.
-Decided 2026-11-22 by the run, not the owner: the rows count only when two or more of them
-are judged and every one reads 0, because one row from globals can be 0 on a healthy part
-(`"g" - "h"`), and a sign on it would tell the user to restart a healthy SOLIDWORKS; a
-document with one such row in the state stays unflagged, as before.
-Decided 2026-11-22 by the run, not the owner: an all-refused batch names the state through
-the widened sign (S112's rule: any refusal while the sign shows), not by the count of
-refused rows alone, because a batch of values the dimensions can't take is refused the same
-way in the good state, where the restart would be a false lead.
-Local: on `sw2023`, `ed486b0`; in build `20261122-142805`. Upstream: not yet
-decided.
-Checked 2026-11-22 by the run's check (build 20261122-142805, point 8): SOLIDWORKS was in the
-good state. A part with ten whole-number globals and thirteen rows from them listed every row
-right, no warning; the ten globals changed in one batch and back, 173 487.816 then 108 553.103
-mm³, no warning; on a probe part a global `"W" - "V" - 1mm` reading 0 beside rows that read
-non-zero gave only the old "evaluates to 0" line. So no false alarm in the good state; the
-state did not come on, and the new sign and the refusal's wording were not seen live.
-Decided 2026-11-22 by the run, not the owner: the proof moved to a session that meets S92's
-state, because the state cannot be brought on at will (S92 (c)'s probe did not reproduce it)
-and a check in the good state shows only that the sign raises no false alarm; the unit tests
-hold the rule meanwhile.
-Checked 2026-11-25 by two working sessions in S92's state (findings 2026-11-25, "reading two
-parts the owner had edited by hand", point 1; "a swept shell part with mirrored tabs", point
-1), build `20261124-174916`: the warning of the state fired both times and was right, but in
-both the negative globals read 0, so S112's own sign fired as well, and in the first the
-derived rows read their literal part, not 0, which this sign does not judge. The widened sign
-alone was not seen live; the proof stays a session in the state whose globals read right.
-Checked 2026-12-04 by a working session in S92's state (findings 2026-12-04, "reading three
-printed parts against their models", point 1), build `20261130-090728`: globals read rounded (`103.278mm`
-as 103) and all 24 derived rows read 0, and the warning fired, right; but the decimal globals
-reading wrong fire S112's own sign too, so the widened sign alone was again not seen live. The
-proof stays a session in the state whose globals read right.
-Failed 2026-12-09 (findings 2026-12-09, "two driven parts re-parameterised (a length decoupled
-from a pitch", point 1), build `20261130-090728`, which has the fix (`ed486b0`, in build
-`20261122-142805`): in S92's state, the first `equation_list` of a part whose globals are whole
-numbers showed its derived rows at 0 with no warning; the next part's decimal globals read
-rounded, and S112's sign fired there. Not known: which rows the first part held (a row over a
-dimension, or over a name with no row, is not judged), so whether the widened rule missed them
-or did not apply to them. Back to Open 2026-12-12 by the sort, a probe of those rows first.
-A line 2026-12-18 (findings 2026-12-13 (3), point 1), build `20261130-090728`: the widened sign
-seen live for the first time, and right: "all 3 rows defined from globals that read non-zero as
-0" on a part, before any write. So the rule works where its rows are judged; the probe is of the
-rows of 2026-12-09 it did not judge.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the probe as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
@@ -5842,3 +5737,183 @@ Decided 2026-12-18 by the run, not the owner: when the flipped remake fails or c
 SOLIDWORKS first solved it and warned, not refused, because that mate was right and verified, and refusing would cost
 the caller a mate the tool had.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S118 - S112's sign misses S92's state when the globals are whole numbers: every derived row read 0 with no warning, and a batch refused blaming the expression, reported `ok` - BUILT 2026-12-18, proof: the scenario test of the group 5 build (no false alarm; the state by its unit tests)
+
+Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-030022`), point
+5, on S112's fix (Closed); S92's state met live. A part with ten globals, all set to whole
+numbers (`120mm`, `80mm`, ...), and thirteen dimension equations driven by them, opened
+read-only as the session's first equation read: `equation_list` read the ten globals right
+and every one of the thirteen dimension rows `"value":0`, reported `ok`, no warning. One
+batch `equation_set` of the ten globals to new values: `VERIFY_FAILED` "SOLIDWORKS kept the
+previous equation "<global>"= 120mm and did not take 140mm (a value the dimension can't
+have, such as 0?) ... and 6 more", hint "Check the expression (units, quoted names, existing
+variables)", rolled back: the expression blamed, S112 (a)'s restart wording absent. Cause:
+S112's sign is a global set to a plain number that reads back another value; in the state
+only a decimal number reads wrong (cut at the point) and a whole number reads right, so a
+document whose globals are whole numbers shows no sign though every derived row reads 0. The
+single `Add2` refusal on a new part did name the state (S116's proof, point 1).
+
+Local, in group 2's files (`EquationReadback.cs`, the equation tools).
+Decided 2026-11-22 by the run, not the owner: the sign is also a dimension row that reads 0
+while the globals it uses read non-zero (or a dimension row's value against the dimension's
+own value read from the model); and in a batch where every row is refused while that sign
+shows, the refusal names the state and the restart before the expression. Test to start
+from: the interop-free rule by unit tests (fails now: no such rule); the live equation tests
+passing in the good state. Default model.
+Decided 2026-11-22 by the run, not the owner: taken into group 4, by the run's rule "a new
+point, small and in the group's files, a later step of this run ... taken into the next
+group", because it extends S112's own sign and message in the equation files, found by group
+3's check.
+Cause: S112's sign judged only a global set to a plain number; in the state a whole number
+reads right, and the rows defined from others, which all read 0, were not judged, so
+`Misreads` came back empty and both tools went on as in the good state.
+Fix: `EquationReadback.Misreads` (`src/SolidWorksMcp.Core/Services/EquationReadback.cs`) also
+judges the rows that are not a plain number and use only globals of the document that read
+non-zero: when two or more such rows have a value and every one of them reads 0, each is
+named (`GlobalMisread.FromOthers`), and `Sign` reads "SOLIDWORKS reads all 13 rows defined
+from globals that read non-zero as 0 ("D1@Sketch1", ... and 10 more): rows over non-zero
+values all read 0, the sign of the state ...". `equation_list` and `equation_set` read the
+sign through `Misreads` already, so the list warns, and a batch refused while it shows (the
+scenario test's ten globals) names the state and the restart with S112's hint in place of
+"Check the expression", "kept the previous equation" dropping its guess at the value. How
+it keeps a healthy part clean: a row over a global of 0, over a dimension or over a name
+with no row is not judged, one such row alone is not judged, and one row of 0 beside
+another that is not (`"g" - "h"` with `g` = `h`) shows no sign. No description changed.
+Before: the new `EquationReadbackTests.Every_row_from_non_zero_globals_read_0_is_the_sign_when_the_globals_are_whole_numbers`
+(three whole-number globals read right, three dimension rows and a global from them read
+0) failed, "Assert.Equal() Failure: Collections differ ... Expected: ["D1@Sketch1",
+"D2@Sketch1", "D1@Boss-Extrude1", "half"] Actual: []". After: it passes, with three more
+new tests for a healthy part (the same rows read right; a 0 beside a non-zero row; a single
+row of 0 and rows over a global of 0, a dimension or an unknown name: no sign), unit tests
+343/343; live, every test that calls `equation_list` or `equation_set` (the eleven of
+`PropertiesLiveTests`, six of `FeatureManagementLiveTests`, three of `AssemblyLiveTests`,
+the equal chamfer one of `PartFeatureLiveTests`), 21/21 in the good state, no warning where
+none was; `PropertiesOfflineTests` 22/22; `check_repo` ok. No live case of the state (S92
+(c)'s probe did not bring it on): the new sign is proved by the unit tests only.
+Made stricter: `equation_list` and `equation_set` warn, and a refusal names the state, on a
+document where every row from non-zero globals reads 0; nothing that passed is refused.
+Decided 2026-11-22 by the run, not the owner: the sign is a row over non-zero globals read 0,
+judged from the rows alone, not a dimension row against the dimension's value read from the
+model, because it needs no other read of the model, covers a global defined from others as
+well, and stays interop-free for the unit tests.
+Decided 2026-11-22 by the run, not the owner: the rows count only when two or more of them
+are judged and every one reads 0, because one row from globals can be 0 on a healthy part
+(`"g" - "h"`), and a sign on it would tell the user to restart a healthy SOLIDWORKS; a
+document with one such row in the state stays unflagged, as before.
+Decided 2026-11-22 by the run, not the owner: an all-refused batch names the state through
+the widened sign (S112's rule: any refusal while the sign shows), not by the count of
+refused rows alone, because a batch of values the dimensions can't take is refused the same
+way in the good state, where the restart would be a false lead.
+Local: on `sw2023`, `ed486b0`; in build `20261122-142805`. Upstream: not yet
+decided.
+Checked 2026-11-22 by the run's check (build 20261122-142805, point 8): SOLIDWORKS was in the
+good state. A part with ten whole-number globals and thirteen rows from them listed every row
+right, no warning; the ten globals changed in one batch and back, 173 487.816 then 108 553.103
+mm³, no warning; on a probe part a global `"W" - "V" - 1mm` reading 0 beside rows that read
+non-zero gave only the old "evaluates to 0" line. So no false alarm in the good state; the
+state did not come on, and the new sign and the refusal's wording were not seen live.
+Decided 2026-11-22 by the run, not the owner: the proof moved to a session that meets S92's
+state, because the state cannot be brought on at will (S92 (c)'s probe did not reproduce it)
+and a check in the good state shows only that the sign raises no false alarm; the unit tests
+hold the rule meanwhile.
+Checked 2026-11-25 by two working sessions in S92's state (findings 2026-11-25, "reading two
+parts the owner had edited by hand", point 1; "a swept shell part with mirrored tabs", point
+1), build `20261124-174916`: the warning of the state fired both times and was right, but in
+both the negative globals read 0, so S112's own sign fired as well, and in the first the
+derived rows read their literal part, not 0, which this sign does not judge. The widened sign
+alone was not seen live; the proof stays a session in the state whose globals read right.
+Checked 2026-12-04 by a working session in S92's state (findings 2026-12-04, "reading three
+printed parts against their models", point 1), build `20261130-090728`: globals read rounded (`103.278mm`
+as 103) and all 24 derived rows read 0, and the warning fired, right; but the decimal globals
+reading wrong fire S112's own sign too, so the widened sign alone was again not seen live. The
+proof stays a session in the state whose globals read right.
+Failed 2026-12-09 (findings 2026-12-09, "two driven parts re-parameterised (a length decoupled
+from a pitch", point 1), build `20261130-090728`, which has the fix (`ed486b0`, in build
+`20261122-142805`): in S92's state, the first `equation_list` of a part whose globals are whole
+numbers showed its derived rows at 0 with no warning; the next part's decimal globals read
+rounded, and S112's sign fired there. Not known: which rows the first part held (a row over a
+dimension, or over a name with no row, is not judged), so whether the widened rule missed them
+or did not apply to them. Back to Open 2026-12-12 by the sort, a probe of those rows first.
+A line 2026-12-18 (findings 2026-12-13 (3), point 1), build `20261130-090728`: the widened sign
+seen live for the first time, and right: "all 3 rows defined from globals that read non-zero as
+0" on a part, before any write. So the rule works where its rows are judged; the probe is of the
+rows of 2026-12-09 it did not judge.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the probe as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Probe 2026-12-18 by the run (the step of group 5), offline and live in the good state. The
+sign judged a row only when every name it used was a global that read non-zero, and only two
+or more such rows. The rows of 2026-12-09 are not known, but each of these kinds is missed by
+it: a row over a dimension row (`"D2@Sketch1" = "D1@Sketch1" / 2`); a row over a global
+defined from others (`"pitch" = "L" / "n"` reads 0 in the state itself, so a row over it was
+skipped: a length decoupled from a pitch is that chain, and it leaves one judged row or none);
+a row over a dimension with no row, whose value only the model holds; a single row; and a row
+that reads its numbers alone (`"W" + 5mm` as 5, seen 2026-11-25), which made "every one reads
+0" false. Live, in the good state: on a part whose second extrude was suppressed, the rows
+driving its depth and a global over that depth read their values (8, 9), not 0, so a
+suppressed feature is no source of a false alarm. In the state the model's dimensions read
+right (2026-12-13 (3), point 1).
+Cause: the sign judged a row by the values its names read, which in the state are 0 for every
+row defined from others, and it needed two such rows; so on a part whose derived rows lean on
+derived globals or dimensions, or that has one derived row, it judged too few to fire.
+Fix: `EquationReadback.Misreads` (`src/SolidWorksMcp.Core/Services/EquationReadback.cs`)
+evaluates each row that is not a plain number from the rows' own definitions
+(`EquationReadback.Evaluate`, new: numbers with their unit in document units, quoted names,
+`+ - * / ^` and brackets), through globals, dimension rows, globals defined from others and the
+dimensions with no row, which `PropertiesService.DimensionsWithNoRow` (new) reads from the model
+in document units (`ReadForSign`, new, for `equation_list`; `equation_set` reads them before and
+after its write). A row whose value is neither 0 nor its numbers alone is judged; when every
+judged row reads 0 or its numbers alone, and not its value (document units or SI), each is
+named, one row being enough. The sign reads "the one row" or "all <n> rows defined from others
+that evaluate to non-zero as 0", with "or as their numbers alone, the names taken as 0" when one
+read so. Not judged, as before or newly: a row with a function (`sin`, `abs`, `iif` ...), a
+comment, a chained power, a unit not known here or a division by 0; a row over a name that has
+no row and is no dimension (a healthy SOLIDWORKS keeps such an equation and reads it 0); a row
+that evaluates to 0 or to its numbers alone. No description changed.
+Test before: the new `EquationReadbackTests` on the current rule (the new functions stubbed)
+failed 7 of 19: `Rows_over_a_dimension_or_a_derived_global_that_read_0_are_the_sign` "Assert.Equal()
+Failure: Collections differ ... Expected: ["pitch", "D1@Sketch1", "D2@Sketch1"] Actual: []";
+`A_single_row_that_evaluates_to_non_zero_and_reads_0_is_the_sign` "Expected:
+["D1@Boss-Extrude1"] Actual: []"; `A_row_that_reads_its_numbers_alone_counts_as_read_in_the_state`
+"Expected: ["D1@Sketch1", "D2@Sketch1"] Actual: []"; and the old rule judged rows with a
+function or a chained power over non-zero globals
+(`The_widened_rows_read_right_or_truly_0_or_not_evaluable_show_no_sign`: "Assert.Empty() Failure:
+Collection was not empty"). The new live test
+`PropertiesLiveTests.Rows_over_a_dimension_with_no_row_are_judged_from_the_model_and_a_healthy_part_carries_no_warning`
+(a block and a slot; `g` 40mm, `half` = `"g" / 2`, the depth = `"half"`, `k` = the slot's depth
+with no row `* 2`, `u` = the depth `+ 1mm`; no warning, `k` 10; then the state's reads, every row
+from others 0, judged over the part's rows and model) with the model read cut out failed:
+"Assert.Equal() Failure: Collections differ at index 2 Expected: "k" Actual: "u"".
+Tests after: `EquationReadbackTests` 19/19 (six new, three changed for the wording and for `"h"`
+now named in the decimal case), unit tests 392/392; live, the new test and every test that calls
+`equation_list` or `equation_set` (`PropertiesLiveTests` 12, `FeatureManagementLiveTests` 6,
+`ConfigurationLiveTests` 2, `AssemblyLiveTests` 2, `PartFeatureLiveTests` 1,
+`SketchEditLiveTests` 1) 24/24 in the good state, no warning where none was; `check_repo` ok.
+Made stricter: `equation_list` and `equation_set` warn, and a refused batch names the state, on a
+document whose rows over derived globals, dimension rows or dimensions with no row, or whose one
+derived row, read as in S92's state. Made looser: a row with a function or a chained power is no
+longer judged (it was when its names were non-zero globals), as its value is not known here.
+Decided 2026-12-18 by the run, not the owner: a row is judged by its expression evaluated from
+the rows' definitions, not by the values its names read, because the definitions hold in the
+state where the reads do not (a global defined from others reads 0 there), and a row that is 0
+on a healthy part (`"g" - "h"`) is then left out by its value.
+Decided 2026-12-18 by the run, not the owner: one judged row is enough, in place of the decision
+of 2026-11-22 (two or more), because that decision guarded against a row that is 0 on a healthy
+part, which the evaluation now leaves out, and the probe found no healthy row that evaluates to
+non-zero and reads 0 (a suppressed feature's rows read their values).
+Decided 2026-12-18 by the run, not the owner: a dimension with no row is read from the model
+(its system value in document units; linear, angular and count only), because the state
+misreads equations but not the model's dimensions (2026-12-13 (3)), the rule itself stays
+interop-free, and it costs one read per such name per call.
+Decided 2026-12-18 by the run, not the owner: a row that reads its numbers alone counts as read
+in the state, because a session saw it so (2026-11-25), and a healthy SOLIDWORKS reads the row's
+value, which the rule asks to differ from those numbers.
+Decided 2026-12-18 by the run, not the owner: rows with a function stay unjudged, because the
+units SOLIDWORKS' functions take (an angle in degrees or radians) were not probed and a value
+guessed wrong would be a false alarm telling the user to restart a healthy SOLIDWORKS.
+Decided 2026-12-18 by the run, not the owner: the proof is the scenario test of the group 5
+build for no false alarm on a part with these rows, the state itself by the unit tests and the
+first session that meets it, because the state cannot be brought on at will (S92 (c)).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
