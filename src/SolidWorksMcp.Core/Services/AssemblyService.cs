@@ -77,6 +77,11 @@ public sealed record AsmMateRequest
     /// <summary>rack_pinion: rack travel per pinion revolution (π × pitch diameter).</summary>
     public double? PitchMm { get; init; }
     public bool KeepOnFailure { get; init; }
+    /// <summary>
+    /// S229: the assembly configurations the mate is active in: "all" (the default, what SOLIDWORKS does) or "this" (the
+    /// active one; suppressed in the others).
+    /// </summary>
+    public string? Configs { get; init; }
 }
 
 /// <summary>asm_component_set options (null = leave as it is).</summary>
@@ -217,6 +222,10 @@ public sealed class AsmMateAddResult : ToolResult
     /// <summary>The components the mate moved, by full name: a nested one when it moved in its subassembly (S78 a).</summary>
     public IReadOnlyList<string>? Moved { get; init; }
     public IReadOnlyList<ResolvedInfo>? Resolved { get; init; }
+    /// <summary>all | this (S229).</summary>
+    public required string Configs { get; init; }
+    /// <summary>The assembly configurations the mate is active in (S229), read back: the active one first.</summary>
+    public IReadOnlyList<string>? Configurations { get; init; }
 }
 
 public sealed class AsmMateListResult : ToolResult
@@ -606,7 +615,8 @@ public sealed partial class AssemblyService(SwSession session)
         if (q.A is null || q.B is null)
             throw SwException.InvalidArgument("'a' and 'b' are required: the two entities to mate.",
                 "E.g. a:{component:'base-1', name:'top'}, b:{component:'lid-1', name:'top'}; faces: {component:'lid-1', at:[x,y,z]} (part mm).");
-        return session.RunAsync("asm_mate_add", ctx => MateAdd(ctx, q, type, typeName, align, spec),
+        bool all = FeatureManagementLogic.ParseConfigs(q.Configs ?? "all") == (int)swInConfigurationOpts_e.swAllConfiguration;
+        return session.RunAsync("asm_mate_add", ctx => MateAdd(ctx, q, type, typeName, align, spec, all),
             RunOptions.Write(q.Doc) with { Timeout = Long(90) }, ct);
     }
 
@@ -687,7 +697,7 @@ public sealed partial class AssemblyService(SwSession session)
         return new MateSpec(dist, ang, minD, maxD, minA, maxA, ratio, pitch, limits);
     }
 
-    private static AsmMateAddResult MateAdd(SwContext ctx, AsmMateRequest q, int type, string typeName, int align, MateSpec spec)
+    private static AsmMateAddResult MateAdd(SwContext ctx, AsmMateRequest q, int type, string typeName, int align, MateSpec spec, bool all)
     {
         var asm = ctx.Assembly();
         var d = (IModelDoc2)asm;
@@ -775,6 +785,7 @@ public sealed partial class AssemblyService(SwSession session)
 
         var main = created.FirstOrDefault(m => Safe(() => m.Mate.Type, -1) == type) ?? created[0];
         var checks = new List<string>();
+        List<string>? active = null;
         string? problem = null;
         string code = ErrorCodes.VerifyFailed;
         try
@@ -813,6 +824,7 @@ public sealed partial class AssemblyService(SwSession session)
                         checks.Add(side.Line);
                         if (side.Warning is not null) ctx.Warn(side.Warning);
                     }
+                    if (problem is null) (active, problem) = MateConfigs(ctx, d, created, all, checks);
                 }
             }
         }
@@ -844,7 +856,46 @@ public sealed partial class AssemblyService(SwSession session)
             Components = infos,
             Moved = moved.Count > 0 ? moved : null,
             Resolved = resolved,
+            Configs = all ? "all" : "this",
+            Configurations = active,
         };
+    }
+
+    /// <summary>
+    /// S229: a new mate is active in every assembly configuration that does not suppress new mates. With configs 'this' it
+    /// is suppressed in the others (IFeature.SetSuppression2 for the named configurations); each configuration's state is
+    /// read back (IsSuppressed2). Returns the configurations it is active in, the active one first, or the problem.
+    /// </summary>
+    private static (List<string>? Active, string? Problem) MateConfigs(SwContext ctx, IModelDoc2 d, List<MateFeat> created, bool all,
+        List<string> checks)
+    {
+        string current = d.ConfigurationManager?.ActiveConfiguration?.Name ?? "";
+        var names = d.ConfigNames().OrderBy(n => string.Equals(n, current, StringComparison.Ordinal) ? 0 : 1).ToArray();
+        if (names.Length < 2) return ([current], null);
+        var others = names.Skip(1).ToArray();
+        const int Specify = (int)swInConfigurationOpts_e.swSpecifyConfiguration;
+        if (!all)
+            foreach (var m in created)
+                m.Feature.SetSuppression2((int)swFeatureSuppressionAction_e.swSuppressFeature, Specify, others);
+        // IsSuppressed2(Specify, names) answers in the document's configuration order, not the order of names: one at a time.
+        var problems = new List<string>();
+        var active = names.ToList();
+        foreach (var m in created)
+            foreach (string n in names)
+            {
+                if (SwExt.Bools((object?)m.Feature.IsSuppressed2(Specify, new[] { n })) is not [bool off])
+                    return (null, $"the suppression of '{m.Name}' in '{n}' could not be read");
+                if (off) active.Remove(n);
+                if (off && n == current) problems.Add($"'{m.Name}' is suppressed in the active configuration '{n}'");
+                else if (!off && !all && n != current) problems.Add($"'{m.Name}' is still active in '{n}'");
+            }
+        if (problems.Count > 0) return (null, string.Join("; ", problems));
+        var left = others.Where(n => !active.Contains(n)).ToList();
+        if (!all) checks.Add($"active in '{current}' only, suppressed in {string.Join(", ", others.Select(n => $"'{n}'"))}");
+        else if (left.Count == 0) checks.Add($"active in all {names.Length} configurations");
+        else ctx.Warn($"Suppressed in {string.Join(", ", left.Select(n => $"'{n}'"))}: set to suppress new features and mates. " +
+                      "feature_suppress_set {configs:'all'} unsuppresses it there.");
+        return (active, null);
     }
 
     /// <summary>

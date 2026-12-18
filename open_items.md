@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1247,8 +1247,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S257: committed (a component whose file is gone reads suppressed below the top level, so its file check never ran; Sonnet, 95k tokens, 4 min, 36 calls; 0826a01)
 - [x] S252: committed (the first subagent stopped mid-probe by the 5-hour usage limit, its hook stashed as `run-1127-S252` in 9c30aa6; a fresh one applied it, found the cause, removed the hook and dropped the stash: assigning `Equation(i)` writes every configuration, `SetEquationAndConfigurationOption(i, text, 1, null)` the active one; equation_set's description changed, `docs/tools.md` regenerated; default model, 175k tokens, 17 min, 66 calls; 52f46eb)
 - Added 2026-12-18 on the owner's word ("lo stop di grup 5 sampe build dan bisa kepake"): this session stops once group 5's release is registered in the three projects; group 5's scenario test and what follows go to the next session
-- [x] S253: committed (default `this`, what it did, now warning of the configurations that differ; asm_component_set's description changed, asm_component_move's trimmed, `docs/tools.md` regenerated, catalog 253 603 of 253 604 bytes; default model, 164k tokens, 14.5 min, 68 calls)
-- [ ] S229: committed
+- [x] S253: committed (default `this`, what it did, now warning of the configurations that differ; asm_component_set's description changed, asm_component_move's trimmed, `docs/tools.md` regenerated, catalog 253 603 of 253 604 bytes; default model, 164k tokens, 14.5 min, 68 calls; 3f81dbf)
+- [x] S229: committed (default `all`, what it did; the assembly template's 'Default' suppresses new mates, now warned of; asm_mate_add's description changed, its own text trimmed, `docs/tools.md` regenerated; default model, 189k tokens, 22 min, 86 calls; it watched its live test by a background `Monitor`, against the brief's foreground rule, with no harm)
 - [ ] S191: committed
 - [ ] S118: probed
 - [ ] Group 5: full live tests and release (build: )
@@ -4487,20 +4487,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S229 - `asm_mate_add` takes no configurations: a new mate comes in unsuppressed where the mate it replaces was suppressed - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-10 ("a broken rebuild warning traced", point 4), build
-`20261130-090728`. In an assembly with two configurations, a new mate came in unsuppressed in
-the other configuration, where the mate it replaced had been suppressed; the result does not
-say so and there is no `configs` option. Workaround: `config_activate`, `feature_suppress_set
-{configs:"this"}`, a rebuild, back (+4 calls).
-
-Proposed by the session: a `configs` option on `asm_mate_add`, or the result naming the
-configurations the mate is active in. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S230 - Documents an earlier server process opened cannot be closed on the user's word, and a `vba_run` that closes its own target returns `ENTITY_STALE` - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-09 ("four subassemblies placed", point 2), build
@@ -5742,3 +5728,66 @@ configuration, those already as asked included, and `changed` names those set, b
 holds the state asked for.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
+
+### S229 - `asm_mate_add` takes no configurations: a new mate comes in unsuppressed where the mate it replaces was suppressed - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+Sorted out of the entry of 2026-12-10 ("a broken rebuild warning traced", point 4), build
+`20261130-090728`. In an assembly with two configurations, a new mate came in unsuppressed in
+the other configuration, where the mate it replaced had been suppressed; the result does not
+say so and there is no `configs` option. Workaround: `config_activate`, `feature_suppress_set
+{configs:"this"}`, a rebuild, back (+4 calls).
+
+Proposed by the session: a `configs` option on `asm_mate_add`, or the result naming the
+configurations the mate is active in. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: `asm_mate_add` made the mate in the assembly's active configuration and left its state in the others to
+SOLIDWORKS: active in each, except one set to suppress new features and mates (`IConfiguration.SuppressNewFeatures`),
+where it comes in suppressed; the result named no configuration.
+Fix: `asm_mate_add` takes `configs: all | this` (default `all`, what it did). With `this`, once the mate is verified, it
+is suppressed in every other configuration (`IFeature.SetSuppression2(swSuppressFeature, swSpecifyConfiguration,
+names)`). In a document of more than one configuration each configuration's state of the new mate is read back
+(`IsSuppressed2`, one name at a time: asked for several, it answers in the document's order, whatever the order asked);
+with `this` a mate still active in another configuration, or suppressed in the active one, is `VERIFY_FAILED` and rolled
+back; a check line reads "active in 'Default' only, suppressed in 'Second'" or "active in all 2 configurations". With
+`all`, a configuration set to suppress new mates is named in a warning ("Suppressed in 'Default': set to suppress new
+features and mates. feature_suppress_set {configs:'all'} unsuppresses it there."). The result's `configs` and
+`configurations` (new) name the configurations the mate is active in, the active one first. Paid for by trimming
+`asm_mate_add`'s description and its `flip` and limit parameters (`--check-catalog` 165 tools, 253 602 bytes against
+253 604); `docs/tools.md` regenerated; `docs/solidworks-api-notes.md` (configuration tables) gives the order
+`IsSuppressed2` answers in and `SuppressNewFeatures`.
+Found on the way: the assembly template the live tests use has its 'Default' set to suppress new features and mates, so a
+mate added with another configuration active came in suppressed in 'Default', `ok` and no word: the mirror of this
+item. It is now named in the warning above.
+Test before: `AssemblyLiveTests.A_mate_added_in_one_of_two_configurations_is_suppressed_in_the_other_and_named` (two
+cubes in an assembly of two configurations, a coincident mate added with the first active), run on the current code with
+the `configs` argument and the result's asserts left out (no option to give), failed: "'Coincident1' is active in
+'Second': {"name":"Coincident1","type":"coincident",...}" (no `suppressed`).
+Tests after: that test (`this`: `configs` "this", `configurations` [the first], the check line, suppressed in 'Second';
+the default `all` from 'Second': `configurations` led by 'Second', 'Default' named in the warning and read suppressed
+there, then unsuppressed by the warning's `feature_suppress_set {configs:'all'}`, both mates active in the first, none
+in error; `configs: "Second"` refused `INVALID_ARGUMENT`, no mate added) 1/1; the live tests that add mates
+(`AssemblyLiveTests`, 35 more) 35/35; unit tests 385/385; `check_repo` ok; `--check-catalog` ok (165 tools,
+247.7 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the `all` branch with no
+configuration suppressing new mates ("active in all n configurations"; this machine's template took the warning
+branch), and the rollback of a `this` whose read-back fails (no case fails it).
+Made stricter: a mate added in an assembly of several configurations names the configurations it is active in, and one
+that came in suppressed is named in a warning, where it read `ok` with no word; with `this`, each configuration's state is
+read back.
+Decided 2026-12-18 by the run, not the owner: the default is `all`, because it is what the tool did (a new mate active
+wherever SOLIDWORKS puts it), so today's callers' result stays true, as `equation_set` kept its own; `asm_component_set`
+keeps `this` for the same reason.
+Decided 2026-12-18 by the run, not the owner: with `all`, a configuration set to suppress new features and mates keeps
+the mate suppressed and is named in a warning with the way to unsuppress it, not unsuppressed by the call, because that
+setting is the configuration's own choice, and the warning keeps the result true; `configurations` lists only those it
+is active in.
+Decided 2026-12-18 by the run, not the owner: `configurations` is read back per configuration, not the configurations
+asked for, because the step asks for the configurations the mate is active in, and with `all` SOLIDWORKS decides per
+configuration.
+Decided 2026-12-18 by the run, not the owner: in a document of one configuration nothing more is read and no check line
+added (`configurations` is the active one), so the results of today's single-configuration callers stay as they were.
+Decided 2026-12-18 by the run, not the owner: with `this` the mate is suppressed in the others after it is verified in
+the active configuration, so a mate that fails is rolled back as before, and one whose read-back fails is deleted too.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -2114,6 +2114,66 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, bad.Code);
     }
 
+    [Fact]
+    public async Task A_mate_added_in_one_of_two_configurations_is_suppressed_in_the_other_and_named()
+    {
+        // S229: a mate added in one of two assembly configurations came in active in both, the result naming none.
+        var a = await CubeAsync("cfgMateA");
+        var b = await CubeAsync("cfgMateB");
+        string asm = await NewAssemblyAsync("asm_cfg_mates");
+        string na = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;
+        string nb = (await InsertAsync(asm, b.Path, [37, 23, -15])).Component.Name;
+        var props = new PropertiesService(S);
+        string first = (await props.ConfigListAsync(asm)).Active;
+        await props.ConfigAddAsync(asm, "Second", activate: false);
+
+        // configs 'this': active in the first only, suppressed in 'Second', and the result says so.
+        var one = await Asm.MateAddAsync(new AsmMateRequest
+        {
+            Doc = asm, Type = "coincident", A = Plane(na, "front"), B = Plane(nb, "front"), Configs = "this",
+        });
+        Assert.Null(one.Mate.Suppressed);
+        Assert.Equal("this", one.Configs);
+        Assert.Equal([first], one.Configurations!);
+        Assert.Contains($"active in '{first}' only, suppressed in 'Second'", one.Verified);
+        await props.ConfigActivateAsync(asm, "Second");
+        var inSecond = (await Asm.MateListAsync(asm, 100, 0)).Mates.Single(m => m.Name == one.Mate.Name);
+        Assert.True(inSecond.Suppressed == true, $"'{one.Mate.Name}' is active in 'Second': {ResultJson.Serialize(inSecond)}");
+
+        // The default 'all', from 'Second': active where SOLIDWORKS put it, and named. A configuration that suppresses new
+        // mates (the default template's 'Default' does, IConfiguration.SuppressNewFeatures) is named in a warning instead.
+        var two = await Mate(asm, "coincident", Plane(na, "top"), Plane(nb, "top"));
+        Assert.Equal("all", two.Configs);
+        Assert.Equal("Second", two.Configurations![0]);
+        await props.ConfigActivateAsync(asm, first);
+        var twoInFirst = (await Asm.MateListAsync(asm, 100, 0)).Mates.Single(m => m.Name == two.Mate.Name);
+        if (two.Configurations.Contains(first))
+        {
+            Assert.Equal(["Second", first], two.Configurations);
+            Assert.Contains("active in all 2 configurations", two.Verified);
+            Assert.Null(two.Warnings);
+            Assert.Null(twoInFirst.Suppressed);
+        }
+        else
+        {
+            Assert.Contains(two.Warnings ?? [], w => w.StartsWith($"Suppressed in '{first}': set to suppress new features and mates."));
+            Assert.True(twoInFirst.Suppressed == true, $"'{two.Mate.Name}' is active in '{first}', not named: {ResultJson.Serialize(twoInFirst)}");
+            await new FeatureManagementService(S).SuppressAsync(asm, [two.Mate.Name], false, "all"); // the warning's way
+        }
+        var listed = await Asm.MateListAsync(asm, 100, 0);
+        Assert.Equal(2, listed.Total);
+        Assert.Equal(0, listed.InError);
+        Assert.All(listed.Mates, m => Assert.Null(m.Suppressed));
+
+        // An unknown configs is refused before anything changes.
+        var bad = await Assert.ThrowsAsync<SwException>(() => Asm.MateAddAsync(new AsmMateRequest
+        {
+            Doc = asm, Type = "coincident", A = Plane(na, "right"), B = Plane(nb, "right"), Configs = "Second",
+        }));
+        Assert.Equal(ErrorCodes.InvalidArgument, bad.Code);
+        Assert.Equal(2, (await Asm.MateListAsync(asm, 100, 0)).Total);
+    }
+
     // ------------------------------------------------------------------ asm_component_move
 
     [Fact]

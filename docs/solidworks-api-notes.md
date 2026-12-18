@@ -903,7 +903,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   their values. Read without activating: `IDimension.GetSystemValue3(swSpecifyConfiguration = 3, string[] names)` gives one
   value per name (after a reopen too), except for a dimension an equation drives (a global set per configuration): 0 for
   every configuration but the active one, `GetValue3` the active one's value, rebuilt or not; only activating reads it,
-  and that dirties the document (VERIFIED 2026-12-18). `IFeature.IsSuppressed2(3, names)` gives one flag per name, and a component as a configuration has it comes
+  and that dirties the document (VERIFIED 2026-12-18). `IFeature.IsSuppressed2(3, names)` gives one flag per name, in the
+  document's configuration order whatever the order of `names` (VERIFIED 2026-12-18: `["Second", "Default"]` answered
+  Default's first), so ask one name at a time; `IFeature.SetSuppression2(swSuppressFeature, 3, names)` suppresses a mate
+  in the configurations named only. A new mate comes in suppressed in a configuration whose
+  `IConfiguration.SuppressNewFeatures` is true (an assembly's 'Default' from the template the live tests use had it;
+  VERIFIED 2026-12-18), active in the others. A component as a configuration has it comes
   from `IConfiguration.GetRootComponent3(true).GetChildren()` (suppression and referenced configuration both read
   correctly). A fillet too big for its faces doesn't fail (it overflows); a shell wall thicker than the part does.
 - **Display states.** `IConfiguration.GetDisplayStates()` lists the active configuration's, the active one first;
