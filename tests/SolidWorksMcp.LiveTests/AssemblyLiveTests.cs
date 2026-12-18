@@ -2056,6 +2056,64 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(2, (await Asm.ComponentListAsync(asm, false, 100, 0)).Total);
     }
 
+    [Fact]
+    public async Task Component_set_names_the_assembly_configurations_it_left_as_they_were()
+    {
+        // S253: a component's configuration set with the assembly's 'Second' configuration not active.
+        string doc = await NewPartAsync("cfgs");
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 20, HeightMm = 20 }]);
+        var ex = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, End = "mid_plane", DepthMm = 20 });
+        string depth = ex.Dimensions!.First(d => d.Unit == "mm").Name;
+        var props = new PropertiesService(S);
+        string original = (await props.ConfigListAsync(doc)).Active;
+        await props.ConfigAddAsync(doc, "Tall", activate: true);
+        await new FeatureManagementService(S).DimensionSetAsync(doc, [new DimensionValue { Name = depth, Value = 40 }], "this");
+        await props.ConfigActivateAsync(doc, original);
+        var part = await SaveAsync(doc, "cfgs");
+
+        string asm = await NewAssemblyAsync("asm_cfgs");
+        string na = (await InsertAsync(asm, part.Path, [0, 0, 0])).Component.Name;
+        string first = (await props.ConfigListAsync(asm)).Active;
+        await props.ConfigAddAsync(asm, "Second", activate: false);
+
+        // configs 'this' (the default): the active configuration only, and the result says 'Second' kept the old one.
+        var one = await Set(new() { Doc = asm, Component = na, Configuration = "Tall" });
+        Assert.Equal("Tall", one.Component.Configuration);
+        string warned = string.Join(" | ", one.Warnings ?? []);
+        Assert.True(one.Warnings?.Any(w => w.Contains("'Second'") && w.Contains($"'{original}'")) == true,
+            $"no warning names 'Second' left on '{original}'; warnings: [{warned}]");
+        Assert.Equal("this", one.Configs);
+        Assert.Equal([first], one.Configurations!);
+        await props.ConfigActivateAsync(asm, "Second");
+        Assert.Equal(original, (await ComponentAsync(asm, na)).Configuration);
+        await props.ConfigActivateAsync(asm, first);
+
+        // configs 'all': each configuration, 'Second' read back with it shown; the active one stays active.
+        var both = await Set(new() { Doc = asm, Component = na, Configuration = "Tall", Configs = "all" });
+        Assert.Null(both.Warnings);
+        Assert.Equal("all", both.Configs);
+        Assert.Equal([first, "Second"], both.Configurations!);
+        Assert.Contains(both.Changed, x => x.Contains("'Second'"));
+        Assert.Equal(first, (await props.ConfigListAsync(asm)).Active);
+        await props.ConfigActivateAsync(asm, "Second");
+        var inSecond = await ComponentAsync(asm, na);
+        Assert.Equal("Tall", inSecond.Configuration);
+        AssertBox(inSecond.Box, [-10, -10, -20], [10, 10, 20]);
+
+        // suppressed with 'all' from 'Second': suppressed in both; 'this' then unsuppresses 'Second' only and names the first.
+        var off = await Set(new() { Doc = asm, Component = na, Suppressed = true, Configs = "all" });
+        Assert.Equal(["Second", first], off.Configurations!);
+        var on = await Set(new() { Doc = asm, Component = na, Suppressed = false });
+        Assert.Contains(on.Warnings ?? [], w => w.Contains($"'{first}' keeps it suppressed"));
+        await props.ConfigActivateAsync(asm, first);
+        Assert.Equal("suppressed", (await ComponentAsync(asm, na)).Suppression);
+
+        // configs 'all' is refused with the states it does not set, before anything changes.
+        var bad = await Assert.ThrowsAsync<SwException>(() => Set(new() { Doc = asm, Component = na, Fixed = true, Configs = "all" }));
+        Assert.Equal(ErrorCodes.InvalidArgument, bad.Code);
+    }
+
     // ------------------------------------------------------------------ asm_component_move
 
     [Fact]

@@ -92,6 +92,11 @@ public sealed record AsmComponentSetRequest
     public string? Configuration { get; init; }
     /// <summary>A subassembly: true solves it as flexible (its components move by the top assembly's mates), false rigid.</summary>
     public bool? Flexible { get; init; }
+    /// <summary>
+    /// S253: the assembly configurations Configuration and Suppressed are set in: "this" (the active one, the default) or
+    /// "all". With "this" the configurations left otherwise are named in a warning.
+    /// </summary>
+    public string? Configs { get; init; }
 }
 
 /// <summary>asm_component_move options.</summary>
@@ -251,6 +256,10 @@ public sealed class AsmComponentSetResult : ToolResult
     public required AsmComponentInfo Component { get; init; }
     public required AsmComponentState Previous { get; init; }
     public required IReadOnlyList<string> Changed { get; init; }
+    /// <summary>this | all (S253).</summary>
+    public required string Configs { get; init; }
+    /// <summary>The assembly configurations the call wrote (S253): the active one with configs 'this', each one with 'all'.</summary>
+    public IReadOnlyList<string>? Configurations { get; init; }
 }
 
 public sealed class AsmMoveResult : ToolResult
@@ -1095,10 +1104,14 @@ public sealed partial class AssemblyService(SwSession session)
             throw SwException.InvalidArgument("Nothing to set.", "Pass fixed, suppressed, resolved, visible, configuration and/or flexible.");
         if (q.Suppressed == true && q.Resolved == true)
             throw SwException.InvalidArgument("suppressed=true and resolved=true contradict each other.");
-        return session.RunAsync("asm_component_set", ctx => ComponentSet(ctx, q), RunOptions.Write(q.Doc) with { Timeout = Long(90) }, ct);
+        bool all = FeatureManagementLogic.ParseConfigs(q.Configs) == (int)swInConfigurationOpts_e.swAllConfiguration;
+        if (all && (q.Fixed is not null || q.Resolved is not null || q.Visible is not null || q.Flexible is not null))
+            throw SwException.InvalidArgument("configs 'all' sets configuration and suppressed only.",
+                "Set fixed, resolved, visible and flexible in another call, with configs 'this'.");
+        return session.RunAsync("asm_component_set", ctx => ComponentSet(ctx, q, all), RunOptions.Write(q.Doc) with { Timeout = Long(all ? 300 : 90) }, ct);
     }
 
-    private static AsmComponentSetResult ComponentSet(SwContext ctx, AsmComponentSetRequest q)
+    private static AsmComponentSetResult ComponentSet(SwContext ctx, AsmComponentSetRequest q, bool all)
     {
         var asm = ctx.Assembly();
         var d = (IModelDoc2)asm;
@@ -1112,6 +1125,8 @@ public sealed partial class AssemblyService(SwSession session)
         string? config = Clean(q.Configuration);
         if (config is not null) config = MatchComponentConfig(ctx, c, config);
         var errorsBefore = MateErrors(d);
+        string active = d.ConfigurationManager?.ActiveConfiguration?.Name ?? "";
+        var written = new List<string> { active };
 
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
@@ -1176,6 +1191,8 @@ public sealed partial class AssemblyService(SwSession session)
                 undo.Add(("suppressed", () => SetSuppression(d, c, supp2)));
                 changed.Add($"{AsmParse.SuppressionName(supp2)} → suppressed");
             }
+            if (all && (config is not null || q.Suppressed is not null))
+                written.AddRange(SetInOtherConfigs(d, asm, name, config, q.Suppressed, active, undo, changed));
         }
         catch (Exception ex) when (undo.Count > 0 && (ex is SwException || (ex is COMException && !ComArgs.IsDisconnect(ex))))
         {
@@ -1199,6 +1216,16 @@ public sealed partial class AssemblyService(SwSession session)
                 sw?.Hint, ex);
         }
         d.GraphicsRedraw2();
+        // S253: the component calls act in the active configuration only; with configs 'this' the others that differ are named.
+        if (!all && (config is not null || q.Suppressed is not null))
+        {
+            var left = d.ConfigNames().Where(n => !string.Equals(n, active, StringComparison.Ordinal))
+                .Select(n => (Config: n, Diff: ComponentInConfig(d, n, name) is { } o ? Differs(o, config, q.Suppressed) : "(not read)"))
+                .Where(x => x.Diff is not null).ToList();
+            if (left.Count > 0)
+                ctx.Warn($"Set in '{active}' only (configs 'this'); " +
+                         string.Join(", ", left.Select(x => $"'{x.Config}' {x.Diff}")) + ". configs 'all' sets each configuration.");
+        }
         // S76: a change can leave a mate unsatisfied (a subassembly made rigid puts its children back where its own
         // file has them); the change stands, as asked, and the mates it put in error are named.
         if (changed.Count > 0)
@@ -1216,7 +1243,102 @@ public sealed partial class AssemblyService(SwSession session)
             Component = Info(ctx, c, MateCounts(d)),
             Previous = previous,
             Changed = changed.Count > 0 ? changed : ["nothing: it was already as requested"],
+            Configs = all ? "all" : "this",
+            Configurations = written,
         };
+    }
+
+    /// <summary>
+    /// S253, configs 'all': the configuration and suppression set in each other assembly configuration with that one shown
+    /// (IComponent2.ReferencedConfiguration and SetSuppression2 act in the active one only), read back there and again from
+    /// that configuration's own component tree once the active one is shown again. Each change goes into undo. Returns the
+    /// other configurations, each of which now holds it (already so or set).
+    /// </summary>
+    private static List<string> SetInOtherConfigs(IModelDoc2 d, IAssemblyDoc asm, string name, string? config, bool? suppressed,
+        string active, List<(string What, Action Revert)> undo, List<string> changed)
+    {
+        const int Supp = (int)swComponentSuppressionState_e.swComponentSuppressed;
+        const int Resolved = (int)swComponentSuppressionState_e.swComponentFullyResolved;
+        var others = d.ConfigNames().Where(n => !string.Equals(n, active, StringComparison.Ordinal)).ToList();
+        var set = new List<string>();
+        try
+        {
+            foreach (string cfg in others)
+            {
+                if (ComponentInConfig(d, cfg, name) is { } seen && Differs(seen, config, suppressed) is null) continue;
+                ShowConfig(d, cfg);
+                var c = EntityResolver.Component(asm, name);
+                int supp0 = c.GetSuppression2();
+                string? cur = Safe<string?>(() => c.ReferencedConfiguration, null);
+                undo.Add(($"'{cfg}'", () =>
+                {
+                    ShowConfig(d, cfg);
+                    var b = EntityResolver.Component(asm, name);
+                    if (b.GetSuppression2() == Supp && supp0 != Supp) SetSuppression(d, b, Resolved);
+                    if (cur is not null && !Eq(b.ReferencedConfiguration, cur)) b.ReferencedConfiguration = cur;
+                    if (b.GetSuppression2() != supp0) SetSuppression(d, b, supp0);
+                    d.EditRebuild3();
+                    ShowConfig(d, active);
+                }));
+                if (suppressed == false && supp0 == Supp) SetSuppression(d, c, Resolved);
+                if (config is not null && !Eq(cur, config))
+                {
+                    c.ReferencedConfiguration = config;
+                    d.EditRebuild3();
+                }
+                if (suppressed == true && c.GetSuppression2() != Supp) SetSuppression(d, c, Supp);
+                if (Differs(c, config, suppressed) is { } diff)
+                    throw new SwException(ErrorCodes.VerifyFailed, $"In configuration '{cfg}', '{name}' still {diff}.");
+                set.Add(cfg);
+            }
+        }
+        finally { ShowConfig(d, active); }
+        var wrong = others.Select(n => (Config: n, Diff: ComponentInConfig(d, n, name) is { } o ? Differs(o, config, suppressed) : "(not read)"))
+            .Where(x => x.Diff is not null).ToList();
+        if (wrong.Count > 0)
+            throw new SwException(ErrorCodes.VerifyFailed,
+                $"'{name}' did not take the change in {string.Join(", ", wrong.Select(x => $"'{x.Config}' ({x.Diff})"))}.");
+        if (set.Count > 0) changed.Add($"the same in {string.Join(", ", set.Select(n => $"'{n}'"))}");
+        return others;
+    }
+
+    /// <summary>What of the wanted state <paramref name="c"/> lacks ("keeps 'Default'", "keeps it suppressed"), null = none.</summary>
+    private static string? Differs(IComponent2 c, string? config, bool? suppressed)
+    {
+        var diff = new List<string>();
+        bool supp = Safe(() => c.GetSuppression2(), -1) == (int)swComponentSuppressionState_e.swComponentSuppressed;
+        if (suppressed is bool want && supp != want) diff.Add(supp ? "keeps it suppressed" : "keeps it unsuppressed");
+        if (config is not null && Safe<string?>(() => c.ReferencedConfiguration, null) is var rc && !Eq(rc, config)) diff.Add($"keeps '{rc}'");
+        return diff.Count == 0 ? null : string.Join(" and ", diff);
+    }
+
+    /// <summary>A component (by its full name, "sub-1/part-1" nested) as an assembly configuration has it, read without showing it.</summary>
+    private static IComponent2? ComponentInConfig(IModelDoc2 d, string cfg, string name)
+    {
+        try
+        {
+            if ((object?)d.GetConfigurationByName(cfg) is not IConfiguration conf) return null;
+            if ((object?)conf.GetRootComponent3(true) is not IComponent2 root) return null;
+            var level = ComArgs.Objects<IComponent2>((object?)root.GetChildren());
+            while (level.Count > 0)
+            {
+                if (level.FirstOrDefault(x => Eq(x.Name2, name)) is { } hit) return hit;
+                if (level.FirstOrDefault(x => name.StartsWith(x.Name2 + "/", StringComparison.OrdinalIgnoreCase)) is not { } down) return null;
+                level = ComArgs.Objects<IComponent2>((object?)down.GetChildren());
+            }
+            return null;
+        }
+        catch (COMException) { return null; }
+    }
+
+    private static void ShowConfig(IModelDoc2 d, string cfg)
+    {
+        if (string.Equals(d.ConfigurationManager?.ActiveConfiguration?.Name, cfg, StringComparison.Ordinal)) return;
+        bool ok = d.ShowConfiguration2(cfg);
+        string now = d.ConfigurationManager?.ActiveConfiguration?.Name ?? "";
+        if (!string.Equals(now, cfg, StringComparison.Ordinal))
+            throw new SwException(ErrorCodes.VerifyFailed, $"Configuration '{cfg}' did not become active (ShowConfiguration2 returned {ok}; '{now}' is).",
+                "A modal dialog may have interrupted it (dialog_list).");
     }
 
     // ================================================================== asm_component_move

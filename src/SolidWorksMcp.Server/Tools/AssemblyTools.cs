@@ -95,28 +95,29 @@ public sealed class AssemblyTools(SwSession session)
         Json(_svc.ComponentListAsync(doc, allLevels, limit, offset, cancellationToken));
 
     [McpServerTool(Name = "asm_component_set", Title = "Set component state", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Change a component's state. Each change is read back (all reverted if one fails); returns the previous values " +
-                 "and the new state.")]
+    [Description("Change a component's state, each change read back (all undone if one fails). Returns the previous and new " +
+                 "state.")]
     public Task<string> AsmComponentSet(
         IProgress<ProgressNotificationValue> progress,
         [Description(CompDesc)] string component,
-        [Description("true fixes it in place, false floats it.")] bool? @fixed = null,
+        [Description("true fixes it, false floats it.")] bool? @fixed = null,
         [Description("true suppresses, false unsuppresses.")] bool? suppressed = null,
-        [Description("true loads a lightweight component fully, false makes it lightweight.")] bool? resolved = null,
+        [Description("true loads it fully, false makes it lightweight.")] bool? resolved = null,
         [Description("false hides, true shows.")] bool? visible = null,
-        [Description("Configuration of the component's file to use.")] string? configuration = null,
+        [Description("The component file's configuration.")] string? configuration = null,
         [Description("Subassembly: true solves it flexible, false rigid.")] bool? flexible = null,
+        [Description("this (the active configuration) | all: configuration, suppressed")] string configs = "this",
         [Description(DocDesc)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.ComponentSetAsync(new AsmComponentSetRequest
         {
             Doc = doc, Component = component, Fixed = @fixed, Suppressed = suppressed, Resolved = resolved, Visible = visible,
-            Configuration = configuration, Flexible = flexible,
+            Configuration = configuration, Flexible = flexible, Configs = configs,
         }, cancellationToken), progress, "asm_component_set");
 
     [McpServerTool(Name = "asm_component_move", Title = "Move component", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Move / rotate a floating component (its transform): translateMm and/or rotation about pointMm (default: its origin); " +
-                 "absolute=true makes them the new origin and orientation. Fixed components are refused (float them first). Verified: " +
+    [Description("Move / rotate a floating component: translateMm and/or rotation about pointMm (default: its origin); " +
+                 "absolute=true makes them the new origin and orientation. A fixed one is refused (float it first). Verified: " +
                  "the placement read back. Its mates pull it back at the next rebuild (warned).")]
     public Task<string> AsmComponentMove(
         [Description(CompDesc)] string component,

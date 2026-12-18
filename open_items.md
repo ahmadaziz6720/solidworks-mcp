@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S251, S253 to S256, S258 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1245,9 +1245,9 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S194: committed (SOLIDWORKS' ignore-hidden-bodies option set off for the check and restored; Sonnet, 175k tokens, 13.5 min, 80 calls; b0ff6c2)
 - [x] S219: committed (both points; one SOLIDWORKS restart, a batch hung on `asm_insert` after a test failed mid-way; default model, 210k tokens, 22.5 min, 122 calls; 72119e5)
 - [x] S257: committed (a component whose file is gone reads suppressed below the top level, so its file check never ran; Sonnet, 95k tokens, 4 min, 36 calls; 0826a01)
-- [x] S252: committed (the first subagent stopped mid-probe by the 5-hour usage limit, its hook stashed as `run-1127-S252` in 9c30aa6; a fresh one applied it, found the cause, removed the hook and dropped the stash: assigning `Equation(i)` writes every configuration, `SetEquationAndConfigurationOption(i, text, 1, null)` the active one; equation_set's description changed, `docs/tools.md` regenerated; default model, 175k tokens, 17 min, 66 calls)
+- [x] S252: committed (the first subagent stopped mid-probe by the 5-hour usage limit, its hook stashed as `run-1127-S252` in 9c30aa6; a fresh one applied it, found the cause, removed the hook and dropped the stash: assigning `Equation(i)` writes every configuration, `SetEquationAndConfigurationOption(i, text, 1, null)` the active one; equation_set's description changed, `docs/tools.md` regenerated; default model, 175k tokens, 17 min, 66 calls; 52f46eb)
 - Added 2026-12-18 on the owner's word ("lo stop di grup 5 sampe build dan bisa kepake"): this session stops once group 5's release is registered in the three projects; group 5's scenario test and what follows go to the next session
-- [ ] S253: committed
+- [x] S253: committed (default `this`, what it did, now warning of the configurations that differ; asm_component_set's description changed, asm_component_move's trimmed, `docs/tools.md` regenerated, catalog 253 603 of 253 604 bytes; default model, 164k tokens, 14.5 min, 68 calls)
 - [ ] S229: committed
 - [ ] S191: committed
 - [ ] S118: probed
@@ -4846,19 +4846,6 @@ Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7
 `20261217-164952`: an assembly just saved by the server, and one opened read-only, each read
 `dirty:true` after `asm_interference` calls only.
 
-### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - OPEN 2026-12-18
-
-**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-18 ("a frame's
-revision", point 2), build `20261217-164952`. Another configuration of the assembly kept the old
-lengths, with no error and a clean `model_review`. `feature_suppress_set` and `dimension_set`
-have `configs` and report it. Workaround: `config_activate` and the same calls again.
-
-Proposed: the same `configs: this | all`, or a warning naming the configurations left as they
-were. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - OPEN 2026-12-18
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 17) (build
@@ -5692,5 +5679,66 @@ set per configuration, to name what it overwrote and to put it back on a rollbac
 Decided 2026-12-18 by the run, not the owner: the warning names only the other configurations
 whose own text differed from the new one, and only when the values differed before, because
 the active one is the one asked for and equal values lose nothing.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-18 ("a frame's
+revision", point 2), build `20261217-164952`. Another configuration of the assembly kept the old
+lengths, with no error and a clean `model_review`. `feature_suppress_set` and `dimension_set`
+have `configs` and report it. Workaround: `config_activate` and the same calls again.
+
+Proposed: the same `configs: this | all`, or a warning naming the configurations left as they
+were. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: `asm_component_set` sets the referenced configuration and the suppression through
+`IComponent2.ReferencedConfiguration` and `SetSuppression2`, which act in the assembly's active
+configuration only, and its result named no configuration.
+Fix: `asm_component_set` takes `configs: this | all` (default `this`, what it did), for
+`configuration` and `suppressed`, as `feature_suppress_set` has. With `this`, each other
+configuration of the assembly is read without showing it (`IConfiguration.GetRootComponent3`,
+the component found by its full name) and those that differ are named in a warning ("Set in
+'Default' only (configs 'this'); 'Second' keeps 'Default'. configs 'all' sets each
+configuration.", or "keeps it suppressed"). With `all`, each other configuration not yet as
+asked is shown, set and read back there, the active one shown again, and every one read again
+from its own component tree; a mismatch is `VERIFY_FAILED` and the whole call is undone, each
+configuration shown to put it back. The result's `configs` and `configurations` (new) name the
+configurations written, `changed` adds "the same in 'Second'". `configs: all` with `fixed`,
+`resolved`, `visible` or `flexible` is refused before anything changes. Paid for by trimming
+`asm_component_set`'s and `asm_component_move`'s descriptions (`--check-catalog` 165 tools,
+253 603 bytes against 253 604); `docs/tools.md` regenerated.
+Test before: `AssemblyLiveTests.Component_set_names_the_assembly_configurations_it_left_as_they_were`
+(a part with a 'Tall' configuration in an assembly of two configurations, the component set to
+'Tall' in the first), run on the current code with the `configs` part left out (no option to
+give), failed: "no warning names 'Second' left on 'Default'; warnings: []".
+Tests after: that test (the `this` warning and `configurations` [the active one], 'Second' still
+on 'Default'; `all` with no warning, 'Second' on 'Tall' with its box 40 deep, the first still
+active; `suppressed` with `all` from 'Second' then `false` with `this`, the warning naming the
+first as keeping it suppressed; `all` with `fixed` refused `INVALID_ARGUMENT`) 1/1; the live
+tests that call `asm_component_set` (`AssemblyLiveTests`, 10 more) 11/11; unit tests 385/385;
+`check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB);
+`ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the undo of an
+`all` that fails in another configuration (no case fails the read-back), and a nested component.
+Made stricter: a configuration or suppression set in an assembly of several configurations names
+the configurations it left otherwise, where it read `ok` with no word; with `all`, each
+configuration is read back.
+Decided 2026-12-18 by the run, not the owner: the default is `this`, because it is what the tool
+did, so today's callers' result stays true, and it is `feature_suppress_set`'s and
+`dimension_set`'s default; the warning names what it left.
+Decided 2026-12-18 by the run, not the owner: `configs: all` with `fixed`, `resolved`, `visible`
+or `flexible` is refused, because the step gives `configs` for `configuration` and `suppressed`
+only, and an `all` that set the others in the active configuration alone would read wrong.
+Decided 2026-12-18 by the run, not the owner: `all` writes each other configuration with it shown
+(`ShowConfiguration2`), not through `CompConfigProperties`, because the interop's
+`CompConfigProperties4` to `6` take no configuration, and setting a component per configuration
+with it active is the form `docs/solidworks-api-notes.md` gives (configuration tables); one
+already as asked is not shown, as showing rebuilds it.
+Decided 2026-12-18 by the run, not the owner: with `all`, `configurations` lists every
+configuration, those already as asked included, and `changed` names those set, because each now
+holds the state asked for.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
