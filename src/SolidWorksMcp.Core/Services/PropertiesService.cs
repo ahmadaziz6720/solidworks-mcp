@@ -121,6 +121,8 @@ public sealed class EquationSetResult : ToolResult
     /// <summary>For a dimension of a reference plane or axis: where that plane or axis lies after the rebuild.</summary>
     public RefFrame? Frame { get; init; }
     public required IReadOnlyList<string> Checks { get; init; }
+    /// <summary>The configurations the call wrote (S252): the active one with configs 'this', every one with 'all'.</summary>
+    public IReadOnlyList<string>? Configurations { get; init; }
     /// <summary>For a part: the change in solid volume over the call, as dimension_set reports it.</summary>
     public double? VolumeDeltaMm3 { get; init; }
     /// <summary>For a part: volume, body count and box after the rebuild.</summary>
@@ -156,6 +158,8 @@ public sealed class EquationBatchResult : ToolResult, IShortRows
 {
     /// <summary>In the order given.</summary>
     public required IReadOnlyList<EquationChange> Equations { get; init; }
+    /// <summary>The configurations the call wrote (S252): the active one with configs 'this', every one with 'all'.</summary>
+    public IReadOnlyList<string>? Configurations { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
     public ModelState? Model { get; init; }
     /// <summary>Features that fail to rebuild after the call and did not before (null = none).</summary>
@@ -759,16 +763,18 @@ public sealed partial class PropertiesService(SwSession session)
             return new EquationListResult { Doc = ctx.Title(d), Equations = rows };
         }, RunOptions.Read(doc), ct);
 
-    public Task<EquationSetResult> EquationSetAsync(string? doc, string? lhs, string? expression, CancellationToken ct = default) =>
+    public Task<EquationSetResult> EquationSetAsync(string? doc, string? lhs, string? expression, string? configs = "all",
+        CancellationToken ct = default) =>
         session.RunAsync("equation_set", ctx =>
         {
-            var run = SetEquations(ctx, [new EquationPlan(EquationText.NormalizeLhs(lhs), EquationText.Expression(expression))]);
+            var run = SetEquations(ctx, [new EquationPlan(EquationText.NormalizeLhs(lhs), EquationText.Expression(expression))],
+                FeatureManagementLogic.ParseConfigs(configs ?? "all"));
             var one = run.Changes[0];
             return new EquationSetResult
             {
                 Doc = run.Doc, Equation = one.Equation, Created = one.Created, Previous = one.Previous, Dimension = one.Dimension,
                 Frame = one.Frame, FeatureErrors = run.FeatureErrors,
-                Checks = one.Checks, VolumeDeltaMm3 = run.VolumeDeltaMm3, Model = run.Model,
+                Checks = one.Checks, Configurations = run.Configurations, VolumeDeltaMm3 = run.VolumeDeltaMm3, Model = run.Model,
             };
         }, RunOptions.Write(doc) with { Timeout = RebuildTimeout }, ct);
 
@@ -778,15 +784,16 @@ public sealed partial class PropertiesService(SwSession session)
     /// the single call's arguments, refused here.
     /// </summary>
     public Task<EquationBatchResult> EquationSetManyAsync(string? doc, IReadOnlyList<EquationInput>? equations, string? lhs = null,
-        string? expression = null, CancellationToken ct = default) =>
+        string? expression = null, string? configs = "all", CancellationToken ct = default) =>
         session.RunAsync("equation_set", ctx =>
         {
             if (!string.IsNullOrWhiteSpace(lhs) || !string.IsNullOrWhiteSpace(expression))
                 throw SwException.InvalidArgument("Give either 'equations' or 'lhs' with 'expression', not both.");
-            var run = SetEquations(ctx, EquationText.RequireEquations(equations).Select(e => new EquationPlan(e.Lhs, e.Expression)).ToList());
+            var run = SetEquations(ctx, EquationText.RequireEquations(equations).Select(e => new EquationPlan(e.Lhs, e.Expression)).ToList(),
+                FeatureManagementLogic.ParseConfigs(configs ?? "all"));
             return new EquationBatchResult
             {
-                Doc = run.Doc, Equations = run.Changes, VolumeDeltaMm3 = run.VolumeDeltaMm3, Model = run.Model, FeatureErrors = run.FeatureErrors,
+                Doc = run.Doc, Equations = run.Changes, Configurations = run.Configurations, VolumeDeltaMm3 = run.VolumeDeltaMm3, Model = run.Model, FeatureErrors = run.FeatureErrors,
             };
         }, RunOptions.Write(doc) with { Timeout = RebuildTimeout }, ct);
 
@@ -797,7 +804,14 @@ public sealed partial class PropertiesService(SwSession session)
     }
 
     private sealed record EquationRun(string Doc, List<EquationChange> Changes, double? VolumeDeltaMm3, ModelState? Model,
-        List<FeatureError>? FeatureErrors);
+        List<FeatureError>? FeatureErrors, IReadOnlyList<string> Configurations);
+
+    /// <summary>
+    /// A row's state before the call, for its rollback: its configuration option (S252: 1 = a value per configuration,
+    /// 2 = one for all, 0 = new) and, where configs 'all' overwrites values set per configuration, each other
+    /// configuration's text.
+    /// </summary>
+    private sealed record EquationRowBefore(int Option, IReadOnlyList<(string Config, string Text)> Others);
 
     private sealed record EquationCheck(EquationRow? Row, DimensionInfo? Dimension, List<string> Checks, List<string> Problems);
 
@@ -806,10 +820,14 @@ public sealed partial class PropertiesService(SwSession session)
     /// a variable comes before the equations that use it, one rebuild, each row verified, and all of them put back when one
     /// fails. For a part the volume and the bodies are read before and after, as dimension_set does.
     /// </summary>
-    private static EquationRun SetEquations(SwContext ctx, IReadOnlyList<EquationPlan> plan)
+    private static EquationRun SetEquations(SwContext ctx, IReadOnlyList<EquationPlan> plan, int cfg)
     {
         var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
         NoOpenSketch(ctx, d, "equation_set");
+        bool thisOnly = cfg == (int)swInConfigurationOpts_e.swThisConfiguration;
+        var configNames = ConfigNames(d);
+        string active = ActiveConfig(d);
+        bool several = configNames.Length > 1;
         foreach (var p in plan)
             if (p.IsDim && Dim(d, p.Key) is null)
                 throw new SwException(ErrorCodes.EntityNotFound, $"No dimension named '{p.Key}'.",
@@ -831,6 +849,15 @@ public sealed partial class PropertiesService(SwSession session)
                          "unless they are counts or factors.");
         }
         foreach (var w in OtherChamferLeg(d, plan, before)) ctx.Warn(w);
+        // S252: 'this' changes an existing equation in the active configuration only (SetEquationAndConfigurationOption);
+        // a new one is refused, as what the other configurations would hold is not settled.
+        if (thisOnly && several && plan.Where((_, i) => prevs[i] is null).Select(p => p.Key).ToList() is { Count: > 0 } fresh)
+            throw SwException.InvalidArgument(
+                $"configs 'this' sets an existing equation in '{active}' only; {string.Join(", ", fresh.Select(k => $"\"{k}\""))} has none yet.",
+                "Create it with configs 'all' first, then set it per configuration with 'this'.");
+        var rowsBefore = RowsBefore(d, em, plan, prevs, thisOnly, configNames, active);
+        em = EquationMgr(d); // read again: one taken before another configuration was shown reads that one's texts
+        if (!thisOnly) foreach (var w in Overwritten(plan, rowsBefore, prevs)) ctx.Warn(w);
         // A dimension that gets its first equation keeps the value that equation gave it once the equation is deleted
         // again, so a rollback sets its value from before back too.
         var dimBefore = plan.Select(p => p.IsDim && Dim(d, p.Key) is { } dim ? dim.SystemValue : (double?)null).ToList();
@@ -846,8 +873,9 @@ public sealed partial class PropertiesService(SwSession session)
             var p = plan[i];
             // Looked up now, not taken from the list read before: an equation added by this call may have moved it.
             int at = prevs[i] is null ? -1 : IndexOfEquation(em, p.Key);
-            if (at >= 0) em.Equation[at] = p.Text; // assigning Equation(i) updates in place (VERIFIED)
-            else if (em.Add2(-1, p.Text, true) < 0)
+            // Assigning Equation(i) updates in place, in every configuration (VERIFIED, S252's probe: option 2 after).
+            if (at >= 0 && !thisOnly) em.Equation[at] = p.Text;
+            else if (at >= 0 ? em.SetEquationAndConfigurationOption(at, p.Text, cfg, null) != 0 : em.Add2(-1, p.Text, true) < 0)
             {
                 var (why, hint) = EquationText.Refused(p.Key, p.Expr, p.IsDim, SwStarted(ctx), OtherServers());
                 if (misreadBefore.Count > 0 && !why.Contains("SOLIDWORKS function")) // S92: the state, not the expression
@@ -871,6 +899,7 @@ public sealed partial class PropertiesService(SwSession session)
             for (int i = 0; i < found.Count; i++)
                 if (unsettled[i] && found[i].Problems.Count == 0) found[i].Checks.Add("values settled after a forced rebuild");
         }
+        if (several) CheckOption(); // S252: each row's configuration option read back
         var failed = Enumerable.Range(0, plan.Count).Where(i => found[i].Problems.Count > 0).ToList();
         if (failed.Count > 0)
         {
@@ -912,7 +941,24 @@ public sealed partial class PropertiesService(SwSession session)
                 Equation = found[i].Row!, Created = prevs[i] is null, Previous = prevs[i], Dimension = found[i].Dimension,
                 Frame = p.IsDim ? RefFrameOf(ctx, d, p.Key) : null, Checks = found[i].Checks,
             }).ToList(),
-            part ? Units.Mm3(snapAfter!.Volume - snapBefore!.Volume) : null, snapAfter?.ToState(), newErrors.Count > 0 ? newErrors : null);
+            part ? Units.Mm3(snapAfter!.Volume - snapBefore!.Volume) : null, snapAfter?.ToState(), newErrors.Count > 0 ? newErrors : null,
+            thisOnly || configNames.Length == 0 ? [active] : configNames);
+
+        void CheckOption()
+        {
+            int want = thisOnly ? (int)swInConfigurationOpts_e.swThisConfiguration : (int)swInConfigurationOpts_e.swAllConfiguration;
+            for (int i = 0; i < plan.Count; i++)
+            {
+                if (found[i].Row is null) continue;
+                int at = IndexOfEquation(em, plan[i].Key), got = at < 0 ? -1 : em.GetConfigurationOption(at);
+                if (got == want)
+                    found[i].Checks.Add(thisOnly ? $"set in '{active}' only (configuration option read back)"
+                        : $"one equation for all {configNames.Length} configurations (configuration option read back)");
+                else
+                    found[i].Problems.Add(thisOnly ? $"SOLIDWORKS did not keep it to '{active}' (configuration option {got})"
+                        : $"SOLIDWORKS did not make it one for every configuration (configuration option {got})");
+            }
+        }
 
         List<EquationCheck> Verify()
         {
@@ -923,7 +969,50 @@ public sealed partial class PropertiesService(SwSession session)
 
         // The last written first: a new variable goes after the equations that use it.
         string Restore() =>
-            RestoreEquations(d, em, Enumerable.Reverse(written).Select(i => (plan[i].Key, prevs[i], dimBefore[i])).ToList(), snapBefore);
+            RestoreEquations(d, em, Enumerable.Reverse(written).Select(i => (plan[i].Key, prevs[i], dimBefore[i], rowsBefore[i])).ToList(),
+                snapBefore, active);
+    }
+
+    /// <summary>
+    /// S252: each row's configuration option before the call, and where 'all' is to overwrite a value set per configuration,
+    /// every other configuration's text, read with that configuration active (no call reads it otherwise); the active
+    /// configuration is shown again after.
+    /// </summary>
+    private static List<EquationRowBefore> RowsBefore(IModelDoc2 d, IEquationMgr em, IReadOnlyList<EquationPlan> plan,
+        IReadOnlyList<EquationRow?> prevs, bool thisOnly, string[] configNames, string active)
+    {
+        int per = (int)swInConfigurationOpts_e.swThisConfiguration;
+        var opts = plan.Select((p, i) => prevs[i] is not null && IndexOfEquation(em, p.Key) is var at and >= 0 ? em.GetConfigurationOption(at) : 0).ToList();
+        var others = plan.Select(_ => new List<(string, string)>()).ToList();
+        if (!thisOnly && configNames.Length > 1 && opts.Contains(per))
+        {
+            try
+            {
+                foreach (var c in configNames.Where(c => !string.Equals(c, active, StringComparison.Ordinal)))
+                {
+                    if (!d.ShowConfiguration2(c)) continue;
+                    var shown = EquationMgr(d); // the manager read before keeps the texts it was taken with
+                    for (int i = 0; i < plan.Count; i++)
+                        if (opts[i] == per && IndexOfEquation(shown, plan[i].Key) is var at and >= 0) others[i].Add((c, shown.Equation[at] ?? ""));
+                }
+            }
+            finally { d.ShowConfiguration2(active); }
+        }
+        return plan.Select((_, i) => new EquationRowBefore(opts[i], others[i])).ToList();
+    }
+
+    /// <summary>S252: with 'all', the other configurations whose own value differed and is now overwritten, each with its old text.</summary>
+    private static IEnumerable<string> Overwritten(IReadOnlyList<EquationPlan> plan, IReadOnlyList<EquationRowBefore> rows,
+        IReadOnlyList<EquationRow?> prevs)
+    {
+        for (int i = 0; i < plan.Count; i++)
+        {
+            if (prevs[i] is not { } prev || !rows[i].Others.Any(o => !EquationText.SameText(o.Text, prev.Text))) continue;
+            var lost = rows[i].Others.Where(o => !EquationText.SameText(o.Text, plan[i].Text)).ToList();
+            if (lost.Count == 0) continue;
+            yield return $"configs 'all' overwrote \"{plan[i].Key}\" in {lost.Count} other configuration(s) that had their own value: " +
+                         string.Join(", ", lost.Select(o => $"'{o.Config}' ({o.Text.Trim()})")) + ". configs 'this' sets the active one only.";
+        }
     }
 
     /// <summary>
@@ -1137,26 +1226,47 @@ public sealed partial class PropertiesService(SwSession session)
     /// the error message; for a part the volume is compared with the one before the call.
     /// </summary>
     private static string RestoreEquations(IModelDoc2 d, IEquationMgr em,
-        IReadOnlyList<(string Key, EquationRow? Prev, double? DimBefore)> items, Snapshot? before)
+        IReadOnlyList<(string Key, EquationRow? Prev, double? DimBefore, EquationRowBefore Row)> items, Snapshot? before, string active)
     {
         if (items.Count == 0) return "Nothing was changed.";
         const string look = "equation_list shows the current state.";
         try
         {
-            foreach (var (key, prev, _) in items)
+            int per = (int)swInConfigurationOpts_e.swThisConfiguration;
+            foreach (var (key, prev, _, row) in items)
             {
                 int at = IndexOfEquation(em, key);
                 if (prev is null)
                 {
                     if (at >= 0) em.Delete(at);
                 }
+                // S252: a value per configuration goes back in the active one only; one for all, in all of them.
+                else if (at >= 0 && row.Option == per) em.SetEquationAndConfigurationOption(at, prev.Text, per, null);
                 else if (at >= 0) em.Equation[at] = prev.Text;
                 else em.Add2(-1, prev.Text, true);
+            }
+            // The other configurations' own values that configs 'all' overwrote, each set back with its configuration active.
+            if (items.Any(i => i.Row.Others.Count > 0))
+            {
+                try
+                {
+                    foreach (var c in items.SelectMany(i => i.Row.Others.Select(o => o.Config)).Distinct().ToList())
+                    {
+                        if (!d.ShowConfiguration2(c)) continue;
+                        var shown = EquationMgr(d);
+                        foreach (var (key, _, _, row) in items)
+                            if (row.Others.Where(o => o.Config == c).Select(o => o.Text).FirstOrDefault() is { } text &&
+                                IndexOfEquation(shown, key) is var at and >= 0)
+                                shown.SetEquationAndConfigurationOption(at, text, per, null);
+                    }
+                }
+                finally { d.ShowConfiguration2(active); }
+                em = EquationMgr(d);
             }
             d.EditRebuild3();
             // Only once the rebuild has let go of them: a dimension still read as equation-driven refuses a value.
             bool reset = false;
-            foreach (var (key, prev, dimBefore) in items)
+            foreach (var (key, prev, dimBefore, _) in items)
             {
                 if (prev is not null || dimBefore is not double v || Dim(d, key) is not { } dim || Close(dim.SystemValue, v)) continue;
                 dim.SetSystemValue3(v, (int)swSetValueInConfiguration_e.swSetValue_InThisConfiguration, ComArgs.Empty);

@@ -885,7 +885,13 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   and `Get6`/`Get4`. Linked values like `"D1@Boss-Extrude1"` resolve, formatted in the locale (`20,00`). Use raw values.
 - **Equations.** `IModelDoc2.GetEquationMgr()`:
   - `Add2(-1, "\"W\" = 60mm", true)`;
-  - `Equation(i)` can be **assigned** to update one (VERIFIED);
+  - `Equation(i)` can be **assigned** to update one (VERIFIED), in **every** configuration: a row set per configuration
+    becomes one for all, the others' values gone (VERIFIED 2026-12-18);
+  - per configuration (VERIFIED 2026-12-18, 2023 SP3): `GetConfigurationOption(i)` is 1 (`swThisConfiguration`) for a row
+    with a value per configuration, 2 for one for all; `SetEquationAndConfigurationOption(i, text, 1, null)` changes the
+    active configuration's only (option 1 after, from a row for all too), 2 = all, as the assignment; 3 with a `string[]`
+    of names returned -1 and changed nothing. Another configuration's text reads only with it shown
+    (`ShowConfiguration2`), from a manager taken **after** that: one taken before keeps the texts it was taken with;
   - `GlobalVariable(i)`, `Value(i)`, `Delete(i)`, `GetCount()`;
   - always write units, since bare numbers are document units.
 - **Configurations.** `IConfigurationManager.AddConfiguration2(...)` / `IModelDoc2.AddConfiguration3(name, "", "", 0)`

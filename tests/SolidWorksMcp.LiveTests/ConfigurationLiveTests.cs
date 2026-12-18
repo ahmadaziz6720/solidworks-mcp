@@ -225,6 +225,53 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(400.0, longRow.Values["D1@Boss-Extrude1"]);
     }
 
+    /// <summary>The value of the global <paramref name="name"/> with <paramref name="cfg"/> active (mm).</summary>
+    private async Task<double?> GlobalInAsync(string doc, string cfg, string name)
+    {
+        await P.ConfigActivateAsync(doc, cfg);
+        return (await P.EquationListAsync(doc)).Equations.Single(e => e.Lhs == name).Value;
+    }
+
+    [Fact]
+    public async Task Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites()
+    {
+        // S252: a global set per configuration (100, 150, 400); equation_set wrote every configuration, ok, no word.
+        string part = await HoledBlockAsync("cfg_eqset");
+        string start = (await P.ConfigListAsync(part)).Active;
+        await P.EquationSetAsync(part, "\"L\"", "100mm");
+        await P.EquationSetAsync(part, "D1@Boss-Extrude1", "\"L\"");
+        await P.ConfigAddAsync(part, "Mid", activate: true);
+        await P.ConfigAddAsync(part, "Long", activate: true);
+        Assert.Equal(0, await TestHooks.SetGlobalInConfigAsync(S, part, "Mid", "L", 150));
+        Assert.Equal(0, await TestHooks.SetGlobalInConfigAsync(S, part, "Long", "L", 400));
+        await P.ConfigActivateAsync(part, "Mid");
+
+        // this: the active configuration only, named; the others keep theirs.
+        var one = await P.EquationSetAsync(part, "L", "200mm", "this");
+        Assert.Equal(["Mid"], one.Configurations);
+        Assert.Contains(one.Checks, c => c.Contains("'Mid' only"));
+        Assert.DoesNotContain(one.Warnings ?? [], w => w.Contains("overwr"));
+        Assert.Equal(100.0, await GlobalInAsync(part, start, "L"));
+        Assert.Equal(400.0, await GlobalInAsync(part, "Long", "L"));
+        Assert.Equal(200.0, await GlobalInAsync(part, "Mid", "L"));
+
+        // A new equation with this is refused in a document of several configurations, nothing written.
+        var e = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(part, "W", "5mm", "this"));
+        Assert.Equal(ErrorCodes.InvalidArgument, e.Code);
+        Assert.DoesNotContain((await P.EquationListAsync(part)).Equations, x => x.Lhs == "W");
+
+        // all (the default) over values that differed: each one overwritten named with its old value, all read back.
+        var all = await P.EquationSetAsync(part, "L", "250mm");
+        Assert.Equal(3, all.Configurations!.Count);
+        var w = Assert.Single(all.Warnings ?? [], x => x.Contains("overwr"));
+        Assert.Contains($"'{start}' (\"L\" = 100mm)", w);
+        Assert.Contains("'Long' (\"L\" = 400mm)", w);
+        Assert.DoesNotContain("'Mid'", w);
+        Assert.Contains(all.Checks, c => c.Contains("all 3 configurations"));
+        Assert.Equal("Mid", (await P.ConfigListAsync(part)).Active);
+        foreach (var c in new[] { start, "Mid", "Long" }) Assert.Equal(250.0, await GlobalInAsync(part, c, "L"));
+    }
+
     [Fact]
     public async Task A_table_read_after_reopening_gives_each_configuration_its_own_length()
     {

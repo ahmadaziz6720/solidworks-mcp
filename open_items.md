@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S256, S258 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S236, S239 to S251, S253 to S256, S258 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1245,7 +1245,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S194: committed (SOLIDWORKS' ignore-hidden-bodies option set off for the check and restored; Sonnet, 175k tokens, 13.5 min, 80 calls; b0ff6c2)
 - [x] S219: committed (both points; one SOLIDWORKS restart, a batch hung on `asm_insert` after a test failed mid-way; default model, 210k tokens, 22.5 min, 122 calls; 72119e5)
 - [x] S257: committed (a component whose file is gone reads suppressed below the top level, so its file check never ran; Sonnet, 95k tokens, 4 min, 36 calls; 0826a01)
-- [ ] S252: committed. **Stopped 2026-12-18 mid-probe**: its subagent (default model) hit the 5-hour usage limit (reset 07:50 Asia/Makassar) and the owner moved to a new session. It left only a probe hook in `TestHooks.cs` (`ProbeEqAsync`: `SetEquationAndConfigurationOption` with options 0 and 3 and `GetConfigurationOption` per row), no notes and no result; stashed as `run-1127-S252`. Not on the item yet. SOLIDWORKS (pid 8396) running with no document open. The next session gives the step to a fresh subagent, the stash named in its brief to start from or drop
+- [x] S252: committed (the first subagent stopped mid-probe by the 5-hour usage limit, its hook stashed as `run-1127-S252` in 9c30aa6; a fresh one applied it, found the cause, removed the hook and dropped the stash: assigning `Equation(i)` writes every configuration, `SetEquationAndConfigurationOption(i, text, 1, null)` the active one; equation_set's description changed, `docs/tools.md` regenerated; default model, 175k tokens, 17 min, 66 calls)
+- Added 2026-12-18 on the owner's word ("lo stop di grup 5 sampe build dan bisa kepake"): this session stops once group 5's release is registered in the three projects; group 5's scenario test and what follows go to the next session
 - [ ] S253: committed
 - [ ] S229: committed
 - [ ] S191: committed
@@ -4845,23 +4846,6 @@ Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7
 `20261217-164952`: an assembly just saved by the server, and one opened read-only, each read
 `dirty:true` after `asm_interference` calls only.
 
-### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - OPEN 2026-12-18
-
-**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a
-configuration of a profile part", point 1) (build `20261130-090728`), 2026-12-15 ("a welded tube
-frame", point 16) (build `20261214-135811`), 2026-12-17 ("two bought-part placeholders", point
-4) and 2026-12-18 ("a frame's revision", point 8) (build `20261217-164952`); beside S65 (s), the
-same need through `config_table`. A global set in a part with several configurations overwrote
-two others, `ok`, no warning. Done each time by `vba_run`:
-`SetEquationAndConfigurationOption(index, text, 1, Empty)` with the configuration active, then a
-rebuild, right in every case, up to five configurations in one run.
-
-Proposed: `configs: this | all` as `dimension_set` has, and the result naming the configurations
-written. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - OPEN 2026-12-18
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-18 ("a frame's
@@ -5631,5 +5615,82 @@ reads suppressed or not, because SOLIDWORKS marks the component suppressed only 
 could not load it, and "suppressed" (info) said the opposite of what is wrong.
 Decided 2026-12-18 by the run, not the owner: a missing reference no component names is kind
 `reference_missing`, not `component_missing`, because it is not a component.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a
+configuration of a profile part", point 1) (build `20261130-090728`), 2026-12-15 ("a welded tube
+frame", point 16) (build `20261214-135811`), 2026-12-17 ("two bought-part placeholders", point
+4) and 2026-12-18 ("a frame's revision", point 8) (build `20261217-164952`); beside S65 (s), the
+same need through `config_table`. A global set in a part with several configurations overwrote
+two others, `ok`, no warning. Done each time by `vba_run`:
+`SetEquationAndConfigurationOption(index, text, 1, Empty)` with the configuration active, then a
+rebuild, right in every case, up to five configurations in one run.
+
+Proposed: `configs: this | all` as `dimension_set` has, and the result naming the configurations
+written. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probe (2026-12-18, 2023 SP3; a part with a global `L` driving a depth, three configurations,
+`L` 100, 150 and 400 mm, each read with its configuration shown): `GetConfigurationOption`
+reads 1 (`swThisConfiguration`) for a row with a value per configuration, 2 for one for all.
+Assigning `Equation(i)` (what `equation_set` did) made it 2 and every configuration read the
+new 200; `SetEquationAndConfigurationOption(i, text, 2, null)` the same; with 1 only the
+active configuration changed (option 1 after), from a row for all too; 3 with `["Long"]`
+returned -1 and changed nothing. An `IEquationMgr` taken before `ShowConfiguration2` kept
+reading the texts of the configuration it was taken in.
+Cause: `equation_set` updated an existing equation by assigning `Equation(i)`, which writes
+every configuration, and said nothing of the values it overwrote or of the configurations.
+Fix: `equation_set` takes `configs: all | this` (default `all`, what it did). `this` writes
+the active configuration only by `SetEquationAndConfigurationOption(i, text, 1, null)`; `all`
+assigns as before. In a document of more than one configuration each row's configuration
+option is read back (a check line "set in '<cfg>' only" or "one equation for all <n>
+configurations", a mismatch `VERIFY_FAILED` and rolled back); the result's `configurations`
+(new, on the single and the batch result) names those written. With `all` over a row set per
+configuration, every other configuration's text is read first with it shown, and those whose
+own value differed are named with their old text in a warning ("configs 'all' overwrote "L" in
+2 other configuration(s) that had their own value: 'Default' ("L" = 100mm), 'Long' ("L" =
+400mm). configs 'this' sets the active one only."); a rollback puts them back, each with its
+configuration shown, and a row set per configuration goes back in the active one only.
+`PropertiesService.RowsBefore`, `Overwritten` and `EquationRowBefore` (new). Paid for by
+trimming the description's example equations and the `model` field list; `docs/tools.md`
+regenerated; `docs/solidworks-api-notes.md` (equations per configuration) says the probe.
+Test before: `ConfigurationLiveTests.Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites`
+(the probe's part; `L` set to 200 with 'Mid' active), run on the current code with the
+`configs` arguments and the `configurations` asserts left out (no option to give), failed:
+"Assert.Equal() Failure: Values differ Expected: 100 Actual: 200" ('Default' overwritten, no
+warning).
+Tests after: that test (with `this` 'Default' 100, 'Long' 400, 'Mid' 200, `configurations`
+["Mid"]; a new `W` with `this` refused `INVALID_ARGUMENT`, nothing written; with `all` the
+warning naming 'Default' and 'Long', not 'Mid', every configuration 250, 'Mid' still active)
+1/1; the live tests that call `equation_set` (`PropertiesLiveTests` 10,
+`ConfigurationLiveTests` 2 with the new one, `FeatureManagementLiveTests` 6,
+`PartFeatureLiveTests` 1, `AssemblyLiveTests` 2, `SketchEditLiveTests` 1) 22/22; unit tests
+385/385; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB);
+`ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the rollback of
+an `all` that overwrote values set per configuration (no case fails the read-back).
+Made stricter: an `equation_set` that overwrites values other configurations had names them,
+where it read `ok` with no word; in a document of several configurations a row's configuration
+option is checked after the write.
+Decided 2026-12-18 by the run, not the owner: a new equation with `this` in a document of
+several configurations is refused ("Create it with configs 'all' first, then set it per
+configuration with 'this'"), because what SOLIDWORKS gives the other configurations then was
+not probed, and the refusal names the way.
+Decided 2026-12-18 by the run, not the owner: `all` keeps the assignment, not
+`SetEquationAndConfigurationOption(..., 2, ...)`, because the probe gave the same (option 2,
+every configuration the new value) and the checks on an equation SOLIDWORKS drops stay as they
+were: the smaller change.
+Decided 2026-12-18 by the run, not the owner: the read-back "in every configuration written" is
+the row's configuration option (1 for `this`, 2 for `all`), not each configuration shown,
+because the probe showed option 2 with every configuration reading the new value, and showing
+each one rebuilds it on every call; configurations are shown only where `all` overwrites a row
+set per configuration, to name what it overwrote and to put it back on a rollback.
+Decided 2026-12-18 by the run, not the owner: the warning names only the other configurations
+whose own text differed from the new one, and only when the values differed before, because
+the active one is the one asked for and equal values lose nothing.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
