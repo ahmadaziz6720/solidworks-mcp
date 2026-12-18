@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S191 to S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S118, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1129,6 +1129,10 @@ the run stands* is the order.
   process list, not `sw_status`: one attached to the run's SOLIDWORKS seconds before a passed
   test was logged as failed with an empty exit code (not proven the cause; the same entry, point
   2).
+- A step's live tests: build once, then run them with `--no-build` in calls that end under
+  about 180 s (5 or 6 tests each). A longer call was moved to the background and ended there
+  for low memory, costing a SOLIDWORKS restart and the whole batch again: S191 took 77 min
+  against a group median of about 15 (2026-12-18).
 
 ### Opening answer
 
@@ -1248,8 +1252,8 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S252: committed (the first subagent stopped mid-probe by the 5-hour usage limit, its hook stashed as `run-1127-S252` in 9c30aa6; a fresh one applied it, found the cause, removed the hook and dropped the stash: assigning `Equation(i)` writes every configuration, `SetEquationAndConfigurationOption(i, text, 1, null)` the active one; equation_set's description changed, `docs/tools.md` regenerated; default model, 175k tokens, 17 min, 66 calls; 52f46eb)
 - Added 2026-12-18 on the owner's word ("lo stop di grup 5 sampe build dan bisa kepake"): this session stops once group 5's release is registered in the three projects; group 5's scenario test and what follows go to the next session
 - [x] S253: committed (default `this`, what it did, now warning of the configurations that differ; asm_component_set's description changed, asm_component_move's trimmed, `docs/tools.md` regenerated, catalog 253 603 of 253 604 bytes; default model, 164k tokens, 14.5 min, 68 calls; 3f81dbf)
-- [x] S229: committed (default `all`, what it did; the assembly template's 'Default' suppresses new mates, now warned of; asm_mate_add's description changed, its own text trimmed, `docs/tools.md` regenerated; default model, 189k tokens, 22 min, 86 calls; it watched its live test by a background `Monitor`, against the brief's foreground rule, with no harm)
-- [ ] S191: committed
+- [x] S229: committed (default `all`, what it did; the assembly template's 'Default' suppresses new mates, now warned of; asm_mate_add's description changed, its own text trimmed, `docs/tools.md` regenerated; default model, 189k tokens, 22 min, 86 calls; it watched its live test by a background `Monitor`, against the brief's foreground rule, with no harm; 6eea4c3)
+- [x] S191: committed (`flip` left out now keeps the side: a crossed mate made again flipped, once, and said; the side rule of the item held live; an older test given `flip: false` for its precondition; asm_mate_add's description changed and trimmed, `docs/tools.md` regenerated; default model, 211k tokens, 77 min, 103 calls, most of it one 11-test batch moved to the background and ended for low memory, rerun after a SOLIDWORKS restart; lesson written)
 - [ ] S118: probed
 - [ ] Group 5: full live tests and release (build: )
 - [ ] Group 5: scenario test (session id: ), its entry committed and sorted
@@ -3796,51 +3800,6 @@ elevated, and 55 minutes later still `NOT_CONNECTED` "may still be starting"; an
 stopped on it as blocked. The message should say that the user has to save, close and restart
 it.
 
-### S191 - A mate's side: the first call often lands on the far side, and no option keeps the side the component is on - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-02 ("a vendor STEP assembly imported, one part cut",
-point 2) and 2026-12-03 ("an assembly edited: components deleted", point 6; "an envelope block
-placed and mated in a large assembly", point 2; "two mirrored printed brackets", point 2),
-build `20261130-090728`; bears on S50 and S83 (closed: the far side warned of, rightly). (a) Three
-distance mates on a subassembly inserted at its exact place each took two tries: without `flip`
-two moved it to the mirror side (warned), with `flip` the third did; after a wrong mate was
-deleted the component stayed moved, so the next warning compared against that place and read as
-an error on the right result. Cost: 3 mates and 3 `feature_delete`. (b) A distance, `aligned`,
-turned the component 180° about Z, the warning naming the side, not the turn; an `aligned`
-distance to the assembly's Right plane read its normal [-1, 0, 0] and put the part at X -100.
-Each wrong side cost three calls (delete, move back, mate again). (c) The far side warned, the
-mirror-image mate then given `flip` at once: two calls. (d) An angle mate, `aligned`, landed on
-the mirror side twice, `flip` right on the second call.
-
-Proposed by the sessions: `distance` and `angle` take the side wanted, the component's current
-side by default (an `expectOriginMm`, or "keep the side"), so the first call lands. Local, a new
-option. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: `distance` and `angle` with `flip` not given keep the component's side, made again flipped once when the solve lands on the far side; no new option (`## Run 2026-11-27`).
-Met again 2026-12-08 to 12-12, seven times (findings 2026-12-08, "two subassemblies of a top
-assembly swapped", point 5; "copied parts driven by new equations", point 2; 2026-12-09, "four
-subassemblies placed", point 1; 2026-12-10, "(later): a part's cuts rebuilt", point 2; "(later
-still): the assembly finished", point 1; 2026-12-11, "a symmetric printed part", point 5;
-2026-12-12, "a split clamp bracket redrawn", point 3), build `20261130-090728`, before group
-7's build: distance mates landing on the far side, warned, three calls each to redo (12 calls
-for 4 mates in one assembly). New: `flip:true` chosen from the pattern of three earlier results
-landed on the far side too, so it cannot be chosen ahead; for an anti-aligned distance from a
-component's plane to the assembly's both orders of `a` and `b` and both starting sides gave the
-same side, one side out of reach without `flip`, and `flip:true` once failed with the
-connection (S109); the warning's "before" is where the last solve or a deleted mate left the
-component, not where it was inserted; the flipped result's warning reads as if the flip were
-unexpected. Proposed by a session: a `side` input (`+` or `-` along b's normal, or "keep the
-side it is on") set by the tool after the mate is made and read back.
-Met again 2026-12-12 to 12-18, in eight entries (findings 2026-12-12, "a two-part subassembly
-made", point 3; "a printed part of 12 features", point 3; 2026-12-15, "a welded tube frame",
-point 17; 2026-12-16, "a turned and drilled tube", point 4; 2026-12-17, "two bought-part
-placeholders", point 1, four of seven mates, 12 calls; "two small printed parts", point 1; "a
-printed bracket driven", point 1; 2026-12-18, "a frame's revision", point 1), builds
-`20261130-090728`, `20261214-135811` and `20261217-164952`: the side is not kept even at a
-distance already satisfied. A rule seen on `20261217-164952`, 4 of 4 and `flip:true` by it 2 of
-2: without `flip` the component lands on the positive side of the second plane's normal as the
-result prints it ([0, 0, -1] for an assembly's front plane, [0, -1, 0] for its top), whatever
-side it is on. Avoided by two coincident mates and a `width` mate (30 mates, none wrong).
-
 ### S192 - Appearances: none cleared, listed or applied from the library; `material_set` of the material a part has changes nothing - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-02 ("a vendor STEP assembly imported, one part cut",
@@ -5790,4 +5749,96 @@ Decided 2026-12-18 by the run, not the owner: in a document of one configuration
 added (`configurations` is the active one), so the results of today's single-configuration callers stay as they were.
 Decided 2026-12-18 by the run, not the owner: with `this` the mate is suppressed in the others after it is verified in
 the active configuration, so a mate that fails is rolled back as before, and one whose read-back fails is deleted too.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S191 - A mate's side: the first call often lands on the far side, and no option keeps the side the component is on - BUILT 2026-12-18, proof: the scenario test of the group 5 build
+
+Sorted out of the entries of 2026-12-02 ("a vendor STEP assembly imported, one part cut",
+point 2) and 2026-12-03 ("an assembly edited: components deleted", point 6; "an envelope block
+placed and mated in a large assembly", point 2; "two mirrored printed brackets", point 2),
+build `20261130-090728`; bears on S50 and S83 (closed: the far side warned of, rightly). (a) Three
+distance mates on a subassembly inserted at its exact place each took two tries: without `flip`
+two moved it to the mirror side (warned), with `flip` the third did; after a wrong mate was
+deleted the component stayed moved, so the next warning compared against that place and read as
+an error on the right result. Cost: 3 mates and 3 `feature_delete`. (b) A distance, `aligned`,
+turned the component 180° about Z, the warning naming the side, not the turn; an `aligned`
+distance to the assembly's Right plane read its normal [-1, 0, 0] and put the part at X -100.
+Each wrong side cost three calls (delete, move back, mate again). (c) The far side warned, the
+mirror-image mate then given `flip` at once: two calls. (d) An angle mate, `aligned`, landed on
+the mirror side twice, `flip` right on the second call.
+
+Proposed by the sessions: `distance` and `angle` take the side wanted, the component's current
+side by default (an `expectOriginMm`, or "keep the side"), so the first call lands. Local, a new
+option. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: `distance` and `angle` with `flip` not given keep the component's side, made again flipped once when the solve lands on the far side; no new option (`## Run 2026-11-27`).
+Met again 2026-12-08 to 12-12, seven times (findings 2026-12-08, "two subassemblies of a top
+assembly swapped", point 5; "copied parts driven by new equations", point 2; 2026-12-09, "four
+subassemblies placed", point 1; 2026-12-10, "(later): a part's cuts rebuilt", point 2; "(later
+still): the assembly finished", point 1; 2026-12-11, "a symmetric printed part", point 5;
+2026-12-12, "a split clamp bracket redrawn", point 3), build `20261130-090728`, before group
+7's build: distance mates landing on the far side, warned, three calls each to redo (12 calls
+for 4 mates in one assembly). New: `flip:true` chosen from the pattern of three earlier results
+landed on the far side too, so it cannot be chosen ahead; for an anti-aligned distance from a
+component's plane to the assembly's both orders of `a` and `b` and both starting sides gave the
+same side, one side out of reach without `flip`, and `flip:true` once failed with the
+connection (S109); the warning's "before" is where the last solve or a deleted mate left the
+component, not where it was inserted; the flipped result's warning reads as if the flip were
+unexpected. Proposed by a session: a `side` input (`+` or `-` along b's normal, or "keep the
+side it is on") set by the tool after the mate is made and read back.
+Met again 2026-12-12 to 12-18, in eight entries (findings 2026-12-12, "a two-part subassembly
+made", point 3; "a printed part of 12 features", point 3; 2026-12-15, "a welded tube frame",
+point 17; 2026-12-16, "a turned and drilled tube", point 4; 2026-12-17, "two bought-part
+placeholders", point 1, four of seven mates, 12 calls; "two small printed parts", point 1; "a
+printed bracket driven", point 1; 2026-12-18, "a frame's revision", point 1), builds
+`20261130-090728`, `20261214-135811` and `20261217-164952`: the side is not kept even at a
+distance already satisfied. A rule seen on `20261217-164952`, 4 of 4 and `flip:true` by it 2 of
+2: without `flip` the component lands on the positive side of the second plane's normal as the
+result prints it ([0, 0, -1] for an assembly's front plane, [0, -1, 0] for its top), whatever
+side it is on. Avoided by two coincident mates and a `width` mate (30 mates, none wrong).
+
+Cause: `asm_mate_add` made a distance or angle mate with `flip` false unless asked, and SOLIDWORKS solves that to one
+side of b whatever side the component is on: two subassemblies inserted at x -75 and +75, each mated 75 mm from the
+assembly's Right Plane (its normal read [-1, 0, 0]), both landed at -75, the positive side of that normal, as the rule
+seen on build `20261217-164952` says; an anti-aligned angle mate of 30° turned cubes set at +10° and -10° about y to
+the other sense (210°, not 150°). S83's check saw the crossing and warned, after the fact, so each such mate cost a
+delete and a second call. The warning's "before" was already the component's place at the call; the place a deleted
+mate left was the next call's start, which the remake below no longer leaves behind.
+Fix: `flip` is now optional (`bool?`). Not given, a distance or angle mate keeps the side the component is on: the side
+is read before the mate is made, and when the solve put the component across b (S83's check; for an angle the sense of
+b × a about the axis it had, new `AsmMateIntent.Turn`), the mate is rolled back (deleted, the components moved back)
+and made again with flip, once; the result's check line says "made again with flip, to keep the side it was on
+(without flip: <the side line>)". If that remake fails or crosses too, it is rolled back and the mate made as
+SOLIDWORKS first solved it, the S50 warning naming the failed try. `flip` given (true or false) is taken as given, and
+the warning on a crossing then says what to do with `flip` left out. An angle mate's result gains a side line ("a … at
+30° from b … about [0, 1, 0]"), as a distance's has (S50). `asm_mate_add`'s verify is now one function per try, its
+warnings held back until the kept try is known. `flip`'s description: "Unset: keeps the side it is on
+(distance/angle); else as given (gear/rack: reverse)."; paid for by trimming the tool's own text ("else undone" for
+"else deleted, the components moved back"); `--check-catalog` 165 tools, 253 595 bytes against 253 604; `docs/tools.md`
+regenerated; `docs/solidworks-api-notes.md` (assemblies) gives the side SOLIDWORKS solves to.
+Test before: `AssemblyLiveTests.A_distance_or_angle_mate_without_flip_keeps_the_side_the_component_is_on` (a
+subassembly of one cube inserted twice in a top assembly, at x -75 and +75, each mated 75 mm from the top's Right
+Plane, where it was; cubes turned ±10° about y, top coincident, an angle mate of 30° aligned and anti-aligned to the
+top's Front Plane), run on the current code, failed: "moved to the other side: s191_sub_…-2 … from x 75: x -75; …
+The distance mate put a (plane 'Right Plane' of s191_sub_…-2) on the other side of b (plane 'Right Plane'): -75 mm
+along its normal before, 75 mm after." (the anti-aligned angle cases read 0.174 → -0.5 and back, not yet judged).
+Tests after: that test 1/1 (both subassemblies kept at -75 and +75, the one at +75 made again; the aligned angle mates
+kept their sense at once, the anti-aligned two made again, each with its side line); the live tests that add mates
+(`AssemblyLiveTests`, 31 more) 31/31, `A_distance_mate_with_flip_that_crosses_says_so_as_asked` after its first mate was
+given `flip: false` (left out, the side is now kept, so its flipped second mate did not cross: "precondition: flip moved
+the cube from 80 to 80 mm, not across"); unit tests 386/386 (new:
+`An_angle_mate_s_sense_is_the_signed_angle_about_the_axis_it_had_and_a_turn_to_the_other_side_is_crossed`); `check_repo`
+ok; `--check-catalog` ok (165 tools, 247.7 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised
+live: a flipped remake that fails or crosses too (no case makes one).
+Made stricter: a distance or angle mate without `flip` leaves the component on the side it was on, where it moved it
+to the mirror side with a warning; an angle mate's side is read and a crossing of it warned, where none was.
+Decided 2026-12-18 by the run, not the owner: the side is kept by making the mate again flipped after the solve, not by
+choosing `flip` before it from the rule seen on `20261217-164952` (the positive side of b's normal), because the rule
+held in every case tried here but is SOLIDWORKS' behaviour, not its contract, and the check after the solve is what
+proves the result either way; the remake costs one more solve only when the first crossed.
+Decided 2026-12-18 by the run, not the owner: an angle's side is the sense of b × a about the axis it had before the
+mate (not judged when that axis turned more than 60°, or the two were parallel before), because it is what the
+mirror-side failures turned, and it holds for both alignments (30° and 150° keep it, -30° and 210° cross).
+Decided 2026-12-18 by the run, not the owner: when the flipped remake fails or crosses too, the mate is made again as
+SOLIDWORKS first solved it and warned, not refused, because that mate was right and verified, and refusing would cost
+the caller a mate the tool had.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

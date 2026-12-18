@@ -63,7 +63,8 @@ public sealed record AsmMateRequest
     public EntityRef? Plane { get; init; }
     /// <summary>closest | aligned | anti_aligned.</summary>
     public string? Alignment { get; init; } = "closest";
-    public bool Flip { get; init; }
+    /// <summary>distance/angle: null keeps the side the component is on (S191); true/false as given.</summary>
+    public bool? Flip { get; init; }
     public double? DistanceMm { get; init; }
     public double? AngleDeg { get; init; }
     /// <summary>distance: a limit mate between these (distanceMm is where it starts).</summary>
@@ -623,6 +624,19 @@ public sealed partial class AssemblyService(SwSession session)
     /// <summary>The validated numbers of a mate (m, rad); Limits marks a limit distance or angle mate.</summary>
     private sealed record MateSpec(double Dist, double Ang, double MinD, double MaxD, double MinA, double MaxA, double[] Ratio, double Pitch, bool Limits);
 
+    /// <summary>One try of asm_mate_add: the mates it made, the main one, what was checked and found, warnings held back.</summary>
+    private sealed class MateTry(List<MateFeat> created, MateFeat main, int status)
+    {
+        public List<MateFeat> Created { get; } = created;
+        public MateFeat Main { get; } = main;
+        public int Status { get; } = status;
+        public List<string> Checks { get; } = [];
+        public List<string> Warnings { get; } = [];
+        public string? Problem { get; set; }
+        public string Code { get; set; } = ErrorCodes.VerifyFailed;
+        public (string Line, string? Warning, bool Crossed)? Side { get; set; }
+    }
+
     private static MateSpec MateSpecOf(string t, AsmMateRequest q)
     {
         void Only(string what, bool given, params string[] types)
@@ -733,107 +747,161 @@ public sealed partial class AssemblyService(SwSession session)
         var placed0 = Placements(asm).ToDictionary(x => x.Name, x => (x.Parent, x.Raw), StringComparer.OrdinalIgnoreCase);
         Frame? fa0 = a.Comp is null ? null : FrameOf(ctx, a.Comp);
         Frame? fb0 = b.Comp is null ? null : FrameOf(ctx, b.Comp);
-        AsmGeo? ga0 = typeName == "distance" ? Safe<AsmGeo?>(() => ToAsm(ctx, a), null) : null;
-        AsmGeo? gb0 = typeName == "distance" ? Safe<AsmGeo?>(() => ToAsm(ctx, b), null) : null;
+        // S191: distance and angle mates keep the side the component is on; its place is read before the mate is made.
+        bool sided = typeName is "distance" or "angle";
+        AsmGeo? ga0 = sided ? Safe<AsmGeo?>(() => ToAsm(ctx, a), null) : null;
+        AsmGeo? gb0 = sided ? Safe<AsmGeo?>(() => ToAsm(ctx, b), null) : null;
         var before = Mates(d).Select(m => m.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        d.ClearSelection2(true);
-        int status;
-        object? api;
         var refs = new List<(MateRef R, string Arg)> { (a, "a"), (b, "b") };
         if (mc is not null) refs.Add((mc, "c"));
         if (md is not null) refs.Add((md, "d"));
         if (mp is not null) refs.Add((mp, "plane"));
         bool byData = AsmParse.ByData(typeName, spec.Limits);
-        var attempts = new List<string>();
-        try
-        {
-            foreach (var (r, arg) in refs) SelectForMate(ctx, d, r, refs[0].R != r, arg);
-            var sm = d.Sel();
-            int selected = sm.GetSelectedObjectCount2(-1);
-            if (selected != refs.Count)
-                throw new SwException(ErrorCodes.FeatureFailed, $"Selecting {string.Join(", ", refs.Select(x => x.R.Label))} gave {selected} selected objects instead of {refs.Count}.");
-            if (byData)
-            {
-                var objs = Enumerable.Range(1, selected).Select(i => (object?)sm.GetSelectedObject6(i, -1)).ToArray();
-                api = CreateMateByData(asm, typeName, align, q.Flip, spec, objs, attempts, out status);
-            }
-            else
-            {
-                api = asm.AddMate5(type, align, q.Flip, spec.Dist, spec.Dist, spec.Dist, 0, 0, spec.Ang, spec.Ang, spec.Ang, false, false, 0, out status);
-            }
-        }
-        finally
-        {
-            d.ClearSelection2(true);
-        }
-        d.EditRebuild3();
-
-        var created = Mates(d).Where(m => !before.Contains(m.Name)).ToList();
         string label = $"{(spec.Limits ? "limit " : "")}{typeName} mate between {a.Label} and {b.Label}" +
                        (mc is not null ? $" ({mc.Label}, {md!.Label})" : "") + (mp is not null ? $" about {mp.Label}" : "");
-        string hint = MateHint(typeName, status, a, b);
-        if (created.Count == 0)
-        {
-            var back = RestoreMoved(ctx, asm, rawBefore);
-            throw new SwException(ErrorCodes.FeatureFailed,
-                $"asm_mate_add: SOLIDWORKS created no {label}" +
-                (status != (int)swAddMateError_e.swAddMateError_NoError ? $" (it reported {AsmParse.MateStatus(status)})" : api is null ? " (the API returned nothing)" : "") +
-                (attempts.Count > 0 ? $" [{string.Join("; ", attempts)}]" : "") +
-                (back.Count > 0 ? $"; moved {string.Join(", ", back)} back." : "."), hint);
-        }
 
-        var main = created.FirstOrDefault(m => Safe(() => m.Mate.Type, -1) == type) ?? created[0];
-        var checks = new List<string>();
-        List<string>? active = null;
-        string? problem = null;
-        string code = ErrorCodes.VerifyFailed;
-        try
+        // One try: the mate made with the given flip, then judged (nothing warned yet: a try may be undone).
+        MateTry Make(bool flip)
         {
-            int gotType = Safe(() => main.Mate.Type, -1);
-            if (gotType != type)
+            d.ClearSelection2(true);
+            int status;
+            object? api;
+            var attempts = new List<string>();
+            try
             {
-                problem = $"'{main.Name}' is a {AsmParse.MateTypeName(gotType)} mate, not {typeName}";
-                code = ErrorCodes.FeatureFailed;
-            }
-            else if (status != (int)swAddMateError_e.swAddMateError_NoError)
-            {
-                problem = $"SOLIDWORKS reported {AsmParse.MateStatus(status)}";
-                code = ErrorCodes.RebuildError;
-            }
-            else
-            {
-                int err = main.Feature.GetErrorCode2(out bool warn);
-                if (err != 0 && !warn)
+                foreach (var (r, arg) in refs) SelectForMate(ctx, d, r, refs[0].R != r, arg);
+                var sm = d.Sel();
+                int selected = sm.GetSelectedObjectCount2(-1);
+                if (selected != refs.Count)
+                    throw new SwException(ErrorCodes.FeatureFailed, $"Selecting {string.Join(", ", refs.Select(x => x.R.Label))} gave {selected} selected objects instead of {refs.Count}.");
+                if (byData)
                 {
-                    problem = $"'{main.Name}' has rebuild error {err} ({FeatureVerifier.ErrorName(err, "Mate")})";
-                    code = ErrorCodes.RebuildError;
+                    var objs = Enumerable.Range(1, selected).Select(i => (object?)sm.GetSelectedObject6(i, -1)).ToArray();
+                    api = CreateMateByData(asm, typeName, align, flip, spec, objs, attempts, out status);
                 }
                 else
                 {
-                    if (err != 0) ctx.Warn($"'{main.Name}' has rebuild warning {err} ({FeatureVerifier.ErrorName(err, "Mate")}).");
-                    checks.Add($"{main.Name} ({(spec.Limits ? "limit " : "")}{typeName}) created and solved without errors");
-                    var problems = isLock
-                        ? LockIntent(ctx, a, b, fa0, fb0, checks)
-                        : MateIntent(ctx, typeName, a, b, mc, md, mp, spec, main, checks);
-                    if (problems.Count > 0) problem = string.Join("; ", problems);
-                    else if (ga0 is AsmGeo a0 && gb0 is AsmGeo b0 &&
-                             AsmMateIntent.Side(a0, b0, ToAsm(ctx, a), ToAsm(ctx, b), $"a ({a.Label})", $"b ({b.Label})", q.Flip) is { } side)
-                    {
-                        // The mate is right either side; which side it took is the caller's to judge (S50).
-                        checks.Add(side.Line);
-                        if (side.Warning is not null) ctx.Warn(side.Warning);
-                    }
-                    if (problem is null) (active, problem) = MateConfigs(ctx, d, created, all, checks);
+                    api = asm.AddMate5(type, align, flip, spec.Dist, spec.Dist, spec.Dist, 0, 0, spec.Ang, spec.Ang, spec.Ang, false, false, 0, out status);
                 }
             }
+            finally
+            {
+                d.ClearSelection2(true);
+            }
+            d.EditRebuild3();
+
+            var created = Mates(d).Where(m => !before.Contains(m.Name)).ToList();
+            if (created.Count == 0)
+            {
+                var back = RestoreMoved(ctx, asm, rawBefore);
+                throw new SwException(ErrorCodes.FeatureFailed,
+                    $"asm_mate_add: SOLIDWORKS created no {label}" +
+                    (status != (int)swAddMateError_e.swAddMateError_NoError ? $" (it reported {AsmParse.MateStatus(status)})" : api is null ? " (the API returned nothing)" : "") +
+                    (attempts.Count > 0 ? $" [{string.Join("; ", attempts)}]" : "") +
+                    (back.Count > 0 ? $"; moved {string.Join(", ", back)} back." : "."), MateHint(typeName, status, a, b));
+            }
+
+            var t = new MateTry(created, created.FirstOrDefault(m => Safe(() => m.Mate.Type, -1) == type) ?? created[0], status);
+            try
+            {
+                int gotType = Safe(() => t.Main.Mate.Type, -1);
+                if (gotType != type)
+                {
+                    t.Problem = $"'{t.Main.Name}' is a {AsmParse.MateTypeName(gotType)} mate, not {typeName}";
+                    t.Code = ErrorCodes.FeatureFailed;
+                }
+                else if (status != (int)swAddMateError_e.swAddMateError_NoError)
+                {
+                    t.Problem = $"SOLIDWORKS reported {AsmParse.MateStatus(status)}";
+                    t.Code = ErrorCodes.RebuildError;
+                }
+                else
+                {
+                    int err = t.Main.Feature.GetErrorCode2(out bool warn);
+                    if (err != 0 && !warn)
+                    {
+                        t.Problem = $"'{t.Main.Name}' has rebuild error {err} ({FeatureVerifier.ErrorName(err, "Mate")})";
+                        t.Code = ErrorCodes.RebuildError;
+                    }
+                    else
+                    {
+                        if (err != 0) t.Warnings.Add($"'{t.Main.Name}' has rebuild warning {err} ({FeatureVerifier.ErrorName(err, "Mate")}).");
+                        t.Checks.Add($"{t.Main.Name} ({(spec.Limits ? "limit " : "")}{typeName}) created and solved without errors");
+                        var problems = isLock
+                            ? LockIntent(ctx, a, b, fa0, fb0, t.Checks)
+                            : MateIntent(ctx, typeName, a, b, mc, md, mp, spec, t.Main, t.Checks);
+                        if (problems.Count > 0) t.Problem = string.Join("; ", problems);
+                        else if (ga0 is AsmGeo a0 && gb0 is AsmGeo b0)
+                        {
+                            AsmGeo a1 = ToAsm(ctx, a), b1 = ToAsm(ctx, b);
+                            string la = $"a ({a.Label})", lb = $"b ({b.Label})";
+                            // The mate is right either side; flip given takes the side it gives (S50, S83).
+                            t.Side = typeName == "distance" ? AsmMateIntent.Side(a0, b0, a1, b1, la, lb, flip) : AsmMateIntent.Turn(a0, b0, a1, b1, la, lb, flip);
+                            if (t.Side is { } side) t.Checks.Add(side.Line);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is SwException || (ex is COMException && !ComArgs.IsDisconnect(ex)))
+            {
+                // Never leave an unverified mate behind.
+                t.Problem = $"it could not be verified ({(ex is SwException ? "" : ex.GetType().Name + ": ")}{ex.Message})";
+                t.Code = (ex as SwException)?.Code ?? ErrorCodes.Internal;
+            }
+            return t;
         }
-        catch (Exception ex) when (ex is SwException || (ex is COMException && !ComArgs.IsDisconnect(ex)))
+
+        var made = Make(q.Flip ?? false);
+        string? sideNote = null;
+        if (q.Flip is null && made.Problem is null && made.Side is { Crossed: true } crossed)
         {
-            // Never leave an unverified mate behind.
-            problem = $"it could not be verified ({(ex is SwException ? "" : ex.GetType().Name + ": ")}{ex.Message})";
-            code = (ex as SwException)?.Code ?? ErrorCodes.Internal;
+            // S191: flip not given, and the solve put the component on the other side: made again flipped, once.
+            RollbackMate(ctx, d, asm, made.Created, rawBefore);
+            string? failed;
+            try
+            {
+                var again = Make(true);
+                failed = again.Problem ?? (again.Side is { Crossed: false } ? null : "it crossed too");
+                if (failed is null)
+                {
+                    again.Checks.Add($"made again with flip, to keep the side it was on (without flip: {crossed.Line})");
+                    made = again;
+                }
+                else RollbackMate(ctx, d, asm, again.Created, rawBefore);
+            }
+            catch (SwException e)
+            {
+                failed = e.Message;
+            }
+            if (failed is not null)
+            {
+                made = Make(false);
+                sideNote = $"Made again with flip to keep the side it was on, it failed ({failed}); made as SOLIDWORKS first solved it.";
+            }
         }
+
+        var checks = made.Checks;
+        var main = made.Main;
+        var created = made.Created;
+        List<string>? active = null;
+        string? problem = made.Problem;
+        string code = made.Code;
+        if (problem is null)
+        {
+            foreach (var w in made.Warnings) ctx.Warn(w);
+            if (made.Side?.Warning is { } sw) ctx.Warn(sideNote is null ? sw : $"{sw} {sideNote}");
+            try
+            {
+                (active, problem) = MateConfigs(ctx, d, created, all, checks);
+            }
+            catch (Exception ex) when (ex is SwException || (ex is COMException && !ComArgs.IsDisconnect(ex)))
+            {
+                problem = $"it could not be verified ({(ex is SwException ? "" : ex.GetType().Name + ": ")}{ex.Message})";
+                code = (ex as SwException)?.Code ?? ErrorCodes.Internal;
+            }
+        }
+        string hint = MateHint(typeName, made.Status, a, b);
         if (problem is not null)
         {
             string tail = q.KeepOnFailure ? "The mate was kept (keepOnFailure)." : RollbackMate(ctx, d, asm, created, rawBefore);

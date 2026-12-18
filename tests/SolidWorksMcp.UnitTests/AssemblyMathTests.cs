@@ -271,6 +271,43 @@ public class AssemblyMateIntentTests
             AsmMateIntent.Side(Plane(Vec3.Zero, Vec3.UnitY), Point(new Vec3(0, -0.005, 0)), Plane(Vec3.Zero, Vec3.UnitY), Point(new Vec3(0, -0.005, 0)), "a", "b")!.Value.Line);
         // Two axes: no plane, no side.
         Assert.Null(AsmMateIntent.Side(Line(Vec3.Zero, Vec3.UnitX), Line(Vec3.UnitY, Vec3.UnitX), Line(Vec3.Zero, Vec3.UnitX), Line(Vec3.UnitY, Vec3.UnitX), "a", "b"));
+        Assert.True(crossed.Crossed);
+        Assert.False(stayed.Crossed);
+    }
+
+    /// <summary>A front plane turned by <paramref name="deg"/> about +y: its normal (sin, 0, cos).</summary>
+    private static AsmGeo Turned(double deg) =>
+        Plane(Vec3.Zero, new Vec3(Math.Sin(deg * Math.PI / 180), 0, Math.Cos(deg * Math.PI / 180)));
+
+    [Fact]
+    public void An_angle_mate_s_sense_is_the_signed_angle_about_the_axis_it_had_and_a_turn_to_the_other_side_is_crossed()
+    {
+        // S191: a component's front turned +10° about y from the assembly's front, an angle mate of 30°: at +30° or 150°
+        // it kept its sense, at -30° or 210° it went to the mirror side of b.
+        var b = Plane(Vec3.Zero, Vec3.UnitZ);
+        var a0 = Turned(10);
+        foreach (double kept in new[] { 30.0, 150.0 })
+        {
+            var t = AsmMateIntent.Turn(a0, b, Turned(kept), b, "a", "b")!.Value;
+            Assert.False(t.Crossed, t.Line);
+            Assert.Null(t.Warning);
+            Assert.Equal($"a at {kept}° from b about [0, 1, 0]", t.Line);
+        }
+        foreach (double other in new[] { -30.0, 210.0 })
+        {
+            var t = AsmMateIntent.Turn(a0, b, Turned(other), b, "a", "b")!.Value;
+            Assert.True(t.Crossed, t.Line);
+            Assert.Contains("turned a to the other side of b: 10° about [0, 1, 0] before", t.Warning);
+            Assert.Contains("with flip left out", t.Warning);
+        }
+        // With flip given the crossing is what was asked, said so.
+        Assert.Contains("as flip asks", AsmMateIntent.Turn(a0, b, Turned(-30), b, "a", "b", flip: true)!.Value.Warning);
+        // Parallel before: no sense to keep; parallel now: no sense at all.
+        Assert.False(AsmMateIntent.Turn(b, b, Turned(-30), b, "a", "b")!.Value.Crossed);
+        Assert.Null(AsmMateIntent.Turn(a0, b, Turned(180), b, "a", "b"));
+        // The axis turned more than 60° (no hinge): the sense is not judged.
+        var tilted = Plane(Vec3.Zero, new Vec3(0, -0.5, Math.Sqrt(0.75)));
+        Assert.False(AsmMateIntent.Turn(a0, b, tilted, b, "a", "b")!.Value.Crossed);
     }
 
     [Fact]

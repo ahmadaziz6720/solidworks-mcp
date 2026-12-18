@@ -44,7 +44,7 @@ public sealed class AssemblyTools(SwSession session)
                  "faces {component:'pin-1', at:[x,y,z]} in that part's mm (type edge|vertex for those); lock: {name:'base-1'}. " +
                  "Also limit distance/angle, symmetric (plane), width (a, b width faces; c, d tab faces), " +
                  "hinge (a, b round; c, d planar), gear (ratio), rack_pinion (pitchMm; a = the rack's straight edge). Verified: no " +
-                 "mate errors and the solved geometry (gear/rack: numbers) read back, else deleted, the components moved back.")]
+                 "mate errors, the solved geometry (gear/rack: numbers) read back, else undone.")]
     public Task<string> AsmMateAdd(
         IProgress<ProgressNotificationValue> progress,
         [Description("coincident | concentric | parallel | perpendicular | tangent | distance | angle | lock | symmetric | width | hinge | gear | rack_pinion")] string type,
@@ -54,7 +54,7 @@ public sealed class AssemblyTools(SwSession session)
         [Description("width: second tab face; hinge: second coincident face.")] EntityRef? d = null,
         [Description("symmetric: the symmetry plane, e.g. {name:'right'}.")] EntityRef? plane = null,
         [Description("closest | aligned | anti_aligned (normals/axes same or opposite).")] string alignment = "closest",
-        [Description("Flip to the other side (gear/rack: reverse).")] bool flip = false,
+        [Description("Unset: keeps the side it is on (distance/angle); else as given (gear/rack: reverse).")] bool? flip = null,
         [Description("distance: the gap in mm (> 0).")] double? distanceMm = null,
         [Description("angle: degrees (0-180).")] double? angleDeg = null,
         [Description("distance: limit minimum in mm (with maxMm).")] double? minMm = null,

@@ -570,6 +570,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   that entity's `ReferenceComponent` is the root component and `Reference` null, `EntityParams` still the old point.
   `GetErrorCode2` reads 0 on the mate (and, as a session met it, after a rebuild too), so only the null `Reference`
   tells it (S219). The assembly's own plane or origin has its feature or sketch point as `Reference`.
+- **The side a distance or angle mate solves to** (VERIFIED 2026-12-18, 2023 SP3). `AddMate5` with flip false puts the
+  component on one side of b whatever side it is on: a subassembly at x +75 and one at -75, each mated 75 mm from the
+  assembly's Right Plane (its normal read [-1, 0, 0]), both landed at -75, the positive side of that normal; flip true
+  gives the other. An angle mate of 30°, anti-aligned, turned a component set at +10° about y to 210°, not 150°; aligned
+  it kept the sense. So neither value keeps the side by itself: `asm_mate_add` reads it after the solve and makes the
+  mate again flipped when flip is not given (S191).
 - **Limit mates and constrained status** (VERIFIED 2026-11-13). A component held by concentric, coincident and a limit
   angle mate (30..50°) reads `GetConstrainedStatus` 3 (fully) and loses its "(-)" in the tree, a part as a subassembly,
   though it can still turn 20°: SOLIDWORKS counts a limit mate as fixing its degree of freedom.

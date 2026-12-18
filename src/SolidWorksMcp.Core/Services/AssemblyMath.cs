@@ -445,10 +445,11 @@ internal static class AsmMateIntent
     /// <paramref name="b1"/> (a plane or a point of a; or, with b a point and a a plane, b's offset along a's normal), as a
     /// check line; and a warning when that sign is not the one before the mate (<paramref name="a0"/>, <paramref name="b0"/>):
     /// the component crossed to the other side. With <paramref name="flip"/> asked the crossing is what was asked, and
-    /// the warning says so rather than read as a fault (S83). Null for geometry without a plane.
+    /// the warning says so rather than read as a fault (S83). Crossed: it changed sides (S191: then made again flipped when
+    /// flip was not given). Null for geometry without a plane.
     /// </summary>
-    public static (string Line, string? Warning)? Side(AsmGeo a0, AsmGeo b0, AsmGeo a1, AsmGeo b1, string aLabel, string bLabel,
-        bool flip = false)
+    public static (string Line, string? Warning, bool Crossed)? Side(AsmGeo a0, AsmGeo b0, AsmGeo a1, AsmGeo b1, string aLabel,
+        string bLabel, bool flip = false)
     {
         double? Offset(AsmGeo a, AsmGeo b) =>
             IsPlane(b) && (IsPlane(a) || IsPoint(a)) ? AsmMath.PointToPlane(b.P, b.D, a.P)
@@ -457,14 +458,40 @@ internal static class AsmMateIntent
         bool alongB = IsPlane(b1);
         string what = alongB ? $"{aLabel} at {Mm(now)} mm along the normal of {bLabel} [{Dir(b1.D)}]"
             : $"{bLabel} at {Mm(now)} mm along the normal of {aLabel} [{Dir(a1.D)}]";
-        string? warn = null;
-        if (Offset(a0, b0) is double was && Math.Abs(was) > PosTol && Math.Abs(now) > PosTol && Math.Sign(was) != Math.Sign(now))
-            warn = $"The distance mate put {(alongB ? aLabel : bLabel)} on the other side of {(alongB ? bLabel : aLabel)}" +
-                   (flip ? " from where it was before the mate, as flip asks" : "") +
-                   $": {Mm(was)} mm along its normal before, {Mm(now)} mm after. " +
-                   (flip ? "If it should have stayed, add the mate again without flip."
-                         : "If it should stay on the side it was on, delete the mate and add it again with flip the other way.");
-        return (what, warn);
+        if (Offset(a0, b0) is not double was || Math.Abs(was) <= PosTol || Math.Abs(now) <= PosTol || Math.Sign(was) == Math.Sign(now))
+            return (what, null, false);
+        string warn = $"The distance mate put {(alongB ? aLabel : bLabel)} on the other side of {(alongB ? bLabel : aLabel)}" +
+                      (flip ? " from where it was before the mate, as flip asks" : "") +
+                      $": {Mm(was)} mm along its normal before, {Mm(now)} mm after. " + Redo(flip);
+        return (what, warn, true);
+    }
+
+    private static string Redo(bool flip) => flip
+        ? "If it should have stayed, add the mate again without flip."
+        : "If it should stay on the side it was on, delete the mate and add it again with flip left out.";
+
+    /// <summary>
+    /// S191: the sense an angle mate turned <paramref name="a1"/> in: the signed angle from b's direction to a's about the
+    /// axis b × a had before the mate (or has now, when they were parallel), as a check line; Crossed and a warning when
+    /// the sense is not the one before (the mirror side of b). Null without two directions or with them parallel now; the
+    /// sense is not judged when the axis turned more than 60°.
+    /// </summary>
+    public static (string Line, string? Warning, bool Crossed)? Turn(AsmGeo a0, AsmGeo b0, AsmGeo a1, AsmGeo b1, string aLabel,
+        string bLabel, bool flip = false)
+    {
+        if (!HasDir(a0) || !HasDir(b0) || !HasDir(a1) || !HasDir(b1)) return null;
+        Vec3 s0 = b0.D.Normalized().Cross(a0.D.Normalized()), s1 = b1.D.Normalized().Cross(a1.D.Normalized());
+        if (s1.Length <= AngTol) return null;
+        bool judged = s0.Length > AngTol && Math.Abs(s0.Normalized().Dot(s1.Normalized())) >= 0.5;
+        Vec3 k = (judged ? s0 : s1).Normalized();
+        double Signed(Vec3 s, AsmGeo a, AsmGeo b) => Math.Atan2(s.Dot(k), b.D.Normalized().Dot(a.D.Normalized()));
+        double now = Signed(s1, a1, b1);
+        string what = $"{aLabel} at {Deg(now)}° from {bLabel} about [{Dir(k)}]";
+        if (!judged || now >= 0) return (what, null, false);
+        string warn = $"The angle mate turned {aLabel} to the other side of {bLabel}" +
+                      (flip ? " from where it was before the mate, as flip asks" : "") +
+                      $": {Deg(Signed(s0, a0, b0))}° about [{Dir(k)}] before, {Deg(now)}° after. " + Redo(flip);
+        return (what, warn, true);
     }
 
     private static string Dir(Vec3 v) => string.Join(", ", new[] { v.X, v.Y, v.Z }.Select(x => (Math.Round(x, 3) + 0.0).ToString("0.###", CultureInfo.InvariantCulture)));

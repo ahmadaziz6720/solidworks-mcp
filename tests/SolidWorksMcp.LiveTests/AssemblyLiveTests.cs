@@ -1310,7 +1310,8 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         {
             Doc = asm, Type = "distance", A = Plane(nb, "right"), B = Plane(na, "right"), DistanceMm = 80, Alignment = "aligned",
         };
-        var m1 = await Asm.MateAddAsync(req);
+        // flip false given: as SOLIDWORKS solves it (left out, the side would be kept, S191).
+        var m1 = await Asm.MateAddAsync(req with { Flip = false });
         double at1 = m1.Components.Single(x => x.Name == nb).OriginMm![0];
         Assert.Equal(80, Math.Abs(at1), P);
         await new FeatureManagementService(S).DeleteAsync(asm, [m1.Mate.Name]);
@@ -1321,6 +1322,64 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         var w = Assert.Single(m2.Warnings ?? [], x => x.Contains("other side"));
         Assert.Contains("as flip asks", w);
         Assert.DoesNotContain("If it should stay on the side it was on", w);
+    }
+
+    [Fact]
+    public async Task A_distance_or_angle_mate_without_flip_keeps_the_side_the_component_is_on()
+    {
+        // S191: a subassembly inserted at its exact place, a distance mate to where it already was: SOLIDWORKS moved it to
+        // the mirror side, warned (S50), and each such mate took a delete and a second call with flip. An angle mate the
+        // same. Without flip the side the component is on is kept: the mate is made again flipped when it crossed.
+        var cube = await CubeAsync("s191");
+        string sub = await NewAssemblyAsync("s191_sub");
+        await InsertAsync(sub, cube.Path, [0, 0, 0], fixedState: true);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s191_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("s191_top");
+        var c1 = await CubeAsync("s191C1");
+        var c2 = await CubeAsync("s191C2");
+        await InsertAsync(top, cube.Path, [0, 300, 0], fixedState: true);
+        var cases = new List<string>();
+        var bad = new List<string>();
+        // Distance: one subassembly on each side of the top's right plane, each mated 75 mm to where it is.
+        foreach (double x in new[] { -75.0, 75.0 })
+        {
+            string ns = (await InsertAsync(top, saved.SavedTo!, [x, 0, 0], fixedState: false)).Component.Name;
+            var m = await Asm.MateAddAsync(new AsmMateRequest
+            {
+                Doc = top, Type = "distance", A = Plane(ns, "right"), B = new EntityRef { Name = "right" }, DistanceMm = 75,
+            });
+            double at = m.Components.Single(c => c.Name == ns).OriginMm![0];
+            cases.Add($"{ns} from x {x}: x {at}; {string.Join(" | ", m.Verified)}; warnings: {string.Join(" | ", m.Warnings ?? [])}");
+            if (Math.Abs(at - x) > P || m.Warnings?.Any(w => w.Contains("other side")) == true) bad.Add(ns);
+            Assert.Contains(m.Verified, v => v.Contains("mm along the normal of b"));
+        }
+        // Angle: cubes turned +10° and -10° about y, each top on the top plane; an angle mate of 30° between its front and
+        // the top's keeps the sense it was turned in (the sign of its x axis' z). Anti-aligned, SOLIDWORKS turned both the
+        // other way (+10° to 210°, not 150°).
+        foreach (var (part, deg, z, align) in new[]
+                 {
+                     (c1, 10.0, 100.0, "aligned"), (c2, -10.0, -100.0, "aligned"),
+                     (c1, 10.0, 200.0, "anti_aligned"), (c2, -10.0, -200.0, "anti_aligned"),
+                 })
+        {
+            var ins = await InsertAsync(top, part.Path, [0, 0, z], Rot([0, 1, 0], deg));
+            string nc = ins.Component.Name;
+            double zx0 = ins.Component.Rotation![2][0];
+            await Mate(top, "coincident", Plane(nc, "top"), new EntityRef { Name = "top" });
+            var m = await Asm.MateAddAsync(new AsmMateRequest
+            {
+                Doc = top, Type = "angle", A = Plane(nc, "front"), B = new EntityRef { Name = "front" }, AngleDeg = 30, Alignment = align,
+            });
+            double zx = m.Components.Single(c => c.Name == nc).Rotation![2][0];
+            cases.Add($"{nc} turned {deg}° ({align}): x axis z {zx0:0.###} → {zx:0.###}; {string.Join(" | ", m.Verified)}; warnings: {string.Join(" | ", m.Warnings ?? [])}");
+            if (Math.Sign(zx) != Math.Sign(zx0) || m.Warnings?.Any(w => w.Contains("other side")) == true) bad.Add(nc);
+            Assert.Contains(m.Verified, v => v.Contains("planes at 30°"));
+            Assert.Contains(m.Verified, v => v.Contains("° from b"));
+        }
+        Assert.True(bad.Count == 0, $"moved to the other side: {string.Join(", ", bad)}\n{string.Join("\n", cases)}");
+        // A distance and an angle mate crossed at first and were made again, which the result says.
+        Assert.True(cases.Any(c => c.Contains(": x ") && c.Contains("made again with flip")) &&
+                    cases.Any(c => c.Contains("anti_aligned") && c.Contains("made again with flip")), string.Join("\n", cases));
     }
 
     [Fact]
