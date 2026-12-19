@@ -11,8 +11,9 @@ public class DispatcherTests
         new("test STA", mutexName: null) { MaxQueueWait = queueWait ?? TimeSpan.FromSeconds(5), DialogGrace = TimeSpan.FromSeconds(30) };
 
     /// <summary>
-    /// Last, once the STA thread has written how the call ended: the caller's await can resume before it does (the
-    /// result is handed back first), which a run with other dispatcher tests before showed.
+    /// Last, once the STA thread has written how a call ended that its caller gave up on (cancelled or timed out): that
+    /// caller's exception does not wait for the record. For a call whose caller got its result the record is written
+    /// first (S279), and a test reads <c>Last</c> at once.
     /// </summary>
     private static LastOperation Settled(StaDispatcher d)
     {
@@ -26,8 +27,8 @@ public class DispatcherTests
         using var d = New();
         var apt = await d.InvokeAsync("probe", _ => Thread.CurrentThread.GetApartmentState(), TimeSpan.FromSeconds(5));
         Assert.Equal(ApartmentState.STA, apt);
-        Assert.Equal("probe", Settled(d).Name);
-        Assert.Equal("completed", Settled(d).Status);
+        Assert.Equal("probe", d.Last!.Name); // S279: settled the moment the caller has its answer
+        Assert.Equal("completed", d.Last.Status);
     }
 
     [Fact]
@@ -37,7 +38,29 @@ public class DispatcherTests
         var ex = await Assert.ThrowsAsync<SwException>(() =>
             d.InvokeAsync<int>("bad", _ => throw new SwException(ErrorCodes.InvalidArgument, "nope"), TimeSpan.FromSeconds(5)));
         Assert.Equal(ErrorCodes.InvalidArgument, ex.Code);
-        Assert.Equal("failed", Settled(d).Status);
+        Assert.Equal("failed", d.Last!.Status); // S279: settled the moment the caller has its answer
+    }
+
+    [Fact]
+    public async Task A_call_s_record_is_written_before_its_caller_gets_the_answer()
+    {
+        // S279: the result was handed back before the record, so a caller that read recentOps at once (the next
+        // sw_status) could read a call that had failed as "running". The hook delays the write to make it certain.
+        using var d = New();
+        d.BeforeRecord = () => Thread.Sleep(300);
+        string? seenAtOnce = null, seenRecent = null;
+        await Assert.ThrowsAsync<SwException>(async () =>
+        {
+            try { await d.InvokeAsync<int>("bad", _ => throw new SwException(ErrorCodes.InvalidArgument, "nope"), TimeSpan.FromSeconds(5)); }
+            finally { seenAtOnce = d.Last?.Status; seenRecent = d.Recent.LastOrDefault()?.Status; }
+        });
+        Assert.Equal("failed", seenAtOnce);
+        Assert.Equal("failed", seenRecent);
+
+        string? okAtOnce = null;
+        await d.InvokeAsync("fine", _ => 1, TimeSpan.FromSeconds(5));
+        okAtOnce = d.Last?.Status;
+        Assert.Equal("completed", okAtOnce);
     }
 
     [Fact]
@@ -308,7 +331,6 @@ public class DispatcherTests
         Assert.Equal(ErrorCodes.Timeout, ex.Code);
         release.Set();
         await d.InvokeAsync("doc_open", op => { op.Outcome = "opened D5 'other' (part)"; return 2; }, TimeSpan.FromSeconds(5));
-        Settled(d);
         var late = d.Recent[^2];
         Assert.Equal("completed (after the caller gave up)", late.Status);
         Assert.Equal("opened D4 'block' (part)", late.Outcome);

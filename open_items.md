@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S279.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1372,8 +1372,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S188 (a): committed (S280; the dispatcher marked a call started before the cross-process lock, so a call cancelled there still ran: every call cancelled before its work now runs nothing, and `Attach` checks the caller before `Launch`; a cancel during `Launch`'s own 180 s wait left to the owner in S188; offline; default model, 165k tokens, 14 min, 64 calls; 1e588ed)
 - [x] S188 (b): committed (S281, S188 Open for the owner's point; SOLIDWORKS 2023 writes no AP242, the test's file an AP214 export given AP242's schema; `outcome` in `recentOps` for a call its caller gave up on, `doc_open` only; default model, 209k tokens, 15 min, 92 calls; 0693902)
 - [x] S271: committed (`CheckDriven` follows the rows that use a written row; made stricter: a driven dimension that already disagreed before the call fails the write too; S175's case not tested, S175 stays Open; one SOLIDWORKS restart for S92's state; default model, 167k tokens, 10.5 min, 58 calls; 5e0ad68)
-- [x] S272: committed (a `changedIn` field and a warning; each target read per configuration before and after with `all`; Sonnet, 103k tokens, 5 min, 38 calls)
-- [ ] S279: committed
+- [x] S272: committed (a `changedIn` field and a warning; each target read per configuration before and after with `all`; Sonnet, 103k tokens, 5 min, 38 calls; 5c28a59)
+- [x] S279: committed (`WorkItem.Complete()` after the record; the cleanup after the answer, out of a call's duration; S278's waits dropped where the record now comes first; Sonnet, 91k tokens, 8 min, 30 calls)
 - [ ] Group 6: full live tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its entry committed and sorted
 - [ ] S248: committed
@@ -4851,21 +4851,6 @@ Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line d
 guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
 (`## Run 2026-11-27`).
 
-### S279 - The dispatcher hands back a call's result before it records the call as done, so `recentOps` may read a finished call as running - OPEN 2026-12-20
-
-**A result reported wrong for a moment.** Met by the run of 2026-11-27 on 2026-12-20, in S177's
-step (S278): with new dispatcher tests run first, `DispatcherTests.Exceptions_propagate_and_are_recorded`
-read the last operation's status "running" for a call that had already failed. `StaDispatcher`
-completes the caller's task before it writes the operation's record (`Last`), so a caller that
-reads the record at once (the next call's `sw_status`, `recentOps`) may see a finished call as
-still running. The two older unit checks of `Last` were made to wait up to 2 s for it; the order
-itself was left. Of group 6's kind (`Com/StaDispatcher.cs`). Local.
-Decided 2026-12-20 by the run, not the owner: the record of a call is written before its task is
-completed, so what the caller reads afterwards is always settled, because a status that lags the
-result is a status reported wrong.
-Test to start from: offline, a call that fails, its record read the moment its task completes,
-with no wait (fails now, now and then: "running"; made sure by a hook that delays the write).
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -6336,4 +6321,43 @@ one whose state it changed, where it read `previous` of the active one only with
 Decided 2026-12-20 by the run, not the owner: both a field (`changedIn`) and a warning, because the
 warning is what a caller reads, and it says `previous` is the active configuration's alone; the field is
 the same names for a program. A configuration where the state did not change is not named.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S279 - The dispatcher hands back a call's result before it records the call as done, so `recentOps` may read a finished call as running - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+**A result reported wrong for a moment.** Met by the run of 2026-11-27 on 2026-12-20, in S177's
+step (S278): with new dispatcher tests run first, `DispatcherTests.Exceptions_propagate_and_are_recorded`
+read the last operation's status "running" for a call that had already failed. `StaDispatcher`
+completed the caller's task before it wrote the operation's record (`Last`), so a caller that
+reads the record at once (the next call's `sw_status`, `recentOps`) could see a finished call as
+still running. Of group 6's kind (`Com/StaDispatcher.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: the record of a call is written before its task is
+completed, so what the caller reads afterwards is always settled, because a status that lags the
+result is a status reported wrong.
+Cause: `WorkItem<T>.Execute` and `Fail` completed the caller's `TaskCompletionSource` at once, and the
+STA thread wrote `_last` and `_recent` afterwards, after the GC pass, `OperationEnded` and the release
+of the cross-process lock.
+Fix: `Execute` and `Fail` keep the outcome and mark the item finished (so a timed-out caller still
+finds it finished, and the late-completion callback runs as before); the new `WorkItem.Complete()`
+gives it to the caller's task. The dispatcher writes `_last` and `_recent`, then calls `Complete()`
+(in a `finally`), and only then does the cleanup (GC, `OperationEnded`, the lock's release), so the
+caller does not wait for the cleanup, as it did not before. A call's recorded duration no longer
+includes that cleanup. New `internal Action? BeforeRecord` on `StaDispatcher`, a test hook run just
+before the record is written. No tool description changed.
+Test before: `DispatcherTests.A_call_s_record_is_written_before_its_caller_gets_the_answer` (a call
+that fails, `BeforeRecord` delaying the write 300 ms, `Last` and `Recent` read in the `finally` of the
+caller's await, no wait), with the order as it was, failed: "Assert.Equal() Failure: Strings differ,
+Expected: "failed", Actual: "running"".
+Tests after: that test 1/1; `DispatcherTests` 18/18, five runs in a row; unit tests 498/498;
+`check_repo` ok; live, M0: `Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`,
+`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`, `Connect_reports_the_revision` 5/5. The
+S278, S236, S280 and S281 dispatcher tests pass in the same runs. Not run: `--check-catalog` and
+the catalog test (no description changed).
+Made stricter: `DispatcherTests.Runs_work_on_an_sta_thread_and_returns_the_result`,
+`Exceptions_propagate_and_are_recorded` and `A_call_its_caller_gave_up_on_names_what_it_left_and_one_read_in_time_does_not`
+no longer wait for the record (`Settled`, up to 2 s): they read `Last` and `Recent` at once, as a
+caller does. `Settled` stays for the two checks of a call whose caller gave up (cancelled or timed
+out), whose exception does not wait for the record.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

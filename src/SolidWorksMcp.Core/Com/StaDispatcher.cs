@@ -134,6 +134,9 @@ public sealed class StaDispatcher : IDisposable
     /// </summary>
     internal Action? OperationEnded { get; set; }
 
+    /// <summary>Test hook (S279): runs on the STA thread just before a call's record is written; a test delays it.</summary>
+    internal Action? BeforeRecord { get; set; }
+
     /// <summary>Returns the unexpected modal dialogs currently blocking the running operation (set by the session).</summary>
     internal Func<OperationContext, IReadOnlyList<DialogInfo>>? BlockingDialogProbe { get; set; }
 
@@ -294,6 +297,23 @@ public sealed class StaDispatcher : IDisposable
             {
                 OleMessageFilter.ShouldStop = null;
                 _current = null;
+                // S279: the call's record is written before its caller gets the answer, so what the caller reads next
+                // (sw_status, recentOps) is settled, never a finished call as "running". The cleanup below follows, as
+                // the answer used to, so the caller does not wait for it.
+                try
+                {
+                    BeforeRecord?.Invoke();
+                    string status = (item.Succeeded ? "completed" : "failed") + (item.Abandoned ? " (after the caller gave up)" : "");
+                    _last = new LastOperation(item.Name, item.StartedUtc!.Value,
+                        Math.Round((DateTime.UtcNow - item.StartedUtc!.Value).TotalSeconds, 2), status, item.Error,
+                        item.Abandoned ? item.Context.Outcome : null);
+                    lock (_recent)
+                    {
+                        _recent.Enqueue(_last);
+                        while (_recent.Count > 10) _recent.Dequeue();
+                    }
+                }
+                finally { item.Complete(); }
                 // Release the transient RCWs (faces, edges, features…) the operation created, so SOLIDWORKS can free
                 // the API objects they pin. Cheap for small heaps; only after operations that did real work.
                 if (DateTime.UtcNow - started > TimeSpan.FromMilliseconds(100))
@@ -305,15 +325,6 @@ public sealed class StaDispatcher : IDisposable
                 {
                     OperationEnded?.Invoke();
                     _mutex?.ReleaseMutex();
-                }
-                string status = (item.Succeeded ? "completed" : "failed") + (item.Abandoned ? " (after the caller gave up)" : "");
-                _last = new LastOperation(item.Name, item.StartedUtc!.Value,
-                    Math.Round((DateTime.UtcNow - item.StartedUtc!.Value).TotalSeconds, 2), status, item.Error,
-                    item.Abandoned ? item.Context.Outcome : null);
-                lock (_recent)
-                {
-                    _recent.Enqueue(_last);
-                    while (_recent.Count > 10) _recent.Dequeue();
                 }
             }
         }
@@ -449,6 +460,9 @@ public sealed class StaDispatcher : IDisposable
 
         public abstract void Execute();
         public abstract void Fail(Exception ex);
+
+        /// <summary>Hands the outcome to the caller's task; the dispatcher calls it after the call's record is written (S279).</summary>
+        public abstract void Complete();
     }
 
     private sealed class WorkItem<T> : WorkItem
@@ -461,12 +475,15 @@ public sealed class StaDispatcher : IDisposable
 
         public Task<T> Task => _tcs.Task;
 
+        // The outcome is kept here and given to _tcs by Complete(), after the dispatcher has recorded the call (S279).
+        private T? _result;
+        private Exception? _exception;
+
         public override void Execute()
         {
             try
             {
-                var result = _work(Context);
-                _tcs.TrySetResult(result);
+                _result = _work(Context);
                 Finish(true, null);
             }
             catch (Exception ex)
@@ -477,8 +494,15 @@ public sealed class StaDispatcher : IDisposable
 
         public override void Fail(Exception ex)
         {
-            _tcs.TrySetException(ex);
+            _exception = ex;
             Finish(false, ex is SwException sw ? sw.ToAgentText() : ex.Message);
+        }
+
+        public override void Complete()
+        {
+            if (State != Finished) _exception ??= new InvalidOperationException("The call ended without an outcome.");
+            if (_exception is not null) _tcs.TrySetException(_exception);
+            else _tcs.TrySetResult(_result!);
         }
     }
 }
