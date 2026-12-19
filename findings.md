@@ -5237,3 +5237,5 @@ Build `bin\0.1.0-20261220-020103` (`serverVersion` `0.1.0-sw2023-20261220-020103
 5. S251, met again: two-hinge-part assembly opened read-only read `dirty: true` at close after one `asm_interference` (no `rebuilt` in its result).
 6. Not tested: S194's body hidden in its part (no tool hides a body, `vba_run` off); S209's warning on an assembly the server may not rebuild; S118 in S92's state.
 7. Short regression run held: the hinge assembly read-only, interference 0 at its saved position; the hand-mated two-part assembly read-only, 2 components, the fixed one and the floating one with 2 mates, none in error, 127 402.659 mm³. The test files' hashes unchanged. 191 calls, 8 errors (6 the refusals tested, 2 the ownership of point 3), 94.3k characters.
+
+Sorted into S271 (2), new; S187 (3), part (f); S272 (4), new; S251 (5), met again; S194 (1, 6), checked. Held: S134 (1), S263 (1), S209 (1), S208 (1), S268 (1), S219 (1), S257 (1), S253 (1), S229 (1), S191 (1), S118 (1), S252 (1), S269 (1). Not filed (6): S209's warning on an assembly the server may not rebuild and S118 in S92's state not reached, said in their Held lines. Nothing to file (7): held.

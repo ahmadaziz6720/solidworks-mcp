@@ -17,7 +17,15 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
+Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
+2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
+held and closed; S194 checked and kept Waiting, its proof moved to the first session that
+meets a body hidden in its part; S271 new (`equation_set` `ok` while a dimension refused the
+value its equation gives, reported `ok` while wrong) and S272 new (`feature_suppress_set
+{configs:"all"}` naming no other configuration it changed), both of group 5's kind and
+decided by the run, their groups not yet written; S187 (f) new (a file the server wrote as a
+copy reads `foreign`, an adopted document refused a discard); S251 met again.
 Planned 2026-12-19, on the owner's fourth answer: S252 (again) and S269 added to the run of
 2026-11-27 as two steps of group 5, which is built again before its scenario test; S270 into
 group 7, after S247. The run goes on with S252's step.
@@ -786,6 +794,15 @@ the run stands* is the order.
     names in `recentOps` the document it opened, or says none is open. Test: a STEP AP242
     file where SOLIDWORKS 2023 can write one (else the dialog rule by unit test), opened
     with no dialog (fails now: `DIALOG_BLOCKING`).
+  - **S271** (default model), added 2026-12-20 from group 5's check, a point reported `ok`
+    while wrong in `equation_set`'s files, taken into the next group by the run's rule: as its
+    item's "Decided" line says, the dimensions the written rows drive read back after the
+    write, one that differs from its row an error with the write rolled back. Test: the
+    item's case (fails now: `ok`, the model unchanged).
+  - **S272** (Sonnet), added 2026-12-20 from group 5's check, of the configs work of S253
+    and S229: `feature_suppress_set {configs:"all"}` names the configurations whose state it
+    changed besides the active one, as S253's result does. Test: a mate suppressed in one of
+    two configurations, unsuppressed with `all` (fails now: `previous` only, no word).
 - **Group 7, results reported `ok` while wrong: parts, sheet metal and drawings**
   (`SheetMetalService*.cs`, `FeatureService.Fillets.cs`, `CircularPatternSense.cs`,
   `SketchEditService.cs`, `DrawingService*.cs`):
@@ -976,6 +993,10 @@ the run stands* is the order.
     edited with no `allowEdit`, and stay so when opened again from the files it wrote.
     Test: a STEP assembly imported and saved as, its components on disk (fails now: the
     top file only, each component warned `foreign`).
+  - **S187 (f)** (default model), added 2026-12-20 from group 5's check, after (a) and (b),
+    the same ownership rule: a file the server wrote as a copy is its own when loaded later,
+    and a document adopted by `allowEdit` may be closed with `discard`, as the item's
+    "Decided" line says. Test: the item's case (fails now: `foreign`, then `NOT_OWNED`).
   - **S187 (c) to (e)** (default model): `doc_save {all:true}` (parts, then assemblies
     bottom-up, read-only ones listed as skipped, what stays dirty read back) and
     `{references:true}` (the target and what it references); `doc_close` says of each
@@ -1330,7 +1351,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S269: committed (absent fields for a model with no volume, a change of 0 when already active; Sonnet, 106k tokens, 6 min, 46 calls; dcb5431)
 - Added 2026-12-20 on the owner's word ("lanjut terus ke grup berikutnya jangan berenti atas alasan apapun, lanjut terus, lo bisa restart SW dan server kalau diperlukan, gw izinkan"): the run goes on from group to group in this session, no hand-over after a group's sort (the rule of 2026-11-22 set aside for this run); SOLIDWORKS and the server restarted as needed
 - [x] Group 5 again: full live tests and release (build: `20261220-020103`, tag build-20261220-020103 at 061a072, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-020103`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261218-122110's page saying it was superseded), the Waiting items naming `20261218-122110` moved to it (the 12 of group 5, S252 and S269; release subagent Sonnet, 73k tokens, 2 min, 11 calls); live tests on dcb5431 started 2026-12-19 23:59 by `run-1127\group5b-launch.ps1` through `Win32_Process.Create`, pid 3140, 1.69 GB free before, every class as group 5's list, output `group5b.out.txt` with an `END` line, build `group5b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP5B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, then waited on in the foreground); the commits from 2d8aec1 on not pushed yet. **Live tests done on dcb5431**, `END 0` 2026-12-20 01:59, 2 h, one guard stop (PartFeature after 41 tests, the rest one by one): SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 27/28 (the machine's custom material library, as before), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 02:01 and passed: a flake, as in group 5's first run), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 11/11, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; no tool description changed since build `20261218-122110`. Next: the release
-- [ ] Group 5: scenario test, on build `20261220-020103` (session id: 67f07aab-26ef-4bdb-a3b4-98651dbf7385; launcher `run-1127\check5.ps1`, output `check5.out.txt`; 2.35 GB free, SOLIDWORKS pid 948 started from its exe at 01:59), its entry committed and sorted
+- [x] Group 5: scenario test, on build `20261220-020103` (session id: 67f07aab-26ef-4bdb-a3b4-98651dbf7385; launcher `run-1127\check5.ps1`, output `check5.out.txt`; 2.35 GB free, SOLIDWORKS pid 948 started from its exe at 01:59; started 02:03 through `Win32_Process.Create`, launcher pid 4408, `EXIT 0` 02:12, 191 calls, entry 21957dc; thirteen held, closed; S194 checked, its hidden body not reached, kept Waiting for the first session that meets one; S271 and S272 new, into group 6, S187 (f) into group 9, S251 met again; the check left a scratch part open, adopted and changed (S187 (f)'s case), SOLIDWORKS restarted from its exe at 02:13 under the grant; sort subagent default model 150k tokens, 3.5 min, 31 calls), its entry committed and sorted
 - [ ] S109: probed
 - [ ] S231: committed
 - [ ] S150 (a): committed
@@ -1348,6 +1369,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [ ] S240: committed
 - [ ] S188 (a): committed
 - [ ] S188 (b): committed
+- [ ] S271: committed
+- [ ] S272: committed
 - [ ] Group 6: full live tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its entry committed and sorted
 - [ ] S248: committed
@@ -1390,6 +1413,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [ ] S179 (a), (c) and (f): committed
 - [ ] S215: committed
 - [ ] S187 (a) and (b): committed
+- [ ] S187 (f): committed
 - [ ] S187 (c) to (e): committed
 - [ ] S211: committed
 - [ ] S250: committed
@@ -3869,6 +3893,24 @@ drilled tube", point 9), build `20261214-135811`: a forced rebuild left 37 docum
 foreign ones too, and listed read-only parts from other folders as dirty with access `owned`. A
 save of every dirty document ((d)) would have written those: `all` has to leave out what was
 opened read-only and what the server did not open by itself.
+(f) Sorted out of the entry of 2026-12-20 (the scenario test of group 5, build
+`20261220-020103`), point 3; bears on S62 (d) (closed: a path the server owned comes back
+owned; a path it wrote as a copy is not counted) and on S230. A part file written by
+`doc_save {mode:"copy"}`, never open under that path, then inserted into an assembly the
+server made: `doc_open` of it said "already open in SOLIDWORKS (the user's document)",
+`access: foreign`, `dimension_set` `NOT_OWNED`. After `doc_activate {allowEdit:true}` (a
+backup made) and one `dimension_set`, `doc_close {discard:true}` was refused `NOT_OWNED`
+"belongs to the user", so the part could not be closed without saving: the check's scratch
+part stayed open in SOLIDWORKS, adopted and changed, to the end of its session. Not reported
+`ok`.
+Decided 2026-12-20 by the run, not the owner: a file the server itself wrote (a save as or a
+copy) is the server's when it is loaded later, and a document adopted by `allowEdit` may be
+closed with `discard` by the server that adopted it, because the server's own file holds
+nothing of the user's, and the user's word that `allowEdit` stands for covers dropping the
+changes the server made under it. Test to start from: a part saved by `doc_save
+{mode:"copy"}`, inserted into an assembly the server made, then `doc_open` of it (fails now:
+`foreign`); and a document adopted by `allowEdit`, changed, `doc_close {discard:true}` (fails
+now: `NOT_OWNED`).
 
 ### S188 - A call that outlives its caller: a cancelled launch still started SOLIDWORKS, an import past its limit stopped on a dialog and completed with no document listed - OPEN 2026-12-05
 
@@ -4880,6 +4922,9 @@ up to `20261218-122110`: documents dirty after reads alone; `doc_close` refused 
 after a clean save with only reads between; `doc_rebuild {force:true}` on 420 components left
 about 190 referenced documents dirty and listed each, twice (some 25 000 characters), while the
 save wrote the top file alone (read by file times).
+Met again 2026-12-20 (findings 2026-12-20, the scenario test of group 5, point 5), build
+`20261220-020103`: the two-hinge-part assembly opened read-only read `dirty: true` at close
+after one `asm_interference` (no `rebuilt` in its result).
 
 ### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - OPEN 2026-12-18
 
@@ -5084,6 +5129,53 @@ Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line d
 guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
 (`## Run 2026-11-27`).
 
+### S271 - `equation_set` of a global is `ok` while SOLIDWORKS refuses the value another equation then gives a dimension: the model unchanged - OPEN 2026-12-20
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
+of group 5, build `20261220-020103`), point 2. In a part of two configurations, `"L" = 0mm` with
+`configs:"this"` while the global `"O"` was 0 made the depth row `"L" + "O"` read 0: `ok`,
+`volumeDeltaMm3` 0, the extrude still 18 deep (`dimension_list` 18 beside the equation),
+`doc_rebuild {force}` `errors: []`, `model_review` clean; the same with `configs:"all"` (`"L" =
+-2mm`, the depth row 0, the extrude still 27). In a part of one configuration too: `"g" = 0mm`
+under `"half" = "g" / 2` and the depth `= "half"`: `ok`, the volume unchanged, every row over it
+read 0 while the dimension stayed 25 (and `"u" = <depth> + 1mm` read 26). The same 0 set on the
+dimension's row itself was `VERIFY_FAILED` and rolled back, as it should be. The equations and
+the model disagree, and nothing says so.
+
+Of group 5's kind (`equation_set`, S252's and S118's code). Near S175 (equations rebound by name
+to a remade pattern do not drive it, `equation_set` `ok`), and apart from it: there the equations
+no longer drive their dimensions; here they drive, and SOLIDWORKS refuses in silence the value
+they give a dimension. Both are missed because `equation_set` verifies the rows it wrote, not the
+dimensions that depend on them. Local.
+Decided 2026-12-20 by the run, not the owner: after a write, the dimensions the written rows
+drive are read back, and one whose value differs from its row's is an error with the write
+rolled back, as a refused write is, because a result `ok` over a model that did not change is
+what the group fixes.
+Test to start from: a block of two configurations, the second active, globals `"O"` 0 and `"L"`,
+the extrude depth `"L" + "O"`; `equation_set {lhs:"L", expression:"0mm", configs:"this"}` (fails
+now: `ok`, the depth still 18, volume delta 0); and in a part of one configuration, `"g" = 0mm`
+under `"half" = "g" / 2` and the depth `= "half"` (fails now: `ok`, the volume unchanged).
+
+### S272 - `feature_suppress_set {configs:"all"}` gives the active configuration's `previous` only, and no word of the other configurations it changed - OPEN 2026-12-20
+
+**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-20 (the scenario
+test of group 5, build `20261220-020103`), point 4. `feature_suppress_set {features:[<mate>],
+suppressed:false, configs:"all"}`, the way out S229's warning names, gave only `previous: false`
+(the active configuration's state) and no word that it unsuppressed the mate in the other
+configuration, which it did (read active there after `config_activate`). The result reads as if
+nothing changed.
+
+Of group 5's kind: the configurations work of S253 (`asm_component_set {configuration}` names the
+configurations it changed besides the active one) and S229 (a mate's configurations), both closed
+2026-12-20. Local.
+Decided 2026-12-20 by the run, not the owner: its result names, as S253's does, the
+configurations whose state it changed besides the active one, a field or a warning in the
+result, no description changed unless paid for by trimming, because a change made in other
+configurations that reads as none is what group 5 fixed for components and mates.
+Test to start from: a mate suppressed in one of two configurations and active in the other,
+`feature_suppress_set {suppressed:false, configs:"all"}` from the configuration where it is
+active (fails now: `previous: false` only, the other configuration not named).
+
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5096,377 +5188,7 @@ Tests after: that test 2/2 (the mark kept with the prompt on, gone with it off, 
 Made stricter: none; with the variable unset the catalog is as before.
 Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
-### S134 - `doc_save` in place of a library feature part already known dissolved overwrites the only good file before it refuses - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
-3, its small part; bears on S100 (held and closed by the same point). On an owned copy of a
-profile opened by `doc_open`, `doc_save {mode:"copy"}` to a `.sldprt` was `VERIFY_FAILED`
-naming the file written and "SOLIDWORKS dissolved the open part's library feature (it held
-Sketch1)", with the hint to close without saving; a `doc_save` in place after it was
-`VERIFY_FAILED` "written without a sketch in its library feature", but by then the `.sldlfp`
-on disk, the only good file (a document opened by `doc_open` has no backup), had been
-overwritten, while the hint said "open the last good copy (the file before, or
-doc_activate's backup)". The server already knew the open document dissolved from the first
-call, so the save in place could have been refused before writing. Not reported `ok`.
-
-Local, small, in group 6's files (`DocumentService.cs` saves).
-Decided 2026-11-24 by the run, not the owner: a save in place of a part already known
-dissolved is refused before writing, the file on disk left as it was. Test to start from: an
-owned copy of a shipped profile opened by `doc_open`, `doc_save {mode:"copy"}` to a
-`.sldprt`, then `doc_save` in place: refused, the `.sldlfp` on disk unchanged and reopening
-with `LibFeat1` holding its sketch (fails now: written without its sketch, then
-`VERIFY_FAILED`; the second save of
-`WeldmentLiveTests.A_save_that_leaves_a_library_feature_part_without_its_sketch_is_verify_failed`
-expects that write and changes with it). Default model.
-Decided 2026-11-24 by the run, not the owner: taken into group 7, by the run's rule "a new
-point, small and in the group's files, a later step of this run ... taken into the next
-group", because it bears on S100 (d)'s own check and risks the user's only good file.
-Carried 2026-11-27 into the run of 2026-11-27, group 5, its decision as written: the run of 2026-11-21 closed on the owner's word (`## Run 2026-11-27`).
-Cause: the save in place wrote first and read the library feature after: `doc_save` read
-the part's library feature before the save (`libBefore`) but only judged it once
-`Save3` had written the `.sldlfp`, so a part the server already knew dissolved (its
-`LibFeat1` empty since the copy to a `.sldprt`) overwrote the file before
-`VERIFY_FAILED`.
-Decided 2026-12-18 by the run, not the owner: the refusal is `IO_ERROR` ("a file problem,
-including a refused overwrite", `docs/DESIGN.md`), not `VERIFY_FAILED`, because nothing is
-written and nothing failed to verify; its message ends "Nothing was written." and the hint
-says the `.sldlfp` is unchanged on disk.
-Decided 2026-12-18 by the run, not the owner: the condition is the file's own (a `.sldlfp`
-saved in place whose library feature holds nothing or is gone), read from the tree before
-the write, not a mark the copy's `VERIFY_FAILED` leaves on the document, because it is
-exactly what the check after the save already fails, so no save that was `ok` is refused,
-and it holds however the feature was dissolved; `as` and `copy` are left as they were
-(they write another file, the check after them stands).
-Fix: `DocumentService.RefuseEmptyLibraryFeatureSave` (new), called in the in-place branch
-before `Save3`, throws `IO_ERROR` "Refused to save '<file>' in place: the open part's
-library feature holds nothing (SOLIDWORKS dissolved it, as a copy to a .sldprt does), so
-the profile would be written without its sketch. Nothing was written." No description
-changed.
-Test before: `WeldmentLiveTests.A_save_that_leaves_a_library_feature_part_without_its_sketch_is_verify_failed`,
-its second save now expecting the refusal (the `.sldlfp` byte for byte as before, then
-reopened read-only with a sketch in its library feature), failed: "doc_save in place of
-the dissolved part rewrote '...\lfp_guard_tube.sldlfp' (42982 bytes, was 74903); it ended
-VERIFY_FAILED: SOLIDWORKS wrote '...', but it was written without a sketch in its library
-feature (LibFeat holds nothing): as a weldment profile it has no profile."
-Tests after: that test and the live tests that save or open library feature parts or save
-in place (`WeldmentLiveTests` `A_library_feature_part_adopted_and_redrawn_keeps_its_profile_sketch_when_saved`,
-`A_part_saved_as_sldlfp_reopens_with_its_sketch_and_makes_a_member`,
-`A_library_feature_part_lists_its_wrapper_as_internal_and_its_sketch_as_the_profile`,
-`A_shipped_profile_copied_to_a_temp_folder_opens_as_a_part_with_its_sizes`,
-`M0LiveTests.Dirty_reads_unsaved_changes_made_through_another_process`,
-`AssemblyLiveTests.A_step_from_an_unrelated_folder_inserted_into_a_saved_assembly_resolves_on_reopen_after_save_in_place`)
-7/7; unit tests 380/380; `check_repo` ok. Not run: `--check-catalog` and the catalog test
-(no description changed).
-Made stricter: a save in place of a `.sldlfp` whose library feature holds nothing is
-refused before writing (`IO_ERROR`), where it wrote the file and then was `VERIFY_FAILED`.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S263 - `config_table` reads 0 for every dimension of a configuration that is not active, reported `ok` - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-17 ("two
-bought-part placeholders", point 3) and 2026-12-18 ("a frame's revision", point 7), build
-`20261217-164952`. Read with no rows on a part with six configurations and on an assembly: the
-active one's values right, every dimension of the others 0 (a length of 150 and of 497.45
-there), with no word that they were not read; the `$STATE` columns were right. Taken at its
-word, every other configuration is empty. The value comes from `GetSystemValue3` with the
-configuration named (`ValuesIn`, `PropertiesService.ConfigTable.cs`).
-
-Proposed: a probe of why it gives 0 (a configuration never rebuilt since the open is the
-suspect); then each read by activating it, or the cell left empty with a warning. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Probe 2026-12-18 by the run (a raw probe in a live test, nothing kept of it): (1) the step's
-test, three lengths 100, 150 and 400 set per configuration by `config_table`, saved, closed and
-opened again: `GetSystemValue3` with each configuration named, all three at once or `swAll`,
-read 100, 150, 400, `IConfiguration.GetParameters` gave `D1@Boss-Extrude1` per configuration,
-`NeedsRebuild` false: never rebuilt since the open is not the cause, and that test passed on the
-code before. (2) The entries' case, a global `"L"` driving the length and set per configuration
-(`SetEquationAndConfigurationOption`, this configuration only), in the same session and opened
-again alike: `GetSystemValue3(swSpecifyConfiguration)` 100, 0, 0 (each name alone too, `swAll`
-the same, the `Parameter()` form the same), `GetValue3` 100 for each (the active one's value),
-the obsolete `GetSystemValue2` 0, `GetParameters` no dimension, only
-`$VALUE@L@Equations='=150mm` and `'=400mm`, `NeedsRebuild` true for one and false for the other,
-both 0. Activating each read 150 and 400, and left the document dirty (clean after the open,
-dirty from the first activation, still dirty with the first configuration back); after it the
-read without activating still gave 0. Also met: `config_table {columns:['D1@Boss-Extrude1']}`
-with no rows refused the column, "a driven (reference) dimension; set the driving one", in a
-read.
-Cause: SOLIDWORKS keeps no value per configuration for a dimension an equation drives:
-`GetSystemValue3` with another configuration named gives 0, and the auto columns took 100, 0, 0
-as values that differ.
-Decided 2026-12-18 by the run, not the owner: the cell left empty with a warning, not read by
-activating each configuration, because a read must not change the document: activating left it
-dirty in the probe and moves its stamp (S81's warning on the next call), no read tool activates
-a configuration, and it is the smaller change.
-Decided 2026-12-18 by the run, not the owner: a value not read is one of a configuration that is
-not active where the dimension is driven or `GetSystemValue3` gives 0 (a driving dimension is
-never 0), because the probe gave 0 and `GetValue3` gave the active value, and the assembly of the
-second entry was not probed; with no rows such a dimension is a column only when the values read
-differ, and the warning names it either way.
-Decided 2026-12-18 by the run, not the owner: with no rows a driven or read-only dimension is
-taken as a column, the refusal kept for rows, because a read sets nothing.
-Fix: `DimValuesIn` (new, `PropertiesService.ConfigTable.cs`) gives null where the value is not
-read, used by `ReadIn` and `AutoColumns`; `ReadTable` collects the dimensions not read and warns
-once, grouped by configuration: "Not read in a configuration that is not active, so left empty
-or out of the columns that differ: D1@Boss-Extrude1 in 'Mid', 'Long'. SOLIDWORKS gives no value
-there for a dimension an equation drives; config_activate one and read again."; `ParseColumn`
-takes `write`, false in a read. `TestHooks.SetGlobalInConfigAsync` (new) sets a global in one
-configuration for the test. `docs/solidworks-api-notes.md` (configuration tables) says it. No
-description changed.
-Test before: `ConfigurationLiveTests.A_dimension_an_equation_drives_is_left_empty_in_a_configuration_not_active_never_read_as_0`
-(the global case, saved, closed, reopened) failed: "Assert.DoesNotContain() Failure: Filter
-matched in collection ... ["D1@Boss-Extrude1"] = 100, ["D1@Boss-Extrude1"] = 0,
-["D1@Boss-Extrude1"] = 0". The step's own test,
-`A_table_read_after_reopening_gives_each_configuration_its_own_length`, passed before and is
-kept as the guard that stored values are still read.
-Tests after: the `config_table` live tests of `ConfigurationLiveTests` (`A_*`, `An_*`, the two
-new among them) 8/8; unit tests 380/380; `check_repo` ok. Not run: `--check-catalog` and the
-catalog test (no description changed).
-Made stricter: a dimension's cell outside the active configuration is empty and warned about
-where SOLIDWORKS gives no value, where it was 0, reported `ok`.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S209 - `asm_interference` on an assembly whose parts changed reads the geometry before its rebuild: `count: 0` where a forced rebuild finds 18 pairs - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-08 ("a hole in a
-weldment part's plate widened", point 1) and 2026-12-09 ("two driven parts re-parameterised (a
-length decoupled", point 3), build `20261130-090728`. Unfiltered `asm_interference` on a top
-assembly of 144 components that a session before had saved (not dirty, its result then 18
-pairs) answered "SOLIDWORKS listed 0 pair(s): 0 overlapping", `count: 0`; after `doc_rebuild
-{force:true}` the same call read the 18 pairs, 11 250.354 mm³. Nothing in the first result
-hinted it was stale. In the other entry an assembly opened read-only whose load warned "needs a
-rebuild" was checked with `includeCoincident`, and the result does not say whether the
-components' geometry was the rebuilt one; a read-only document cannot be force-rebuilt and
-saved. Near S180 (the rebuild flag) and S169 (closed: a stale subassembly read from its
-parent).
-
-Proposed by the sessions: `asm_interference` runs the rebuild it needs, or its result carries a
-check line (or `rebuilt: false`) when the assembly or a component carries a pending rebuild.
-Local. Not decided.
-Met again 2026-12-16 (findings 2026-12-16, "a sheet-metal console", point 9), build
-`20261214-135811`: with `includeCoincident`, right after a component was floated, moved and
-fixed it read 0 contacts of 190 where the component touches; after `doc_rebuild`, 2 each. Not
-met 2026-12-15 ("a welded tube frame", point 11): an assembly opened needing a rebuild gave the
-same figures after a forced one.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Probe 2026-12-18 by the run, in the step's test: a cube grown through its own document into a
-fixed neighbour, no mates, read the new overlap at once (8000 mm³, that form passed on the code
-before); with the neighbour mated face to face on the grown face, `NeedsRebuild2` read 1 on the
-assembly and 0 on each part, and the check read the mated cube where it was. The
-`includeCoincident` case, a component floated, moved by `asm_component_move` (which rebuilds)
-and fixed onto its neighbour, read its contact on the code before (touching 1): not reproduced
-in that form, so not kept as a test.
-Cause: a part changed through its own document leaves its assembly waiting for a rebuild, its
-mates not solved again until then, and `GetInterferences` checks the components where they
-were; nothing in the result said so.
-Decided 2026-12-18 by the run, not the owner: the rebuild only when `NeedsRebuild2` names the
-assembly or a component's own document as waiting, `EditRebuild3` first and `ForceRebuild3`
-only when something still waits, not a forced rebuild on every call, because a forced rebuild
-marks every document the assembly references unsaved (S148 (b)) and what waits is what the
-check needs.
-Decided 2026-12-18 by the run, not the owner: the warning on a document the server may not
-rebuild (the user's, or one with a sketch open) only when something waits, because with nothing
-waiting it found nothing to say; whether `NeedsRebuild2` named the first entry's saved assembly
-was not probed (its files are not here).
-Decided 2026-12-18 by the run, not the owner: an assembly the server opened read-only is rebuilt
-as `doc_rebuild` rebuilds one (its `ReadOnlyOk`), because a rebuild saves nothing.
-Decided 2026-12-18 by the run, not the owner: the tool stays annotated read-only (the read queue
-of S177) and its description unchanged, because the rebuild only brings the geometry to what its
-parts already say, the result names it and what it left unsaved, and the catalog is at its
-budget.
-Fix: `asm_interference` reads `NeedsRebuild2` of the assembly and of each component's own
-document, every level, each once (`PendingRebuilds`). When one waits, on a document the server
-may change it rebuilds first as `doc_rebuild` does (What's Wrong box off, `EditRebuild3`, then
-`ForceRebuild3(false)` if anything still waits), records it as `doc_rebuild`'s write does
-(`SwContext.ServerRebuild`, new: the stamp after it is the server's, and so is what it changed in
-other documents clean before; a document someone else changed keeps the next write's warning),
-and says so: `rebuilt: true`, the check line "rebuilt first, as <documents> waited for a
-rebuild: the pairs are those of the rebuilt geometry" (with "; the rebuild left the assembly
-unsaved" when it did), and `leftDirtyOwned` / `leftDirtyForeign` as `doc_rebuild` gives them
-(S148 (b); `OtherDocsUnsaved` and `NewlyUnsaved` now internal). On the user's assembly, or one
-with a sketch open: `rebuilt: false` and the warning "Not rebuilt, as it is not this server's
-document: <documents> wait for a rebuild, so the pairs may be those of the geometry before it
-(a part changed since, its mates not solved). Ask the user to rebuild '<assembly>' (Ctrl+Q), or
-doc_rebuild {force:true} it if it is this server's, and check again." Nothing waiting: no
-rebuild, `rebuilt` absent. The wording in `AsmMath.Rebuilt` and `AsmMath.NotRebuilt`, with a
-unit test; `TestHooks.NeedsRebuildAsync` (new). No description changed.
-Test before: `AssemblyLiveTests.Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
-in its first form (A grown 20 → 40 mm, B mated on A's grown face, C 5 mm beyond B), failed:
-"asm_interference after s209A-1 grew, its mate taking s209B-1 into s209C-1: s209A-1/s209B-1
-4000 mm³; SOLIDWORKS listed 1 pair(s): 1 overlapping" (the pair of before; rebuilt, B is into
-C by 2000 mm³).
-Tests after: that test (with `includeCoincident` B into C 2000 mm³ and A touching B, `rebuilt:
-true` and the check line naming the assembly; the next write on the assembly with no "modified
-outside this server"; a second call with nothing waiting not rebuilding; the assembly saved,
-closed, opened by the user and A grown again: `rebuilt: false` and the warning naming it) and the
-live tests that call `asm_interference`, `doc_rebuild` or the stamps of other documents
-(`AssemblyLiveTests` 14, `HardwareLiveTests` 1, `FeatureManagementLiveTests` 6) 21/21; unit tests
-381/381; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
-changed).
-Made stricter: `asm_interference` on an assembly waiting for a rebuild rebuilds it first when it
-is the server's (naming what that left unsaved) and warns when it is not, where both read the
-geometry before, reported `ok`.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S208 - `asm_interference` with several components named keeps only the pairs among them, its check line saying "involve": a clash with the rest reads as none - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a split
-clamp bracket redrawn", point 1; "two new printed parts from empty documents", point 4, part),
-build `20261130-090728`; bears on S190 (Waiting), whose run decided on 2026-12-09 that with
-several names a pair counts only when its two components fall under two different names.
-`asm_interference {components:["<bracket>-2","<nozzle>-2"], includeCoincident:true}`:
-"SOLIDWORKS listed 73 pair(s): 27 overlapping, 46 touching ...; 0 of the 73 involve
-<bracket>-2, <nozzle>-2", `count: 0`, while the bracket stood face to face on a third part
-through a mate made a minute before; named with that third part, the call listed the contact.
-In the other entry "0 of the 62 involve A, B" while each clashed with a third component; each
-named alone gave the clashes. The check line's "involve" reads as each named component against
-the whole assembly, the clearance check of a new part and its mate; read so, the filtered call
-passes any clash with the rest. Worked: the unfiltered call read for the two names (about 5k
-characters), or one call per name.
-
-Proposed by the sessions: with several names the check line says "between" (or "among") them,
-or notes that pairs with components not named were left out. Local, small, beside S190's fix.
-Not decided.
-Met again 2026-12-12 to 12-16, five times (findings 2026-12-12, "a two-part subassembly made",
-point 1; "a configuration of a profile part", point 3; 2026-12-15, "a second read-only check",
-point 6; 2026-12-16, "library finishes", point 9; "a sheet-metal console", point 10), builds
-`20261130-090728` and `20261214-135811`, the last with S190's fix. Wanted: every pair that
-involves each of the names in one call, where one call a component re-runs the whole detection
-(57 s each). `listed`, `overlapping` and `touching` then give the whole assembly's totals beside
-the filtered `count`, and a multibody part is listed once per body (26 rows for one pair).
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 1), build
-`20261217-164952`, not yet in this build, as expected (its group-5 step stands): a nested part
-and an unrelated top-level part named together read `count: 0`, "0 of the 2 involve", while each
-pair holds one of them.
-Cause: with several names the filter keeps only the pairs between two of them (S190's rule,
-decided 2026-12-09), and the pairs of one name with a component not named were dropped
-unsaid; the check line's "involve" reads as each name against the whole assembly, and
-`listed`, `overlapping` and `touching` were the whole assembly's beside a filtered `count`.
-Decided 2026-12-18 by the run, not the owner: the pairs that involve only one of the names are
-given apart in `withOthers` (not counted in `count`, as the step says) as well as counted per
-name in the check line, because a count without the pairs sends the caller back for one call
-per name (57 s each), the cost the item names, and a field costs the catalog nothing.
-Decided 2026-12-18 by the run, not the owner: with names given, `listed`, `overlapping` and
-`touching` are those of the pairs kept and the whole assembly's go in `whole` (`listed`,
-`overlapping`, `touching`), absent unfiltered, where the fields are as before, because a
-filtered result then reads alike in all its numbers, and the check line keeps the whole count.
-Fix: `asm_interference` sorts each pair SOLIDWORKS lists: with one name, those that involve it
-(as before); with several, those among them (`count`, `interferences`) and apart those that
-involve only one of them (`withOthers`, with the overlap centre and the volume cross-check as
-the others). The check line (`AsmMath.InterferenceLine`, new, with `AsmMath.NamesHit`) reads
-"SOLIDWORKS listed 3 pair(s): 3 overlapping; 0 of the 3 are among E-1, F-1; 2 more involve
-only one of them (E-1: 1, F-1: 1), given apart in withOthers", or "; none involves only one of
-them"; with one name "K of the N involve X" as before. `AsmInterferenceTotals` (new) carries
-`whole`. Unit tests in `AssemblyMathTests`. No description changed: "Only interferences
-involving this component, or among these" holds.
-Test before: `AssemblyLiveTests.Interference_with_several_names_counts_apart_the_pairs_with_the_rest`
-(E and F each into G by 5 mm, clear of each other), its probe on the code before: "[E, F]:
-count 0; checks: SOLIDWORKS listed 3 pair(s): 3 overlapping; 0 of the 3 involve
-s208E_9e9aad-1, s208F_9e9aad-1", no `withOthers`, no `whole`, `listed` 3.
-Tests after: that test (`[E, F]`: `count` 0, `withOthers` 2, `listed` 0, `whole.listed` 3, the
-check line "among E, F" and "2 more involve only one of them"; a nested name with a top-level
-one, 0 among and 2 apart; `[E, G]` its pair) and the live tests that call `asm_interference`
-(`AssemblyLiveTests` 11, `HardwareLiveTests` 1) 12/12, among them
-`Interference_with_coincident_faces_says_what_SOLIDWORKS_listed_overlapping_touching_and_kept`,
-which now reads `listed`, `overlapping` and `touching` of B's pairs and the whole in `whole`;
-unit tests 383/383; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
-description changed).
-Made stricter: with several names a clash of one of them with the rest is given and counted
-apart, where it was dropped unsaid; `listed`, `overlapping` and `touching` of a filtered call
-are those of the pairs kept, where they were the whole assembly's (now in `whole`).
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S268 - `asm_interference` leaves out unsaid the pairs inside subassemblies, and refuses an assembly loaded only as a component with no hint - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-S210 (a), (c) and (e), split out of S210 (which stays Open for (b) and (d)) in the run of
-2026-11-27, group 5. Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by
-transforms", point 2; "a hole in a weldment part's plate widened", point 3) and 2026-12-11 ("a
-symmetric printed part", point 8; "a large assembly opened read-only to read component
-positions", point 6), build `20261130-090728`; near S152 (closed) and S190. (a) Unfiltered, on
-an assembly of two rigid subassemblies: "0 pair(s): 0 overlapping, 0 touching", while the one
-subassembly checked open alone had 40 pairs, one an overlap of 0.204 mm³; pairs between two
-subassemblies' children are found, pairs inside one are not, and nothing says so, so `count: 0`
-reads as the whole tree clear. (c) `asm_interference {doc:"D97", components}` on an open, owned
-assembly that was not the active document: `NOT_SUPPORTED: SOLIDWORKS returned no interference
-detection manager for this assembly`, no hint; after `doc_activate` the same call worked.
-Proposed by the sessions: (a) a check line saying pairs within each subassembly are not
-included, or an option to include them; (c) the tool activates the document it is given, or its
-error names activation. Local.
-Met again 2026-12-15 (findings 2026-12-15, "a welded tube frame", point 11; "a read-only check
-of a large assembly", point 4), build `20261214-135811`: (a) two overlaps and a 9-pair set seen
-only in the subassembly's own document; (c) the same refusal on a subassembly loaded only as a
-component, where the top assembly's result sends the caller.
-(e) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 11; "a second
-read-only check", point 13), build `20261214-135811`, which has S190's fix: a nested name
-(`components:["sub-1/part-1"]`) reported "0 of 25 involve" it though the unfiltered run listed
-pairs with it. Proposed: the nested name matched as listed, or the check line saying it was not.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5 ((a), (c) and (e)).
-Decided 2026-12-18 in the plan, not the owner: the fix as its step there says, because it is
-the smallest change that makes the result true or names the way (`## Run 2026-11-27`).
-(e) held 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 1), build
-`20261217-164952`, through S190's fix: `sub-1/<child>` matched as listed (1 of 2).
-
-Cause: (a) the check runs with `TreatSubAssembliesAsComponents = true`, so SOLIDWORKS lists
-no pair inside one subassembly, and only a name inside one drew S152's warning. (c) SOLIDWORKS
-gives no `InterferenceDetectionManager` for an assembly loaded only as a component of another
-(`IModelDoc2.Visible` false), and the refusal had no hint. An assembly in its own window but not
-active gave its manager in the test (count 1, right), so the session's case of D97 was not
-reproduced in that form.
-Decided 2026-12-18 by the run, not the owner: (c) an assembly loaded only as a component is
-refused before any work (`NOT_SUPPORTED`, the hint naming `doc_open` with its path), and one in
-its own window is activated only when SOLIDWORKS gives no manager for it while another document
-is active, the active document given back after, not activated on every call, because the
-inactive one ran right without it in the test, and a read should leave the user's window alone;
-the activation stays the way out for the case the session met.
-Decided 2026-12-18 by the run, not the owner: (a) the check line names the top-level
-subassemblies with two components or more below them, and only unfiltered, because a
-subassembly of one component has no pair inside it, and a name inside a subassembly already
-draws S152's warning.
-Decided 2026-12-18 by the run, not the owner: (e) no change, because it held on the code before
-(`[sub-1/part-1]` alone counted its pair with a top-level part, 1 of 3, in the step's test); its
-case with a second name is S208's.
-Fix: (a) unfiltered, the check line ends "; pairs inside each subassembly (<names>) are not
-included: asm_interference in its own document checks them" (`AsmMath.WithInnerPairs`, new,
-with a unit test). (c) `asm_interference` on an assembly with no window of its own throws
-`NOT_SUPPORTED` "'<title>' is loaded only as a component of another assembly, with no window of
-its own; SOLIDWORKS checks interference only in an assembly open in its own window." with the
-hint "doc_open '<path>' to open it in its own window, then asm_interference {doc} on it again.";
-a manager not given for one in its own window activates it (`SwContext.ActivateDoc`), reads the
-manager again, says so in a check line, and activates the previous document after; still none:
-`NOT_SUPPORTED` with the hint "doc_activate it and call again ...". `docs/solidworks-api-notes.md`
-(interference manager per document) says it. No description changed.
-Test before: `AssemblyLiveTests.Interference_with_several_names_counts_apart_the_pairs_with_the_rest`
-(a subassembly of two cubes, closed and loaded only by the top), on the code before: (a) failed
-"no word of the pairs inside s208_sub_dfd7bc-1: count 3; checks: SOLIDWORKS listed 3 pair(s): 3
-overlapping | 3 overlap volume(s) cross-checked against the overlap bodies"; (c) its probe, the
-subassembly by name: "NOT_SUPPORTED: SOLIDWORKS returned no interference detection manager for
-this assembly." with no hint; the top with a new part active: count 1, the part still active
-(not reproduced); (e) `[sub/A]` count 1 (held).
-Tests after: that test (the check line naming the subassembly; the top with a part active, count
-1 and the part still active; the subassembly refused `NOT_SUPPORTED` with `doc_open` in the hint)
-and the live tests that call `asm_interference` (`AssemblyLiveTests` 11, `HardwareLiveTests` 1)
-12/12, among them
-`Interference_of_a_component_inside_a_subassembly_says_its_inner_pairs_are_not_checked`; unit
-tests 383/383; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
-changed).
-Made stricter: an unfiltered check of an assembly with subassemblies says which ones' inner
-pairs it does not include, where it said nothing; an assembly loaded only as a component is
-refused before the rebuild of S209, where it was refused after it.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S194 - `asm_interference` lists overlaps with a body hidden in its part and does not say it is hidden - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
+### S194 - `asm_interference` lists overlaps with a body hidden in its part and does not say it is hidden - BUILT 2026-12-20, proof: the first session that meets a body hidden in its part
 
 Sorted out of the entries of 2026-12-03 ("a sloped printed cover part", point 5; "a printed
 sloped cover edited", point 5), build `20261130-090728`. Two of 3 164 mm³ of overlaps, and in a
@@ -5542,702 +5264,11 @@ says so, where it read like any other; an overlap left out because the session's
 hidden bodies" was on is listed and marked, where it vanished unsaid.
 Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
-
-### S219 - Mates whose components are gone read healthy: no `component` in `asm_mate_list`, `inError` 0, rebuild and review clean - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("two
-subassemblies of a top assembly swapped", points 1 and 2), build `20261130-090728`; bears on
-S185 (external references not listed with their status) and S179. After
-`ReplaceReferencedDocument` on the closed top assembly swapped a subassembly for a copy that
-lacks a child the old one had, six of its mates reached components no longer there. `doc_open`
-warned only "internal id mismatch" and "needs a rebuild"; `asm_mate_list` gave those mates with
-entities of `kind: plane` or `cylinder` and a `pointMm` but no `component`, and `"inError": 0`;
-`doc_rebuild` returned `errors: []`; `model_review` 0 errors, one info "37 component(s) not
-fully positioned by mates". The components they held stayed in place, free. Only the missing
-`component` field showed it; the six were deleted and made again. (b) `asm_component_list`,
-right after that open and before any rebuild, read both swapped subassemblies `"constrained":
-"fully"` with `"mates": 0`; after `doc_rebuild` they read `under` (near S180).
-
-Proposed by the session: a mate whose entity has no component reported in error by
-`asm_mate_list` and `model_review`; (b) `constrained` read after a rebuild, or marked stale
-before one. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Cause: a subassembly changed on disk so that a child a mate of its parent took is no longer in
-it leaves that mate's entity with the root component as `ReferenceComponent` and no `Reference`
-(probed 2026-12-18, 2023 SP3, `EntityParams` still the old point), and SOLIDWORKS gives the
-mate no error code (`GetErrorCode2` 0), so `asm_mate_list`, `asm_replace` and `model_review`
-read it healthy. (b) On an open that warns "needs a rebuild" (`NeedsRebuild2` 1 on the
-assembly) SOLIDWORKS has not solved the mates, and `GetConstrainedStatus` gives the status of
-before.
-Decided 2026-12-18 by the run, not the owner: an entity is gone when it has no component (none,
-or the root) and no `Reference`, and a suppressed mate is not looked at, because the assembly's
-own plane and origin give their feature or sketch point as `Reference` (both read healthy in
-the tests) and a suppressed mate holds nothing.
-Decided 2026-12-18 by the run, not the owner: the mate row says it in `errorName` ("its
-component is gone", after SOLIDWORKS' own name when there is one), `error` left as SOLIDWORKS
-gives it, and the entity reads `gone: true`, because there is no SOLIDWORKS code to give and a
-field costs the catalog nothing; `asm_replace`'s `matesInError` takes such a mate too.
-Decided 2026-12-18 by the run, not the owner: (b) the mark (`readBeforeRebuild: true` and a
-warning) only while the assembly's update stamp still reads as `doc_open` left it waiting for a
-rebuild, because right after an insert it waits too (`NeedsRebuild2` 1) with its statuses
-solved, and S148's listing test met the warning there: a warning on every such listing would
-say nothing. An assembly the user opened is not marked (the server did not see the open).
-Fix: `AssemblyService.EntityGone` and `ComponentGone` (new) read it; `asm_mate_list` gives the
-entity `gone: true` (new on `AsmMateEntity`) and the mate `errorName` "its component is gone",
-and counts it in `inError`; `asm_replace`'s `matesInError` holds it; `model_review` lists it as
-an error, kind `mate_error`, "mate error: its component is gone (delete the mate, or mate again
-to what is there)". (b) `doc_open` keeps the update stamp of an assembly it opened waiting for a
-rebuild (`DocumentRegistry.Entry.OpenedNeedingRebuild`, new); `asm_component_list`, while the
-stamp still reads so, gives `readBeforeRebuild: true` (new) and the warning "constrained was
-read before a rebuild (<documents> wait for one), so it may be that of before: doc_rebuild
-'<assembly>' (the user's: ask them to rebuild it, Ctrl+Q) and list again."
-(`AsmMath.ConstrainedBeforeRebuild`, with a unit test). `docs/solidworks-api-notes.md` (a mate
-whose component is gone) says it; `TestHooks.MateEntitiesRawAsync` (new) puts the raw entities
-in the test's message. No description changed.
-Test before: `AssemblyLiveTests.Mates_to_a_child_gone_from_a_subassembly_on_disk_read_in_error`
-(a subassembly of two cubes, a third cube at the top mated to the second by a face and by a
-plane and to the first by a plane, the subassembly's file replaced on disk by its copy saved
-before the second cube, the top opened again), failed: "inError 0, expected 2 (the mates to
-goneB_b8f52c-1): {... "name":"Coincident1" ... "entities":[{"kind":"plane","pointMm":[50,-10,10]},
-{"component":"goneC_b8f52c-1","kind":"plane","id":"F21"}] ... "inError":0} | open: {...
-"loadWarnings":["needs a rebuild"]} | raw: Coincident1[0]: comp 'gone_top_b8f52c' root=True
-supp=2, ref null, type 3, type2 2, err 0 w=False ...".
-Tests after: that test (`inError` 2, both mates "its component is gone", the mate to the first
-cube clean, the review's two `mate_error` errors, the listing before the rebuild with
-`readBeforeRebuild` and the warning; after `doc_rebuild` still 2 in error, `gone: true` on the
-entity, the listing with no warning) and the live tests that call `asm_mate_list`,
-`asm_component_list`, `asm_replace`, `model_review` or `doc_open` (`AssemblyLiveTests` 13,
-`ReferenceLiveTests` 1, `PartFeatureLiveTests` 1, `SketchEditLiveTests` 1) 16/16; unit tests
-385/385; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
-changed). SOLIDWORKS restarted once: a batch hung on an `asm_insert` after S148's test failed
-mid-way on the first form of (b) (the lesson's case); rerun after the restart, passed.
-Made stricter: a mate whose component is gone is in error in `asm_mate_list` (`inError`),
-`asm_replace` and `model_review`, where it read healthy, reported `ok`; a listing right after an
-open waiting for a rebuild says its constrained status may be that of before, where it read
-"fully" unsaid; `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes` and
-`Coincident_mates_take_the_assembly_s_origin_and_a_component_s_origin` now assert no mate in
-error with the assembly's own plane and origin.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S257 - `model_review` does not name a missing reference inside a subassembly - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("library
-finishes", point 7), build `20261214-135811`; near S211 and S219. `model_review` of a top
-assembly: 0 errors, 0 warnings, where `doc_open` had reported a referenced library part missing
-inside a subassembly.
-
-Proposed: `model_review` lists references missing on disk, as `doc_open` does. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Cause: `model_review` looked at the components `Components(false)` lists, one by one, for a
-file missing on disk. A component whose file is gone reads suppressed one level down, and the
-loop took the suppressed branch ("suppressed", info) before it looked at the file; nothing else
-looked at the references, so the part inside the subassembly read as an info, not an error.
-Fix: `ReviewService` looks at a component's file before the suppression (a file gone is an
-error, `component_missing`, "its file '...' is missing", even where the component reads
-suppressed), then lists every other reference missing at any level, as errors of kind
-`reference_missing` (new, in a part too), by `OpenService.MissingReferences` (now `internal`:
-the same list `doc_open` gives under `missingReferences`, not a second copy of the walk). No
-description changed (it already says "missing ... components").
-Test before: `AssemblyLiveTests.Review_of_an_assembly_lists_a_part_file_missing_inside_a_subassembly_as_an_error`
-(a cube, a subassembly of it, a top assembly of that, all saved and closed, the cube's file
-renamed away, the top opened: `doc_open` lists the cube under `missingReferences`), failed:
-{"Type":"assembly","ErrorCount":0,"WarningCount":0,"Issues":[{"Severity":"info","Kind":
-"component_suppressed","Where":"<sub>-1/<cube>-1","Message":"suppressed"}] ...}.
-Tests after: that test (one `component_missing` error naming the file, `ErrorCount` 1) and the
-live tests that call `model_review` (`AssemblyLiveTests` 3, `ReferenceLiveTests` 1,
-`PartFeatureLiveTests` 1, `SketchEditLiveTests` 1) 7/7 (1/1 and 2/2, then 5/5); unit tests
-385/385; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description
-changed).
-Made stricter: a file missing on disk below the top level of an assembly, or a reference of a
-part, is an error in `model_review`, where it read 0 errors, 0 warnings.
-Decided 2026-12-18 by the run, not the owner: a missing file is an error whether the component
-reads suppressed or not, because SOLIDWORKS marks the component suppressed only because it
-could not load it, and "suppressed" (info) said the opposite of what is wrong.
-Decided 2026-12-18 by the run, not the owner: a missing reference no component names is kind
-`reference_missing`, not `component_missing`, because it is not a component.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-18 ("a frame's
-revision", point 2), build `20261217-164952`. Another configuration of the assembly kept the old
-lengths, with no error and a clean `model_review`. `feature_suppress_set` and `dimension_set`
-have `configs` and report it. Workaround: `config_activate` and the same calls again.
-
-Proposed: the same `configs: this | all`, or a warning naming the configurations left as they
-were. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Cause: `asm_component_set` sets the referenced configuration and the suppression through
-`IComponent2.ReferencedConfiguration` and `SetSuppression2`, which act in the assembly's active
-configuration only, and its result named no configuration.
-Fix: `asm_component_set` takes `configs: this | all` (default `this`, what it did), for
-`configuration` and `suppressed`, as `feature_suppress_set` has. With `this`, each other
-configuration of the assembly is read without showing it (`IConfiguration.GetRootComponent3`,
-the component found by its full name) and those that differ are named in a warning ("Set in
-'Default' only (configs 'this'); 'Second' keeps 'Default'. configs 'all' sets each
-configuration.", or "keeps it suppressed"). With `all`, each other configuration not yet as
-asked is shown, set and read back there, the active one shown again, and every one read again
-from its own component tree; a mismatch is `VERIFY_FAILED` and the whole call is undone, each
-configuration shown to put it back. The result's `configs` and `configurations` (new) name the
-configurations written, `changed` adds "the same in 'Second'". `configs: all` with `fixed`,
-`resolved`, `visible` or `flexible` is refused before anything changes. Paid for by trimming
-`asm_component_set`'s and `asm_component_move`'s descriptions (`--check-catalog` 165 tools,
-253 603 bytes against 253 604); `docs/tools.md` regenerated.
-Test before: `AssemblyLiveTests.Component_set_names_the_assembly_configurations_it_left_as_they_were`
-(a part with a 'Tall' configuration in an assembly of two configurations, the component set to
-'Tall' in the first), run on the current code with the `configs` part left out (no option to
-give), failed: "no warning names 'Second' left on 'Default'; warnings: []".
-Tests after: that test (the `this` warning and `configurations` [the active one], 'Second' still
-on 'Default'; `all` with no warning, 'Second' on 'Tall' with its box 40 deep, the first still
-active; `suppressed` with `all` from 'Second' then `false` with `this`, the warning naming the
-first as keeping it suppressed; `all` with `fixed` refused `INVALID_ARGUMENT`) 1/1; the live
-tests that call `asm_component_set` (`AssemblyLiveTests`, 10 more) 11/11; unit tests 385/385;
-`check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB);
-`ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the undo of an
-`all` that fails in another configuration (no case fails the read-back), and a nested component.
-Made stricter: a configuration or suppression set in an assembly of several configurations names
-the configurations it left otherwise, where it read `ok` with no word; with `all`, each
-configuration is read back.
-Decided 2026-12-18 by the run, not the owner: the default is `this`, because it is what the tool
-did, so today's callers' result stays true, and it is `feature_suppress_set`'s and
-`dimension_set`'s default; the warning names what it left.
-Decided 2026-12-18 by the run, not the owner: `configs: all` with `fixed`, `resolved`, `visible`
-or `flexible` is refused, because the step gives `configs` for `configuration` and `suppressed`
-only, and an `all` that set the others in the active configuration alone would read wrong.
-Decided 2026-12-18 by the run, not the owner: `all` writes each other configuration with it shown
-(`ShowConfiguration2`), not through `CompConfigProperties`, because the interop's
-`CompConfigProperties4` to `6` take no configuration, and setting a component per configuration
-with it active is the form `docs/solidworks-api-notes.md` gives (configuration tables); one
-already as asked is not shown, as showing rebuilds it.
-Decided 2026-12-18 by the run, not the owner: with `all`, `configurations` lists every
-configuration, those already as asked included, and `changed` names those set, because each now
-holds the state asked for.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S229 - `asm_mate_add` takes no configurations: a new mate comes in unsuppressed where the mate it replaces was suppressed - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-Sorted out of the entry of 2026-12-10 ("a broken rebuild warning traced", point 4), build
-`20261130-090728`. In an assembly with two configurations, a new mate came in unsuppressed in
-the other configuration, where the mate it replaced had been suppressed; the result does not
-say so and there is no `configs` option. Workaround: `config_activate`, `feature_suppress_set
-{configs:"this"}`, a rebuild, back (+4 calls).
-
-Proposed by the session: a `configs` option on `asm_mate_add`, or the result naming the
-configurations the mate is active in. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Cause: `asm_mate_add` made the mate in the assembly's active configuration and left its state in the others to
-SOLIDWORKS: active in each, except one set to suppress new features and mates (`IConfiguration.SuppressNewFeatures`),
-where it comes in suppressed; the result named no configuration.
-Fix: `asm_mate_add` takes `configs: all | this` (default `all`, what it did). With `this`, once the mate is verified, it
-is suppressed in every other configuration (`IFeature.SetSuppression2(swSuppressFeature, swSpecifyConfiguration,
-names)`). In a document of more than one configuration each configuration's state of the new mate is read back
-(`IsSuppressed2`, one name at a time: asked for several, it answers in the document's order, whatever the order asked);
-with `this` a mate still active in another configuration, or suppressed in the active one, is `VERIFY_FAILED` and rolled
-back; a check line reads "active in 'Default' only, suppressed in 'Second'" or "active in all 2 configurations". With
-`all`, a configuration set to suppress new mates is named in a warning ("Suppressed in 'Default': set to suppress new
-features and mates. feature_suppress_set {configs:'all'} unsuppresses it there."). The result's `configs` and
-`configurations` (new) name the configurations the mate is active in, the active one first. Paid for by trimming
-`asm_mate_add`'s description and its `flip` and limit parameters (`--check-catalog` 165 tools, 253 602 bytes against
-253 604); `docs/tools.md` regenerated; `docs/solidworks-api-notes.md` (configuration tables) gives the order
-`IsSuppressed2` answers in and `SuppressNewFeatures`.
-Found on the way: the assembly template the live tests use has its 'Default' set to suppress new features and mates, so a
-mate added with another configuration active came in suppressed in 'Default', `ok` and no word: the mirror of this
-item. It is now named in the warning above.
-Test before: `AssemblyLiveTests.A_mate_added_in_one_of_two_configurations_is_suppressed_in_the_other_and_named` (two
-cubes in an assembly of two configurations, a coincident mate added with the first active), run on the current code with
-the `configs` argument and the result's asserts left out (no option to give), failed: "'Coincident1' is active in
-'Second': {"name":"Coincident1","type":"coincident",...}" (no `suppressed`).
-Tests after: that test (`this`: `configs` "this", `configurations` [the first], the check line, suppressed in 'Second';
-the default `all` from 'Second': `configurations` led by 'Second', 'Default' named in the warning and read suppressed
-there, then unsuppressed by the warning's `feature_suppress_set {configs:'all'}`, both mates active in the first, none
-in error; `configs: "Second"` refused `INVALID_ARGUMENT`, no mate added) 1/1; the live tests that add mates
-(`AssemblyLiveTests`, 35 more) 35/35; unit tests 385/385; `check_repo` ok; `--check-catalog` ok (165 tools,
-247.7 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the `all` branch with no
-configuration suppressing new mates ("active in all n configurations"; this machine's template took the warning
-branch), and the rollback of a `this` whose read-back fails (no case fails it).
-Made stricter: a mate added in an assembly of several configurations names the configurations it is active in, and one
-that came in suppressed is named in a warning, where it read `ok` with no word; with `this`, each configuration's state is
-read back.
-Decided 2026-12-18 by the run, not the owner: the default is `all`, because it is what the tool did (a new mate active
-wherever SOLIDWORKS puts it), so today's callers' result stays true, as `equation_set` kept its own; `asm_component_set`
-keeps `this` for the same reason.
-Decided 2026-12-18 by the run, not the owner: with `all`, a configuration set to suppress new features and mates keeps
-the mate suppressed and is named in a warning with the way to unsuppress it, not unsuppressed by the call, because that
-setting is the configuration's own choice, and the warning keeps the result true; `configurations` lists only those it
-is active in.
-Decided 2026-12-18 by the run, not the owner: `configurations` is read back per configuration, not the configurations
-asked for, because the step asks for the configurations the mate is active in, and with `all` SOLIDWORKS decides per
-configuration.
-Decided 2026-12-18 by the run, not the owner: in a document of one configuration nothing more is read and no check line
-added (`configurations` is the active one), so the results of today's single-configuration callers stay as they were.
-Decided 2026-12-18 by the run, not the owner: with `this` the mate is suppressed in the others after it is verified in
-the active configuration, so a mate that fails is rolled back as before, and one whose read-back fails is deleted too.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet decided.
-Checked 2026-12-18 by a working session on build `20261218-122110` (findings 2026-12-18, "a
-second configuration of a printed bracket", point 4): `asm_mate_add` naming the configurations a
-mate is active in, in an assembly given a third configuration, read back right; not the scenario
-test.
-
-### S191 - A mate's side: the first call often lands on the far side, and no option keeps the side the component is on - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-Sorted out of the entries of 2026-12-02 ("a vendor STEP assembly imported, one part cut",
-point 2) and 2026-12-03 ("an assembly edited: components deleted", point 6; "an envelope block
-placed and mated in a large assembly", point 2; "two mirrored printed brackets", point 2),
-build `20261130-090728`; bears on S50 and S83 (closed: the far side warned of, rightly). (a) Three
-distance mates on a subassembly inserted at its exact place each took two tries: without `flip`
-two moved it to the mirror side (warned), with `flip` the third did; after a wrong mate was
-deleted the component stayed moved, so the next warning compared against that place and read as
-an error on the right result. Cost: 3 mates and 3 `feature_delete`. (b) A distance, `aligned`,
-turned the component 180° about Z, the warning naming the side, not the turn; an `aligned`
-distance to the assembly's Right plane read its normal [-1, 0, 0] and put the part at X -100.
-Each wrong side cost three calls (delete, move back, mate again). (c) The far side warned, the
-mirror-image mate then given `flip` at once: two calls. (d) An angle mate, `aligned`, landed on
-the mirror side twice, `flip` right on the second call.
-
-Proposed by the sessions: `distance` and `angle` take the side wanted, the component's current
-side by default (an `expectOriginMm`, or "keep the side"), so the first call lands. Local, a new
-option. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: `distance` and `angle` with `flip` not given keep the component's side, made again flipped once when the solve lands on the far side; no new option (`## Run 2026-11-27`).
-Met again 2026-12-08 to 12-12, seven times (findings 2026-12-08, "two subassemblies of a top
-assembly swapped", point 5; "copied parts driven by new equations", point 2; 2026-12-09, "four
-subassemblies placed", point 1; 2026-12-10, "(later): a part's cuts rebuilt", point 2; "(later
-still): the assembly finished", point 1; 2026-12-11, "a symmetric printed part", point 5;
-2026-12-12, "a split clamp bracket redrawn", point 3), build `20261130-090728`, before group
-7's build: distance mates landing on the far side, warned, three calls each to redo (12 calls
-for 4 mates in one assembly). New: `flip:true` chosen from the pattern of three earlier results
-landed on the far side too, so it cannot be chosen ahead; for an anti-aligned distance from a
-component's plane to the assembly's both orders of `a` and `b` and both starting sides gave the
-same side, one side out of reach without `flip`, and `flip:true` once failed with the
-connection (S109); the warning's "before" is where the last solve or a deleted mate left the
-component, not where it was inserted; the flipped result's warning reads as if the flip were
-unexpected. Proposed by a session: a `side` input (`+` or `-` along b's normal, or "keep the
-side it is on") set by the tool after the mate is made and read back.
-Met again 2026-12-12 to 12-18, in eight entries (findings 2026-12-12, "a two-part subassembly
-made", point 3; "a printed part of 12 features", point 3; 2026-12-15, "a welded tube frame",
-point 17; 2026-12-16, "a turned and drilled tube", point 4; 2026-12-17, "two bought-part
-placeholders", point 1, four of seven mates, 12 calls; "two small printed parts", point 1; "a
-printed bracket driven", point 1; 2026-12-18, "a frame's revision", point 1), builds
-`20261130-090728`, `20261214-135811` and `20261217-164952`: the side is not kept even at a
-distance already satisfied. A rule seen on `20261217-164952`, 4 of 4 and `flip:true` by it 2 of
-2: without `flip` the component lands on the positive side of the second plane's normal as the
-result prints it ([0, 0, -1] for an assembly's front plane, [0, -1, 0] for its top), whatever
-side it is on. Avoided by two coincident mates and a `width` mate (30 mates, none wrong).
-
-Cause: `asm_mate_add` made a distance or angle mate with `flip` false unless asked, and SOLIDWORKS solves that to one
-side of b whatever side the component is on: two subassemblies inserted at x -75 and +75, each mated 75 mm from the
-assembly's Right Plane (its normal read [-1, 0, 0]), both landed at -75, the positive side of that normal, as the rule
-seen on build `20261217-164952` says; an anti-aligned angle mate of 30° turned cubes set at +10° and -10° about y to
-the other sense (210°, not 150°). S83's check saw the crossing and warned, after the fact, so each such mate cost a
-delete and a second call. The warning's "before" was already the component's place at the call; the place a deleted
-mate left was the next call's start, which the remake below no longer leaves behind.
-Fix: `flip` is now optional (`bool?`). Not given, a distance or angle mate keeps the side the component is on: the side
-is read before the mate is made, and when the solve put the component across b (S83's check; for an angle the sense of
-b × a about the axis it had, new `AsmMateIntent.Turn`), the mate is rolled back (deleted, the components moved back)
-and made again with flip, once; the result's check line says "made again with flip, to keep the side it was on
-(without flip: <the side line>)". If that remake fails or crosses too, it is rolled back and the mate made as
-SOLIDWORKS first solved it, the S50 warning naming the failed try. `flip` given (true or false) is taken as given, and
-the warning on a crossing then says what to do with `flip` left out. An angle mate's result gains a side line ("a … at
-30° from b … about [0, 1, 0]"), as a distance's has (S50). `asm_mate_add`'s verify is now one function per try, its
-warnings held back until the kept try is known. `flip`'s description: "Unset: keeps the side it is on
-(distance/angle); else as given (gear/rack: reverse)."; paid for by trimming the tool's own text ("else undone" for
-"else deleted, the components moved back"); `--check-catalog` 165 tools, 253 595 bytes against 253 604; `docs/tools.md`
-regenerated; `docs/solidworks-api-notes.md` (assemblies) gives the side SOLIDWORKS solves to.
-Test before: `AssemblyLiveTests.A_distance_or_angle_mate_without_flip_keeps_the_side_the_component_is_on` (a
-subassembly of one cube inserted twice in a top assembly, at x -75 and +75, each mated 75 mm from the top's Right
-Plane, where it was; cubes turned ±10° about y, top coincident, an angle mate of 30° aligned and anti-aligned to the
-top's Front Plane), run on the current code, failed: "moved to the other side: s191_sub_…-2 … from x 75: x -75; …
-The distance mate put a (plane 'Right Plane' of s191_sub_…-2) on the other side of b (plane 'Right Plane'): -75 mm
-along its normal before, 75 mm after." (the anti-aligned angle cases read 0.174 → -0.5 and back, not yet judged).
-Tests after: that test 1/1 (both subassemblies kept at -75 and +75, the one at +75 made again; the aligned angle mates
-kept their sense at once, the anti-aligned two made again, each with its side line); the live tests that add mates
-(`AssemblyLiveTests`, 31 more) 31/31, `A_distance_mate_with_flip_that_crosses_says_so_as_asked` after its first mate was
-given `flip: false` (left out, the side is now kept, so its flipped second mate did not cross: "precondition: flip moved
-the cube from 80 to 80 mm, not across"); unit tests 386/386 (new:
-`An_angle_mate_s_sense_is_the_signed_angle_about_the_axis_it_had_and_a_turn_to_the_other_side_is_crossed`); `check_repo`
-ok; `--check-catalog` ok (165 tools, 247.7 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised
-live: a flipped remake that fails or crosses too (no case makes one).
-Made stricter: a distance or angle mate without `flip` leaves the component on the side it was on, where it moved it
-to the mirror side with a warning; an angle mate's side is read and a crossing of it warned, where none was.
-Decided 2026-12-18 by the run, not the owner: the side is kept by making the mate again flipped after the solve, not by
-choosing `flip` before it from the rule seen on `20261217-164952` (the positive side of b's normal), because the rule
-held in every case tried here but is SOLIDWORKS' behaviour, not its contract, and the check after the solve is what
-proves the result either way; the remake costs one more solve only when the first crossed.
-Decided 2026-12-18 by the run, not the owner: an angle's side is the sense of b × a about the axis it had before the
-mate (not judged when that axis turned more than 60°, or the two were parallel before), because it is what the
-mirror-side failures turned, and it holds for both alignments (30° and 150° keep it, -30° and 210° cross).
-Decided 2026-12-18 by the run, not the owner: when the flipped remake fails or crosses too, the mate is made again as
-SOLIDWORKS first solved it and warned, not refused, because that mate was right and verified, and refusing would cost
-the caller a mate the tool had.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet decided.
-
-### S118 - S112's sign misses S92's state when the globals are whole numbers: every derived row read 0 with no warning, and a batch refused blaming the expression, reported `ok` - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103 (no false alarm; the state by its unit tests)
-
-Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-030022`), point
-5, on S112's fix (Closed); S92's state met live. A part with ten globals, all set to whole
-numbers (`120mm`, `80mm`, ...), and thirteen dimension equations driven by them, opened
-read-only as the session's first equation read: `equation_list` read the ten globals right
-and every one of the thirteen dimension rows `"value":0`, reported `ok`, no warning. One
-batch `equation_set` of the ten globals to new values: `VERIFY_FAILED` "SOLIDWORKS kept the
-previous equation "<global>"= 120mm and did not take 140mm (a value the dimension can't
-have, such as 0?) ... and 6 more", hint "Check the expression (units, quoted names, existing
-variables)", rolled back: the expression blamed, S112 (a)'s restart wording absent. Cause:
-S112's sign is a global set to a plain number that reads back another value; in the state
-only a decimal number reads wrong (cut at the point) and a whole number reads right, so a
-document whose globals are whole numbers shows no sign though every derived row reads 0. The
-single `Add2` refusal on a new part did name the state (S116's proof, point 1).
-
-Local, in group 2's files (`EquationReadback.cs`, the equation tools).
-Decided 2026-11-22 by the run, not the owner: the sign is also a dimension row that reads 0
-while the globals it uses read non-zero (or a dimension row's value against the dimension's
-own value read from the model); and in a batch where every row is refused while that sign
-shows, the refusal names the state and the restart before the expression. Test to start
-from: the interop-free rule by unit tests (fails now: no such rule); the live equation tests
-passing in the good state. Default model.
-Decided 2026-11-22 by the run, not the owner: taken into group 4, by the run's rule "a new
-point, small and in the group's files, a later step of this run ... taken into the next
-group", because it extends S112's own sign and message in the equation files, found by group
-3's check.
-Cause: S112's sign judged only a global set to a plain number; in the state a whole number
-reads right, and the rows defined from others, which all read 0, were not judged, so
-`Misreads` came back empty and both tools went on as in the good state.
-Fix: `EquationReadback.Misreads` (`src/SolidWorksMcp.Core/Services/EquationReadback.cs`) also
-judges the rows that are not a plain number and use only globals of the document that read
-non-zero: when two or more such rows have a value and every one of them reads 0, each is
-named (`GlobalMisread.FromOthers`), and `Sign` reads "SOLIDWORKS reads all 13 rows defined
-from globals that read non-zero as 0 ("D1@Sketch1", ... and 10 more): rows over non-zero
-values all read 0, the sign of the state ...". `equation_list` and `equation_set` read the
-sign through `Misreads` already, so the list warns, and a batch refused while it shows (the
-scenario test's ten globals) names the state and the restart with S112's hint in place of
-"Check the expression", "kept the previous equation" dropping its guess at the value. How
-it keeps a healthy part clean: a row over a global of 0, over a dimension or over a name
-with no row is not judged, one such row alone is not judged, and one row of 0 beside
-another that is not (`"g" - "h"` with `g` = `h`) shows no sign. No description changed.
-Before: the new `EquationReadbackTests.Every_row_from_non_zero_globals_read_0_is_the_sign_when_the_globals_are_whole_numbers`
-(three whole-number globals read right, three dimension rows and a global from them read
-0) failed, "Assert.Equal() Failure: Collections differ ... Expected: ["D1@Sketch1",
-"D2@Sketch1", "D1@Boss-Extrude1", "half"] Actual: []". After: it passes, with three more
-new tests for a healthy part (the same rows read right; a 0 beside a non-zero row; a single
-row of 0 and rows over a global of 0, a dimension or an unknown name: no sign), unit tests
-343/343; live, every test that calls `equation_list` or `equation_set` (the eleven of
-`PropertiesLiveTests`, six of `FeatureManagementLiveTests`, three of `AssemblyLiveTests`,
-the equal chamfer one of `PartFeatureLiveTests`), 21/21 in the good state, no warning where
-none was; `PropertiesOfflineTests` 22/22; `check_repo` ok. No live case of the state (S92
-(c)'s probe did not bring it on): the new sign is proved by the unit tests only.
-Made stricter: `equation_list` and `equation_set` warn, and a refusal names the state, on a
-document where every row from non-zero globals reads 0; nothing that passed is refused.
-Decided 2026-11-22 by the run, not the owner: the sign is a row over non-zero globals read 0,
-judged from the rows alone, not a dimension row against the dimension's value read from the
-model, because it needs no other read of the model, covers a global defined from others as
-well, and stays interop-free for the unit tests.
-Decided 2026-11-22 by the run, not the owner: the rows count only when two or more of them
-are judged and every one reads 0, because one row from globals can be 0 on a healthy part
-(`"g" - "h"`), and a sign on it would tell the user to restart a healthy SOLIDWORKS; a
-document with one such row in the state stays unflagged, as before.
-Decided 2026-11-22 by the run, not the owner: an all-refused batch names the state through
-the widened sign (S112's rule: any refusal while the sign shows), not by the count of
-refused rows alone, because a batch of values the dimensions can't take is refused the same
-way in the good state, where the restart would be a false lead.
-Local: on `sw2023`, `ed486b0`; in build `20261122-142805`. Upstream: not yet
-decided.
-Checked 2026-11-22 by the run's check (build 20261122-142805, point 8): SOLIDWORKS was in the
-good state. A part with ten whole-number globals and thirteen rows from them listed every row
-right, no warning; the ten globals changed in one batch and back, 173 487.816 then 108 553.103
-mm³, no warning; on a probe part a global `"W" - "V" - 1mm` reading 0 beside rows that read
-non-zero gave only the old "evaluates to 0" line. So no false alarm in the good state; the
-state did not come on, and the new sign and the refusal's wording were not seen live.
-Decided 2026-11-22 by the run, not the owner: the proof moved to a session that meets S92's
-state, because the state cannot be brought on at will (S92 (c)'s probe did not reproduce it)
-and a check in the good state shows only that the sign raises no false alarm; the unit tests
-hold the rule meanwhile.
-Checked 2026-11-25 by two working sessions in S92's state (findings 2026-11-25, "reading two
-parts the owner had edited by hand", point 1; "a swept shell part with mirrored tabs", point
-1), build `20261124-174916`: the warning of the state fired both times and was right, but in
-both the negative globals read 0, so S112's own sign fired as well, and in the first the
-derived rows read their literal part, not 0, which this sign does not judge. The widened sign
-alone was not seen live; the proof stays a session in the state whose globals read right.
-Checked 2026-12-04 by a working session in S92's state (findings 2026-12-04, "reading three
-printed parts against their models", point 1), build `20261130-090728`: globals read rounded (`103.278mm`
-as 103) and all 24 derived rows read 0, and the warning fired, right; but the decimal globals
-reading wrong fire S112's own sign too, so the widened sign alone was again not seen live. The
-proof stays a session in the state whose globals read right.
-Failed 2026-12-09 (findings 2026-12-09, "two driven parts re-parameterised (a length decoupled
-from a pitch", point 1), build `20261130-090728`, which has the fix (`ed486b0`, in build
-`20261122-142805`): in S92's state, the first `equation_list` of a part whose globals are whole
-numbers showed its derived rows at 0 with no warning; the next part's decimal globals read
-rounded, and S112's sign fired there. Not known: which rows the first part held (a row over a
-dimension, or over a name with no row, is not judged), so whether the widened rule missed them
-or did not apply to them. Back to Open 2026-12-12 by the sort, a probe of those rows first.
-A line 2026-12-18 (findings 2026-12-13 (3), point 1), build `20261130-090728`: the widened sign
-seen live for the first time, and right: "all 3 rows defined from globals that read non-zero as
-0" on a part, before any write. So the rule works where its rows are judged; the probe is of the
-rows of 2026-12-09 it did not judge.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the probe as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Probe 2026-12-18 by the run (the step of group 5), offline and live in the good state. The
-sign judged a row only when every name it used was a global that read non-zero, and only two
-or more such rows. The rows of 2026-12-09 are not known, but each of these kinds is missed by
-it: a row over a dimension row (`"D2@Sketch1" = "D1@Sketch1" / 2`); a row over a global
-defined from others (`"pitch" = "L" / "n"` reads 0 in the state itself, so a row over it was
-skipped: a length decoupled from a pitch is that chain, and it leaves one judged row or none);
-a row over a dimension with no row, whose value only the model holds; a single row; and a row
-that reads its numbers alone (`"W" + 5mm` as 5, seen 2026-11-25), which made "every one reads
-0" false. Live, in the good state: on a part whose second extrude was suppressed, the rows
-driving its depth and a global over that depth read their values (8, 9), not 0, so a
-suppressed feature is no source of a false alarm. In the state the model's dimensions read
-right (2026-12-13 (3), point 1).
-Cause: the sign judged a row by the values its names read, which in the state are 0 for every
-row defined from others, and it needed two such rows; so on a part whose derived rows lean on
-derived globals or dimensions, or that has one derived row, it judged too few to fire.
-Fix: `EquationReadback.Misreads` (`src/SolidWorksMcp.Core/Services/EquationReadback.cs`)
-evaluates each row that is not a plain number from the rows' own definitions
-(`EquationReadback.Evaluate`, new: numbers with their unit in document units, quoted names,
-`+ - * / ^` and brackets), through globals, dimension rows, globals defined from others and the
-dimensions with no row, which `PropertiesService.DimensionsWithNoRow` (new) reads from the model
-in document units (`ReadForSign`, new, for `equation_list`; `equation_set` reads them before and
-after its write). A row whose value is neither 0 nor its numbers alone is judged; when every
-judged row reads 0 or its numbers alone, and not its value (document units or SI), each is
-named, one row being enough. The sign reads "the one row" or "all <n> rows defined from others
-that evaluate to non-zero as 0", with "or as their numbers alone, the names taken as 0" when one
-read so. Not judged, as before or newly: a row with a function (`sin`, `abs`, `iif` ...), a
-comment, a chained power, a unit not known here or a division by 0; a row over a name that has
-no row and is no dimension (a healthy SOLIDWORKS keeps such an equation and reads it 0); a row
-that evaluates to 0 or to its numbers alone. No description changed.
-Test before: the new `EquationReadbackTests` on the current rule (the new functions stubbed)
-failed 7 of 19: `Rows_over_a_dimension_or_a_derived_global_that_read_0_are_the_sign` "Assert.Equal()
-Failure: Collections differ ... Expected: ["pitch", "D1@Sketch1", "D2@Sketch1"] Actual: []";
-`A_single_row_that_evaluates_to_non_zero_and_reads_0_is_the_sign` "Expected:
-["D1@Boss-Extrude1"] Actual: []"; `A_row_that_reads_its_numbers_alone_counts_as_read_in_the_state`
-"Expected: ["D1@Sketch1", "D2@Sketch1"] Actual: []"; and the old rule judged rows with a
-function or a chained power over non-zero globals
-(`The_widened_rows_read_right_or_truly_0_or_not_evaluable_show_no_sign`: "Assert.Empty() Failure:
-Collection was not empty"). The new live test
-`PropertiesLiveTests.Rows_over_a_dimension_with_no_row_are_judged_from_the_model_and_a_healthy_part_carries_no_warning`
-(a block and a slot; `g` 40mm, `half` = `"g" / 2`, the depth = `"half"`, `k` = the slot's depth
-with no row `* 2`, `u` = the depth `+ 1mm`; no warning, `k` 10; then the state's reads, every row
-from others 0, judged over the part's rows and model) with the model read cut out failed:
-"Assert.Equal() Failure: Collections differ at index 2 Expected: "k" Actual: "u"".
-Tests after: `EquationReadbackTests` 19/19 (six new, three changed for the wording and for `"h"`
-now named in the decimal case), unit tests 392/392; live, the new test and every test that calls
-`equation_list` or `equation_set` (`PropertiesLiveTests` 12, `FeatureManagementLiveTests` 6,
-`ConfigurationLiveTests` 2, `AssemblyLiveTests` 2, `PartFeatureLiveTests` 1,
-`SketchEditLiveTests` 1) 24/24 in the good state, no warning where none was; `check_repo` ok.
-Made stricter: `equation_list` and `equation_set` warn, and a refused batch names the state, on a
-document whose rows over derived globals, dimension rows or dimensions with no row, or whose one
-derived row, read as in S92's state. Made looser: a row with a function or a chained power is no
-longer judged (it was when its names were non-zero globals), as its value is not known here.
-Decided 2026-12-18 by the run, not the owner: a row is judged by its expression evaluated from
-the rows' definitions, not by the values its names read, because the definitions hold in the
-state where the reads do not (a global defined from others reads 0 there), and a row that is 0
-on a healthy part (`"g" - "h"`) is then left out by its value.
-Decided 2026-12-18 by the run, not the owner: one judged row is enough, in place of the decision
-of 2026-11-22 (two or more), because that decision guarded against a row that is 0 on a healthy
-part, which the evaluation now leaves out, and the probe found no healthy row that evaluates to
-non-zero and reads 0 (a suppressed feature's rows read their values).
-Decided 2026-12-18 by the run, not the owner: a dimension with no row is read from the model
-(its system value in document units; linear, angular and count only), because the state
-misreads equations but not the model's dimensions (2026-12-13 (3)), the rule itself stays
-interop-free, and it costs one read per such name per call.
-Decided 2026-12-18 by the run, not the owner: a row that reads its numbers alone counts as read
-in the state, because a session saw it so (2026-11-25), and a healthy SOLIDWORKS reads the row's
-value, which the rule asks to differ from those numbers.
-Decided 2026-12-18 by the run, not the owner: rows with a function stay unjudged, because the
-units SOLIDWORKS' functions take (an angle in degrees or radians) were not probed and a value
-guessed wrong would be a false alarm telling the user to restart a healthy SOLIDWORKS.
-Decided 2026-12-18 by the run, not the owner: the proof is the scenario test of the group 5
-build for no false alarm on a part with these rows, the state itself by the unit tests and the
-first session that meets it, because the state cannot be brought on at will (S92 (c)).
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a
-configuration of a profile part", point 1) (build `20261130-090728`), 2026-12-15 ("a welded tube
-frame", point 16) (build `20261214-135811`), 2026-12-17 ("two bought-part placeholders", point
-4) and 2026-12-18 ("a frame's revision", point 8) (build `20261217-164952`); beside S65 (s), the
-same need through `config_table`. A global set in a part with several configurations overwrote
-two others, `ok`, no warning. Done each time by `vba_run`:
-`SetEquationAndConfigurationOption(index, text, 1, Empty)` with the configuration active, then a
-rebuild, right in every case, up to five configurations in one run.
-
-Proposed: `configs: this | all` as `dimension_set` has, and the result naming the configurations
-written. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Probe (2026-12-18, 2023 SP3; a part with a global `L` driving a depth, three configurations,
-`L` 100, 150 and 400 mm, each read with its configuration shown): `GetConfigurationOption`
-reads 1 (`swThisConfiguration`) for a row with a value per configuration, 2 for one for all.
-Assigning `Equation(i)` (what `equation_set` did) made it 2 and every configuration read the
-new 200; `SetEquationAndConfigurationOption(i, text, 2, null)` the same; with 1 only the
-active configuration changed (option 1 after), from a row for all too; 3 with `["Long"]`
-returned -1 and changed nothing. An `IEquationMgr` taken before `ShowConfiguration2` kept
-reading the texts of the configuration it was taken in.
-Cause: `equation_set` updated an existing equation by assigning `Equation(i)`, which writes
-every configuration, and said nothing of the values it overwrote or of the configurations.
-Fix: `equation_set` takes `configs: all | this` (default `all`, what it did). `this` writes
-the active configuration only by `SetEquationAndConfigurationOption(i, text, 1, null)`; `all`
-assigns as before. In a document of more than one configuration each row's configuration
-option is read back (a check line "set in '<cfg>' only" or "one equation for all <n>
-configurations", a mismatch `VERIFY_FAILED` and rolled back); the result's `configurations`
-(new, on the single and the batch result) names those written. With `all` over a row set per
-configuration, every other configuration's text is read first with it shown, and those whose
-own value differed are named with their old text in a warning ("configs 'all' overwrote "L" in
-2 other configuration(s) that had their own value: 'Default' ("L" = 100mm), 'Long' ("L" =
-400mm). configs 'this' sets the active one only."); a rollback puts them back, each with its
-configuration shown, and a row set per configuration goes back in the active one only.
-`PropertiesService.RowsBefore`, `Overwritten` and `EquationRowBefore` (new). Paid for by
-trimming the description's example equations and the `model` field list; `docs/tools.md`
-regenerated; `docs/solidworks-api-notes.md` (equations per configuration) says the probe.
-Test before: `ConfigurationLiveTests.Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites`
-(the probe's part; `L` set to 200 with 'Mid' active), run on the current code with the
-`configs` arguments and the `configurations` asserts left out (no option to give), failed:
-"Assert.Equal() Failure: Values differ Expected: 100 Actual: 200" ('Default' overwritten, no
-warning).
-Tests after: that test (with `this` 'Default' 100, 'Long' 400, 'Mid' 200, `configurations`
-["Mid"]; a new `W` with `this` refused `INVALID_ARGUMENT`, nothing written; with `all` the
-warning naming 'Default' and 'Long', not 'Mid', every configuration 250, 'Mid' still active)
-1/1; the live tests that call `equation_set` (`PropertiesLiveTests` 10,
-`ConfigurationLiveTests` 2 with the new one, `FeatureManagementLiveTests` 6,
-`PartFeatureLiveTests` 1, `AssemblyLiveTests` 2, `SketchEditLiveTests` 1) 22/22; unit tests
-385/385; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB);
-`ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the rollback of
-an `all` that overwrote values set per configuration (no case fails the read-back).
-Made stricter: an `equation_set` that overwrites values other configurations had names them,
-where it read `ok` with no word; in a document of several configurations a row's configuration
-option is checked after the write.
-Decided 2026-12-18 by the run, not the owner: a new equation with `this` in a document of
-several configurations is refused ("Create it with configs 'all' first, then set it per
-configuration with 'this'"), because what SOLIDWORKS gives the other configurations then was
-not probed, and the refusal names the way.
-Decided 2026-12-18 by the run, not the owner: `all` keeps the assignment, not
-`SetEquationAndConfigurationOption(..., 2, ...)`, because the probe gave the same (option 2,
-every configuration the new value) and the checks on an equation SOLIDWORKS drops stay as they
-were: the smaller change.
-Decided 2026-12-18 by the run, not the owner: the read-back "in every configuration written" is
-the row's configuration option (1 for `this`, 2 for `all`), not each configuration shown,
-because the probe showed option 2 with every configuration reading the new value, and showing
-each one rebuilds it on every call; configurations are shown only where `all` overwrites a row
-set per configuration, to name what it overwrote and to put it back on a rollback.
-Decided 2026-12-18 by the run, not the owner: the warning names only the other configurations
-whose own text differed from the new one, and only when the values differed before, because
-the active one is the one asked for and equal values lose nothing.
-Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
-decided.
-
-Failed 2026-12-19 (findings 2026-12-18, "a second configuration of a printed bracket", point 1),
-build `20261218-122110`: `equation_set {lhs, expression:"0mm", configs:"this"}` on a global of a
-part with two configurations, the new one active, was refused `FEATURE_FAILED` "SOLIDWORKS
-rejected the equation ... though the equation is valid" with the hint to restart SOLIDWORKS,
-while the value had been written in the active configuration and was not rolled back: 4 of 4
-calls with `this` refused, all 4 written (`18mm` refused alike; `20mm` with `configs:"all"` then
-went through, its `previous` 18 mm and its volume delta that of 18 to 20). No restart was
-needed: `doc_rebuild {force}` read the right volume, and the other configuration kept its value.
-Two faults: the refusal is false, and the model is left changed under an error that says nothing
-was done; the hint would cost a restart for nothing. The fix's live test passed with `this` in a
-part of three configurations; what differs here (two configurations, the active one just added,
-a value of 0) is not known. Back to Open; the run's step for it stays ticked, as committed.
-Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
-plan's, as items added to a run in progress (`backlog:plan`), not yet written.
-Decided 2026-12-19 by the owner (the run's fourth answer): a step of group 5, which is built
-again before its scenario test, a probe of the failing case first (`## Run 2026-11-27`).
-Probe 2026-12-19 by the run (raw calls in a live test, nothing kept of it), a part of two
-configurations, the second just made by `config_add` and active: `equation_set
-{configs:"this"}` passed on a global at row 0 (18 mm, the part saved and opened again too), and
-was refused as the entry says on a global at row 1 or past it (18, 0 and 12 mm, a global
-driving the depth or nothing), each value written. `SetEquationAndConfigurationOption(i, text,
-1, null)` called directly returned 0, 1, 2 for rows 0, 1, 2, each written, and -1 for a text
-SOLIDWORKS refused (`6 +* mm`, a name of no variable) and for a row past the last, the row then
-unchanged. Neither a configuration just added, nor a manager taken before it, nor a value of 0
-is the cause; the first fix's test had its global at row 0.
-Cause: `SetEquationAndConfigurationOption` returns the row's index, -1 when refused;
-`equation_set` read anything but 0 as a refusal, so every row past the first was refused after
-SOLIDWORKS had written it, before any rollback (nothing counted as written yet), under S58
-(b)'s message for a valid global, which names a restart.
-Fix: a refusal is a return below 0, as for `Add2`; and a row that reads the new text after a
-refusal counts as written, so the read-back judges it and a failure rolls it back
-(`PropertiesService.SetEquations`). `TestHooks.SetGlobalInConfigAsync`'s summary says what the
-call returns; `docs/solidworks-api-notes.md` (equations per configuration) says the probe. No
-description changed.
-Test before: `ConfigurationLiveTests.Equation_set_with_this_on_a_row_past_the_first_writes_it_and_says_so`
-(globals `A`, `L` at row 1 driving the depth, `T` at row 3; `config_add` 'Second', active;
-`L` 18 mm and `T` 0 mm with `this`) failed: "SolidWorksMcp.Core.SwException : SOLIDWORKS
-rejected the equation "L" = 18mm, though the equation is valid: a global variable set to a
-number. SOLIDWORKS can come to refuse every equation, in a new part too, until it is
-restarted."
-Tests after: that test (`configurations` ["Second"], "'Second' only", the volume of 18 to 20,
-`T` 0 from 5, the first configuration keeping 20 and 5) 1/1; the live tests that call
-`equation_set` (`ConfigurationLiveTests` 3 with the new one and
-`Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites`,
-`PropertiesLiveTests` 11, `FeatureManagementLiveTests` 6, `PartFeatureLiveTests` 1,
-`AssemblyLiveTests` 2, `SketchEditLiveTests` 1) 24/24; unit tests 392/392;
-`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
-Not exercised live: a real refusal by `SetEquationAndConfigurationOption` inside
-`equation_set` (the probe's refused texts went to the call directly, not through the tool).
-Made stricter: a refusal is read only where SOLIDWORKS returned one and the row does not hold
-the new text, so no error is given over a written row; the restart hint stays S58 (b)'s and
-S92's, now reached only by a real refusal.
-Decided 2026-12-19 by the run, not the owner: a row that reads the new text after a return
-below 0 is taken as written and left to the read-back, not refused with a rollback, because
-the probe never saw that case and the read-back judges and rolls back a write that is wrong:
-the check stays honest and no error stands over a changed model.
-Local: on `sw2023`, in the commit that moves it here; in build `20261220-020103`. Upstream: not yet
-decided.
-
-### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
-
-Sorted out of the entry of 2026-12-18 ("a second configuration of a printed bracket", point 2),
-build `20261218-122110`. A sketch dimension from the sketch origin, driven to 0 or negative by
-an equation in one configuration, solved right there; when the first configuration was shown
-again, its sketch kept the other side: every equation read right, `doc_rebuild` had no errors,
-and the volume was 685 mm³ off. `config_activate` said nothing. Dimensions taken from an edge
-instead, positive in both configurations, held: both volumes and the holes' axes read back right
-after switching. The solve is SOLIDWORKS'; what the server misses is any sign of it.
-
-Proposed by the session: `config_activate` returns the volume, as `config_table` does, so a
-switch that changes the model unasked can be seen. Local, small. Not decided.
-Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
-plan's, as items added to a run in progress (`backlog:plan`), not yet written.
-Decided 2026-12-19 by the owner (the run's fourth answer): the proposed form, `volumeMm3` and
-`volumeChangeMm3` in `config_activate`'s result, no warning of its own; a step of group 5,
-after S252, which is built again before its scenario test (`## Run 2026-11-27`).
-Cause: the result gave the configuration and the one left, nothing of the model; SOLIDWORKS
-reports no error when a switch solves a sketch to the other side, so only a volume shows it.
-Fix: `config_activate`'s result gives `volumeMm3`, the model's volume after the switch, read as
-`config_table` reads it (the mass properties' volume, mm³), and `volumeChangeMm3`, that volume
-minus the one of the configuration left, 0 when the configuration was already active; both
-absent for a model with no volume (surfaces only). `PropertiesService.ConfigActivateAsync`
-and `ModelVolume` (new); `ConfigChangeResult` (two new fields, set by `config_activate` only).
-No description changed, no warning of its own (the owner's choice).
-Test before: `ConfigurationLiveTests.Config_activate_gives_the_volume_after_the_switch_and_its_change`
-(a holed block of three sizes by `config_table`, `config_activate` to each, the fields equal to
-`model_mass`'s volume and to the difference) failed: "config_activate 'Short' gave no
-volumeMm3".
-Tests after: that test 1/1 (also against the arithmetic of the block, 40 vs 20 mm high, and the
-already-active call: the volume, change 0); the live tests that call `config_activate`
-(`ConfigurationLiveTests` 10 cases with the new one, `PropertiesLiveTests` 2,
-`AssemblyLiveTests` 3) 16/16 in three runs, the new one fixed in its tolerance after a first run; unit tests 392/392; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
-description changed).
-Made stricter: a switch that changes the model unasked can now be seen in the result, which
-read `ok` with no sign of it.
-Decided 2026-12-19 by the run, not the owner: a model with no volume reads as absent fields,
-not 0, because 0 would say a change the server did not see; the already-active call gives the
-volume and a change of 0, because nothing was switched.
-Local: on `sw2023`, in the commit that moves it here; in build `20261220-020103`. Upstream: not yet
-decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-020103`, findings
+2026-12-20, points 1 and 6): a component hidden at the top level and inside a subassembly
+marked `hidden: true` (the top-level cube's two pairs, the check line counting 2; the nested
+one's pair in a filtered call); the hidden body not reached (no tool hides one, `vba_run` off).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets
+a body hidden in its part, because no tool hides a body and the check could not bring the
+item's own case on (as S89's and S118's proofs were moved); the live test
+`Interference_says_which_pairs_hold_a_body_hidden_in_its_part` holds it meanwhile.
