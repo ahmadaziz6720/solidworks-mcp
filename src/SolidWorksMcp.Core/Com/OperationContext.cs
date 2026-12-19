@@ -52,7 +52,8 @@ internal sealed class OperationContext
 
     public string DescribeSeenDialogs()
     {
-        var seen = SeenDialogs;
+        // S240: a window with no title and no button is no dialog (a placeholder SOLIDWORKS keeps), so it is not named.
+        var seen = Dialogs.Named(SeenDialogs);
         if (seen.Count == 0) return "";
         var sb = new StringBuilder(" Dialogs seen: ");
         foreach (var d in seen) sb.Append(d.Describe()).Append("; ");

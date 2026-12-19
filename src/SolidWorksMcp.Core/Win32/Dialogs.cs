@@ -10,6 +10,9 @@ public sealed record DialogInfo(IntPtr Handle, string Title, string ClassName, s
 {
     public string HandleHex => $"0x{Handle.ToInt64():X}";
 
+    /// <summary>S240: a window with no title and no button is no dialog (nothing to read, nothing to answer).</summary>
+    public bool IsPlaceholder => string.IsNullOrWhiteSpace(Title) && Buttons.Count == 0;
+
     public string Describe()
     {
         var buttons = string.Join(", ", Buttons.Select(b => b.Caption));
@@ -39,6 +42,9 @@ public sealed record HandledDialog(DialogInfo Dialog, DialogRule Rule, string Pr
 /// </summary>
 public static class Dialogs
 {
+    /// <summary>S240: <paramref name="dialogs"/> without the windows that are no dialog (<see cref="DialogInfo.IsPlaceholder"/>).</summary>
+    public static IReadOnlyList<DialogInfo> Named(IEnumerable<DialogInfo> dialogs) => dialogs.Where(d => !d.IsPlaceholder).ToList();
+
     /// <summary>Visible top-level <c>#32770</c> dialogs of the given process.</summary>
     public static IReadOnlyList<DialogInfo> List(int processId)
     {

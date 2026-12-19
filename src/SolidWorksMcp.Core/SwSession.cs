@@ -140,7 +140,7 @@ public sealed class SwSession : IDisposable
     }
 
     /// <summary>Visible SOLIDWORKS dialogs (Win32 only; never blocked by the STA thread).</summary>
-    public IReadOnlyList<DialogInfo> ListDialogs() => ProcessId is int pid ? Dialogs.List(pid) : [];
+    public IReadOnlyList<DialogInfo> ListDialogs() => ProcessId is int pid ? Dialogs.Named(Dialogs.List(pid)) : [];
 
     /// <summary>
     /// True when the SOLIDWORKS main window is disabled, i.e. a modal dialog is up (Win32 only, no COM).

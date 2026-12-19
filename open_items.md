@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1367,8 +1367,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S149 (b) and (c): committed (S276 and S277, S149 Open for (a); seven descriptions changed and trimmed, catalog 247.6 KB, `docs/tools.md` regenerated; (c)'s other proposals left in S149; default model, 288k tokens, 20 min, 123 calls; 38f8480)
 - [x] S177 (a) and (b): committed (S278, S177 Open for (c); `sw_status` kept at 20 s; no new variable; the dispatcher hands back a result before it writes `Last`, the two older unit checks made to wait for it, filed as S279 into this group; default model, 170k tokens, 13.5 min, 96 calls; 44b9b9d)
 - [x] S193: committed (the handle found again by its path, in `Prune` too; made stricter: an owned or adopted document reopened outside is foreign, unless S62 (d); how the reported case went stale still unknown; default model, 177k tokens, 16 min, 83 calls; bdd821f)
-- [x] S236: committed (the component-path half not reproduced since S238, its test kept as a guard; hung = 30 s past the limit, no dialog, under 0.5 % CPU, read once at the limit; default model, 206k tokens, 12.5 min, 82 calls)
-- [ ] S240: committed
+- [x] S236: committed (the component-path half not reproduced since S238, its test kept as a guard; hung = 30 s past the limit, no dialog, under 0.5 % CPU, read once at the limit; default model, 206k tokens, 12.5 min, 82 calls; 5d22035)
+- [x] S240: committed (the filter in `DescribeSeenDialogs` and, sent back once for `sw_status`'s note, in `SwSession.ListDialogs`, so `dialog_list` and S236's hung rule drop the window too; not made live; Sonnet, 89k and 108k tokens over two rounds, 2.5 and 4.5 min, 34 and 50 calls)
 - [ ] S188 (a): committed
 - [ ] S188 (b): committed
 - [ ] S271: committed
@@ -4473,24 +4473,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - OPEN 2026-12-17
-
-Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 8, build
-`20261217-164952`. A `face_list` past its 50 s limit answered `TIMEOUT` with "Dialogs seen: '':
-"Title / Description / Button1 / Button2" [buttons: ]" and the hint to check for a blocking
-dialog. The window has no title, no button and placeholder texts; the call completed with
-nothing answered, so it did not block. The text is built in `OperationContext.cs`.
-
-Proposed: a window with no title and no button is left out of "Dialogs seen". Local. Not
-decided.
-Met again 2026-12-13 and 12-16 (findings 2026-12-13, "a printed part's twelve features", point
-3; 2026-12-16, "a turned and drilled tube", point 3), builds `20261130-090728` and
-`20261214-135811`: the same window in `sw_status`'s note, `dialog_list` right after listing
-none, and once listed right after a launch.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - OPEN 2026-12-17
 
 Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 4, build
@@ -6112,3 +6094,54 @@ Made stricter: none; nothing is refused that was taken. `runningOperation` reads
 `<tool> (<s> s, started HH:mm:ss…)` where it read `<tool> (<s> s)`.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
+
+### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 8, build
+`20261217-164952`. A `face_list` past its 50 s limit answered `TIMEOUT` with "Dialogs seen: '':
+"Title / Description / Button1 / Button2" [buttons: ]" and the hint to check for a blocking
+dialog. The window has no title, no button and placeholder texts; the call completed with
+nothing answered, so it did not block. The text is built in `OperationContext.cs`.
+
+Proposed: a window with no title and no button is left out of "Dialogs seen". Local. Not
+decided.
+Met again 2026-12-13 and 12-16 (findings 2026-12-13, "a printed part's twelve features", point
+3; 2026-12-16, "a turned and drilled tube", point 3), builds `20261130-090728` and
+`20261214-135811`: the same window in `sw_status`'s note, `dialog_list` right after listing
+none, and once listed right after a launch.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Cause: `OperationContext.DescribeSeenDialogs` named every window the watchdog recorded, and the
+watchdog records every visible top-level window of the SOLIDWORKS process that no rule answers. A
+window with no title, no button and the texts "Title / Description / Button1 / Button2" is no dialog
+(the call it came with completed with nothing answered), yet it was named in a `TIMEOUT`'s "Dialogs
+seen" and in `sw_status`'s note of the call.
+`sw_status` reads the same window by another road: `SwSession.ListDialogs` (`Dialogs.List`) fed its
+`dialogs` rows and, through `dialogUp`, S236's hung rule, so the window also made `sw_status` and
+`dialog_list` list a dialog and kept a call that hung from reading "hung"; the same list is the
+"Visible:" text of the `DIALOG_BLOCKING` refusal.
+Fix: `DialogInfo.IsPlaceholder` (blank title, no button) and `Dialogs.Named` drop such windows;
+`DescribeSeenDialogs` (a `TIMEOUT`'s "Dialogs seen") and `SwSession.ListDialogs` (`sw_status`'s
+`dialogs`, `dialog_list`, the hung rule's `dialogUp`, the refusal's "Visible:") use them. A window
+with a title or a button is named as before; nothing is said when only such windows were seen.
+Decided 2026-12-20 by the run, not the owner: the rule is in `SwSession.ListDialogs`, so `dialog_list`
+drops the window too, because it is the one list `sw_status` and `dialog_list` share and the finding
+reports the window in both; `Dialogs.List`, the watchdog, `BlockingDialogProbe` and `dialog_respond`
+are left as they are (the window has no button to press, and a modal dialog is told by the main
+window being disabled).
+Test before: unit `SeenDialogsTests.A_window_with_no_title_and_no_button_is_left_out_beside_a_real_dialog`
+failed: "Assert.DoesNotContain() Failure: Sub-string found ... Found: "Button1"", and
+`Only_such_windows_seen_leave_no_Dialogs_seen_text` failed: "Expected: "" Actual: " Dialogs seen: '':
+"Title / Description / Button1 "···".
+Test before for the second road: `SeenDialogsTests.The_dialogs_sw_status_and_dialog_list_read_leave_out_such_a_window`
+did not build on the code before: "'Dialogs' does not contain a definition for 'Named'", "'DialogInfo'
+does not contain a definition for 'IsPlaceholder'".
+Tests after: `SeenDialogsTests` 5/5 (with the two guards: a title with no button and a button with
+no title are still named); unit tests 492/492 (`SessionNoteTests` and `DispatcherTests` among
+them); `check_repo` ok; Core builds. Not run: live tests (the rule is in an interop-free function,
+as the plan says offline; the window itself was not made live, so `SwSession.ListDialogs`'s use of it is read, not run), `--check-catalog` (no description changed).
+Made stricter: none; a `TIMEOUT` names fewer windows, never one that has a title or a button.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
