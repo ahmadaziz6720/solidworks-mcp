@@ -18,6 +18,9 @@ item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
 **Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S252, S254 to S256, S258 to S262, S264 to S267, S269, S270.**
+Planned 2026-12-19, on the owner's fourth answer: S252 (again) and S269 added to the run of
+2026-11-27 as two steps of group 5, which is built again before its scenario test; S270 into
+group 7, after S247. The run goes on with S252's step.
 Sorted 2026-12-19, two working sessions' entries of 2026-12-18 and 2026-12-19 on builds up to
 `20261218-122110`: S252 failed (`configs:"this"` refused `FEATURE_FAILED` though written, not
 rolled back) and back to Open, its run step left ticked; S269 new (`config_activate` saying
@@ -222,6 +225,15 @@ lose work (5 to 7), then what costs a session most (8 and 9), then hints and new
 11). Within a group the first steps weigh most, so a run cut short leaves the least. The run's
 rules below hold unchanged; each group is its own build and scenario test. Left out: the new
 options the owner did not take (S105, S224, S235, S245, S246, S258).
+
+Added 2026-12-19, after group 5's release and before its scenario test, on the owner's fourth
+answer (below): S252, whose group 5 fix failed in a working session on build `20261218-122110`
+(`configs:"this"` refused though written), and S269 (`config_activate`, the same file) become
+two steps of group 5, as the run's rule for a fix of a group not holding has it: group 5 is
+then built again, its area's live tests in full, and its scenario test runs once, on the new
+build; the 13 items in Waiting that name `20261218-122110` have their proof moved to it. S270
+(`sheetmetal_bend`) joins group 7, after S247, which changes the same file. 3 new steps and one
+release; the run's rules hold unchanged, the grants as they stand.
 
 ### How it runs
 
@@ -639,6 +651,29 @@ the run stands* is the order.
     the sign widened to those it can judge with no false alarm, by unit tests, else the
     warning not given and the item says which rows stay unjudged. The widened sign was seen
     right live on 2026-12-13. Test: the interop-free rule on those rows.
+  - **S252 again** (a probe, default model), added 2026-12-19, its fix of 52f46eb failed in a
+    working session: the failing case first, a part of two configurations, the second just made
+    by `config_add` and active, a global driving a dimension, `equation_set {configs:"this"}` to
+    `0mm` and to `18mm` (fails now: `FEATURE_FAILED` "SOLIDWORKS rejected the equation ... though
+    the equation is valid", the value written in the active configuration and not rolled back,
+    the hint naming a restart). The probe finds which check judges the write rejected (the
+    read-back over an `IEquationMgr` taken before the configuration was made or shown, the
+    option read in a configuration just added, a value of 0) and makes it read right. In every
+    case: a refusal after a write puts the value back, or the result says it was written,
+    never an error over a changed model; the restart hint only where S92's state shows (an
+    equation known good refused too). Files: `PropertiesService.cs` (`equation_set`,
+    `RowsBefore`, `EquationRowBefore`). Tests after: that case, and
+    `ConfigurationLiveTests.Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites`
+    still passing. Not found: the refusal made true (rolled back, no restart in its hint), the
+    item Open with the probe recorded.
+  - **S269** (Sonnet), added 2026-12-19: `config_activate`'s result gives the model's volume
+    after the switch (`volumeMm3`, read as `config_table` reads it) and its change from the
+    configuration left (`volumeChangeMm3`), so a switch that changes the model unasked can be
+    seen; fields in the result, no description change unless paid for by trimming. Test: a
+    part of two configurations of different volumes, `config_activate` to each, the fields
+    equal to `model_mass`'s volume and to the difference (fails now: no field). Files:
+    `PropertiesService.cs` (`ConfigActivateAsync`), its result type. Not: a warning of its own
+    (the owner chose the field alone, 2026-12-19).
 - **Group 6, the connection, false alarms and the cost of a session** (`SwContext.cs`,
   `DocumentRegistry.cs`, `SessionService.cs`, `SessionNotes.cs`, `Com/StaDispatcher.cs`,
   `Com/OperationContext.cs`, `DocumentService.cs` `doc_list`):
@@ -780,6 +815,16 @@ the run stands* is the order.
     `sheetmetal_miter_flange`; the bend's hint names `flip`; "Rollback incomplete" only for a
     feature still in the tree. Test: a pan's second pair of flanges, and a second bend back
     toward the first leg (fail now: `VERIFY_FAILED`, the geometry right).
+  - **S270** (default model), added 2026-12-19, reported `ok` while wrong, after S247 in the
+    same file: `sheetmetal_bend` draws its bend line with `AddToDB` on (no inference, so no
+    relation to an origin or vertex the line was not on, as `DrawingService` draws a section
+    line), and reads the line's ends back after the solve and the feature, warning naming the
+    end and the distance when one moved more than the merge tolerance (S140's check); a clause
+    in the description on the side it folds to (the material side, not the sketch normal: read
+    live first), paid for by trimming. Test: a bend line starting 0.26 mm from the part's
+    origin (fails now: its start on the origin, `ok`, the fold 0.26 mm off), and one ending
+    0.5 mm from a vertex (fails now: snapped, the fold off). Files:
+    `SheetMetalService.Bend.cs`, `SheetMetalTools.cs`.
   - **S198** (default model): `sheetmetal_edge_flange` kept by `keepOnFailure` reads the
     feature's rebuild state and the body check before it reports, and warns of each; no
     refusal of edges meeting at a corner. Test: four edges meeting at corners (fails now:
@@ -1200,6 +1245,22 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - Commits: **"Commit dan push semua (Recommended)"**: "Tiga commit terpisah: entri sesi lain,
   hasil sort, lalu rencana run yang disusun ulang. Semuanya di-push ke origin/sw2023."
 
+2026-12-19, the owner, in a fourth `AskUserQuestion` call, on adding S252, S269 and S270 (taken
+into the run that day) to the run in progress; its first question named the grants as holding:
+"Izin run yang lama (push, tag, release page, registrasi di tiga proyek, uji skenario headless
+dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
+
+- S252 and S269: **"Grup 5 dibangun ulang (Recommended)"**: "Sesuai aturan run: perbaikan grup
+  yang tidak bertahan diperbaiki dan grupnya dibangun lagi sebelum grup berikutnya. S252 lalu
+  S269 jadi dua langkah di grup 5, lalu live test area penuh (~2 jam, tanpa ditunggui), build
+  baru, dan uji skenario grup 5 sekali di build itu."
+- S269: **"Volume di hasil (Recommended)"**: "hasil `config_activate` memberi `volumeMm3`
+  sesudah pindah dan selisihnya dari konfigurasi yang ditinggalkan, seperti `config_table`."
+- S270: **"Tanpa snap + cek (Recommended)"**: "Garis bend digambar dengan `AddToDB` menyala
+  (tanpa inference), lalu ujungnya dibaca balik sesudah solve dan diperingatkan bila bergeser
+  (cek S140) sebagai pengaman. Satu klausa di deskripsi soal sisi lipatan, dibayar dengan
+  merapikan deskripsi lain." Into group 7, after S247.
+
 ### Where the run stands
 
 - [x] Phase 1: the opening question asked and answered (2026-11-27)
@@ -1264,6 +1325,10 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [x] S191: committed (`flip` left out now keeps the side: a crossed mate made again flipped, once, and said; the side rule of the item held live; an older test given `flip: false` for its precondition; asm_mate_add's description changed and trimmed, `docs/tools.md` regenerated; default model, 211k tokens, 77 min, 103 calls, most of it one 11-test batch moved to the background and ended for low memory, rerun after a SOLIDWORKS restart; lesson written; e74935b)
 - [x] S118: probed (found: the sign judged only rows of two or more non-zero globals; each row now evaluated from the rows' own definitions, a dimension with no row read from the model, one judged row enough; rows with a function or chained power left unjudged, looser than before; no description changed; default model, 205k tokens, 16 min, 89 calls; acbd547)
 - [x] Group 5: full live tests and release (build: `20261218-122110`, tag build-20261218-122110 at 458c538, pushed, registered in the three projects (only `command` changed, clove sorter's `SWMCP_VBA=on` and `SWMCP_VBA_PROMPT=off` kept, read back against `run-1127\claude.json.bak-before-20261218-122110`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 13 items in Waiting name the build; release subagent Sonnet 66k tokens, 2 min, 15 calls; live tests on acbd547 started 2026-12-18 10:27 by `run-1127\group5-launch.ps1` (it builds the live tests first, output `group5.build.txt`), pid 14156, 1.36 GB free before, every class as group 4's list, output `group5.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP5-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from 931b9a7 on not pushed yet). **Live tests done on acbd547**, `END 0` 2026-12-18 12:19, 1 h 52 min, no guard stop: SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 to 3), Molding 4/4, Properties 27/28 (the machine's custom material library, as in groups 2 and 3), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 12:20 and passed: a flake, as in group 3), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 9/9, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in each step that changed a description. Next: the release
+- Added 2026-12-19 on the owner's fourth answer: S252 failed on build `20261218-122110` in a working session; it and S269 are fixed and group 5 built again before its scenario test
+- [ ] S252 again: probed
+- [ ] S269: committed
+- [ ] Group 5 again: full live tests and release (build: ), the Waiting items naming `20261218-122110` moved to it
 - [ ] Group 5: scenario test (session id: ), its entry committed and sorted
 - [ ] S109: probed
 - [ ] S231: committed
@@ -1289,6 +1354,7 @@ dengan urutan prioritas paling penting yang dikerjain pertama"):
 - [ ] S234: committed
 - [ ] S249: probed
 - [ ] S247: committed
+- [ ] S270: committed
 - [ ] S198: committed
 - [ ] S228: committed
 - [ ] S223: committed
@@ -5087,6 +5153,8 @@ part of three configurations; what differs here (two configurations, the active 
 a value of 0) is not known. Back to Open; the run's step for it stays ticked, as committed.
 Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
 plan's, as items added to a run in progress (`backlog:plan`), not yet written.
+Decided 2026-12-19 by the owner (the run's fourth answer): a step of group 5, which is built
+again before its scenario test, a probe of the failing case first (`## Run 2026-11-27`).
 
 ### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - OPEN 2026-12-19
 
@@ -5102,6 +5170,9 @@ Proposed by the session: `config_activate` returns the volume, as `config_table`
 switch that changes the model unasked can be seen. Local, small. Not decided.
 Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
 plan's, as items added to a run in progress (`backlog:plan`), not yet written.
+Decided 2026-12-19 by the owner (the run's fourth answer): the proposed form, `volumeMm3` and
+`volumeChangeMm3` in `config_activate`'s result, no warning of its own; a step of group 5,
+after S252, which is built again before its scenario test (`## Run 2026-11-27`).
 
 ### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - OPEN 2026-12-19
 
@@ -5119,6 +5190,10 @@ naming the relation when one moved (S140's check), or no relation to an origin o
 line was not on; a clause in the description on the side it folds to. Local. Not decided.
 Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
 plan's, as items added to a run in progress (`backlog:plan`), not yet written.
+Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line drawn with
+`AddToDB` on so nothing snaps, and its ends read back with a warning (S140's check) as a
+guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
+(`## Run 2026-11-27`).
 
 ## Waiting
 
