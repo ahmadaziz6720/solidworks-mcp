@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S272, S279.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1370,8 +1370,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S236: committed (the component-path half not reproduced since S238, its test kept as a guard; hung = 30 s past the limit, no dialog, under 0.5 % CPU, read once at the limit; default model, 206k tokens, 12.5 min, 82 calls; 5d22035)
 - [x] S240: committed (the filter in `DescribeSeenDialogs` and, sent back once for `sw_status`'s note, in `SwSession.ListDialogs`, so `dialog_list` and S236's hung rule drop the window too; not made live; Sonnet, 89k and 108k tokens over two rounds, 2.5 and 4.5 min, 34 and 50 calls; dddda49)
 - [x] S188 (a): committed (S280; the dispatcher marked a call started before the cross-process lock, so a call cancelled there still ran: every call cancelled before its work now runs nothing, and `Attach` checks the caller before `Launch`; a cancel during `Launch`'s own 180 s wait left to the owner in S188; offline; default model, 165k tokens, 14 min, 64 calls; 1e588ed)
-- [x] S188 (b): committed (S281, S188 Open for the owner's point; SOLIDWORKS 2023 writes no AP242, the test's file an AP214 export given AP242's schema; `outcome` in `recentOps` for a call its caller gave up on, `doc_open` only; default model, 209k tokens, 15 min, 92 calls)
-- [ ] S271: committed
+- [x] S188 (b): committed (S281, S188 Open for the owner's point; SOLIDWORKS 2023 writes no AP242, the test's file an AP214 export given AP242's schema; `outcome` in `recentOps` for a call its caller gave up on, `doc_open` only; default model, 209k tokens, 15 min, 92 calls; 0693902)
+- [x] S271: committed (`CheckDriven` follows the rows that use a written row; made stricter: a driven dimension that already disagreed before the call fails the write too; S175's case not tested, S175 stays Open; one SOLIDWORKS restart for S92's state; default model, 167k tokens, 10.5 min, 58 calls)
 - [ ] S272: committed
 - [ ] S279: committed
 - [ ] Group 6: full live tests and release (build: )
@@ -4851,33 +4851,6 @@ Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line d
 guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
 (`## Run 2026-11-27`).
 
-### S271 - `equation_set` of a global is `ok` while SOLIDWORKS refuses the value another equation then gives a dimension: the model unchanged - OPEN 2026-12-20
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
-of group 5, build `20261220-020103`), point 2. In a part of two configurations, `"L" = 0mm` with
-`configs:"this"` while the global `"O"` was 0 made the depth row `"L" + "O"` read 0: `ok`,
-`volumeDeltaMm3` 0, the extrude still 18 deep (`dimension_list` 18 beside the equation),
-`doc_rebuild {force}` `errors: []`, `model_review` clean; the same with `configs:"all"` (`"L" =
--2mm`, the depth row 0, the extrude still 27). In a part of one configuration too: `"g" = 0mm`
-under `"half" = "g" / 2` and the depth `= "half"`: `ok`, the volume unchanged, every row over it
-read 0 while the dimension stayed 25 (and `"u" = <depth> + 1mm` read 26). The same 0 set on the
-dimension's row itself was `VERIFY_FAILED` and rolled back, as it should be. The equations and
-the model disagree, and nothing says so.
-
-Of group 5's kind (`equation_set`, S252's and S118's code). Near S175 (equations rebound by name
-to a remade pattern do not drive it, `equation_set` `ok`), and apart from it: there the equations
-no longer drive their dimensions; here they drive, and SOLIDWORKS refuses in silence the value
-they give a dimension. Both are missed because `equation_set` verifies the rows it wrote, not the
-dimensions that depend on them. Local.
-Decided 2026-12-20 by the run, not the owner: after a write, the dimensions the written rows
-drive are read back, and one whose value differs from its row's is an error with the write
-rolled back, as a refused write is, because a result `ok` over a model that did not change is
-what the group fixes.
-Test to start from: a block of two configurations, the second active, globals `"O"` 0 and `"L"`,
-the extrude depth `"L" + "O"`; `equation_set {lhs:"L", expression:"0mm", configs:"this"}` (fails
-now: `ok`, the depth still 18, volume delta 0); and in a part of one configuration, `"g" = 0mm`
-under `"half" = "g" / 2` and the depth `= "half"` (fails now: `ok`, the volume unchanged).
-
 ### S272 - `feature_suppress_set {configs:"all"}` gives the active configuration's `previous` only, and no word of the other configurations it changed - OPEN 2026-12-20
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-20 (the scenario
@@ -6271,6 +6244,69 @@ unit tests 497/497, `DispatcherTests` 17/17 four times; live 11/11: `ExportLiveT
 (no description changed).
 Made stricter: `doc_open` of a STEP continues past the reader's AP242 question (was: held on it,
 `DIALOG_BLOCKING`); a `doc_open` its caller gave up on names what it left (was: "completed" only).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S271 - `equation_set` of a global is `ok` while SOLIDWORKS refuses the value another equation then gives a dimension: the model unchanged - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
+of group 5, build `20261220-020103`), point 2. In a part of two configurations, `"L" = 0mm` with
+`configs:"this"` while the global `"O"` was 0 made the depth row `"L" + "O"` read 0: `ok`,
+`volumeDeltaMm3` 0, the extrude still 18 deep (`dimension_list` 18 beside the equation),
+`doc_rebuild {force}` `errors: []`, `model_review` clean; the same with `configs:"all"` (`"L" =
+-2mm`, the depth row 0, the extrude still 27). In a part of one configuration too: `"g" = 0mm`
+under `"half" = "g" / 2` and the depth `= "half"`: `ok`, the volume unchanged, every row over it
+read 0 while the dimension stayed 25 (and `"u" = <depth> + 1mm` read 26). The same 0 set on the
+dimension's row itself was `VERIFY_FAILED` and rolled back, as it should be. The equations and
+the model disagree, and nothing says so.
+
+Of group 5's kind (`equation_set`, S252's and S118's code), taken into group 6 of the run of
+2026-11-27. Near S175 (equations rebound by name to a remade pattern do not drive it,
+`equation_set` `ok`), and apart from it: there the equations no longer drive their dimensions;
+here they drive, and SOLIDWORKS refuses in silence the value they give a dimension. Local.
+Decided 2026-12-20 by the run, not the owner: after a write, the dimensions the written rows
+drive are read back, and one whose value differs from its row's is an error with the write
+rolled back, as a refused write is, because a result `ok` over a model that did not change is
+what the group fixes.
+Cause: `equation_set`'s tier B (`VerifyEquation`) read back the rows it wrote, and a dimension
+only on a row it wrote. A global's value reached a dimension through another row, which
+SOLIDWORKS evaluated to the refused value while the dimension kept its old one, and no check
+looked there.
+Fix: `PropertiesService.CheckDriven`, run in `SetEquations`' `Verify` for each written row: the
+rows that use it, directly or through further rows (by their quoted names), are followed; each
+dimension row among them that the call did not write itself, with a value and a dimension found
+(in a part also by its name without the document's suffix), is read against its dimension in
+the document's units as `VerifyEquation` does. One that differs is a problem of the written
+row: "<row> evaluates to 0, but <dimension> is 18 mm after the rebuild: SOLIDWORKS did not take
+the value it gives (one the dimension can't have, such as 0?)", so the forced-rebuild retry,
+the rollback (`RestoreEquations`, configs `this` and `all` alike) and `VERIFY_FAILED` follow as
+for a row of its own. Rows that agree add the check "<n> dimension(s) it drives through other
+equations read back". No tool description changed.
+Not covered: a row that no longer evaluates after the write is not judged (as before); only
+the active configuration is read. Bears on S175: there the pattern's spacings read 90 and 50
+under rows of 110 and 60, which this check would now name and roll back; not tested here, so
+S175 stays Open.
+Test before: live `ConfigurationLiveTests.Equation_set_of_a_global_that_gives_a_dimension_a_value_SOLIDWORKS_refuses_fails_and_is_rolled_back`
+(the item's case: two configurations, the second active, `"O"` 0, `"L"` 18, the depth
+`"L" + "O"`, `"L" = 0mm` with `this`) and
+`PropertiesLiveTests.A_global_that_gives_a_dimension_through_another_equation_a_value_it_refuses_fails_and_is_rolled_back`
+(one configuration, `"g" = 0mm` under `"half"` and the depth, `"u"` over the depth; and a batch)
+both failed: "Assert.Throws() Failure: No exception was thrown, Expected:
+typeof(SolidWorksMcp.Core.SwException)". (A first run met S92's state, every equation refused;
+SOLIDWORKS restarted.)
+Tests after: both pass (`VERIFY_FAILED` naming the depth, rolled back, `"L"` 18 in both
+configurations, the volume and every row as before; a value the depth takes still goes
+through); live 24/24 of the tests that call `equation_set`: `ConfigurationLiveTests` 3 (S252's
+two and S263's), `PropertiesLiveTests` 11, `FeatureManagementLiveTests` 6, `PartFeatureLiveTests`
+`An_equal_chamfer_names_its_two_legs_and_an_equation_on_one_warns_of_the_other`,
+`AssemblyLiveTests` `Dimension_set_on_a_mate_angle_an_equation_drives_names_the_equation_and_its_variable`
+and `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
+`SketchEditLiveTests` `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change`;
+unit tests 497/497; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
+description changed).
+Made stricter: `equation_set` fails `VERIFY_FAILED` and rolls back when a dimension its rows
+drive through other equations does not take the value they give (was: `ok`, the model
+unchanged); a dimension that already disagreed with its row before the call fails it too.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
 

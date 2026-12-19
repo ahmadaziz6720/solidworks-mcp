@@ -971,7 +971,10 @@ public sealed partial class PropertiesService(SwSession session)
         {
             var now = ReadEquations(em);
             misread = [.. Misreads(d, now, lin, ang), .. misreadBefore.Where(b => !now.Any(e => EquationText.SameLhs(e.Lhs, b.Lhs)))];
-            return plan.Select((p, i) => VerifyEquation(d, now, p, prevs[i], lin, ang, misread.Count > 0)).ToList();
+            var checks = plan.Select((p, i) => VerifyEquation(d, now, p, prevs[i], lin, ang, misread.Count > 0)).ToList();
+            for (int i = 0; i < plan.Count; i++)
+                if (checks[i].Row is not null) CheckDriven(d, now, plan, plan[i], checks[i], lin, ang);
+            return checks;
         }
 
         // The last written first: a new variable goes after the equations that use it.
@@ -1080,6 +1083,46 @@ public sealed partial class PropertiesService(SwSession session)
             else problems.Add($"{p.Key} is {F(dimInfo.Value)} {dimInfo.Unit} after the rebuild, but the equation evaluates to {F(value)}");
         }
         return new(row, dimInfo, checks, problems);
+    }
+
+    /// <summary>
+    /// S271: the dimensions <paramref name="p"/>'s row drives through other equations (a global used by a dimension's row,
+    /// directly or through further globals), each read against its row. SOLIDWORKS refuses in silence a value it can't give
+    /// a dimension (a depth of 0): the row then reads the new value and the dimension keeps the old one, the model unchanged.
+    /// A row the call itself writes is VerifyEquation's; a row with no value or no dimension found is not judged.
+    /// </summary>
+    private static void CheckDriven(IModelDoc2 d, IReadOnlyList<EquationRow> now, IReadOnlyList<EquationPlan> plan, EquationPlan p,
+        EquationCheck check, double lin, double ang)
+    {
+        var reached = new List<string> { p.Key };
+        var rest = now.Where(e => !EquationText.SameLhs(e.Lhs, p.Key)).ToList();
+        for (bool grew = true; grew;)
+        {
+            grew = false;
+            foreach (var e in rest.ToList())
+            {
+                if (!EquationText.References(e.Text).Any(r => reached.Any(k => EquationText.SameLhs(r, k)))) continue;
+                reached.Add(e.Lhs);
+                rest.Remove(e);
+                grew = true;
+            }
+        }
+        bool part = d.GetType() == (int)swDocumentTypes_e.swDocPART;
+        int read = 0;
+        foreach (var e in now)
+        {
+            if (!e.Lhs.Contains('@') || !reached.Skip(1).Any(k => EquationText.SameLhs(k, e.Lhs)) ||
+                plan.Any(x => EquationText.SameLhs(x.Key, e.Lhs)) || e.Value is not double value)
+                continue;
+            if ((Dim(d, e.Lhs) ?? (part ? Dim(d, EquationText.NormalizeLhs(e.Lhs)) : null)) is not { } dim) continue;
+            var info = FeatureVerifier.Dimension(dim);
+            double factor = info.Unit switch { "deg" => ang, "count" or "scalar" => 1, _ => lin };
+            read++;
+            if (!Agrees(value, dim.SystemValue, factor))
+                check.Problems.Add($"{e.Text.Trim()} evaluates to {F(value)}, but {e.Lhs} is {F(info.Value)} {info.Unit} after the rebuild: " +
+                                   "SOLIDWORKS did not take the value it gives (one the dimension can't have, such as 0?)");
+        }
+        if (read > 0 && check.Problems.Count == 0) check.Checks.Add($"{read} dimension(s) it drives through other equations read back");
     }
 
     /// <summary>

@@ -330,6 +330,36 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Equation_set_of_a_global_that_gives_a_dimension_a_value_SOLIDWORKS_refuses_fails_and_is_rolled_back()
+    {
+        // S271: "L" = 0mm with configs 'this' made the depth row "L" + "O" read 0 while the extrude stayed 18: ok, volume
+        // delta 0, rebuild and review clean. The rows the written global drives are read against their dimensions.
+        string part = await HoledBlockAsync("cfg_eqdep");
+        string start = (await P.ConfigListAsync(part)).Active;
+        await P.EquationSetManyAsync(part, [new EquationInput { Lhs = "O", Expression = "0mm" }, new EquationInput { Lhs = "L", Expression = "18mm" },
+            new EquationInput { Lhs = "D1@Boss-Extrude1", Expression = "\"L\" + \"O\"" }]);
+        await P.ConfigAddAsync(part, "Second", activate: true);
+        var mass = new MeasureService(S);
+        double before = (await mass.MassAsync(part, null)).VolumeMm3;
+        Assert.Equal(Block(18, true), before, 1e-2);
+
+        var e = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(part, "L", "0mm", "this"));
+        Assert.True(e.Code == ErrorCodes.VerifyFailed, $"{e.Code}: {e.Message}");
+        Assert.Contains("D1@Boss-Extrude1", e.Message);
+        Assert.Contains("Rolled back", e.Message);
+        Assert.Equal(18.0, await GlobalInAsync(part, "Second", "L"));
+        Assert.Equal(18.0, await GlobalInAsync(part, start, "L"));
+        await P.ConfigActivateAsync(part, "Second");
+        Assert.Equal(before, (await mass.MassAsync(part, null)).VolumeMm3, V);
+        var depthRow = (await P.EquationListAsync(part)).Equations.Single(x => x.Lhs.StartsWith("D1@Boss-Extrude1", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(18.0, depthRow.Value);
+
+        // A global that gives the depth a value it takes still goes through, the depth with it.
+        var ok = await P.EquationSetAsync(part, "L", "12mm", "this");
+        Assert.Equal(Block(12, true) - Block(18, true), ok.VolumeDeltaMm3!.Value, 1e-2);
+    }
+
+    [Fact]
     public async Task A_table_read_after_reopening_gives_each_configuration_its_own_length()
     {
         // S263's first suspect, held: values set per configuration read right without activating, after a reopen too.

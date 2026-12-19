@@ -606,6 +606,35 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_global_that_gives_a_dimension_through_another_equation_a_value_it_refuses_fails_and_is_rolled_back()
+    {
+        // S271: "g" = 0mm under "half" = "g" / 2 and the depth = "half": ok, the volume unchanged, every row over it read 0
+        // while the depth stayed. The same 0 on the depth's own row was VERIFY_FAILED; through a global it is now too.
+        var (doc, depth) = await BlockAsync("equations_dependent");
+        await P.EquationSetManyAsync(doc, [Eq("g", "40mm"), Eq("half", "\"g\" / 2"), Eq(depth, "\"half\""), Eq("u", $"\"{depth}\" + 1mm")]);
+        double start = (await new InspectService(S).ModelInfoAsync(doc)).VolumeMm3!.Value;
+        Assert.Equal(BlockVolumeMm3, start, 1e-3);
+
+        var e = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "g", "0mm"));
+        Assert.True(e.Code == ErrorCodes.VerifyFailed, $"{e.Code}: {e.Message}");
+        Assert.Contains(depth, e.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Rolled back to", e.Message);
+        var list = (await P.EquationListAsync(doc)).Equations;
+        Assert.Equal(40.0, list.Single(x => x.Lhs == "g").Value);
+        Assert.Equal(20.0, list.Single(x => x.Lhs == "half").Value);
+        Assert.Equal(21.0, list.Single(x => x.Lhs == "u").Value);
+        Assert.Equal(start, (await new InspectService(S).ModelInfoAsync(doc)).VolumeMm3!.Value, 1e-3);
+
+        // In a batch, the row whose global reached it is named; a value the depth takes still goes through.
+        var bad = await Assert.ThrowsAsync<SwException>(() => P.EquationSetManyAsync(doc, [Eq("k", "1mm"), Eq("g", "0mm")]));
+        Assert.True(bad.Code == ErrorCodes.VerifyFailed, $"{bad.Code}: {bad.Message}");
+        Assert.Contains("1 of 2 equations", bad.Message);
+        Assert.DoesNotContain((await P.EquationListAsync(doc)).Equations, x => x.Lhs == "k");
+        var ok = await P.EquationSetAsync(doc, "g", "30mm");
+        Assert.Equal(BlockVolumeMm3 * 15 / 20 - BlockVolumeMm3, ok.VolumeDeltaMm3!.Value, 1e-3);
+    }
+
+    [Fact]
     public async Task A_batch_with_a_row_that_fails_leaves_the_model_as_it_was()
     {
         var (doc, depth, slotDepth, _) = await SlotBlockAsync("equations_batch_bad");
