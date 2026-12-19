@@ -39,6 +39,14 @@ internal sealed class SwContext
     /// </summary>
     internal void NoUndoStep(bool change = true) => _noUndoStep = change;
 
+    private string? _undoEndsAt; // writes: set by UndoEndsAt
+
+    /// <summary>
+    /// S267: this write left SOLIDWORKS no undo step before it (sketch_finish {discard}): after it doc_undo counts none and
+    /// says its stack ends at <paramref name="change"/>, not that someone else changed the document.
+    /// </summary>
+    internal void UndoEndsAt(string change) => _undoEndsAt = change;
+
     private bool _undoRecorded; // writes: set by UndoRecorded
 
     /// <summary>doc_undo set the document's undo accounting itself (the steps it took off); AfterWrite leaves it (S114 a).</summary>
@@ -185,6 +193,7 @@ internal sealed class SwContext
                         if (now != _stampAtBind) e.Undo.Counted(Op.Name); // S117: the changes on record go with the step
                     }
                 }
+                if (_undoEndsAt is { } ends) { e.ServerWrites = 0; e.Undo.EndAt(ends); }
                 e.StampAfterLastOp = now;
             }
         }

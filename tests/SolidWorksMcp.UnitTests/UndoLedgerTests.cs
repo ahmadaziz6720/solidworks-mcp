@@ -79,6 +79,22 @@ public class UndoLedgerTests
     }
 
     [Fact]
+    public void A_discard_ends_the_stack_through_later_steps_until_someone_else_changes_the_document()
+    {
+        // S267: after sketch_finish {discard} doc_undo says its stack ends there, not that someone else changed the document.
+        var l = Ledger("feature_extrude", "~prop_set");
+        l.EndAt("sketch_finish {discard}");
+        Assert.Empty(l.Steps);
+        Assert.Null(l.PassedOver(1));
+        Assert.Equal("sketch_finish {discard}", l.EndsAt);
+        l.Counted("feature_extrude");
+        l.Undone(1);
+        Assert.Equal("sketch_finish {discard}", l.EndsAt);
+        l.Clear();
+        Assert.Null(l.EndsAt);
+    }
+
+    [Fact]
     public void Only_the_last_steps_are_kept()
     {
         var l = new UndoLedger();

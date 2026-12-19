@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S266, S270 to S272.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1358,8 +1358,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S189: probed (not reproduced: in the table 5 to 15 s after a start from its exe or the shell, 963 logged starts none late; the message fixed anyway, one wording with S231's for one state (`OutOfTable`), one 3-minute limit; default model, 131k tokens, 9.5 min, 48 calls; 834ce9e)
 - [x] S150 (b): committed (S274, S150 closed; pid and start read after the attach, `otherSolidWorks` listing the rest; the wrong-start case held by unit tests only, the live test's stand-in process listed first anyway; Sonnet, 157k tokens, 6.5 min, 67 calls; d585322)
 - [x] S60 (e): committed (S275; fields in MB, the warning in `warnings`, the plan's thresholds as written; the warning not made live; Sonnet, 115k tokens, 4 min, 30 calls; a5a24bb)
-- [x] S81: committed (the three reads named did not move the stamp here, `vba_run` did; a read now records, as seen only, the stamp of documents clean at its bind; the plan's test kept as a guard; default model, 199k tokens, 12.5 min, 95 calls)
-- [ ] S267: committed
+- [x] S81: committed (the three reads named did not move the stamp here, `vba_run` did; a read now records, as seen only, the stamp of documents clean at its bind; the plan's test kept as a guard; default model, 199k tokens, 12.5 min, 95 calls; 835e8f9)
+- [x] S267: committed (the discard's stamp was already the server's; the fault was `doc_undo`'s refusal, now `NOT_SUPPORTED` naming the discard by an `EndsAt` in the undo record; default model, 148k tokens, 7 min, 59 calls)
 - [ ] S251: probed
 - [ ] S139: probed
 - [ ] S149 (b) and (c): committed
@@ -4904,21 +4904,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S267 - `doc_undo` after `sketch_finish {discard}` is refused as changed "by someone else" in a part the server made - OPEN 2026-12-18
-
-Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
-point 6. `doc_undo` after `sketch_finish {discard}` in a part the server created: `NOT_OWNED`
-"... since it was opened or last changed by someone else", for a document nobody else touched.
-The refusal itself is the decided one (S207, closed: after a discard the server keeps no step of
-its own to undo); its code and text are not what happened: the discard's command moves the
-document's stamp outside the server's own writes, so the next call reads it as changed by
-another. Not reported `ok`. Bears on S207 and S81. Local.
-Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, group 6,
-directly after S81, default model, test first, because it is S81's stamp in a case S207's test
-never had: the discard records the stamp it leaves as the server's, and `doc_undo`'s refusal
-after it says the undo stack ends at the discard. Test to start from: a part the server made,
-its sketch edited and discarded, then `doc_undo` (fails now: `NOT_OWNED`, "someone else").
-
 ### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - OPEN 2026-12-19
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-19 ("an unattended
@@ -5622,5 +5607,57 @@ unit tests 442/442; `check_repo` ok. Not run: `--check-catalog` and the catalog
 test (no description changed).
 Made stricter: none; a read call's own change to a document on record is the server's, where the
 next write warned of it as the user's. The save flag is not touched (S251).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S267 - `doc_undo` after `sketch_finish {discard}` is refused as changed "by someone else" in a part the server made - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
+point 6. `doc_undo` after `sketch_finish {discard}` in a part the server created: `NOT_OWNED`
+"... since it was opened or last changed by someone else", for a document nobody else touched.
+The refusal itself is the decided one (S207, closed: after a discard the server keeps no step of
+its own to undo); its code and text are not what happened: the discard's command moves the
+document's stamp outside the server's own writes, so the next call reads it as changed by
+another. Not reported `ok`. Bears on S207 and S81. Local.
+Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, group 6,
+directly after S81, default model, test first, because it is S81's stamp in a case S207's test
+never had: the discard records the stamp it leaves as the server's, and `doc_undo`'s refusal
+after it says the undo stack ends at the discard. Test to start from: a part the server made,
+its sketch edited and discarded, then `doc_undo` (fails now: `NOT_OWNED`, "someone else").
+Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6, by the step's test: the stamp the
+discard leaves was on record already (110, seen 110: `sketch_finish` is a write, and `AfterWrite`
+put it there); the refusal was the fault, `doc_undo`'s "no change by this server ... since it was
+opened or last changed by someone else", which it gave for any count of 0.
+Cause: the discard set `doc_undo`'s count to 0 and cleared its record (S207), the state `doc_undo`
+reads as a change by someone else; nothing said the server's own discard ended the undo stack.
+Fix: the record of the server's steps (`UndoLedger`) keeps the change that ended SOLIDWORKS' undo
+stack (`EndsAt`, set by `EndAt`, cleared with the record by a change of someone else's);
+`sketch_finish {discard}` sets it (`SwContext.UndoEndsAt`, applied in `AfterWrite`, the count 0).
+`doc_undo` then refuses `NOT_SUPPORTED`, "SOLIDWORKS' undo stack in '…' ends at this server's
+sketch_finish {discard}, its last change: it keeps no undo step for it or before it", and, with
+the server's steps after the discard, `steps` past them `INVALID_ARGUMENT` naming the discard; an
+undo of those steps works as before.
+Decided 2026-12-20 by the run, not the owner: the refusal `NOT_SUPPORTED`, because it is the code
+`doc_undo`'s description gives for a change that leaves no undo step, which the discard is, and
+`NOT_OWNED` said the document was someone else's; the description unchanged.
+Decided 2026-12-20 by the run, not the owner: the stamp part of the plan's fix needed no code (the
+test read it on record), so the step is the refusal only.
+Test before: `SketchEditLiveTests.Undo_after_a_discard_says_the_undo_stack_ends_there_and_the_discard_is_the_servers`
+(a 40 x 30 x 10 boss, its sketch edited, a circle added, `sketch_finish {discard}`, then
+`doc_undo`; after it a new sketch and boss, `doc_undo {steps:20}` refused naming the discard, and
+`doc_undo` taking the boss back) failed: "NOT_OWNED: No change by this server is on record in
+'discard_undo_…' since it was opened or last changed by someone else, so there is nothing of the
+server's to undo. … || stamp after the discard 110 (seen 110)".
+Tests after: live, 12/12: the one above;
+`SketchEditLiveTests.Finishing_with_discard_leaves_an_edited_sketch_and_the_model_as_they_were_and_removes_a_new_one`
+(its `doc_undo` after the discard now expects `NOT_SUPPORTED`); the six
+`FeatureManagementLiveTests.Undo_*`; `The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users`,
+`A_write_after_the_servers_own_vba_run_and_reads_does_not_read_as_the_users_change`;
+`AssemblyLiveTests.Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension`;
+`DrawingLiveTests.Undo_in_a_drawing_is_refused_and_takes_nothing_back`. Unit tests 443/443 (one
+new, `UndoLedgerTests.A_discard_ends_the_stack_through_later_steps_until_someone_else_changes_the_document`);
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; `doc_undo` after a discard refuses as before, with `NOT_SUPPORTED` for
+`NOT_OWNED` and a text that says what happened.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

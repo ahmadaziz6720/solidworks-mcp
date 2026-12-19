@@ -18,11 +18,25 @@ internal sealed class UndoLedger
 
     public const int MaxSteps = 64;
 
+    /// <summary>
+    /// S267: the server's change that ended SOLIDWORKS' undo stack (sketch_finish {discard}), so no undo reaches past it;
+    /// null when the stack last ended at someone else's change or at the document's opening.
+    /// </summary>
+    public string? EndsAt { get; private set; }
+
     /// <summary>Someone else changed the document: nothing before now is the server's to undo.</summary>
     public void Clear()
     {
         NoUndoChanges.Clear();
         Steps.Clear();
+        EndsAt = null;
+    }
+
+    /// <summary>S267: <paramref name="change"/> by the server left SOLIDWORKS no undo step before it: nothing before now can be undone.</summary>
+    public void EndAt(string change)
+    {
+        Clear();
+        EndsAt = change;
     }
 
     /// <summary>A change by <paramref name="tool"/> that left no SOLIDWORKS undo step.</summary>

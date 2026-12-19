@@ -1508,6 +1508,16 @@ public sealed partial class FeatureManagementService(SwSession session)
                         $"The server's change in '{entry.Title}' before its last {undoFirst} undo step(s) ({what}) left no SOLIDWORKS " +
                         $"undo step: past them {effect}.", $"Pass steps ≤ {undoFirst}. {hint}");
             }
+            // S267: the server's own change ended SOLIDWORKS' undo stack (EditUndo2 after a discard took back nothing, S207).
+            if (entry.Undo.EndsAt is { } ends && steps > mine)
+                throw mine == 0
+                    ? new SwException(ErrorCodes.NotSupported,
+                        $"SOLIDWORKS' undo stack in '{entry.Title}' ends at this server's {ends}, its last change: it keeps no undo " +
+                        "step for it or before it, so there is nothing to undo.",
+                        "Make the change again with the sketch and feature tools, or remove a feature with feature_delete.")
+                    : SwException.InvalidArgument(
+                        $"Only {mine} change(s) by this server are on record in '{entry.Title}': SOLIDWORKS' undo stack ends at " +
+                        $"the server's {ends} before them.", $"Pass steps ≤ {mine}.");
             if (mine == 0)
                 throw new SwException(ErrorCodes.NotOwned,
                     $"No change by this server is on record in '{entry.Title}' since it was opened or last changed by someone else, " +

@@ -339,6 +339,9 @@ public sealed class SketchService(SwSession session)
     /// <summary>swCommands_e.swCommands_Skg_Cancel (the swcommands interop is not referenced).</summary>
     private const int SkgCancel = 2027;
 
+    /// <summary>S267: how doc_undo names the discard its undo stack ends at.</summary>
+    private const string DiscardChange = "sketch_finish {discard}";
+
     /// <summary>
     /// S65 (t): SOLIDWORKS' exit sketch with its changes discarded, swCommands_Skg_Cancel, whose prompt ("Do you want to
     /// discard all changes to the block?", Yes/No/Cancel, asked even with nothing changed) the watchdog answers Yes. Probed
@@ -360,10 +363,12 @@ public sealed class SketchService(SwSession session)
             throw new SwException(ErrorCodes.SketchState, $"Sketch '{name}' did not close: its changes were not discarded.",
                 "Check dialog_list; SOLIDWORKS' discard prompt may be open.");
         entry.ServerSketch = null;
-        // No undo step is left, and none before it: nothing is the server's to undo (doc_undo then says so).
+        // No undo step is left, and none before it: nothing is the server's to undo, and doc_undo says the stack ends at the
+        // discard (S267), the stamp it leaves the server's (a write's, AfterWrite).
         entry.ServerWrites = 0;
-        entry.Undo.Clear();
+        entry.Undo.EndAt(DiscardChange);
         ctx.NoUndoStep(change: false);
+        ctx.UndoEndsAt(DiscardChange);
         FeatureManagementService.WarnNewErrors(ctx, d, errorsBefore);
         var feat = EntityResolver.FeatureByName(d, name);
         if (feat is null)

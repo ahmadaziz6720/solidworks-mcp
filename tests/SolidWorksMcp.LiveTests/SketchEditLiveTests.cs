@@ -2468,8 +2468,8 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.DoesNotContain(info.Segments, s => s.Kind == "circle");
         Assert.Empty(info.Dimensions ?? []);
         Assert.Equal(2, Solid(info, "line").Count(l => Math.Abs((l.LengthMm ?? 0) - 40) < L));
-        // SOLIDWORKS keeps no undo step across the discard: doc_undo has nothing of the server's to take back.
-        await Fails(ErrorCodes.NotOwned, () => new FeatureManagementService(S).UndoAsync(doc));
+        // SOLIDWORKS keeps no undo step across the discard: doc_undo has nothing of the server's to take back (S267: says so).
+        await Fails(ErrorCodes.NotSupported, () => new FeatureManagementService(S).UndoAsync(doc));
 
         // A new sketch discarded is gone, and the feature tools no longer take it as the last sketch.
         var st = await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
@@ -2490,6 +2490,39 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         var fin3 = await Sk.FinishAsync(doc, discard: true);
         Assert.True(fin3.Discarded);
         Assert.Equal(1, fin3.Segments);
+    }
+
+    [Fact]
+    public async Task Undo_after_a_discard_says_the_undo_stack_ends_there_and_the_discard_is_the_servers()
+    {
+        // S267: doc_undo after sketch_finish {discard} in a part the server made was NOT_OWNED, "since it was opened or last
+        // changed by someone else", for a part nobody else touched. The refusal stands (S207: SOLIDWORKS keeps no undo step
+        // across the discard); it says so, and the stamp the discard leaves is the server's.
+        var (doc, sketch, _) = await SketchAsync("discard_undo", "top", Rect(40, 30));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        await Ed.EditAsync(doc, sketch);
+        await Sk.AddAsync(doc, [Circle([100, 0], 10)]);
+        var fin = await Sk.FinishAsync(doc, discard: true);
+        Assert.True(fin.Discarded);
+        var (now, seen) = await TestHooks.UpdateStampAsync(S, doc);
+        string stamps = $"stamp after the discard {now} (seen {seen})";
+        var ex = await Assert.ThrowsAsync<SwException>(() => new FeatureManagementService(S).UndoAsync(doc));
+        Assert.True(ex.Code == ErrorCodes.NotSupported && ex.Message.Contains("discard", StringComparison.Ordinal)
+            && !ex.Message.Contains("someone else", StringComparison.Ordinal), $"{ex.ToAgentText()} || {stamps}");
+        Assert.Equal(now, seen);
+
+        // The next writes read the discard as the server's; a step after it is undone, and none before it.
+        var st = await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        var add = await Sk.AddAsync(doc, [Circle([0, 50], 5)]);
+        var fin2 = await Sk.FinishAsync(doc);
+        var boss = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5 });
+        var warned = new[] { st.Warnings, add.Warnings, fin2.Warnings, boss.Warnings }.SelectMany(w => w ?? [])
+            .Where(w => w.Contains("outside this server", StringComparison.Ordinal)).ToList();
+        Assert.True(warned.Count == 0, $"{string.Join(" | ", warned)} || {stamps}");
+        var many = await Fails(ErrorCodes.InvalidArgument, () => new FeatureManagementService(S).UndoAsync(doc, 20));
+        Assert.Contains("discard", many.Message, StringComparison.Ordinal);
+        var undone = await new FeatureManagementService(S).UndoAsync(doc);
+        Assert.Contains(boss.Feature.Name, undone.Removed ?? []);
     }
 
     [Fact]
