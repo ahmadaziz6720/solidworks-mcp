@@ -176,7 +176,7 @@ public sealed class SwSession : IDisposable
         {
             try
             {
-                var app = Attach(launch: false);
+                var app = Attach(launch: false, op.CallerToken);
                 HoldCommand(app);
                 if (ProcessId is int pid) op.MarkPreExisting(Dialogs.List(pid));
                 var ctx = new SwContext(this, app, op);
@@ -274,11 +274,11 @@ public sealed class SwSession : IDisposable
 
     /// <summary>Attaches to the running SOLIDWORKS, or launches it when <paramref name="launch"/> is true.</summary>
     public Task<ConnectInfo> ConnectAsync(bool launch, CancellationToken cancellationToken = default) =>
-        Dispatcher.InvokeAsync("sw_connect", _ =>
+        Dispatcher.InvokeAsync("sw_connect", op =>
         {
             bool alreadyRunning = SolidWorksProcessIds().Count > 0;
             var (prevPid, prevStarted) = (_lastPid, _lastStarted);
-            var app = Attach(launch);
+            var app = Attach(launch, op.CallerToken);
             bool launched = launch && !alreadyRunning;
             var recovered = _lastRecovered;
             _lastRecovered = [];
@@ -289,8 +289,11 @@ public sealed class SwSession : IDisposable
         }, launch ? TimeSpan.FromSeconds(Math.Max(200, Options.DefaultTimeout.TotalSeconds)) : Options.DefaultTimeout,
             null, cancellationToken);
 
-    /// <summary>STA thread only: returns a live application object, attaching (or launching) as needed.</summary>
-    internal ISldWorks Attach(bool launch)
+    /// <summary>
+    /// STA thread only: returns a live application object, attaching (or launching) as needed. Nothing is launched once
+    /// <paramref name="caller"/> is cancelled (S188 a).
+    /// </summary>
+    internal ISldWorks Attach(bool launch, CancellationToken caller = default)
     {
         if (_app is not null)
         {
@@ -312,6 +315,9 @@ public sealed class SwSession : IDisposable
             if (!mayLaunch)
                 throw new SwException(ErrorCodes.NotConnected, "SOLIDWORKS is not running.",
                     "Ask the user to start SOLIDWORKS, or call sw_connect with launch=true (this starts it and takes a license seat).");
+            // S188 (a): the last moment the start can be left out for a caller that cancelled the call.
+            if (caller.IsCancellationRequested)
+                throw new OperationCanceledException("SOLIDWORKS was not started: the call's caller gave up before the start.", caller);
             app = Launch();
         }
 

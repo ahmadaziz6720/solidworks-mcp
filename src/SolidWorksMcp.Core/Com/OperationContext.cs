@@ -33,6 +33,15 @@ internal sealed class OperationContext
     public IReadOnlyList<DialogRule> Rules { get; }
     public DateTime StartedUtc { get; set; } = DateTime.UtcNow;
 
+    /// <summary>The caller's cancellation (the client's request): none for a call made with no token.</summary>
+    public CancellationToken CallerToken { get; init; }
+
+    /// <summary>
+    /// True once the caller cancelled the call (S188 a): the dispatcher then runs no work it has not started, and
+    /// sw_connect starts no SOLIDWORKS.
+    /// </summary>
+    public bool CallerGone => CallerToken.IsCancellationRequested;
+
     /// <summary>Dialogs the watchdog answered automatically during this operation (in order).</summary>
     public IReadOnlyList<HandledDialog> HandledDialogs => _handled.ToArray();
 

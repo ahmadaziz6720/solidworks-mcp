@@ -1368,8 +1368,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S177 (a) and (b): committed (S278, S177 Open for (c); `sw_status` kept at 20 s; no new variable; the dispatcher hands back a result before it writes `Last`, the two older unit checks made to wait for it, filed as S279 into this group; default model, 170k tokens, 13.5 min, 96 calls; 44b9b9d)
 - [x] S193: committed (the handle found again by its path, in `Prune` too; made stricter: an owned or adopted document reopened outside is foreign, unless S62 (d); how the reported case went stale still unknown; default model, 177k tokens, 16 min, 83 calls; bdd821f)
 - [x] S236: committed (the component-path half not reproduced since S238, its test kept as a guard; hung = 30 s past the limit, no dialog, under 0.5 % CPU, read once at the limit; default model, 206k tokens, 12.5 min, 82 calls; 5d22035)
-- [x] S240: committed (the filter in `DescribeSeenDialogs` and, sent back once for `sw_status`'s note, in `SwSession.ListDialogs`, so `dialog_list` and S236's hung rule drop the window too; not made live; Sonnet, 89k and 108k tokens over two rounds, 2.5 and 4.5 min, 34 and 50 calls)
-- [ ] S188 (a): committed
+- [x] S240: committed (the filter in `DescribeSeenDialogs` and, sent back once for `sw_status`'s note, in `SwSession.ListDialogs`, so `dialog_list` and S236's hung rule drop the window too; not made live; Sonnet, 89k and 108k tokens over two rounds, 2.5 and 4.5 min, 34 and 50 calls; dddda49)
+- [x] S188 (a): committed (S280; the dispatcher marked a call started before the cross-process lock, so a call cancelled there still ran: every call cancelled before its work now runs nothing, and `Attach` checks the caller before `Launch`; a cancel during `Launch`'s own 180 s wait left to the owner in S188; offline; default model, 165k tokens, 14 min, 64 calls)
 - [ ] S188 (b): committed
 - [ ] S271: committed
 - [ ] S272: committed
@@ -3810,6 +3810,14 @@ still there before SOLIDWORKS is started; the AP242 question answered by the ser
 before the import starts; a late-completed import's document listed, or its absence said.
 Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 6, in two steps. Decided 2026-12-05 in the plan, not the owner: (a) `sw_connect` starts nothing once its caller is gone; (b) the AP242 question answered Yes by `doc_open`'s own dialog rule and a late completion naming its document, because the call asked for that import and the question has one answer that continues it (`## Run 2026-11-27`).
+(a) done 2026-12-20 in the run of 2026-11-27, group 6, split out as S280 (Waiting): a call whose
+caller cancelled while it waited for SOLIDWORKS' machine-wide lock never runs, and `sw_connect`
+starts no SOLIDWORKS for a caller that cancelled. Not covered: a cancel after the start, while
+`sw_connect` waits up to 180 s for SOLIDWORKS' startup, leaves it running and `recentOps` reading
+"completed (after the caller gave up)"; the entry's "started that second" may be that case.
+Whether the server ends a SOLIDWORKS it started for a caller gone during its startup, or names it
+in `recentOps`, is the owner's choice, not taken by the run. The item stays Open for (b), on its
+step.
 
 ### S192 - Appearances: none cleared, listed or applied from the library; `material_set` of the material a part has changes nothing - OPEN 2026-12-05
 
@@ -6142,6 +6150,58 @@ no title are still named); unit tests 492/492 (`SessionNoteTests` and `Dispatche
 them); `check_repo` ok; Core builds. Not run: live tests (the rule is in an interop-free function,
 as the plan says offline; the window itself was not made live, so `SwSession.ListDialogs`'s use of it is read, not run), `--check-catalog` (no description changed).
 Made stricter: none; a `TIMEOUT` names fewer windows, never one that has a title or a button.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S280 - S188 (a): a cancelled `sw_connect {launch:true}` still started SOLIDWORKS, `recentOps` "completed (after the caller gave up)" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S188 (a), split out of S188 (which stays Open for (b), on its step) in the run of 2026-11-27,
+group 6. Sorted out of the entry of 2026-12-01 ("a vendor STEP assembly imported, one nested
+part swapped", point 2), build `20261130-090728`: `sw_connect {launch:true}` was rejected by the
+user mid-call; the next `sw_status` showed SOLIDWORKS started that second and `recentOps`
+"completed (after the caller gave up)", `succeeded: true`.
+Decided 2026-12-05 in the plan, not the owner: `sw_connect` starts nothing once its caller is
+gone (`## Run 2026-11-27`).
+Cause: nothing acted on the call's cancellation before the start. The dispatcher marks a call
+started, so a cancel no longer drops it from the queue, before it takes the machine-wide lock
+`Local\solidworks-mcp-com`, which it waits for up to the queue wait while another server process
+holds it; a cancel in that wait abandoned the call for its caller, and its work then ran,
+`sw_connect`'s start of SOLIDWORKS with it. Inside the work `SwSession.Attach` went from its
+checks to `Launch` with no look at the caller.
+Fix: `OperationContext.CallerToken` (the request's token, set by `StaDispatcher.InvokeAsync`) and
+`CallerGone`. The dispatcher, the lock taken, fails a call whose caller cancelled instead of
+running its work ("Not run: its caller gave up while it waited for its turn.", `recentOps`
+"failed (after the caller gave up)"). `SwSession.Attach` takes the caller's token, from
+`sw_connect` and from every call (`RunAsync`, for `SWMCP_AUTO_LAUNCH`'s first attach), and right
+before `Launch` throws "SOLIDWORKS was not started: the call's caller gave up before the start."
+instead of starting it. `docs/DESIGN.md` *Cancellation*. No tool description changed.
+Not covered: a cancel after the start, while `Launch` waits up to 180 s for SOLIDWORKS' startup,
+leaves it running and `recentOps` reading as before; S188 records it, the owner's choice.
+Decided 2026-12-20 by the run, not the owner: the dispatcher's check covers every call, not
+`sw_connect` alone, because a call cancelled before its work ran would otherwise run for no one
+whatever its tool (as `BUSY`'s "never runs later" already holds for a call dropped from the
+queue), and the wait for the lock is the one window a cancel can fall in before `sw_connect`'s
+start; it reads the caller's cancellation only, not a `TIMEOUT`, whose caller was told the call
+may still complete.
+Decided 2026-12-20 by the run, not the owner: tested offline through the dispatcher, not live,
+because with SOLIDWORKS running `sw_connect {launch:true}` only attaches, and reaching the start
+live means ending SOLIDWORKS and, on the code before, starting it by `sw_connect` (S89).
+Test before: unit `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs`
+(the lock held by another thread, the call started, its token cancelled, the lock let go) failed:
+"the work ran for a caller that was gone; recentOps read 'completed (after the caller gave up)'".
+Tests after: it and `DispatcherTests.A_running_call_reads_that_its_caller_gave_up` (new:
+`CallerGone` false while the caller waits, true once it cancelled, false with no token; its work
+let go only once the caller's cancel was seen, after it read the result once in four runs);
+`DispatcherTests` 15/15 four times; unit tests 494/494; live 7/7: `M0LiveTests`
+`Connect_reports_the_revision`, `A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`,
+`Box_extrude_matches_the_oracle`, `Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`,
+`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`; `check_repo` ok. Not
+run: `Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (it ends SOLIDWORKS and starts
+it by `sw_connect`), `--check-catalog` and the catalog test (no description changed).
+Made stricter: a call whose caller cancelled while it waited for the lock is not run (was: run
+with no one waiting for it).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
 

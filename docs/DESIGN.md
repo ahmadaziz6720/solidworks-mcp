@@ -133,7 +133,9 @@ MCP client (Claude Code / Desktop / …)
 - **Cross-process lock.** Every operation holds the mutex `Local\solidworks-mcp-com`. Two Claude sessions, Claude
   Desktop and the test suite therefore never interleave calls into one SolidWorks. If the lock can't be acquired within
   the queue wait, the call fails with `BUSY`.
-- **Cancellation.** The MCP CancellationToken drops a queued call. A running call is abandoned, as on timeout.
+- **Cancellation.** The MCP CancellationToken drops a queued call. A running call is abandoned, as on timeout. A call
+  cancelled while it waits for the machine-wide lock never runs its work, and `sw_connect` starts no SOLIDWORKS for a
+  caller that cancelled.
 - **Bypass.** `dialog_list`, `dialog_respond` and the Win32 part of `sw_status` never enter the queue, so they work
   while the STA is blocked.
 - **Fixed cost per call.** `RunAsync` sets `ISldWorks.CommandInProgress`, and the dispatcher gives it back once the

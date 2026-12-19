@@ -29,6 +29,7 @@ public sealed record LastOperation(string Name, DateTime StartedUtc, double? Dur
 /// holds the SolidWorks lock) is dropped and fails with <c>BUSY</c>, so it can never run later by surprise.</item>
 /// <item>A call that started but didn't finish in time fails with <c>TIMEOUT</c>; it keeps running (COM calls can't be
 /// aborted) and its eventual outcome is recorded in <see cref="LateCompletions"/> and <see cref="Last"/>.</item>
+/// <item>A call its caller cancelled before its work ran (while it waited for the lock below) never runs.</item>
 /// </list>
 /// Each operation holds the machine-wide mutex <c>Local\solidworks-mcp-com</c>, so several server processes (several
 /// Claude sessions, or the tests) never interleave their calls into one SOLIDWORKS.
@@ -148,7 +149,7 @@ public sealed class StaDispatcher : IDisposable
         if (_queue.IsAddingCompleted) throw new ObjectDisposedException(nameof(StaDispatcher));
 
         var startBy = DateTime.UtcNow + (queueWait ?? QueueWaitFor(name));
-        var item = new WorkItem<T>(name, work, new OperationContext(name, dialogRules), startBy);
+        var item = new WorkItem<T>(name, work, new OperationContext(name, dialogRules) { CallerToken = cancellationToken }, startBy);
         lock (_enqueueGate)
         {
             // S177 (b): the calls ahead of this one, for its BUSY message. The queue is read before the running call,
@@ -277,7 +278,11 @@ public sealed class StaDispatcher : IDisposable
             try
             {
                 locked = AcquireLock(item);
-                if (locked) item.Execute();
+                // S188 (a): a caller that cancelled while the call waited for the lock gets nothing run for it, as a call
+                // dropped from the queue never runs (a cancelled sw_connect {launch:true} still started SOLIDWORKS).
+                if (locked && item.Context.CallerGone)
+                    item.Fail(new OperationCanceledException("Not run: its caller gave up while it waited for its turn."));
+                else if (locked) item.Execute();
             }
             finally
             {

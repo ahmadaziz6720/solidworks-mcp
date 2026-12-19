@@ -225,4 +225,74 @@ public class DispatcherTests
         Assert.Equal(1, await call);
         Assert.Equal(0, probes);
     }
+
+    /// <summary>Holds the named cross-process lock on a thread of its own (a mutex belongs to the thread that took it).</summary>
+    private static (Thread Holder, ManualResetEventSlim Release) HoldLock(string name)
+    {
+        var held = new ManualResetEventSlim();
+        var release = new ManualResetEventSlim();
+        var holder = new Thread(() =>
+        {
+            using var m = new Mutex(false, name);
+            m.WaitOne();
+            held.Set();
+            release.Wait();
+            m.ReleaseMutex();
+        }) { IsBackground = true };
+        holder.Start();
+        Assert.True(held.Wait(TimeSpan.FromSeconds(5)));
+        return (holder, release);
+    }
+
+    [Fact]
+    public async Task A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs()
+    {
+        // S188 (a): sw_connect {launch:true} cancelled by its caller still started SOLIDWORKS, recentOps "completed (after
+        // the caller gave up)". A started call waits for the cross-process lock before its work runs; a cancel then must
+        // keep the work from running at all, as a call dropped from the queue never runs.
+        string name = @"Local\swmcp-test-" + Guid.NewGuid().ToString("N");
+        var (holder, release) = HoldLock(name);
+        using var d = new StaDispatcher("test STA", mutexName: name)
+            { MaxQueueWait = TimeSpan.FromSeconds(10), DialogGrace = TimeSpan.FromSeconds(30) };
+        using var cts = new CancellationTokenSource();
+        bool ran = false;
+        var call = d.InvokeAsync("sw_connect", _ => { ran = true; return 1; }, TimeSpan.FromSeconds(30), null, cts.Token);
+        Assert.True(SpinWait.SpinUntil(() => d.Current is not null, TimeSpan.FromSeconds(2)), "the call did not start");
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+        release.Set();
+        holder.Join(TimeSpan.FromSeconds(5));
+        var last = Settled(d);
+        Assert.False(ran, $"the work ran for a caller that was gone; recentOps read '{last.Status}'");
+        Assert.Equal("failed (after the caller gave up)", last.Status);
+        Assert.Contains("its caller gave up", last.Error);
+        Assert.Equal(2, await d.InvokeAsync("next", _ => 2, TimeSpan.FromSeconds(5))); // a caller still there is served
+    }
+
+    [Fact]
+    public async Task A_running_call_reads_that_its_caller_gave_up()
+    {
+        // S188 (a): sw_connect reads it just before it would start SOLIDWORKS, and then starts nothing.
+        using var d = New();
+        using var cts = new CancellationTokenSource();
+        var started = new ManualResetEventSlim();
+        var cancelled = new ManualResetEventSlim();
+        bool? before = null, after = null;
+        var call = d.InvokeAsync("sw_connect", op =>
+        {
+            before = op.CallerGone;
+            started.Set();
+            cancelled.Wait();
+            after = op.CallerGone;
+            return 1;
+        }, TimeSpan.FromSeconds(30), null, cts.Token);
+        Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call); // the caller is gone while the work waits
+        cancelled.Set();
+        Settled(d);
+        Assert.False(before);
+        Assert.True(after);
+        Assert.False(await d.InvokeAsync("no token", op => op.CallerGone, TimeSpan.FromSeconds(5)));
+    }
 }
