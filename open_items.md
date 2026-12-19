@@ -24,8 +24,8 @@ rolled back) and back to Open, its run step left ticked; S269 new (`config_activ
 nothing of a model that solved otherwise) and S270 new (`sheetmetal_bend` snapping its line's
 ends, reported `ok` while wrong), neither in the run; S64 (y) and S65 (dd) to (ff) new parts;
 S229 checked in a working session, kept Waiting; S81, S251, S247 and S149 met again with 21
-more; S191 and S238 met on builds before their fixes, S238 held on its own. Next: the owner's
-decision on S252, S269 and S270 for the run.
+more; S191 and S238 met on builds before their fixes, S238 held on its own. Decided the same day
+by the owner: S252, S269 and S270 taken into the run. Next: their steps added to the run's groups not started (`backlog:plan`, items added to a run in progress), before group 5's scenario test.
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -5085,6 +5085,8 @@ Two faults: the refusal is false, and the model is left changed under an error t
 was done; the hint would cost a restart for nothing. The fix's live test passed with `this` in a
 part of three configurations; what differs here (two configurations, the active one just added,
 a value of 0) is not known. Back to Open; the run's step for it stays ticked, as committed.
+Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
+plan's, as items added to a run in progress (`backlog:plan`), not yet written.
 
 ### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - OPEN 2026-12-19
 
@@ -5098,6 +5100,8 @@ after switching. The solve is SOLIDWORKS'; what the server misses is any sign of
 
 Proposed by the session: `config_activate` returns the volume, as `config_table` does, so a
 switch that changes the model unasked can be seen. Local, small. Not decided.
+Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
+plan's, as items added to a run in progress (`backlog:plan`), not yet written.
 
 ### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - OPEN 2026-12-19
 
@@ -5113,6 +5117,8 @@ follows the material, not the sketch normal, which the description does not say.
 Proposed: the bend line's ends compared with where the solved sketch has them and a warning
 naming the relation when one moved (S140's check), or no relation to an origin or vertex the
 line was not on; a clause in the description on the side it folds to. Local. Not decided.
+Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
+plan's, as items added to a run in progress (`backlog:plan`), not yet written.
 
 ## Waiting
 
