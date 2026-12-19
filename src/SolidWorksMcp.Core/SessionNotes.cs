@@ -57,6 +57,33 @@ public static class SessionNotes
     /// </summary>
     public static readonly TimeSpan StartupAge = TimeSpan.FromMinutes(3);
 
+    /// <summary>
+    /// The SOLIDWORKS process sw_status reports and the other SLDWORKS.exe beside it (S150 b): <see cref="Pid"/> and
+    /// <see cref="Started"/> of the process the server is attached to, or of the one process found when none is attached;
+    /// with none attached and several running, no process is named as the one and all are in <see cref="Others"/>.
+    /// </summary>
+    public sealed record SwProcessReport(int? Pid, DateTime? Started, IReadOnlyList<SwProcessLook> Others);
+
+    /// <summary>Sorts the SLDWORKS.exe processes <paramref name="found"/> into the attached one and the others (S150 b).</summary>
+    public static SwProcessReport Report(IReadOnlyList<SwProcessLook> found, int? attachedPid)
+    {
+        if (attachedPid is int attached)
+            return new(attached, found.FirstOrDefault(p => p.Pid == attached)?.Started, found.Where(p => p.Pid != attached).ToList());
+        return found.Count == 1 ? new(found[0].Pid, found[0].Started, []) : new(null, null, found);
+    }
+
+    /// <summary>Every running SLDWORKS.exe as <see cref="Look"/> reads it, in the order found.</summary>
+    public static IReadOnlyList<SwProcessLook> SolidWorksProcesses()
+    {
+        try
+        {
+            var procs = Process.GetProcessesByName("SLDWORKS");
+            try { return procs.Select(p => Look(p.Id)).ToList(); }
+            finally { foreach (var p in procs) p.Dispose(); }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return []; }
+    }
+
     /// <summary>The other solidworks-mcp processes on this machine (an older build, another session), with their start time.</summary>
     public static IReadOnlyList<(int Pid, DateTime? Started)> OtherServerProcesses()
     {

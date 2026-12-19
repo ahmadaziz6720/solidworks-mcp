@@ -36,6 +36,8 @@ public sealed class StatusResult : ToolResult
     public int? SolidWorksPid { get; init; }
     /// <summary>When that SLDWORKS.exe started (local time): a restart is a later one (S92 d).</summary>
     public string? SolidWorksStarted { get; init; }
+    /// <summary>Any other SLDWORKS.exe running (S150 b): a leftover of a closed SOLIDWORKS when it has no window.</summary>
+    public IReadOnlyList<OtherSolidWorksRow>? OtherSolidWorks { get; init; }
     public bool UiBlocked { get; init; }
     public IReadOnlyList<DialogRow>? Dialogs { get; init; }
     public string? RunningOperation { get; init; }
@@ -49,6 +51,15 @@ public sealed class StatusResult : ToolResult
     public IReadOnlyList<int>? OtherServerPids { get; init; }
     public bool VbaEnabled { get; init; }
     public string? Note { get; init; }
+}
+
+/// <summary>An SLDWORKS.exe the server is not attached to (S150 b).</summary>
+public sealed class OtherSolidWorksRow
+{
+    public required int Pid { get; init; }
+    public string? Started { get; init; }
+    /// <summary>False: no visible window, so a leftover of a closed SOLIDWORKS if it has been running for minutes.</summary>
+    public required bool Window { get; init; }
 }
 
 public sealed class JournalRow
@@ -100,30 +111,35 @@ public sealed class SessionService(SwSession session)
         bool blocked = session.IsUiBlocked;
         var current = session.Dispatcher.Current;
         var others = SessionNotes.OtherServerProcesses().Select(o => o.Pid).ToList();
-        string? started = session.ProcessId is int swPid
-            ? SessionNotes.StartTime(swPid)?.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) : null;
         var pending = session.Journal.Entries.Select(e => new JournalRow
         {
             Preference = $"{e.Kind} {e.Pref}", Original = e.OldValue, Operation = e.Operation,
         }).ToList();
 
-        StatusResult Partial(string note) => new()
+        // Read at each answer, not once: the attach inside the call below can change which process is the attached one (S150 b).
+        StatusResult Partial(string? note)
         {
-            ServerVersion = ServerVersion,
-            Attached = session.IsAttached,
-            Revision = session.Revision,
-            SolidWorksPid = session.ProcessId,
-            SolidWorksStarted = started,
-            UiBlocked = blocked,
-            Dialogs = dialogs.Count == 0 ? null : dialogs,
-            RunningOperation = current is null ? null : $"{current.Name} ({current.ElapsedS:0.0} s)",
-            RecentOps = session.Dispatcher.Recent is { Count: > 0 } r ? Brief(r) : null,
-            LateCompletions = session.Dispatcher.LateCompletions is { Count: > 0 } l ? l : null,
-            PendingPreferenceRestores = pending.Count == 0 ? null : pending,
-            OtherServerPids = others.Count == 0 ? null : others,
-            VbaEnabled = session.Options.EnableVba,
-            Note = note,
-        };
+            var procs = SessionNotes.Report(SessionNotes.SolidWorksProcesses(), session.AttachedProcessId);
+            return new()
+            {
+                ServerVersion = ServerVersion,
+                Attached = session.IsAttached,
+                Revision = session.Revision,
+                SolidWorksPid = procs.Pid,
+                SolidWorksStarted = Stamp(procs.Started),
+                OtherSolidWorks = procs.Others.Count == 0 ? null : procs.Others.Select(o => new OtherSolidWorksRow
+                    { Pid = o.Pid, Started = Stamp(o.Started), Window = o.HasVisibleWindow }).ToList(),
+                UiBlocked = blocked,
+                Dialogs = dialogs.Count == 0 ? null : dialogs,
+                RunningOperation = current is null ? null : $"{current.Name} ({current.ElapsedS:0.0} s)",
+                RecentOps = session.Dispatcher.Recent is { Count: > 0 } r ? Brief(r) : null,
+                LateCompletions = session.Dispatcher.LateCompletions is { Count: > 0 } l ? l : null,
+                PendingPreferenceRestores = pending.Count == 0 ? null : pending,
+                OtherServerPids = others.Count == 0 ? null : others,
+                VbaEnabled = session.Options.EnableVba,
+                Note = OthersNote(note, procs),
+            };
+        }
 
         if (blocked) return Partial("A modal dialog blocks SOLIDWORKS; document details are unavailable until it is answered.");
         if (current is not null && current.ElapsedS > 2)
@@ -148,8 +164,9 @@ public sealed class SessionService(SwSession session)
                     ServerVersion = st.ServerVersion,
                     Attached = true,
                     Revision = session.Revision,
-                    SolidWorksPid = session.ProcessId,
+                    SolidWorksPid = st.SolidWorksPid,
                     SolidWorksStarted = st.SolidWorksStarted,
+                    OtherSolidWorks = st.OtherSolidWorks,
                     UiBlocked = st.UiBlocked,
                     Dialogs = st.Dialogs,
                     RunningOperation = st.RunningOperation,
@@ -162,9 +179,9 @@ public sealed class SessionService(SwSession session)
                     PendingPreferenceRestores = st.PendingPreferenceRestores,
                     OtherServerPids = st.OtherServerPids,
                     VbaEnabled = st.VbaEnabled,
-                    Note = target is null && infos.Count > 0
+                    Note = st.Note ?? (target is null && infos.Count > 0
                         ? "No target document yet: doc_new creates one; doc_activate picks an open one (allowEdit=true only if the user asked you to change it)."
-                        : null,
+                        : null),
                 };
             }, new RunOptions { Timeout = TimeSpan.FromSeconds(15) }, ct).ConfigureAwait(false);
         }
@@ -172,6 +189,21 @@ public sealed class SessionService(SwSession session)
         {
             return Partial(ex.ToAgentText());
         }
+    }
+
+    private static string? Stamp(DateTime? t) => t?.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// <paramref name="note"/> with what the other SLDWORKS.exe mean (S150 b): the attached one is solidWorksPid; one with no
+    /// window beside it is a leftover of a closed SOLIDWORKS; with none attached and several running none is named.
+    /// </summary>
+    internal static string? OthersNote(string? note, SessionNotes.SwProcessReport procs)
+    {
+        if (procs.Others.Count == 0) return note;
+        string about = procs.Pid is null
+            ? $"{procs.Others.Count} SLDWORKS.exe run and none is attached, so solidWorksPid is left out (otherSolidWorks)."
+            : $"{procs.Others.Count} other SLDWORKS.exe run (otherSolidWorks): solidWorksPid is the one attached; one with no window is a leftover of a closed SOLIDWORKS.";
+        return note is null ? about : note + " " + about;
     }
 
     public async Task<ConnectResult> ConnectAsync(bool launch, CancellationToken ct = default)

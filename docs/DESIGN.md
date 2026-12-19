@@ -153,6 +153,9 @@ MCP client (Claude Code / Desktop / …)
   is named a leftover of a closed SolidWorks, to be ended and started again; with a visible window and as old, it is
   out of the table for good (a start from the exe registers within seconds), with the restart of one that left it.
   **A second instance is never launched.**
+- **`sw_status` names the process it is attached to** (`solidWorksPid`, `solidWorksStarted`, both read after the attach
+  the call made) and lists every other `SLDWORKS.exe` in `otherSolidWorks` (pid, start, `window`: one with none, running
+  for minutes, is a leftover of a closed SolidWorks). With none attached and several running, no pid is named.
 - **Launch** happens only through `sw_connect {launch:true}`, or with `SWMCP_AUTO_LAUNCH=1` on the process's first
   attach. It uses COM activation (never `Process.Start`), so SolidWorks isn't a child of the server and survives it. It
   sets `Visible` and `UserControl` to true, then waits for `StartupProcessCompleted`.

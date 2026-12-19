@@ -8326,6 +8326,47 @@ decided.
 
 Held 2026-12-20: the scenario test of build `20261220-020103` (findings 2026-12-20, point 1): `config_activate` 32 400 / +10 800, then 21 600 / −10 800, equal to `model_mass`; already active: change 0.
 
+### S150 - A leftover `SLDWORKS.exe` of a closed SOLIDWORKS: `NOT_CONNECTED` says "still starting", and `sw_status` may give its start time - CLOSED 2026-12-20
+
+Sorted out of two entries of 2026-11-25 on build `20261124-174916`; a case S89's fix
+(Waiting) does not cover, and S116 (closed) again. (a) "reconnecting after the owner
+restarted SOLIDWORKS", point 1: after the owner closed and restarted SOLIDWORKS, `sw_status`
+and `sw_connect` both gave `NOT_CONNECTED: SOLIDWORKS is running (pid …) but can't be reached
+over COM: it may still be starting, or it runs with different privileges …`. The one
+`SLDWORKS.exe` alive had started 4 h before from its exe (no `-Embedding`), with no main
+window (handle 0), a 30 MB working set and `Responding: True`: a SOLIDWORKS that was closed
+but whose process never exited, so no fresh one had started. With no `-Embedding`, S89's
+hint falls back to "still starting", wrong for a process hours old with no window. Cost: the
+run blocked, one owner round trip. (b) "a new part from a face sketch", point 1: with two
+`SLDWORKS.exe` alive (a windowless leftover started 14:44 and the one the server was attached
+to, started 18:42:33), `sw_status` gave `solidWorksStarted` "2026-11-25 14:44:02", the
+leftover's; a later `sw_status` in the same session read 18:42:33. Not proved (it read right
+the second time), but a session asking "was it restarted" of this field may be answered by
+the wrong process. Reported `ok`.
+
+Proposed by the sessions: (a) a process out of the running object table with no main window
+and a start time minutes old or more is reported as a leftover of a closed SOLIDWORKS, the
+hint "end SLDWORKS.exe (pid …) and start SOLIDWORKS from its exe"; (b) `sw_status` reports
+the attached process's id and start time, and lists any other `SLDWORKS.exe` as leftovers.
+Local, in `SessionService` and `SessionNotes`. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: (a) a windowless process out of the running object table, 3 minutes old or more, named a leftover with its hint, in an interop-free function; (b) `sw_status` reports the attached process's id and start time and lists the others as leftovers (`## Run 2026-11-27`).
+Met again 2026-12-08 and 12-11 (findings 2026-12-08, "a printed disc part edited", point 4;
+2026-12-11, "a large assembly opened read-only to read the space", point 2), build
+`20261130-090728`: after the owner closed SOLIDWORKS' window, and after `CloseMainWindow`, the
+process stayed, windowless and idle, for over 60 to 90 s; `sw_status` read it as running and
+"may still be starting". Ended by `Stop-Process` on the owner's word.
+Met again 2026-12-12, twice on one leftover (findings 2026-12-12, "no connection after the owner
+restarted", point 1; "a large assembly read for clearances", point 1), build `20261130-090728`:
+four `NOT_CONNECTED` "may still be starting" over 35 min on a windowless process. A line for
+(a)'s rule: a fresh SOLIDWORKS read `MainWindowTitle` empty for 170 s with its top-level window
+already listed by `EnumWindows`, so an empty title is no sign alone; an age of many minutes and
+a working set far below a loaded session's (222 MB) were.
+(a) done in the run of 2026-11-27, group 6, split out as S273 (Waiting).
+(b) done in the run of 2026-11-27, group 6, split out as S274 (Waiting). Closed 2026-12-20 by the run,
+not the owner: every point is split out to a Waiting item of its own and nothing is left open
+here, as S148 and S153 were closed with their last point split out; the proof sits with S273 and
+S274.
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,

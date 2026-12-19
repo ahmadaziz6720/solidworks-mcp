@@ -108,6 +108,9 @@ public sealed class SwSession : IDisposable
         }
     }
 
+    /// <summary>The process id of the SOLIDWORKS this server is attached to, null while it is not attached (S150 b).</summary>
+    public int? AttachedProcessId => _pid != 0 ? _pid : null;
+
     private static List<int> SolidWorksProcessIds()
     {
         try

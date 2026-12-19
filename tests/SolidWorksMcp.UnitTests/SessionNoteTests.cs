@@ -328,6 +328,58 @@ public class SessionNoteTests
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
     }
 
+    // S150 (b): with a windowless leftover (14:44) and the SOLIDWORKS the server is attached to (18:42), sw_status gave the
+    // leftover's start time beside the attached pid, because it read the first SLDWORKS.exe found.
+    private static readonly SwProcessLook Leftover = new(4100, new DateTime(2026, 11, 25, 14, 44, 2), false, 30L << 20);
+    private static readonly SwProcessLook Attached = new(9200, new DateTime(2026, 11, 25, 18, 42, 33), true, 263L << 20);
+
+    [Fact]
+    public void Status_reports_the_attached_process_and_its_start_not_the_first_one_found()
+    {
+        var r = SessionNotes.Report([Leftover, Attached], attachedPid: 9200);
+        Assert.Equal(9200, r.Pid);
+        Assert.Equal(new DateTime(2026, 11, 25, 18, 42, 33), r.Started);
+        Assert.Equal([4100], r.Others.Select(o => o.Pid));
+    }
+
+    [Fact]
+    public void Status_lists_every_other_SLDWORKS_whatever_the_order_found()
+    {
+        var r = SessionNotes.Report([Attached, Leftover], attachedPid: 9200);
+        Assert.Equal(9200, r.Pid);
+        Assert.Equal(Attached.Started, r.Started);
+        Assert.Equal([4100], r.Others.Select(o => o.Pid));
+        Assert.False(r.Others[0].HasVisibleWindow);
+    }
+
+    [Fact]
+    public void Status_of_the_one_process_found_has_no_others()
+    {
+        var r = SessionNotes.Report([Attached], attachedPid: null);
+        Assert.Equal(9200, r.Pid);
+        Assert.Equal(Attached.Started, r.Started);
+        Assert.Empty(r.Others);
+        Assert.Empty(SessionNotes.Report([Attached], attachedPid: 9200).Others);
+    }
+
+    [Fact]
+    public void Status_names_no_process_as_the_one_when_none_is_attached_and_two_run()
+    {
+        var r = SessionNotes.Report([Leftover, Attached], attachedPid: null);
+        Assert.Null(r.Pid);
+        Assert.Null(r.Started);
+        Assert.Equal([4100, 9200], r.Others.Select(o => o.Pid));
+    }
+
+    [Fact]
+    public void Status_keeps_the_attached_pid_when_its_process_is_no_longer_listed()
+    {
+        var r = SessionNotes.Report([Leftover], attachedPid: 9200);
+        Assert.Equal(9200, r.Pid);
+        Assert.Null(r.Started);
+        Assert.Equal([4100], r.Others.Select(o => o.Pid));
+    }
+
     [Theory]
     [InlineData(@"C:\PROGRA~1\SOLIDW~1\SOLIDW~1\SLDWORKS.exe -Embedding", true)]
     [InlineData(@"""C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS\SLDWORKS.exe"" /Embedding", true)]

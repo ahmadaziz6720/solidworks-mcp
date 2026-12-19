@@ -55,6 +55,47 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it()
+    {
+        // S150 (b): with a windowless leftover beside the SOLIDWORKS the server was attached to, sw_status gave the first process
+        // found's start time beside the attached pid, and named no other. A harmless process named SLDWORKS.exe stands for it
+        // (a copy of ping.exe): a second SOLIDWORKS needs a licence seat and could not be taken down safely.
+        string dir = Path.Combine(Path.GetTempPath(), "swmcp_leftover_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        string exe = Path.Combine(dir, "SLDWORKS.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), exe);
+        using var dummy = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-n 120 127.0.0.1")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+        try
+        {
+            int real = (await new SessionService(S).StatusAsync()).SolidWorksPid!.Value;
+            Assert.NotEqual(dummy.Id, real);
+            string started;
+            using (var rp = System.Diagnostics.Process.GetProcessById(real))
+                started = rp.StartTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+
+            // The attached session, and a new one whose first call is sw_status (nothing attached before it).
+            using var fresh = new SwSession(SwOptions.FromEnvironment());
+            foreach (var st in new[] { await new SessionService(S).StatusAsync(), await new SessionService(fresh).StatusAsync() })
+            {
+                Assert.Equal(real, st.SolidWorksPid);
+                Assert.Equal(started, st.SolidWorksStarted);
+                var other = Assert.Single(st.OtherSolidWorks ?? []);
+                Assert.Equal(dummy.Id, other.Pid);
+                Assert.False(other.Window);
+                Assert.Contains("solidWorksPid is the one attached", st.Note);
+                Assert.Matches(@"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$", other.Started);
+                Assert.Contains("\"otherSolidWorks\":[{\"pid\":" + dummy.Id, ResultJson.Serialize(st));
+            }
+        }
+        finally
+        {
+            try { dummy.Kill(); dummy.WaitForExit(10_000); } catch (InvalidOperationException) { }
+            try { Directory.Delete(dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    [Fact]
     public async Task Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches()
     {
         // S89: SOLIDWORKS started through COM (-Embedding) was not in the running object table, so only the server process

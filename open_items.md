@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1355,8 +1355,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S109: probed (not reproduced: about 45 min of load, the table and a kept pointer read every 20 s, no loss; parked again, S231's wording the way out; the "down to zero" release of `CommandInProgress` cutting another client's flag is S238's note, not filed again; default model, 171k tokens, 47.5 min, 92 calls; fed0646)
 - [x] S231: committed (`0x800706B5` counted as a disconnect; an interop-free `SessionNotes.Lost` and a marker per reached pid and start time, so a reconnected server names the state too; not made live; default model, 157k tokens, 7 min, 70 calls; 627f5f1)
 - [x] S150 (a): committed (S273; the one process only, a visible window by `EnumWindows` and an age of 3 min the conditions, the working set named; a windowless process reached before is a leftover, narrowing S231's line; not made live; default model, 132k tokens, 4.5 min, 55 calls; e2e6e92)
-- [x] S189: probed (not reproduced: in the table 5 to 15 s after a start from its exe or the shell, 963 logged starts none late; the message fixed anyway, one wording with S231's for one state (`OutOfTable`), one 3-minute limit; default model, 131k tokens, 9.5 min, 48 calls)
-- [ ] S150 (b): committed
+- [x] S189: probed (not reproduced: in the table 5 to 15 s after a start from its exe or the shell, 963 logged starts none late; the message fixed anyway, one wording with S231's for one state (`OutOfTable`), one 3-minute limit; default model, 131k tokens, 9.5 min, 48 calls; 834ce9e)
+- [x] S150 (b): committed (S274, S150 closed; pid and start read after the attach, `otherSolidWorks` listing the rest; the wrong-start case held by unit tests only, the live test's stand-in process listed first anyway; Sonnet, 157k tokens, 6.5 min, 67 calls)
 - [ ] S60 (e): committed
 - [ ] S81: committed
 - [ ] S267: committed
@@ -3417,43 +3417,6 @@ up to `20261218-122110`: no name filter or short form for `asm_component_list {a
 names), `asm_interference` with known pairs (136 of 178 rows one hidden component's); one
 component's box took `edge_list` and 32 edges, where a box by child path would be one line.
 
-### S150 - A leftover `SLDWORKS.exe` of a closed SOLIDWORKS: `NOT_CONNECTED` says "still starting", and `sw_status` may give its start time - OPEN 2026-11-27
-
-Sorted out of two entries of 2026-11-25 on build `20261124-174916`; a case S89's fix
-(Waiting) does not cover, and S116 (closed) again. (a) "reconnecting after the owner
-restarted SOLIDWORKS", point 1: after the owner closed and restarted SOLIDWORKS, `sw_status`
-and `sw_connect` both gave `NOT_CONNECTED: SOLIDWORKS is running (pid …) but can't be reached
-over COM: it may still be starting, or it runs with different privileges …`. The one
-`SLDWORKS.exe` alive had started 4 h before from its exe (no `-Embedding`), with no main
-window (handle 0), a 30 MB working set and `Responding: True`: a SOLIDWORKS that was closed
-but whose process never exited, so no fresh one had started. With no `-Embedding`, S89's
-hint falls back to "still starting", wrong for a process hours old with no window. Cost: the
-run blocked, one owner round trip. (b) "a new part from a face sketch", point 1: with two
-`SLDWORKS.exe` alive (a windowless leftover started 14:44 and the one the server was attached
-to, started 18:42:33), `sw_status` gave `solidWorksStarted` "2026-11-25 14:44:02", the
-leftover's; a later `sw_status` in the same session read 18:42:33. Not proved (it read right
-the second time), but a session asking "was it restarted" of this field may be answered by
-the wrong process. Reported `ok`.
-
-Proposed by the sessions: (a) a process out of the running object table with no main window
-and a start time minutes old or more is reported as a leftover of a closed SOLIDWORKS, the
-hint "end SLDWORKS.exe (pid …) and start SOLIDWORKS from its exe"; (b) `sw_status` reports
-the attached process's id and start time, and lists any other `SLDWORKS.exe` as leftovers.
-Local, in `SessionService` and `SessionNotes`. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: (a) a windowless process out of the running object table, 3 minutes old or more, named a leftover with its hint, in an interop-free function; (b) `sw_status` reports the attached process's id and start time and lists the others as leftovers (`## Run 2026-11-27`).
-Met again 2026-12-08 and 12-11 (findings 2026-12-08, "a printed disc part edited", point 4;
-2026-12-11, "a large assembly opened read-only to read the space", point 2), build
-`20261130-090728`: after the owner closed SOLIDWORKS' window, and after `CloseMainWindow`, the
-process stayed, windowless and idle, for over 60 to 90 s; `sw_status` read it as running and
-"may still be starting". Ended by `Stop-Process` on the owner's word.
-Met again 2026-12-12, twice on one leftover (findings 2026-12-12, "no connection after the owner
-restarted", point 1; "a large assembly read for clearances", point 1), build `20261130-090728`:
-four `NOT_CONNECTED` "may still be starting" over 35 min on a windowless process. A line for
-(a)'s rule: a fresh SOLIDWORKS read `MainWindowTitle` empty for 170 s with its top-level window
-already listed by `EnumWindows`, so an empty title is no sign alone; an age of many minutes and
-a working set far below a loaded session's (222 MB) were.
-(a) done in the run of 2026-11-27, group 6, split out as S273 (Waiting).
-
 ### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - OPEN 2026-11-27
 
 Sorted out of two entries of 2026-11-25 on build `20261124-174916`; none a fault, each a line
@@ -5485,5 +5448,66 @@ Not run: `--check-catalog` and the catalog test (no description changed).
 Made stricter: none; a windowed SOLIDWORKS out of the table 3 minutes or more after its start
 is told to be restarted where it read "may still be starting", and S231's message adds that
 waiting does not help.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S274 - S150 (b): `sw_status` gave the start time of the first `SLDWORKS.exe` found beside the attached pid, and named no other - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S150 (b), split out of S150 (closed with it: its last point) in the run of 2026-11-27, group 6.
+Finding of 2026-11-25, build `20261124-174916`: with two `SLDWORKS.exe` alive (a windowless
+leftover started 14:44 and the one the server was attached to, started 18:42:33), `sw_status`
+gave `solidWorksStarted` "14:44:02", the leftover's; a later one in the same session read
+18:42:33. Reported `ok`; a session asking "was it restarted" of the field could be answered by
+the wrong process. Proposed by the sessions: report the attached process's id and start time and
+list any other `SLDWORKS.exe` as leftovers.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 6 (`## Run 2026-11-27`).
+Cause: `SessionService.StatusAsync` read the start time once at its start, from
+`SwSession.ProcessId`, which is the attached pid only after an attach and otherwise the first
+`SLDWORKS.exe` found; when that very call did the attach (the first `sw_status` of a server
+process, or after a detach), the pid was read after it and the start time before, so the two
+could belong to different processes. No other `SLDWORKS.exe` was named anywhere.
+Decided 2026-12-20 by the run, not the owner: pid and start time are read again at every answer,
+after the attach the call made, from `SwSession.AttachedProcessId` (new), and sorted by
+`SessionNotes.Report` (new, interop-free) into the attached process and the others, because the
+attached one is the only one the server can speak for.
+Decided 2026-12-20 by the run, not the owner: with none attached and two or more `SLDWORKS.exe`
+running, `solidWorksPid` and `solidWorksStarted` are left out and all are listed, because naming
+the first found as "the" process is the fault; with one running and none attached it is named as
+before.
+Decided 2026-12-20 by the run, not the owner: the others are `otherSolidWorks` (pid, start,
+`window`: a visible top-level window by `EnumWindows`), not "leftovers" in the field name, because
+a second SOLIDWORKS of the owner's is as likely; the note says one with no window is a leftover of
+a closed SOLIDWORKS. S273's rule (the one `SLDWORKS.exe` out of the table) is left as it is; with
+two it still says "may still be starting".
+Decided 2026-12-20 by the run, not the owner: no tool description changed (fields of the result
+and a note), because the catalog is at its byte budget.
+Fix: `StatusResult.OtherSolidWorks` (`OtherSolidWorksRow`, new), left out when empty;
+`SessionService.StatusAsync` builds each answer from `SessionNotes.Report(SessionNotes.
+SolidWorksProcesses(), session.AttachedProcessId)` and adds `OthersNote` to the note ("1 other
+SLDWORKS.exe run (otherSolidWorks): solidWorksPid is the one attached; one with no window is a
+leftover of a closed SOLIDWORKS."). `docs/DESIGN.md` §3.3.
+Test before: `SessionNoteTests` (5 new, on `Report` first written as the code behaved: the first
+process found, no others), 4 of 55 failed, e.g. `Status_reports_the_attached_process_and_its_start_not_the_first_one_found`
+"Assert.Equal() Failure: Values differ, Expected: 9200, Actual: 4100". Live, with a harmless
+process named `SLDWORKS.exe` standing for the leftover (a copy of `ping.exe`; a second SOLIDWORKS
+needs a licence seat), `M0LiveTests.Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`
+failed: "Assert.Single() Failure: The collection was empty" (nothing listed). Its pid and start
+asserts passed on the old code: the process list came in creation order, the real SOLIDWORKS
+first, so the wrong start time needs the leftover older than the attached one, which a unit test
+holds (`[Leftover, Attached]`) and a live one could not make without restarting SOLIDWORKS.
+Tests after: `SessionNoteTests` 55/55 (5 new); unit tests 429/429; live, 9/9:
+`M0LiveTests` `Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it` (the
+attached session and a new session whose first call is `sw_status`: same pid, same start, the
+dummy listed with no window, the note, the field in the JSON), `Connect_reports_the_revision`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Dirty_reads_unsaved_changes_made_through_another_process` and
+`DrawingLiveTests.A_drawing_shows_no_open_sketch_before_or_after_a_section`; `check_repo` ok. Not
+run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; `sw_status` names no process as the one when none is attached and several
+run, and lists the others, where it named the first found.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
