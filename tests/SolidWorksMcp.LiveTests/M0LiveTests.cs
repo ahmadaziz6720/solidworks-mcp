@@ -55,6 +55,33 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes()
+    {
+        // S60 (e): a SOLIDWORKS paged out on a machine short of memory made every call take 20 to 90 s, and nothing sw_status
+        // returned named memory. The fields are the attached process's own counters, read beside the call.
+        var st = await new SessionService(S).StatusAsync();
+        Assert.NotNull(st.SolidWorksPid);
+        using var p = System.Diagnostics.Process.GetProcessById(st.SolidWorksPid!.Value);
+        p.Refresh();
+        long ws0 = p.WorkingSet64 >> 20, priv0 = p.PrivateMemorySize64 >> 20;
+        st = await new SessionService(S).StatusAsync();
+        p.Refresh();
+        long ws1 = p.WorkingSet64 >> 20, priv1 = p.PrivateMemorySize64 >> 20;
+        Assert.NotNull(st.SolidWorksWorkingSetMb);
+        Assert.NotNull(st.SolidWorksPrivateMb);
+        Assert.NotNull(st.FreeMemoryMb);
+        // The counters move while SOLIDWORKS runs: the reading lies between the two taken round it, with a little slack.
+        Assert.InRange(st.SolidWorksWorkingSetMb!.Value, Math.Min(ws0, ws1) * 0.9 - 8, Math.Max(ws0, ws1) * 1.1 + 8);
+        Assert.InRange(st.SolidWorksPrivateMb!.Value, Math.Min(priv0, priv1) * 0.9 - 8, Math.Max(priv0, priv1) * 1.1 + 8);
+        long totalMb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >> 20;
+        Assert.InRange(st.FreeMemoryMb!.Value, 1, totalMb);
+        string json = ResultJson.Serialize(st);
+        Assert.Contains("\"freeMemoryMb\":", json);
+        Assert.Contains("\"solidWorksWorkingSetMb\":", json);
+        Assert.Contains("\"solidWorksPrivateMb\":", json);
+    }
+
+    [Fact]
     public async Task Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it()
     {
         // S150 (b): with a windowless leftover beside the SOLIDWORKS the server was attached to, sw_status gave the first process

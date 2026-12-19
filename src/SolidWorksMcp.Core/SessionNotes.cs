@@ -7,9 +7,10 @@ namespace SolidWorksMcp.Core;
 
 /// <summary>
 /// What the one SOLIDWORKS process out of the running object table shows (S150 a): its start time (local), whether it has a
-/// visible top-level window, and its working set (null when unread). Read by the caller, so the rule takes plain inputs.
+/// visible top-level window, and its working set and private bytes (null when unread). Read by the caller, so the rule takes
+/// plain inputs.
 /// </summary>
-public sealed record SwProcessLook(int Pid, DateTime? Started, bool HasVisibleWindow, long? WorkingSetBytes);
+public sealed record SwProcessLook(int Pid, DateTime? Started, bool HasVisibleWindow, long? WorkingSetBytes, long? PrivateBytes = null);
 
 /// <summary>
 /// What sw_connect and NOT_CONNECTED say about the processes around the server (S60 b, c). Free of the SolidWorks
@@ -44,10 +45,42 @@ public static class SessionNotes
     /// <summary>What the SOLIDWORKS process <paramref name="pid"/> shows for the leftover rule (S150 a).</summary>
     public static SwProcessLook Look(int pid)
     {
-        long? workingSet = null;
-        try { using var p = Process.GetProcessById(pid); workingSet = p.WorkingSet64; }
+        long? workingSet = null, privateBytes = null;
+        try { using var p = Process.GetProcessById(pid); workingSet = p.WorkingSet64; privateBytes = p.PrivateMemorySize64; }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
-        return new SwProcessLook(pid, StartTime(pid), HasVisibleWindow(pid), workingSet);
+        return new SwProcessLook(pid, StartTime(pid), HasVisibleWindow(pid), workingSet, privateBytes);
+    }
+
+    /// <summary>Free physical memory of the machine in bytes, or null when it can't be read (S60 e).</summary>
+    public static long? FreePhysicalBytes()
+    {
+        try
+        {
+            var m = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
+            return NativeMethods.GlobalMemoryStatusEx(ref m) ? (long)m.ullAvailPhys : null;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return null; }
+    }
+
+    /// <summary>Free memory under this, or a SOLIDWORKS working set under half its private bytes, is a machine that pages (S60 e).</summary>
+    public const long LowFreeMemoryBytes = 1L << 30;
+
+    /// <summary>
+    /// The warning sw_status gives when the machine is short of memory or the SOLIDWORKS process is paged out (S60 e): free
+    /// physical memory under <see cref="LowFreeMemoryBytes"/>, or a working set under half the private bytes. Calls then take
+    /// 20 to 90 s and nothing else in the result says why; the way out is a restart of SOLIDWORKS (saving first). Null when
+    /// neither holds, or when the counters are unread.
+    /// </summary>
+    public static string? MemoryWarning(long? freeBytes, long? workingSetBytes, long? privateBytes)
+    {
+        var reasons = new List<string>();
+        if (freeBytes is long free && free < LowFreeMemoryBytes)
+            reasons.Add($"only {free >> 20} MB of physical memory is free (under 1024 MB)");
+        if (workingSetBytes is long ws && privateBytes is long priv && ws * 2 < priv)
+            reasons.Add($"SOLIDWORKS keeps {ws >> 20} MB in memory of its {priv >> 20} MB (under half of it is paged out)");
+        return reasons.Count == 0 ? null
+            : "Low memory: " + string.Join(", and ", reasons) + ". Calls run slow or time out and waiting does not help; " +
+              "ask the user to save their work and restart SOLIDWORKS, with fewer or smaller documents open.";
     }
 
     /// <summary>
@@ -62,14 +95,17 @@ public static class SessionNotes
     /// <see cref="Started"/> of the process the server is attached to, or of the one process found when none is attached;
     /// with none attached and several running, no process is named as the one and all are in <see cref="Others"/>.
     /// </summary>
-    public sealed record SwProcessReport(int? Pid, DateTime? Started, IReadOnlyList<SwProcessLook> Others);
+    public sealed record SwProcessReport(int? Pid, DateTime? Started, IReadOnlyList<SwProcessLook> Others, SwProcessLook? Attached = null);
 
     /// <summary>Sorts the SLDWORKS.exe processes <paramref name="found"/> into the attached one and the others (S150 b).</summary>
     public static SwProcessReport Report(IReadOnlyList<SwProcessLook> found, int? attachedPid)
     {
         if (attachedPid is int attached)
-            return new(attached, found.FirstOrDefault(p => p.Pid == attached)?.Started, found.Where(p => p.Pid != attached).ToList());
-        return found.Count == 1 ? new(found[0].Pid, found[0].Started, []) : new(null, null, found);
+        {
+            var me = found.FirstOrDefault(p => p.Pid == attached);
+            return new(attached, me?.Started, found.Where(p => p.Pid != attached).ToList(), me);
+        }
+        return found.Count == 1 ? new(found[0].Pid, found[0].Started, [], found[0]) : new(null, null, found);
     }
 
     /// <summary>Every running SLDWORKS.exe as <see cref="Look"/> reads it, in the order found.</summary>

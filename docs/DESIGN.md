@@ -156,6 +156,10 @@ MCP client (Claude Code / Desktop / …)
 - **`sw_status` names the process it is attached to** (`solidWorksPid`, `solidWorksStarted`, both read after the attach
   the call made) and lists every other `SLDWORKS.exe` in `otherSolidWorks` (pid, start, `window`: one with none, running
   for minutes, is a leftover of a closed SolidWorks). With none attached and several running, no pid is named.
+- **`sw_status` reports memory** (`freeMemoryMb`, `solidWorksWorkingSetMb`, `solidWorksPrivateMb`: the machine's free
+  physical memory and the attached process's own counters) and warns when free memory is under 1 GB or the working set
+  under half the private bytes (SolidWorks paged out: calls take 20 to 90 s with nothing else naming the cause), naming
+  a restart. The rule is `SessionNotes.MemoryWarning`.
 - **Launch** happens only through `sw_connect {launch:true}`, or with `SWMCP_AUTO_LAUNCH=1` on the process's first
   attach. It uses COM activation (never `Process.Start`), so SolidWorks isn't a child of the server and survives it. It
   sets `Visible` and `UserControl` to true, then waits for `StartupProcessCompleted`.

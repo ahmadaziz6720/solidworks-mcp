@@ -380,6 +380,65 @@ public class SessionNoteTests
         Assert.Equal([4100], r.Others.Select(o => o.Pid));
     }
 
+    private const long Mb = 1L << 20;
+
+    [Theory]
+    // S60 (e): free memory under 1 GB, or a working set under half the private bytes; a restart is named.
+    [InlineData(850, 400, 1300, true)]       // the observed state: 850 MB free, 400 MB in memory of 1.3 GB
+    [InlineData(972, 92, 1500, true)]        // free just under 1 GB and paged out
+    [InlineData(4000, 400, 1300, true)]      // plenty free, but paged out
+    [InlineData(850, 1300, 1300, true)]      // short of memory only
+    [InlineData(1023, 900, 1000, true)]      // one MB under the limit
+    [InlineData(1024, 900, 1000, false)]     // at the limit: not low
+    [InlineData(4000, 500, 1000, false)]     // exactly half in memory: not paged
+    [InlineData(4000, 499, 1000, true)]      // one MB under half
+    [InlineData(4000, 1400, 1300, false)]    // working set above private bytes: normal
+    public void Low_memory_or_a_paged_out_SOLIDWORKS_warns_and_names_a_restart(long freeMb, long workingSetMb, long privateMb, bool warns)
+    {
+        string? w = SessionNotes.MemoryWarning(freeMb * Mb, workingSetMb * Mb, privateMb * Mb);
+        Assert.Equal(warns, w is not null);
+        if (w is not null) Assert.Contains("restart SOLIDWORKS", w);
+    }
+
+    [Fact]
+    public void The_warning_names_what_it_found_in_megabytes()
+    {
+        string both = SessionNotes.MemoryWarning(850 * Mb, 400 * Mb, 1300 * Mb)!;
+        Assert.Contains("only 850 MB of physical memory is free", both);
+        Assert.Contains("SOLIDWORKS keeps 400 MB in memory of its 1300 MB", both);
+        Assert.DoesNotContain("physical memory", SessionNotes.MemoryWarning(4000 * Mb, 400 * Mb, 1300 * Mb)!);
+        Assert.DoesNotContain("keeps", SessionNotes.MemoryWarning(850 * Mb, 1300 * Mb, 1300 * Mb)!);
+    }
+
+    [Fact]
+    public void Counters_that_are_not_read_never_warn_on_their_own()
+    {
+        Assert.Null(SessionNotes.MemoryWarning(null, null, null));
+        Assert.Null(SessionNotes.MemoryWarning(4000 * Mb, 100 * Mb, null));
+        Assert.Null(SessionNotes.MemoryWarning(4000 * Mb, null, 1300 * Mb));
+        Assert.NotNull(SessionNotes.MemoryWarning(500 * Mb, null, null));
+    }
+
+    [Fact]
+    public void Free_memory_and_a_process_s_own_counters_are_read()
+    {
+        Assert.True(SessionNotes.FreePhysicalBytes() > 0);
+        var me = SessionNotes.Look(Environment.ProcessId);
+        Assert.True(me.WorkingSetBytes > 0);
+        Assert.True(me.PrivateBytes > 0);
+    }
+
+    [Fact]
+    public void The_report_carries_the_look_of_the_attached_process()
+    {
+        var mine = new SwProcessLook(9200, T, true, 400 * Mb, 1300 * Mb);
+        var r = SessionNotes.Report([mine, Leftover], attachedPid: 9200);
+        Assert.Equal(mine, r.Attached);
+        Assert.Equal(mine, SessionNotes.Report([mine], attachedPid: null).Attached);
+        Assert.Null(SessionNotes.Report([mine, Leftover], attachedPid: null).Attached);
+        Assert.Null(SessionNotes.Report([Leftover], attachedPid: 9200).Attached);
+    }
+
     [Theory]
     [InlineData(@"C:\PROGRA~1\SOLIDW~1\SOLIDW~1\SLDWORKS.exe -Embedding", true)]
     [InlineData(@"""C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS\SLDWORKS.exe"" /Embedding", true)]

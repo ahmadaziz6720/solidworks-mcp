@@ -1356,8 +1356,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S231: committed (`0x800706B5` counted as a disconnect; an interop-free `SessionNotes.Lost` and a marker per reached pid and start time, so a reconnected server names the state too; not made live; default model, 157k tokens, 7 min, 70 calls; 627f5f1)
 - [x] S150 (a): committed (S273; the one process only, a visible window by `EnumWindows` and an age of 3 min the conditions, the working set named; a windowless process reached before is a leftover, narrowing S231's line; not made live; default model, 132k tokens, 4.5 min, 55 calls; e2e6e92)
 - [x] S189: probed (not reproduced: in the table 5 to 15 s after a start from its exe or the shell, 963 logged starts none late; the message fixed anyway, one wording with S231's for one state (`OutOfTable`), one 3-minute limit; default model, 131k tokens, 9.5 min, 48 calls; 834ce9e)
-- [x] S150 (b): committed (S274, S150 closed; pid and start read after the attach, `otherSolidWorks` listing the rest; the wrong-start case held by unit tests only, the live test's stand-in process listed first anyway; Sonnet, 157k tokens, 6.5 min, 67 calls)
-- [ ] S60 (e): committed
+- [x] S150 (b): committed (S274, S150 closed; pid and start read after the attach, `otherSolidWorks` listing the rest; the wrong-start case held by unit tests only, the live test's stand-in process listed first anyway; Sonnet, 157k tokens, 6.5 min, 67 calls; d585322)
+- [x] S60 (e): committed (S275; fields in MB, the warning in `warnings`, the plan's thresholds as written; the warning not made live; Sonnet, 115k tokens, 4 min, 30 calls)
 - [ ] S81: committed
 - [ ] S267: committed
 - [ ] S251: probed
@@ -1687,6 +1687,9 @@ point 2), build `20261130-090728`, before group 5's build that is to hold (e): 9
 took 22 to 35 s, six tools ran past their 50 s limit and completed late, `sw_status` past its
 15 s twice, and nothing the server returned named memory. After a restart with one part open
 the same calls took 1 to 5 s.
+(e) fixed 2026-12-20 in the run of 2026-11-27, group 6, split out as S275 (Waiting): `sw_status`
+reports free memory, the working set and private bytes, and warns. The item stays Open, parked,
+for (a).
 Met again 2026-12-19 ((e); findings 2026-12-19, "an unattended run of four days", point 20),
 builds up to `20261218-122110`: SOLIDWORKS held 6.5 GB private with no document open after about
 three hours of steps; closed, free memory went from 1.2 to 3.6 GB; restarted between steps from
@@ -5509,5 +5512,56 @@ dummy listed with no window, the note, the field in the JSON), `Connect_reports_
 run: `--check-catalog` and the catalog test (no description changed).
 Made stricter: none; `sw_status` names no process as the one when none is attached and several
 run, and lists the others, where it named the first found.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S60 (e), split out of S60 (which stays Open, parked, for (a)) in the run of 2026-11-27, group 6.
+Findings of 2026-12-03 and 2026-12-11, build `20261130-090728`: with about 850 MB (then 972 MB)
+of physical memory free and SOLIDWORKS' working set at 400 MB (then 92 MB) against 1.3 GB of
+private bytes (paging), `sw_status` ran 65 to 90 s, every other call came back `BUSY`,
+`doc_list` `TIMEOUT`, six tools ran past their limit; nothing the server returned named memory.
+After a restart the same calls took 1 to 5 s. Proposed by the sessions: `sw_status` reports free
+physical memory and SOLIDWORKS' working set against its private bytes.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5 (moved to group 6);
+`sw_status` reports free memory, the working set and private bytes, warning when SOLIDWORKS pages.
+Cause: no field of `sw_status` read memory.
+Fix: `StatusResult.FreeMemoryMb`, `SolidWorksWorkingSetMb` and `SolidWorksPrivateMb`, read at each
+answer (the `Partial` answers too, so a busy or blocked SOLIDWORKS still shows them) from
+`SessionNotes.FreePhysicalBytes()` (`GlobalMemoryStatusEx`) and the attached process's own
+`WorkingSet64` / `PrivateMemorySize64`, which `SwProcessLook` now carries (`PrivateBytes`) and
+`SessionNotes.Report` hands back as `Attached`. The rule is the interop-free
+`SessionNotes.MemoryWarning(free, workingSet, private)`: free memory under 1 GB (1024 MB), or a
+working set under half the private bytes, gives one entry in `warnings` ("Low memory: …; ask the
+user to save their work and restart SOLIDWORKS, with fewer or smaller documents open."); a counter
+not read never warns on its own. `docs/DESIGN.md` §3.3.
+Decided 2026-12-20 by the run, not the owner: the fields are in MB (`…Mb`, bytes >> 20) and the
+warning is in `warnings`, not the note, because the note already carries the other-process text
+and a warning is what a caller checks for.
+Decided 2026-12-20 by the run, not the owner: the plan's two thresholds as written, with no
+minimum size for the paging rule, so a SOLIDWORKS still loading (working set under half of its
+private bytes) may warn once; the smaller change, and a warning that goes with the next call.
+Decided 2026-12-20 by the run, not the owner: no tool description changed (fields of the result),
+because the catalog is at its byte budget.
+Test before: `M0LiveTests.Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes`
+(fields added first as unset) failed: "Assert.NotNull() Failure: Value of type 'Nullable<long>'
+does not have a value". The counters themselves are SOLIDWORKS' own; the test reads the process's
+`WorkingSet64` and `PrivateMemorySize64` before and after the call and holds the reading between
+them (10 % and 8 MB of slack, they move), the free memory between 1 MB and the machine's total.
+Tests after: unit tests 442/442 (`SessionNoteTests`: the rule's thresholds at each side, 9 cases
+and 3 more for the text, the unread counters, the counters read of a real process and `Report`
+carrying the attached look); live, 8/8: the new test and `M0LiveTests`
+`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`Status_names_the_commit_the_server_was_built_from`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Connect_reports_the_revision`; `check_repo` ok. Not run: `--check-catalog` and the catalog test
+(no description changed). The warning itself was not made live (it needs a machine short of
+memory); the unit test holds its rule.
+Made stricter: none; `sw_status` now says when the machine or SOLIDWORKS is short of memory, where
+it said nothing.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

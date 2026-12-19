@@ -78,6 +78,24 @@ internal static class NativeMethods
 
     // --- Another process's command line (S89: a SOLIDWORKS started through COM runs with -Embedding) ---
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MEMORYSTATUSEX
+    {
+        public uint dwLength;
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys;
+        public ulong ullAvailPhys;
+        public ulong ullTotalPageFile;
+        public ulong ullAvailPageFile;
+        public ulong ullTotalVirtual;
+        public ulong ullAvailVirtual;
+        public ulong ullAvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX status);
+
     public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     public const int ProcessCommandLineInformation = 60;
 

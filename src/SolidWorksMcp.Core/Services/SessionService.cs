@@ -38,6 +38,12 @@ public sealed class StatusResult : ToolResult
     public string? SolidWorksStarted { get; init; }
     /// <summary>Any other SLDWORKS.exe running (S150 b): a leftover of a closed SOLIDWORKS when it has no window.</summary>
     public IReadOnlyList<OtherSolidWorksRow>? OtherSolidWorks { get; init; }
+    /// <summary>Free physical memory of the machine in MB (S60 e).</summary>
+    public long? FreeMemoryMb { get; init; }
+    /// <summary>The attached SOLIDWORKS' working set in MB (S60 e): far under its private bytes, it is paged out.</summary>
+    public long? SolidWorksWorkingSetMb { get; init; }
+    /// <summary>The attached SOLIDWORKS' private bytes in MB (S60 e).</summary>
+    public long? SolidWorksPrivateMb { get; init; }
     public bool UiBlocked { get; init; }
     public IReadOnlyList<DialogRow>? Dialogs { get; init; }
     public string? RunningOperation { get; init; }
@@ -120,6 +126,7 @@ public sealed class SessionService(SwSession session)
         StatusResult Partial(string? note)
         {
             var procs = SessionNotes.Report(SessionNotes.SolidWorksProcesses(), session.AttachedProcessId);
+            long? free = SessionNotes.FreePhysicalBytes();
             return new()
             {
                 ServerVersion = ServerVersion,
@@ -129,6 +136,10 @@ public sealed class SessionService(SwSession session)
                 SolidWorksStarted = Stamp(procs.Started),
                 OtherSolidWorks = procs.Others.Count == 0 ? null : procs.Others.Select(o => new OtherSolidWorksRow
                     { Pid = o.Pid, Started = Stamp(o.Started), Window = o.HasVisibleWindow }).ToList(),
+                FreeMemoryMb = free >> 20,
+                SolidWorksWorkingSetMb = procs.Attached?.WorkingSetBytes >> 20,
+                SolidWorksPrivateMb = procs.Attached?.PrivateBytes >> 20,
+                Warnings = SessionNotes.MemoryWarning(free, procs.Attached?.WorkingSetBytes, procs.Attached?.PrivateBytes) is { } w ? [w] : null,
                 UiBlocked = blocked,
                 Dialogs = dialogs.Count == 0 ? null : dialogs,
                 RunningOperation = current is null ? null : $"{current.Name} ({current.ElapsedS:0.0} s)",
@@ -167,6 +178,10 @@ public sealed class SessionService(SwSession session)
                     SolidWorksPid = st.SolidWorksPid,
                     SolidWorksStarted = st.SolidWorksStarted,
                     OtherSolidWorks = st.OtherSolidWorks,
+                    FreeMemoryMb = st.FreeMemoryMb,
+                    SolidWorksWorkingSetMb = st.SolidWorksWorkingSetMb,
+                    SolidWorksPrivateMb = st.SolidWorksPrivateMb,
+                    Warnings = st.Warnings,
                     UiBlocked = st.UiBlocked,
                     Dialogs = st.Dialogs,
                     RunningOperation = st.RunningOperation,
