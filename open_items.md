@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1354,8 +1354,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 5: scenario test, on build `20261220-020103` (session id: 67f07aab-26ef-4bdb-a3b4-98651dbf7385; launcher `run-1127\check5.ps1`, output `check5.out.txt`; 2.35 GB free, SOLIDWORKS pid 948 started from its exe at 01:59; started 02:03 through `Win32_Process.Create`, launcher pid 4408, `EXIT 0` 02:12, 191 calls, entry 21957dc; thirteen held, closed; S194 checked, its hidden body not reached, kept Waiting for the first session that meets one; S271 and S272 new, into group 6, S187 (f) into group 9, S251 met again; the check left a scratch part open, adopted and changed (S187 (f)'s case), SOLIDWORKS restarted from its exe at 02:13 under the grant; sort subagent default model 150k tokens, 3.5 min, 31 calls), its entry committed and sorted
 - [x] S109: probed (not reproduced: about 45 min of load, the table and a kept pointer read every 20 s, no loss; parked again, S231's wording the way out; the "down to zero" release of `CommandInProgress` cutting another client's flag is S238's note, not filed again; default model, 171k tokens, 47.5 min, 92 calls; fed0646)
 - [x] S231: committed (`0x800706B5` counted as a disconnect; an interop-free `SessionNotes.Lost` and a marker per reached pid and start time, so a reconnected server names the state too; not made live; default model, 157k tokens, 7 min, 70 calls; 627f5f1)
-- [x] S150 (a): committed (S273; the one process only, a visible window by `EnumWindows` and an age of 3 min the conditions, the working set named; a windowless process reached before is a leftover, narrowing S231's line; not made live; default model, 132k tokens, 4.5 min, 55 calls)
-- [ ] S189: probed
+- [x] S150 (a): committed (S273; the one process only, a visible window by `EnumWindows` and an age of 3 min the conditions, the working set named; a windowless process reached before is a leftover, narrowing S231's line; not made live; default model, 132k tokens, 4.5 min, 55 calls; e2e6e92)
+- [x] S189: probed (not reproduced: in the table 5 to 15 s after a start from its exe or the shell, 963 logged starts none late; the message fixed anyway, one wording with S231's for one state (`OutOfTable`), one 3-minute limit; default model, 131k tokens, 9.5 min, 48 calls)
 - [ ] S150 (b): committed
 - [ ] S60 (e): committed
 - [ ] S81: committed
@@ -3965,48 +3965,6 @@ before the import starts; a late-completed import's document listed, or its abse
 Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 6, in two steps. Decided 2026-12-05 in the plan, not the owner: (a) `sw_connect` starts nothing once its caller is gone; (b) the AP242 question answered Yes by `doc_open`'s own dialog rule and a late completion naming its document, because the call asked for that import and the question has one answer that continues it (`## Run 2026-11-27`).
 
-### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-02 ("reading two printed parts' joint", point 1; "a
-vendor STEP assembly imported, one part cut", point 6), build `20261130-090728`; bears on S89 (Waiting),
-S109 and S150. (1) `sw_status`, then `sw_connect` three times over about 8 minutes:
-`NOT_CONNECTED: SOLIDWORKS is running (pid …) but can't be reached over COM: it may still be
-starting, or it runs with different privileges …`. SOLIDWORKS had been started by the user from
-its exe (parent the shell, no `-Embedding`), its main window titled, `Responding: True`, not
-elevated; one server process, started 1.5 min after it. An outside client's
-`GetActiveObject('SldWorks.Application')` failed `MK_E_UNAVAILABLE`: the instance never
-entered the table. Workaround: closed by the user, `sw_connect {launch:true}` started it and
-attached at once; 5 calls and two round trips lost. Not S89's case (no `-Embedding`), not
-S150's (a window, not a leftover). (2) A SOLIDWORKS started by another session's server (its
-parent, no `-Embedding`, so by S89's launch) could not be reached either; the note named that
-process and said not to end it, which held; on the owner's word both were stopped, SOLIDWORKS
-started from its exe, and `sw_connect` attached at once. So a SOLIDWORKS from its exe is not
-always reachable by a later process, which S89's fix promises.
-
-Proposed by the session: past 3 minutes with a main window and no `-Embedding`, the server
-tries the table itself and the hint says "not in the running object table: restart
-SOLIDWORKS", not "still starting". A probe of when SOLIDWORKS 2023 registers, or does not,
-first. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5, a probe first, beside S150 (a) in the same rule (`## Run 2026-11-27`).
-Met again 2026-12-08 (findings 2026-12-08, "copied parts driven by new equations", point 4),
-build `20261130-090728`: `NOT_CONNECTED` at the session's start on a SOLIDWORKS the user
-started from its exe, an assembly open: `Process.Responding` false and no CPU over 5 s, while
-the hint said "it may still be starting"; it was hung, and gone minutes later. A tell for the
-hint: a process not responding with no CPU is hung, not starting.
-A line 2026-12-12 (findings 2026-12-12, "a large assembly read for clearances", point 2), build
-`20261130-090728`: a SOLIDWORKS started from its exe by a script entered the table within about
-3 minutes.
-Met again 2026-12-15 (findings 2026-12-15, "an unattended CAD run", point 1), build
-`20261214-135811`: started by the user from the shell, a window titled and responding, not
-elevated, and 55 minutes later still `NOT_CONNECTED` "may still be starting"; an unattended run
-stopped on it as blocked. The message should say that the user has to save, close and restart
-it.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
-up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
-before, between two calls, the process alive and responding; every `sw_connect` returned
-`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
-brought it back.
-
 ### S192 - Appearances: none cleared, listed or applied from the library; `material_set` of the material a part has changes nothing - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-02 ("a vendor STEP assembly imported, one part cut",
@@ -5424,5 +5382,108 @@ of a shell with a hidden console false. Not run: `--check-catalog` and the catal
 description changed).
 Made stricter: none; a windowless process out of the table 3 minutes or more is named a
 leftover where it read "may still be starting".
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entries of 2026-12-02 ("reading two printed parts' joint", point 1; "a
+vendor STEP assembly imported, one part cut", point 6), build `20261130-090728`; bears on S89 (Waiting),
+S109 and S150. (1) `sw_status`, then `sw_connect` three times over about 8 minutes:
+`NOT_CONNECTED: SOLIDWORKS is running (pid …) but can't be reached over COM: it may still be
+starting, or it runs with different privileges …`. SOLIDWORKS had been started by the user from
+its exe (parent the shell, no `-Embedding`), its main window titled, `Responding: True`, not
+elevated; one server process, started 1.5 min after it. An outside client's
+`GetActiveObject('SldWorks.Application')` failed `MK_E_UNAVAILABLE`: the instance never
+entered the table. Workaround: closed by the user, `sw_connect {launch:true}` started it and
+attached at once; 5 calls and two round trips lost. Not S89's case (no `-Embedding`), not
+S150's (a window, not a leftover). (2) A SOLIDWORKS started by another session's server (its
+parent, no `-Embedding`, so by S89's launch) could not be reached either; the note named that
+process and said not to end it, which held; on the owner's word both were stopped, SOLIDWORKS
+started from its exe, and `sw_connect` attached at once. So a SOLIDWORKS from its exe is not
+always reachable by a later process, which S89's fix promises.
+
+Proposed by the session: past 3 minutes with a main window and no `-Embedding`, the server
+tries the table itself and the hint says "not in the running object table: restart
+SOLIDWORKS", not "still starting". A probe of when SOLIDWORKS 2023 registers, or does not,
+first. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5, a probe first, beside S150 (a) in the same rule (`## Run 2026-11-27`).
+Met again 2026-12-08 (findings 2026-12-08, "copied parts driven by new equations", point 4),
+build `20261130-090728`: `NOT_CONNECTED` at the session's start on a SOLIDWORKS the user
+started from its exe, an assembly open: `Process.Responding` false and no CPU over 5 s, while
+the hint said "it may still be starting"; it was hung, and gone minutes later. A tell for the
+hint: a process not responding with no CPU is hung, not starting.
+A line 2026-12-12 (findings 2026-12-12, "a large assembly read for clearances", point 2), build
+`20261130-090728`: a SOLIDWORKS started from its exe by a script entered the table within about
+3 minutes.
+Met again 2026-12-15 (findings 2026-12-15, "an unattended CAD run", point 1), build
+`20261214-135811`: started by the user from the shell, a window titled and responding, not
+elevated, and 55 minutes later still `NOT_CONNECTED` "may still be starting"; an unattended run
+stopped on it as blocked. The message should say that the user has to save, close and restart
+it.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
+up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
+before, between two calls, the process alive and responding; every `sw_connect` returned
+`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
+brought it back.
+Probed 2026-12-20 (the run of 2026-11-27, group 6), the server's own call
+(`CLSIDFromProgID` + `GetActiveObject`, then `GetProcessID`) every 3 s beside the process's age,
+visible window, title, responding and working set: a SOLIDWORKS 2023 started from its exe
+(`Start-Process`) was out of the table (`0x800401E3 MK_E_UNAVAILABLE`) at 1 and 4 s and in it
+from 7 s on, held for 150 s; one started from the shell (parent `explorer.exe`, no
+`-Embedding`) was in it from 5 s, and the registered server's `sw_connect` attached at once. The
+title read empty throughout, the window visible from the first second. The test helper's 963
+recorded starts from the exe reached the table in 5 s (929), 10 s (33) and 15 s (1, at 822 MB
+free), never later, none failed. So neither late nor never was reproduced: the cases of
+2026-12-02 and 2026-12-15 (8 and 55 minutes, a window, responding) were not a start; why those
+instances stayed out is not known (S109 for one that leaves the table; an elevated instance or
+client reads another table).
+Cause: `SessionNotes.Unreachable` had no rule for a process with a window: any one out of the
+table, never reached, read "it may still be starting" and "Wait until SOLIDWORKS has finished
+starting and retry", at any age.
+Decided 2026-12-20 by the run, not the owner: the windowed rule keeps S150 (a)'s 3 minutes,
+one constant (`SessionNotes.StartupAge`, was `LeftoverAge`), because no start of the 963 took
+over 15 s, twelve times under it.
+Decided 2026-12-20 by the run, not the owner: one wording for one state: a windowed instance out
+of the table past its start-up and one that left it after a server reached it (S231) share the
+tail "no call reaches it, waiting does not help, and neither sw_connect nor reconnecting the
+server recovers it." and S231's hint; only the lead says which, and S231's "no call reaches it
+again" now reads so, because the way out is the same restart and neither comes back by
+waiting. A windowed instance reached before keeps S231's lead (its rule is read first); a
+windowless one stays S150 (a)'s leftover.
+Decided 2026-12-20 by the run, not the owner: the message names another privilege level ("unless
+it runs 'as administrator' and this server does not, or the other way round") rather than the
+rule reading the process's elevation, because an elevated process's token can't be read from
+the user's level and the restart from its exe cures both. Like S150 (a), it holds for the one
+`SLDWORKS.exe` with a start time read, and with another server process running too (the only
+case another server holds, `-Embedding`, is read first).
+Fix: `SessionNotes.Unreachable` reads the one process past `StartupAge` once; windowless, S150
+(a)'s leftover; reached before, S231's; with a window, `NOT_CONNECTED` "SOLIDWORKS (pid …) runs
+with its window, started 2026-11-25 18:32 (8 min ago), but is not in the COM running object
+table that this server reaches it through, where a SOLIDWORKS started from its exe registers
+within seconds (unless it runs 'as administrator' and this server does not, or the other way
+round): no call reaches it, waiting does not help, and neither sw_connect nor reconnecting the
+server recovers it.", hint "Stop calling tools that need SOLIDWORKS. Ask the user to save their
+work from SOLIDWORKS' own window, close it (end SLDWORKS.exe if it won't close) and start it
+again from its exe, then call sw_connect." (`OutOfTable`, shared with `LeftTheTable`).
+`SwSession.Attach` already passes `Look` of the one process (S150 a). `docs/DESIGN.md` §3.3.
+Test before: `SessionNoteTests`, the new cases on the code as it was, 5 of 50 failed:
+`A_windowed_SOLIDWORKS_8_min_old_out_of_the_table_needs_a_restart_never_still_starting`
+"Assert.Contains() Failure: Sub-string not found, String: "SOLIDWORKS is running (pid 5148) but
+can't be reac"···, Not found: "started 2026-11-25 18:32 (8 min ago)"" (the "may still be
+starting" text); `A_windowed_SOLIDWORKS_out_of_the_table_needs_a_restart_from_3_minutes_on`
+(180 s, 55 min); `..._with_another_server_running_still_needs_the_restart` and
+`A_windowed_SOLIDWORKS_a_server_reached_before_keeps_the_left_the_table_wording`, "Not found:
+"waiting does not help"". The 30 s, 179 s, unknown-start, two-process and "as administrator"
+cases passed before as after (the guards). Not made live: no outside client can keep a
+windowed instance out of the table (S231).
+Tests after: `SessionNoteTests` 50/50 (10 new); unit tests 424/424; the live tests that call
+`Attach`, `M0LiveTests` `Connect_reports_the_revision`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`, 3/3; `check_repo` ok.
+Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; a windowed SOLIDWORKS out of the table 3 minutes or more after its start
+is told to be restarted where it read "may still be starting", and S231's message adds that
+waiting does not help.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

@@ -220,6 +220,81 @@ public class SessionNoteTests
         Assert.DoesNotContain("leftover", ex.ToAgentText());
     }
 
+    // S189: a SOLIDWORKS started by the user from its exe or the shell, its window shown and responding, no -Embedding,
+    // stayed out of the running object table for 8 and for 55 minutes while NOT_CONNECTED said "it may still be starting";
+    // an unattended run waited on it. Probed 2026-12-20: a start from the exe or the shell enters the table in 5 to 15 s.
+    [Fact]
+    public void A_windowed_SOLIDWORKS_8_min_old_out_of_the_table_needs_a_restart_never_still_starting()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromMinutes(8), window: true), now: Now);
+        string text = ex.ToAgentText();
+        Assert.Equal(ErrorCodes.NotConnected, ex.Code);
+        Assert.Contains("pid 5148", ex.Message);
+        Assert.Contains("started 2026-11-25 18:32 (8 min ago)", ex.Message);
+        Assert.Contains("not in the COM running object table", ex.Message);
+        Assert.Contains("waiting does not help", ex.Message);
+        Assert.Contains("neither sw_connect nor reconnecting the server recovers it", ex.Message);
+        Assert.Contains("save their work from SOLIDWORKS' own window", ex.Hint);
+        Assert.Contains("start it again from its exe", ex.Hint);
+        Assert.DoesNotContain("still starting", text);
+        Assert.DoesNotContain("Wait until", text);
+        Assert.DoesNotContain("leftover", text);
+    }
+
+    [Fact]
+    public void A_windowed_SOLIDWORKS_30_s_old_may_still_be_starting()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromSeconds(30), window: true), now: Now);
+        Assert.Contains("may still be starting", ex.Message);
+        Assert.DoesNotContain("waiting does not help", ex.ToAgentText());
+    }
+
+    [Theory]
+    [InlineData(179, false)]
+    [InlineData(180, true)]
+    [InlineData(55 * 60, true)] // the case of 2026-12-15
+    public void A_windowed_SOLIDWORKS_out_of_the_table_needs_a_restart_from_3_minutes_on(int seconds, bool restart) =>
+        Assert.Equal(restart, SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromSeconds(seconds), window: true), now: Now)
+            .ToAgentText().Contains("waiting does not help"));
+
+    [Fact]
+    public void A_windowed_SOLIDWORKS_out_of_the_table_with_another_server_running_still_needs_the_restart()
+    {
+        var ex = SessionNotes.Unreachable([5148], [(21332, new DateTime(2026, 11, 13, 7, 54, 3))],
+            only: Look(TimeSpan.FromMinutes(8), window: true), now: Now);
+        Assert.Contains("waiting does not help", ex.Message);
+        Assert.Contains("start it again from its exe", ex.Hint);
+        Assert.DoesNotContain("still starting", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void A_windowed_SOLIDWORKS_out_of_the_table_names_another_privilege_level()
+    {
+        // An instance run "as administrator" registers where a server at the user's level can't read it: the same restart.
+        var ex = SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromMinutes(8), window: true), now: Now);
+        Assert.Contains("as administrator", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void A_windowed_SOLIDWORKS_a_server_reached_before_keeps_the_left_the_table_wording()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], reachedPid: 5148, only: Look(TimeSpan.FromMinutes(8), window: true), now: Now);
+        Assert.Contains("left the COM running object table", ex.Message);
+        Assert.Contains("waiting does not help", ex.Message); // one wording for one state: the same tail and hint
+        Assert.Contains("save their work from SOLIDWORKS' own window", ex.Hint);
+    }
+
+    [Theory]
+    [InlineData(false)] // two processes
+    [InlineData(true)]  // a start time that can't be read
+    public void A_windowed_SOLIDWORKS_of_unknown_age_or_beside_another_may_still_be_starting(bool unknownStart)
+    {
+        var ex = unknownStart
+            ? SessionNotes.Unreachable([5148], [], only: new SwProcessLook(5148, null, true, null), now: Now)
+            : SessionNotes.Unreachable([5148, 6392], [], only: Look(TimeSpan.FromMinutes(8), window: true), now: Now);
+        Assert.Contains("may still be starting", ex.Message);
+    }
+
     [Fact]
     public void A_process_that_is_gone_has_no_window() =>
         Assert.False(SessionNotes.HasVisibleWindow(int.MaxValue - 7));

@@ -50,8 +50,12 @@ public static class SessionNotes
         return new SwProcessLook(pid, StartTime(pid), HasVisibleWindow(pid), workingSet);
     }
 
-    /// <summary>How old a windowless SOLIDWORKS out of the table is before it is named a leftover (S150 a).</summary>
-    public static readonly TimeSpan LeftoverAge = TimeSpan.FromMinutes(3);
+    /// <summary>
+    /// How long the one SOLIDWORKS out of the table may still be starting: past it, a windowless one is a leftover of a closed
+    /// SOLIDWORKS (S150 a), one with a window is out of the table for good (S189). 963 starts from the exe entered the table
+    /// in 5 to 15 s (probe of 2026-12-20).
+    /// </summary>
+    public static readonly TimeSpan StartupAge = TimeSpan.FromMinutes(3);
 
     /// <summary>The other solidworks-mcp processes on this machine (an older build, another session), with their start time.</summary>
     public static IReadOnlyList<(int Pid, DateTime? Started)> OtherServerProcesses()
@@ -112,9 +116,10 @@ public static class SessionNotes
     /// running, the error names it (S60 b): it may have started SOLIDWORKS at its own privilege level, or hold it in a call.
     /// A SOLIDWORKS started through COM (<paramref name="startedThroughCom"/>) is never "still starting" (S89), nor one a
     /// server process had reached (<paramref name="reachedPid"/>, the same pid and start time): it left the table (S231).
-    /// The one process (<paramref name="only"/>) with no visible window, <see cref="LeftoverAge"/> old or more at
+    /// The one process (<paramref name="only"/>) with no visible window, <see cref="StartupAge"/> old or more at
     /// <paramref name="now"/>, is a leftover of a closed SOLIDWORKS, reached before or not: it has no window to save from
-    /// (S150 a).
+    /// (S150 a). With a window and as old, never reached, it is out of the table for good, with the same restart as one that
+    /// left it (S189).
     /// </summary>
     public static SwException Unreachable(IReadOnlyList<int> solidWorksPids, IReadOnlyList<(int Pid, DateTime? Started)> otherServers,
         bool startedThroughCom = false, int? reachedPid = null, SwProcessLook? only = null, DateTime? now = null)
@@ -132,16 +137,21 @@ public static class SessionNotes
                 (otherServers.Count == 0 ? "" : "If that is another session's process, " + dontEnd) +
                 "Ask the user to close that SOLIDWORKS (saving their work; with no window shown, end SLDWORKS.exe) and start " +
                 "SOLIDWORKS from its exe, then call sw_connect.");
-        if (solidWorksPids.Count == 1 && only is { HasVisibleWindow: false, Started: { } since } look && look.Pid == solidWorksPids[0]
-            && (now ?? DateTime.Now) - since is var age && age >= LeftoverAge)
+        // The one process, past its start-up: its age read, or null.
+        SwProcessLook? past = solidWorksPids.Count == 1 && only is { Started: { } st } l && l.Pid == solidWorksPids[0]
+            && (now ?? DateTime.Now) - st >= StartupAge ? only : null;
+        if (past is { HasVisibleWindow: false } look)
             return new SwException(ErrorCodes.NotConnected,
-                head + "it is a leftover of a closed SOLIDWORKS: no window, started " +
-                $"{since.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)} ({Ago(age)})" +
+                head + "it is a leftover of a closed SOLIDWORKS: no window, started " + StartedAgo(look, now) +
                 (look.WorkingSetBytes is long ws ? $", working set {ws >> 20} MB" : "") +
                 ". It does not come back by waiting or by sw_connect.",
                 $"Ask the user to end SLDWORKS.exe (pid {look.Pid}) and start SOLIDWORKS from its exe, then call sw_connect.");
         if (reachedPid is int reached)
             return LeftTheTable(reached, "a server process had reached it");
+        if (past is { } windowed)
+            return OutOfTable($"SOLIDWORKS (pid {windowed.Pid}) runs with its window, started {StartedAgo(windowed, now)}, but is not " +
+                "in the COM running object table that this server reaches it through, where a SOLIDWORKS started from its exe " +
+                "registers within seconds (unless it runs 'as administrator' and this server does not, or the other way round)");
         return new SwException(ErrorCodes.NotConnected,
             head + "it may still be starting, " +
             (otherServers.Count == 0
@@ -175,11 +185,22 @@ public static class SessionNotes
     private static string Ago(TimeSpan age) =>
         age.TotalMinutes < 120 ? $"{(int)age.TotalMinutes} min ago" : $"{(int)age.TotalHours} h ago";
 
+    private static string StartedAgo(SwProcessLook look, DateTime? now) =>
+        $"{look.Started!.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)} " +
+        $"({Ago((now ?? DateTime.Now) - look.Started!.Value)})";
+
     /// <summary>A SOLIDWORKS that runs on but left the running object table a server had reached it through (S231).</summary>
     private static SwException LeftTheTable(int pid, string how, Exception? inner = null) =>
+        OutOfTable($"SOLIDWORKS (pid {pid}) still runs but has left the COM running object table that this server reached it " +
+                   $"through ({how})", inner);
+
+    /// <summary>
+    /// One state, one wording: a SOLIDWORKS with its window that no call reaches through the running object table, whether it
+    /// left it (S231) or never entered it past its start-up (S189). <paramref name="what"/> says which.
+    /// </summary>
+    private static SwException OutOfTable(string what, Exception? inner = null) =>
         new(ErrorCodes.NotConnected,
-            $"SOLIDWORKS (pid {pid}) still runs but has left the COM running object table that this server reached it through " +
-            $"({how}): no call reaches it again, and neither sw_connect nor reconnecting the server recovers it.",
+            what + ": no call reaches it, waiting does not help, and neither sw_connect nor reconnecting the server recovers it.",
             "Stop calling tools that need SOLIDWORKS. Ask the user to save their work from SOLIDWORKS' own window, close it " +
             "(end SLDWORKS.exe if it won't close) and start it again from its exe, then call sw_connect.", inner);
 
