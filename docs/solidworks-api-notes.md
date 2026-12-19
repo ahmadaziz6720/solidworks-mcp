@@ -896,8 +896,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - per configuration (VERIFIED 2026-12-18, 2023 SP3): `GetConfigurationOption(i)` is 1 (`swThisConfiguration`) for a row
     with a value per configuration, 2 for one for all; `SetEquationAndConfigurationOption(i, text, 1, null)` changes the
     active configuration's only (option 1 after, from a row for all too), 2 = all, as the assignment; 3 with a `string[]`
-    of names returned -1 and changed nothing. Another configuration's text reads only with it shown
-    (`ShowConfiguration2`), from a manager taken **after** that: one taken before keeps the texts it was taken with;
+    of names returned -1 and changed nothing. It **returns the row's index** when done (0 only for the first row), -1
+    when refused (a bad text, an index past the last), the row then unchanged (VERIFIED 2026-12-19). Another
+    configuration's text reads only with it shown (`ShowConfiguration2`), from a manager taken **after** that: one
+    taken before keeps the texts it was taken with;
   - `GlobalVariable(i)`, `Value(i)`, `Delete(i)`, `GetCount()`;
   - always write units, since bare numbers are document units.
 - **Configurations.** `IConfigurationManager.AddConfiguration2(...)` / `IModelDoc2.AddConfiguration3(name, "", "", 0)`

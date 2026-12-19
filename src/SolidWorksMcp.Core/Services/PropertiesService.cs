@@ -874,7 +874,11 @@ public sealed partial class PropertiesService(SwSession session)
             int at = prevs[i] is null ? -1 : IndexOfEquation(em, p.Key);
             // Assigning Equation(i) updates in place, in every configuration (VERIFIED, S252's probe: option 2 after).
             if (at >= 0 && !thisOnly) em.Equation[at] = p.Text;
-            else if (at >= 0 ? em.SetEquationAndConfigurationOption(at, p.Text, cfg, null) != 0 : em.Add2(-1, p.Text, true) < 0)
+            // SetEquationAndConfigurationOption returns the row's index, -1 when refused (VERIFIED, S252's second probe; read
+            // as "0 = done" it refused every row past the first over a value it had written). A row that reads the new text
+            // all the same is written, and the checks below judge it: never an error over a changed model.
+            else if ((at >= 0 ? em.SetEquationAndConfigurationOption(at, p.Text, cfg, null) : em.Add2(-1, p.Text, true)) < 0 &&
+                     !(at >= 0 && EquationText.SameText(em.Equation[at] ?? "", p.Text)))
             {
                 var (why, hint) = EquationText.Refused(p.Key, p.Expr, p.IsDim, SwStarted(ctx), OtherServers());
                 if (misreadBefore.Count > 0 && !why.Contains("SOLIDWORKS function")) // S92: the state, not the expression

@@ -354,7 +354,7 @@ internal static class TestHooks
     /// <summary>
     /// Activates <paramref name="cfg"/> and sets the global variable <paramref name="name"/> (mm) in that configuration only
     /// (IEquationMgr.SetEquationAndConfigurationOption, swThisConfiguration), then rebuilds; no tool sets a global per
-    /// configuration yet (S252). Returns the call's status (0 = done).
+    /// configuration yet (S252). Returns what the call returns: the row's index when done, -1 when refused.
     /// </summary>
     public static Task<int> SetGlobalInConfigAsync(SwSession s, string doc, string cfg, string name, double mm) =>
         s.RunAsync("test_global_in_config", ctx =>

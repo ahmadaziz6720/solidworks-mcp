@@ -273,6 +273,31 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Equation_set_with_this_on_a_row_past_the_first_writes_it_and_says_so()
+    {
+        // S252 again: SetEquationAndConfigurationOption returns the row's index, so every row past the first read as refused:
+        // FEATURE_FAILED "rejected ... though valid" with a restart hint, over a value already written and not put back.
+        string part = await HoledBlockAsync("cfg_eqrow");
+        string start = (await P.ConfigListAsync(part)).Active;
+        await P.EquationSetAsync(part, "\"A\"", "3mm");
+        await P.EquationSetAsync(part, "\"L\"", "20mm"); // row 1
+        await P.EquationSetAsync(part, "D1@Boss-Extrude1", "\"L\"");
+        await P.EquationSetAsync(part, "\"T\"", "5mm"); // row 3, drives nothing
+        await P.ConfigAddAsync(part, "Second", activate: true); // just added, active
+
+        var one = await P.EquationSetAsync(part, "L", "18mm", "this");
+        Assert.Equal(["Second"], one.Configurations);
+        Assert.Contains(one.Checks, c => c.Contains("'Second' only"));
+        Assert.Equal(Block(18, true) - Block(20, true), one.VolumeDeltaMm3!.Value, V);
+        var zero = await P.EquationSetAsync(part, "T", "0mm", "this");
+        Assert.Equal(5.0, zero.Previous!.Value);
+        Assert.Equal(0.0, zero.Equation.Value);
+        Assert.Equal(18.0, await GlobalInAsync(part, "Second", "L"));
+        Assert.Equal(20.0, await GlobalInAsync(part, start, "L"));
+        Assert.Equal(5.0, await GlobalInAsync(part, start, "T"));
+    }
+
+    [Fact]
     public async Task A_table_read_after_reopening_gives_each_configuration_its_own_length()
     {
         // S263's first suspect, held: values set per configuration read right without activating, after a reopen too.
