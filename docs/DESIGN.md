@@ -266,7 +266,10 @@ call. They come back in `warnings[]`.
   assembly with a component file missing as changed. The flag is never cleared (only a save clears it, and a wrong clear
   would lose an edit): a read call that sets it with the update stamp unchanged, and `doc_open`'s opening, are named as
   `dirtyOnlyFrom` (`doc_list`, `sw_status`, a document result) and in `doc_close`'s text, while the document stays dirty
-  and its stamp reads so; a write of the server's drops the name, and `vba_run` never gives it.
+  and its stamp reads so; a write of the server's drops the name, and `vba_run` never gives it. A drawing with a detail
+  view is marked changed by every export (S139): `model_export` saves an owned drawing that was clean before it again in
+  place, and names the flag on any other (in a drawing the name says an edit since is not ruled out, as a drawing's edits
+  leave its stamp as it was); a cut-list table names the flag it sets on its weldment part.
 - **Persistence.** The registry is persisted per SolidWorks session (`registry-<swPid>-<swStartTicks>.json`), so a
   restarted server re-claims what it created.
 - **Undo.** `doc_undo` is allowed only when the document's update stamp still equals the one recorded after the server's

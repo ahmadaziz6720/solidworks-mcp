@@ -789,6 +789,7 @@ public sealed class ExportService(SwSession session)
         bool keep = false;
         var settings = new List<string>();
         var start = DateTime.UtcNow;
+        bool cleanDrawing = kind == ExportDocs.Drawing && !SafeFlag(d); // S139
         try
         {
             int errors = 0, warnings = 0;
@@ -838,6 +839,7 @@ public sealed class ExportService(SwSession session)
             details.Checks = [$"new file written by this call ({fi.Length} bytes)", .. details.Checks ?? []];
             ctx.Paths.RecordWritten(written);
             keep = true;
+            if (cleanDrawing && SaveAgain(ctx, d) is { } again) details.Checks = [.. details.Checks, again];
             return new ExportResult
             {
                 Doc = ctx.Title(d),
@@ -865,6 +867,41 @@ public sealed class ExportService(SwSession session)
                     ctx.Warn($"The previous file could not be put back; it is at '{aside}'.");
             }
         }
+    }
+
+    private static bool SafeFlag(IModelDoc2 d)
+    {
+        try { return d.GetSaveFlag(); }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return true; /* unknown: never saved again */ }
+    }
+
+    /// <summary>
+    /// S139, VERIFIED 2026-12-20 on 2023 SP3: SOLIDWORKS marks a drawing with a detail view changed on every SaveAs3 as a
+    /// copy (PDF, DXF; with or without export data), its update stamp unchanged; a save clears it. A drawing that was clean
+    /// before the export, that the server owns and may save in place, is saved again so it reads as it was: its file then
+    /// holds what the server's own save wrote, nothing more. Any other (the user's, opened read-only) keeps the flag, which
+    /// the read call names (S251). Null when nothing was saved.
+    /// </summary>
+    private static string? SaveAgain(SwContext ctx, IModelDoc2 d)
+    {
+        try
+        {
+            if (!d.GetSaveFlag()) return null;
+            string path = DocumentRegistry.SafePath(d);
+            if (ctx.Documents.Find(d) is not { Class: DocClass.Owned, ReadOnly: false } || OpenService.SafeReadOnly(d) ||
+                path.Length == 0 || !File.Exists(path))
+                return null;
+            int e = 0, w = 0;
+            if (!d.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref e, ref w) || e != 0 || d.GetSaveFlag())
+            {
+                ctx.Warn($"SOLIDWORKS marked '{ctx.Title(d)}' changed during the export, and saving it again in place failed ({DocumentService.SaveErrors(e)}): " +
+                         "nothing was changed in it; save it, or close it with discard.");
+                return null;
+            }
+            return $"saved again in place: SOLIDWORKS marked the drawing changed during the export (it does so for a detail view), " +
+                   "with no change in it, and it was clean before";
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; /* the export stands; S251 names the flag */ }
     }
 
     /// <summary>The model's extents in mm (for the STL unit check); refuses an export of a model without geometry.</summary>

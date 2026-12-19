@@ -38,6 +38,16 @@ public class SaveFlagTests
     }
 
     [Fact]
+    public void In_a_drawing_the_name_says_an_edit_since_is_not_ruled_out()
+    {
+        // S139: a drawing's edits leave its update stamp as it was, so the stamp cannot end the name there.
+        var r = SaveFlag.AfterRead(null, false, false, 104, true, 104, "model_export", false, drawing: true);
+        Assert.Contains("model_export", r!.Value.By);
+        Assert.Contains("not ruled out", r.Value.By);
+        Assert.DoesNotContain("not ruled out", SaveFlag.AfterRead(null, false, false, 104, true, 104, "model_export", false)!.Value.By);
+    }
+
+    [Fact]
     public void A_change_since_or_a_save_ends_the_name()
     {
         (string, int)? r = (SaveFlag.Read(Call), 106);

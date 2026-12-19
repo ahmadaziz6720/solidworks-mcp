@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1360,8 +1360,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S60 (e): committed (S275; fields in MB, the warning in `warnings`, the plan's thresholds as written; the warning not made live; Sonnet, 115k tokens, 4 min, 30 calls; a5a24bb)
 - [x] S81: committed (the three reads named did not move the stamp here, `vba_run` did; a read now records, as seen only, the stamp of documents clean at its bind; the plan's test kept as a guard; default model, 199k tokens, 12.5 min, 95 calls; 835e8f9)
 - [x] S267: committed (the discard's stamp was already the server's; the fault was `doc_undo`'s refusal, now `NOT_SUPPORTED` naming the discard by an `EndsAt` in the undo record; default model, 148k tokens, 7 min, 59 calls; 8382e98)
-- [x] S251: probed (found: `asm_interference`'s `Done()` sets the save flag, the stamp unchanged, and an assembly with a missing component opens dirty; the other reads set nothing, the pending-rebuild open and another configuration's insert not reproduced; the flag kept and named as `dirtyOnlyFrom`, `SwContext.FlagSetBy` left for S139; the subagent cut by the 5-hour usage limit and resumed by `SendMessage` after its reset; default model, the resumed half 234k tokens, 8.5 min, 46 calls)
-- [ ] S139: probed
+- [x] S251: probed (found: `asm_interference`'s `Done()` sets the save flag, the stamp unchanged, and an assembly with a missing component opens dirty; the other reads set nothing, the pending-rebuild open and another configuration's insert not reproduced; the flag kept and named as `dirtyOnlyFrom`, `SwContext.FlagSetBy` left for S139; the subagent cut by the 5-hour usage limit and resumed by `SendMessage` after its reset; default model, the resumed half 234k tokens, 8.5 min, 46 calls; e1a7300)
+- [x] S139: probed (found: a drawing with a detail view is marked changed by every export, its stamp unchanged; a cut-list table marks its part; the weldment rebuild case not reproduced; an owned drawing clean before the export saved again in place, any other's flag named; one SOLIDWORKS restart for S92's state; default model, 198k tokens, 20 min, 99 calls)
 - [ ] S149 (b) and (c): committed
 - [ ] S177 (a) and (b): committed
 - [ ] S193: committed
@@ -3218,27 +3218,6 @@ Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a wa
 Met again 2026-12-15 in another form (findings 2026-12-15, "a welded tube frame", point 12),
 build `20261214-135811`: `doc_open {readOnly:true}` of subassemblies a top assembly had loaded
 gave one "owned, readOnly was not applied" and two `foreign`.
-
-### S139 - A drawing saved by `doc_save` as and exported to PDF reads `dirty: true`, and `doc_close` is refused `DIRTY` - OPEN 2026-11-24
-
-Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
-14. A drawing saved by `doc_save {mode:"as"}` and then exported to PDF read `dirty: true`,
-and `doc_close` was refused `DIRTY`, with no change made in between. Which call set the flag
-(the save as, the export) is not known. Not S60 (a), the other way round (there
-`dirty:false` over unsaved work). Small.
-
-Proposed: a probe first: which call sets a drawing's flag after a save; then the call that
-sets it says so, or leaves the flag as it found it. Local. Not decided.
-Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
-behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
-for the next plan.
-Met again 2026-11-24 (findings 2026-11-24, "a multi-body envelope part from a vendor
-drawing", point 6), build `20261124-174916`, on a part: `doc_close {save:false}` of a
-weldment part saved in place earlier was refused `DIRTY` after its drawing had been opened,
-rebuilt, saved and closed, the part not edited since its save; closed with `save: true`.
-Likely the drawing's rebuild updating the cut list. New: a part a drawing uses, not only the
-drawing, reads dirty after calls that edited nothing in it.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first of which call sets the flag (an extra the owner chose) (`## Run 2026-11-27`).
 
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
@@ -5728,5 +5707,80 @@ Unit tests 447/447 (four new, `SaveFlagTests`); `check_repo` ok. Not run: `--che
 catalog test (no description changed).
 Made stricter: none; a result field and a sentence in `doc_close`'s text, the flag and the refusal as
 they were.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S139 - A drawing saved by `doc_save` as and exported to PDF reads `dirty: true`, and `doc_close` is refused `DIRTY` - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+14. A drawing saved by `doc_save {mode:"as"}` and then exported to PDF read `dirty: true`,
+and `doc_close` was refused `DIRTY`, with no change made in between. Which call set the flag
+(the save as, the export) is not known. Not S60 (a), the other way round (there
+`dirty:false` over unsaved work). Small.
+
+Proposed: a probe first: which call sets a drawing's flag after a save; then the call that
+sets it says so, or leaves the flag as it found it. Local. Not decided.
+Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
+behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
+for the next plan.
+Met again 2026-11-24 (findings 2026-11-24, "a multi-body envelope part from a vendor
+drawing", point 6), build `20261124-174916`, on a part: `doc_close {save:false}` of a
+weldment part saved in place earlier was refused `DIRTY` after its drawing had been opened,
+rebuilt, saved and closed, the part not edited since its save; closed with `save: true`.
+Likely the drawing's rebuild updating the cut list. New: a part a drawing uses, not only the
+drawing, reads dirty after calls that edited nothing in it.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first of which call sets the flag (an extra the owner chose) (`## Run 2026-11-27`).
+Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6: the save flag and update stamp of
+every open document after each call. A one-sheet drawing of four standard views: `doc_save` as,
+`doc_list`, `drw_info`, `model_export` to PDF (the drawing active or not) and to PNG left it clean.
+A 1:2 front view with a section, a detail and a hole table, saved as: the PDF export set the flag,
+the stamp unchanged; the same with a second sheet, and on the drawing opened from its file. One
+drawing per element: only the detail view's. Step by step: any `SaveAs3` as a copy (PDF with or
+without export data, PDF of the current sheet, DXF) set it; `GetExportFileData`, `SetSheets`, a
+redraw and `ActivateSheet` did not; `Save3` cleared it each time. A drawing's stamp stayed as it was
+with views added (it moved with a sheet added). `doc_rebuild` of a drawing sets its flag (a write
+that reports its rebuild). The part: a weldment drawing opened from its file, rebuilt, force-rebuilt,
+saved, exported and closed left its part clean (not reproduced); `drw_table_add {kind:"cut_list"}`
+set the part's flag, its stamp unchanged.
+Cause: SOLIDWORKS marks a drawing with a detail view changed on every export, and a weldment part
+changed when a cut-list table of it is inserted, with nothing in either to save. S251's record named
+the export (`dirtyOnlyFrom` "this server's model_export (a read)"), but the drawing stayed dirty, and
+in a drawing the stamp that record holds by does not move with an edit; the part's flag had no word.
+Fix: `model_export` (and `model_export_all`, the same path) saves a drawing again in place when the
+export set its flag, if it was clean before, the server owns it and may save it (not opened
+read-only, its file on disk), with the check "saved again in place: …"; a failed save warns. Any
+other drawing keeps the flag, named by S251's record, whose text in a drawing adds "a drawing's
+edits leave its update stamp as it was, so one since is not ruled out" (`SaveFlag.Read(call,
+drawing)`). `drw_table_add` cut_list names the part's flag when the part was clean before and its
+stamp did not move (`SwContext.FlagSetBy`, `SaveFlag.CutListTable`), with a check line.
+`docs/DESIGN.md` §3.7.
+Decided 2026-12-20 by the run, not the owner: an owned drawing clean before the export is saved
+again in place, the flag left as found, because it was clean when the call began, so the save writes
+only what the server's own save wrote and what the export marked, and no edit of the user's is lost
+or taken in; the user's drawings, adopted ones and ones opened read-only are not saved (a read call
+does not write the user's file), their flag named.
+Decided 2026-12-20 by the run, not the owner: in a drawing the name says an edit since is not ruled
+out, because a drawing's edits (a view) leave its update stamp as it was, and "no change on record
+since" alone would say more than the server can see.
+Decided 2026-12-20 by the run, not the owner: `doc_rebuild` of a drawing setting its flag is left as
+it is, because it is a write that reports its rebuild; the part read dirty after its drawing's
+rebuild (met 2026-11-24) was not reproduced: met again, it comes back to Open with `doc_list`
+before and after each call.
+Test before: `DrawingLiveTests.An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named`
+(a block with a hole, a 1:2 front view and a 2:1 detail, saved as, exported to PDF, `doc_list`,
+`doc_close`; the drawing opened read-only and exported, its flag named, its file not written; a
+weldment frame's cut-list table, the part named) failed: "doc_list after the export: dirty True,
+dirtyOnlyFrom 'this server's model_export (a read)'".
+Tests after: live, 24/24: the one above; `DrawingLiveTests`
+`Standard_views_have_the_block_proportions_without_overlaps_and_export_to_pdf`,
+`Cut_list_table_lists_a_frames_members_and_weld_symbols_read_back`; `ExportLiveTests`
+`Images_pdf_and_edrawings_are_written`, `Drawing_formats_need_a_drawing`;
+`AssemblyLiveTests.Release_package_writes_a_step_per_model_the_drawing_pdf_the_flat_dxf_and_the_bom`;
+S251's 18 (its item), `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
+on a rerun after a SOLIDWORKS restart (its first run met S92's refused equation). Unit tests
+448/448 (one new, `SaveFlagTests`); `check_repo` ok. Not run: `--check-catalog` and the catalog test
+(no description changed).
+Made stricter: none; a check line in `model_export` and `drw_table_add` results, a save in place of
+an owned drawing the export marked changed, and a longer name in a drawing.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

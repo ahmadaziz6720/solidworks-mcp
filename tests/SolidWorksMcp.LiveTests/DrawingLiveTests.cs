@@ -1076,6 +1076,57 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, bad.Code);
     }
 
+    /// <summary>
+    /// S139, probed 2026-12-20: SOLIDWORKS 2023 marks a drawing with a detail view changed on every export (SaveAs3 as a
+    /// copy: PDF, DXF), its update stamp unchanged, and a weldment part changed when a cut-list table of it is inserted. A
+    /// drawing the server saved itself is saved again in place after the export, so it reads as it was; one it may not save
+    /// (opened read-only) keeps the flag, named; the part's flag is named.
+    /// </summary>
+    [Fact]
+    public async Task An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named()
+    {
+        var (_, path) = await BlockAsync("drw_s139", hole: true);
+        string drw = await DrawingAsync("drw_s139");
+        var front = (await Drw.ViewsStandardAsync(path, ["front"], "1:2", drw)).Views[0];
+        var b = front.ModelBoxMm!;
+        await Drw.DetailAsync(front.Name, [b[2] - 5, b[3] - 5], 8, "2:1", null, null, drw);
+        string file = (await Docs.SaveAsync(drw, "as", Path.Combine(_dir, "drw_s139.slddrw"), false)).SavedTo!;
+        async Task<DocInfo> Listed(string h) => (await Docs.ListAsync()).Documents.Single(d => d.Handle == h);
+        Assert.False((await Listed(drw)).Dirty);
+
+        var pdf = await new ExportService(S).ExportAsync(new ExportRequest { Doc = drw, Path = Path.Combine(_dir, "drw_s139.pdf") });
+        var l = await Listed(drw);
+        Assert.False(l.Dirty, $"doc_list after the export: dirty {l.Dirty}, dirtyOnlyFrom '{l.DirtyOnlyFrom}'");
+        Assert.Contains(pdf.Details.Checks!, c => c.Contains("saved again in place", StringComparison.Ordinal));
+        await Docs.CloseAsync(drw, save: false, discard: false); // no DIRTY
+
+        // Opened read-only, the server may not save it: the flag stays, named, and the file is not written.
+        var o = await new OpenService(S).OpenAsync(file, true, null);
+        _drawings.Add(o.Document.Handle);
+        var written = File.GetLastWriteTimeUtc(file);
+        var pdf2 = await new ExportService(S).ExportAsync(new ExportRequest { Doc = o.Document.Handle, Path = Path.Combine(_dir, "drw_s139_ro.pdf") });
+        Assert.DoesNotContain(pdf2.Details.Checks!, c => c.Contains("saved again", StringComparison.Ordinal));
+        l = await Listed(o.Document.Handle);
+        Assert.True(l.Dirty);
+        Assert.Contains("model_export", l.DirtyOnlyFrom ?? "");
+        Assert.Contains("not ruled out", l.DirtyOnlyFrom ?? ""); // a drawing's edits leave its stamp as it was
+        Assert.Equal(written, File.GetLastWriteTimeUtc(file));
+        await Docs.CloseAsync(o.Document.Handle, save: false, discard: false);
+
+        // A cut-list table marks the weldment part changed: named on the part.
+        string frame = await NewPartAsync("drw_s139_frame");
+        await Sk.StartAsync(frame, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(frame, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 400, HeightMm = 300 }]);
+        await new WeldmentService(S).MemberAsync(new WeldmentMemberRequest { Doc = frame, Type = "square tube", Size = "40x40x4" });
+        var saved = await Docs.SaveAsync(frame, "as", Path.Combine(_dir, "drw_s139_frame.sldprt"), false);
+        string drw2 = await DrawingAsync("drw_s139_frame");
+        var top = (await Drw.ViewsStandardAsync(saved.SavedTo, ["top"], "1:5", drw2)).Views.Single();
+        Assert.False((await Listed(frame)).Dirty);
+        await Drw.TableAddAsync(new DrwTableRequest { Doc = drw2, Kind = "cut_list", View = top.Name });
+        l = await Listed(frame);
+        Assert.True(l.Dirty && l.DirtyOnlyFrom?.Contains("drw_table_add") == true, $"the part after the cut-list table: dirty {l.Dirty}, dirtyOnlyFrom '{l.DirtyOnlyFrom}'");
+    }
+
     [Fact]
     public async Task Dimensions_that_cannot_be_drawn_are_refused()
     {

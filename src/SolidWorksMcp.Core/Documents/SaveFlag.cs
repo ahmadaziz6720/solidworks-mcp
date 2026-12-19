@@ -11,8 +11,19 @@ internal static class SaveFlag
     /// <summary>What doc_open records of a document that reads changed as soon as it opened.</summary>
     public const string Opened = "this server's doc_open (it read changed as soon as it opened)";
 
-    /// <summary>What a read call records when it set the flag: its name.</summary>
-    public static string Read(string call) => $"this server's {call} (a read)";
+    /// <summary>
+    /// What a read call records when it set the flag: its name. A drawing's own edits (a view, a note) leave its update stamp
+    /// as it was (S139), so the record cannot rule one out there, and says so.
+    /// </summary>
+    public static string Read(string call, bool drawing = false) =>
+        drawing ? $"this server's {call} (a read; a drawing's edits leave its update stamp as it was, so one since is not ruled out)"
+                : $"this server's {call} (a read)";
+
+    /// <summary>
+    /// S139: what drw_table_add records on a weldment part when its cut-list table set the part's flag (VERIFIED 2026-12-20
+    /// on 2023 SP3, the part's update stamp unchanged).
+    /// </summary>
+    public const string CutListTable = "this server's drw_table_add (SOLIDWORKS marks a weldment part changed when a cut-list table of it is inserted)";
 
     /// <summary>
     /// The call that alone set the flag, while the record holds: the document still dirty and its update stamp the one the
@@ -27,10 +38,10 @@ internal static class SaveFlag
     /// change the document (vba_run, <paramref name="mayEdit"/>) is no longer "only a read": the record goes.
     /// </summary>
     public static (string By, int Stamp)? AfterRead((string By, int Stamp)? record, bool held, bool dirtyBefore, int stampBefore,
-        bool dirty, int stamp, string call, bool mayEdit)
+        bool dirty, int stamp, string call, bool mayEdit, bool drawing = false)
     {
         if (!dirty || mayEdit || stamp != stampBefore) return null;
-        if (!dirtyBefore) return (Read(call), stamp);
+        if (!dirtyBefore) return (Read(call, drawing), stamp);
         return held ? record : null;
     }
 }

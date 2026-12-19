@@ -231,7 +231,7 @@ internal sealed class SwContext
         {
             if (Documents.Find(_doc) is not { } e) return;
             e.FlagOnlyFrom = SaveFlag.AfterRead(e.FlagOnlyFrom, at.Held, at.Dirty, at.Stamp, _doc.GetSaveFlag(), _doc.GetUpdateStamp(),
-                Op.Name, at.MayEdit);
+                Op.Name, at.MayEdit, _doc.GetType() == (int)swDocumentTypes_e.swDocDRAWING);
         }
         catch { /* the document may have been closed, or SOLIDWORKS lost */ }
     }
@@ -245,7 +245,7 @@ internal sealed class SwContext
 
     /// <summary>
     /// S251: names <paramref name="by"/> as what set <paramref name="d"/>'s save flag when it reads dirty now, for a call that
-    /// changes nothing the document saves (doc_open's opening; S139 may record a save or an export so).
+    /// changes nothing the document saves (doc_open's opening; a cut-list table on its weldment part, S139).
     /// </summary>
     internal void FlagSetBy(IModelDoc2 d, string by)
     {

@@ -390,6 +390,7 @@ public sealed partial class DrawingService
             if (c is not null && !configs.Contains(c)) configs.Add(c);
         object? wt = null;
         string? used = null;
+        var partBefore = Safe(() => (Dirty: model.GetSaveFlag(), Stamp: model.GetUpdateStamp()), (Dirty: true, Stamp: 0)); // S139
         d.ClearSelection2(true);
         foreach (var c in configs)
         {
@@ -416,6 +417,12 @@ public sealed partial class DrawingService
         }
         checks.Add($"{rows.Count} row(s), one per cut-list item of '{Path.GetFileName(DocumentRegistry_SafePath(model))}'" +
                    (string.IsNullOrEmpty(used) ? "" : $" (configuration {used})"));
+        // S139: SOLIDWORKS marks the part changed for the table, its update stamp unchanged: named on the part (S251).
+        if (!partBefore.Dirty && Safe(() => model.GetSaveFlag() && model.GetUpdateStamp() == partBefore.Stamp, false))
+        {
+            ctx.FlagSetBy(model, Documents.SaveFlag.CutListTable);
+            checks.Add($"SOLIDWORKS marked '{ctx.Title(model)}' changed for the table, with no edit in it (doc_list names it)");
+        }
         d.GraphicsRedraw2();
         var box = TableCheck(ctx, drw, table, checks);
         return new DrwTableResult
