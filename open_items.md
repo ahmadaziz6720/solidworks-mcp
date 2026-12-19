@@ -1352,7 +1352,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-20 on the owner's word ("lanjut terus ke grup berikutnya jangan berenti atas alasan apapun, lanjut terus, lo bisa restart SW dan server kalau diperlukan, gw izinkan"): the run goes on from group to group in this session, no hand-over after a group's sort (the rule of 2026-11-22 set aside for this run); SOLIDWORKS and the server restarted as needed
 - [x] Group 5 again: full live tests and release (build: `20261220-020103`, tag build-20261220-020103 at 061a072, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-020103`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261218-122110's page saying it was superseded), the Waiting items naming `20261218-122110` moved to it (the 12 of group 5, S252 and S269; release subagent Sonnet, 73k tokens, 2 min, 11 calls); live tests on dcb5431 started 2026-12-19 23:59 by `run-1127\group5b-launch.ps1` through `Win32_Process.Create`, pid 3140, 1.69 GB free before, every class as group 5's list, output `group5b.out.txt` with an `END` line, build `group5b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP5B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, then waited on in the foreground); the commits from 2d8aec1 on not pushed yet. **Live tests done on dcb5431**, `END 0` 2026-12-20 01:59, 2 h, one guard stop (PartFeature after 41 tests, the rest one by one): SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 27/28 (the machine's custom material library, as before), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 02:01 and passed: a flake, as in group 5's first run), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 11/11, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; no tool description changed since build `20261218-122110`. Next: the release
 - [x] Group 5: scenario test, on build `20261220-020103` (session id: 67f07aab-26ef-4bdb-a3b4-98651dbf7385; launcher `run-1127\check5.ps1`, output `check5.out.txt`; 2.35 GB free, SOLIDWORKS pid 948 started from its exe at 01:59; started 02:03 through `Win32_Process.Create`, launcher pid 4408, `EXIT 0` 02:12, 191 calls, entry 21957dc; thirteen held, closed; S194 checked, its hidden body not reached, kept Waiting for the first session that meets one; S271 and S272 new, into group 6, S187 (f) into group 9, S251 met again; the check left a scratch part open, adopted and changed (S187 (f)'s case), SOLIDWORKS restarted from its exe at 02:13 under the grant; sort subagent default model 150k tokens, 3.5 min, 31 calls), its entry committed and sorted
-- [ ] S109: probed
+- [x] S109: probed (not reproduced: about 45 min of load, the table and a kept pointer read every 20 s, no loss; parked again, S231's wording the way out; the "down to zero" release of `CommandInProgress` cutting another client's flag is S238's note, not filed again; default model, 171k tokens, 47.5 min, 92 calls)
 - [ ] S231: committed
 - [ ] S150 (a): committed
 - [ ] S189: probed
@@ -3118,7 +3118,7 @@ leaves its `3DSketch1` shown.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
 
-### S109 - `NOT_CONNECTED` after `asm_component_move` and `doc_rebuild` on a subassembly open beside its parent, SOLIDWORKS responding - OPEN 2026-11-21
+### S109 - `NOT_CONNECTED` after `asm_component_move` and `doc_rebuild` on a subassembly open beside its parent, SOLIDWORKS responding - OPEN 2026-11-21, parked: probed twice, not reproduced; S231 names the way out
 
 Sorted out of the entry of 2026-11-18 ("a shared global variable changed in two parts",
 point 6), on build `20261118-060615`. In an assembly's limit-mate configuration a component
@@ -3192,6 +3192,38 @@ other server was ended; only a restart did.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Probed 2026-12-20 by the run, not reproduced (about 45 minutes of load). SOLIDWORKS 2023 SP3
+started from its exe, no `-Embedding`, build `20261218-122110`'s server attached throughout. A
+probe process (typed interop, its own STA thread) kept its own pointer and read every 20 s the
+running object table (SOLIDWORKS' `!{clsid}` entry and its documents' file monikers), a fresh
+`GetActiveObject` and the kept pointer (`GetProcessID`, `RevisionNumber`). Load, in order: a
+client that attached and let go (`FinalReleaseComObject`); a client killed while it held
+`CommandInProgress` true, watched past COM's rundown of its references (about 6 min); a client
+killed in the middle of a walk; an assembly of 300 parts of 46 faces (13 800 faces) made and
+walked face by face as `face_list` does (area, normal, box, surface, `GetPersistReference3`):
+by the probe with S238's flag held, three times (86 to 91 s), by the server's own `face_list`
+with a filter matching nothing six times (61 s each, flag held by the server), by the probe
+without the flag over 100 to 110 components beside a server walk, two clients calling at once,
+four times (125 to 152 s), and with the flag beside a server walk (227 s: the server's
+"down to zero" release took the probe's count down mid-walk, S238's note); ten idle minutes,
+then `body_list`; two walks with 3.6 GB held by other processes (SOLIDWORKS paged down to a
+200 MB working set); `sketch_start` on a face, `sketch_add`, a discarding `sketch_finish`.
+SOLIDWORKS' private memory rose from 0.2 to 1.7 GB, its handles stayed about 2 150, it
+responded throughout; the entry stayed, `GetActiveObject` returned 0 and the kept pointer
+answered after every step. What the records already say of the kept pointer: `SwSession`
+keeps `_app` across calls and drops it only when, after a disconnect error, `_app` itself
+fails a probe; "Lost the connection ... (it closed or crashed)" (met 2026-12-17 and
+2026-12-19) is that case, and `0x800706B5`, not a disconnect error for `ComArgs.IsDisconnect`,
+left `_app` kept and tried again on each call, failing every time (`sw_status` five times,
+2026-12-11). So the server's own pointer was tried after the table lost it and never
+answered: `RPC_S_UNKNOWN_IF` is SOLIDWORKS' side no longer knowing the interface, not a client
+state, and no pointer kept or taken again (the table has none) can recover it. No server
+change: nothing found for `sw_connect` to recover. Not tried: an add-in, the welcome pane, a
+`vba_run` relation walk, `asm_mate_add {flip:true}`, sessions of hours.
+Decided 2026-12-20 by the run, not the owner: S109 parked again, taken up when met with
+something new to try (an add-in, the relation walk), and S231's wording is the way out (save
+from SOLIDWORKS' window, restart it), because the probe found no cause and the records show
+that the lost instance cannot be reached again from the server.
 
 ### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - OPEN 2026-11-22
 
