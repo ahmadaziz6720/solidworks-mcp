@@ -1353,8 +1353,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 5 again: full live tests and release (build: `20261220-020103`, tag build-20261220-020103 at 061a072, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-020103`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261218-122110's page saying it was superseded), the Waiting items naming `20261218-122110` moved to it (the 12 of group 5, S252 and S269; release subagent Sonnet, 73k tokens, 2 min, 11 calls); live tests on dcb5431 started 2026-12-19 23:59 by `run-1127\group5b-launch.ps1` through `Win32_Process.Create`, pid 3140, 1.69 GB free before, every class as group 5's list, output `group5b.out.txt` with an `END` line, build `group5b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP5B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, then waited on in the foreground); the commits from 2d8aec1 on not pushed yet. **Live tests done on dcb5431**, `END 0` 2026-12-20 01:59, 2 h, one guard stop (PartFeature after 41 tests, the rest one by one): SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 27/28 (the machine's custom material library, as before), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 02:01 and passed: a flake, as in group 5's first run), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 11/11, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; no tool description changed since build `20261218-122110`. Next: the release
 - [x] Group 5: scenario test, on build `20261220-020103` (session id: 67f07aab-26ef-4bdb-a3b4-98651dbf7385; launcher `run-1127\check5.ps1`, output `check5.out.txt`; 2.35 GB free, SOLIDWORKS pid 948 started from its exe at 01:59; started 02:03 through `Win32_Process.Create`, launcher pid 4408, `EXIT 0` 02:12, 191 calls, entry 21957dc; thirteen held, closed; S194 checked, its hidden body not reached, kept Waiting for the first session that meets one; S271 and S272 new, into group 6, S187 (f) into group 9, S251 met again; the check left a scratch part open, adopted and changed (S187 (f)'s case), SOLIDWORKS restarted from its exe at 02:13 under the grant; sort subagent default model 150k tokens, 3.5 min, 31 calls), its entry committed and sorted
 - [x] S109: probed (not reproduced: about 45 min of load, the table and a kept pointer read every 20 s, no loss; parked again, S231's wording the way out; the "down to zero" release of `CommandInProgress` cutting another client's flag is S238's note, not filed again; default model, 171k tokens, 47.5 min, 92 calls; fed0646)
-- [x] S231: committed (`0x800706B5` counted as a disconnect; an interop-free `SessionNotes.Lost` and a marker per reached pid and start time, so a reconnected server names the state too; not made live; default model, 157k tokens, 7 min, 70 calls)
-- [ ] S150 (a): committed
+- [x] S231: committed (`0x800706B5` counted as a disconnect; an interop-free `SessionNotes.Lost` and a marker per reached pid and start time, so a reconnected server names the state too; not made live; default model, 157k tokens, 7 min, 70 calls; 627f5f1)
+- [x] S150 (a): committed (S273; the one process only, a visible window by `EnumWindows` and an age of 3 min the conditions, the working set named; a windowless process reached before is a leftover, narrowing S231's line; not made live; default model, 132k tokens, 4.5 min, 55 calls)
 - [ ] S189: probed
 - [ ] S150 (b): committed
 - [ ] S60 (e): committed
@@ -3452,6 +3452,7 @@ four `NOT_CONNECTED` "may still be starting" over 35 min on a windowless process
 (a)'s rule: a fresh SOLIDWORKS read `MainWindowTitle` empty for 170 s with its top-level window
 already listed by `EnumWindows`, so an empty title is no sign alone; an age of many minutes and
 a working set far below a loaded session's (222 MB) were.
+(a) done in the run of 2026-11-27, group 6, split out as S273 (Waiting).
 
 ### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - OPEN 2026-11-27
 
@@ -5361,5 +5362,67 @@ the killed instance's marker deleted, the new one's written) and
 Made stricter: `0x800706B5` is a disconnect, so the places that swallow a COM error unless it
 is one (`catch when (!ComArgs.IsDisconnect(..))`) let it through to the lost-connection
 answer; "it closed or crashed" is said only of a process that is gone.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S273 - S150 (a): a leftover `SLDWORKS.exe` of a closed SOLIDWORKS, windowless and out of the running object table, read as "may still be starting" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S150 (a), split out of S150 (which stays Open for (b)) in the run of 2026-11-27, group 6.
+After the owner closed SOLIDWORKS (or its window, or `CloseMainWindow` was sent), the one
+`SLDWORKS.exe` stayed: started hours before from its exe (no `-Embedding`), no main window, a
+30 MB working set, `Responding: True`, out of the running object table. `sw_status` and
+`sw_connect` gave `NOT_CONNECTED: ... it may still be starting, or it runs with different
+privileges`, for 35 min and more (2026-11-25, 12-08, 12-11, 12-12), and sessions waited. An
+empty `MainWindowTitle` is no sign alone: a fresh SOLIDWORKS read it empty for 170 s with its
+top-level window already listed by `EnumWindows`.
+Cause: `SessionNotes.Unreachable` looked at no process state but `-Embedding` (S89) and, since
+S231, a marker of an instance reached before; any other process out of the table was "may
+still be starting", whatever its age and window.
+Decided 2026-12-20 by the run, not the owner: the rule reads a visible top-level window of the
+process by `EnumWindows` (`IsWindowVisible`), not `MainWindowHandle` or its title, and the age
+from its start time, 3 minutes or more; the working set is named in the message, not a
+condition, because a fresh SOLIDWORKS shows its window (the splash first) within seconds while
+its title stays empty for minutes, and a working set has no threshold the item settles.
+Decided 2026-12-20 by the run, not the owner: the rule holds for the one `SLDWORKS.exe` only;
+with two or more, or a start time that can't be read, the message stays as it was, because
+which of two is the leftover is S150 (b)'s and an unread age is no evidence.
+Decided 2026-12-20 by the run, not the owner: a windowless process that a server reached
+before is named a leftover rather than S231's "left the table" (whose hint sends the user to
+save from SOLIDWORKS' own window), because a windowless process has no window to save from;
+this narrows S231's "the age and window rules stay theirs, for an instance never reached". The
+`-Embedding` case (S89) keeps its own message, which already says to end a windowless one.
+Decided 2026-12-20 by the run, not the owner: `SessionNotes.Lost` (a call that lost the
+instance) is left as S231 made it, because the leftover is met on the calls after it, which go
+through `Unreachable`, and a process whose window just closed may still be exiting.
+Fix: `SwProcessLook(Pid, Started, HasVisibleWindow, WorkingSetBytes)` (new, in
+`SessionNotes.cs`), read by `SessionNotes.Look(pid)` (`HasVisibleWindow` by `EnumWindows`,
+`Process.WorkingSet64`). `SessionNotes.Unreachable` takes `only` and `now` (plain inputs, for
+S189 to extend) and, after the `-Embedding` case and before the reached one, answers
+`NOT_CONNECTED` "SOLIDWORKS is running (pid …) but can't be reached over COM: it is a leftover
+of a closed SOLIDWORKS: no window, started 2026-11-25 14:40 (4 h ago), working set 30 MB. It
+does not come back by waiting or by sw_connect.", hint "Ask the user to end SLDWORKS.exe (pid
+…) and start SOLIDWORKS from its exe, then call sw_connect." (`SessionNotes.LeftoverAge` 3
+min). `SwSession.Attach` passes `Look` of the one process. `docs/DESIGN.md` §3.3.
+Test before: `SessionNoteTests`, the new cases with `only` and `now` added to `Unreachable`
+but not read, 5 of 40 failed:
+`A_windowless_SOLIDWORKS_hours_old_out_of_the_table_is_a_leftover_never_still_starting`
+"Assert.Contains() Failure: Sub-string not found, String: "SOLIDWORKS is running (pid 5148) but
+can't be reac"···, Not found: "leftover of a closed SOLIDWORKS"" (the "may still be starting"
+text); `A_windowless_SOLIDWORKS_is_a_leftover_from_3_minutes_on` (180 s, 600 s);
+`A_leftover_a_server_reached_before_has_no_window_to_save_from`;
+`A_leftover_of_unread_working_set_is_named_without_it`. The 30 s case passed before as after
+("may still be starting", the guard). Not made live: no outside client can take an instance out
+of the running object table (S231).
+Tests after: `SessionNoteTests` 40/40 (12 new: the 4 h and 30 s cases, 179/180/600 s, a
+visible window, an unknown start, two processes, reached before, no working set, `-Embedding`,
+a gone process has no window); unit tests 414/414; the live tests that call `Attach`,
+`M0LiveTests` `Connect_reports_the_revision`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`, 3/3; `check_repo` ok.
+Probed: `SessionNotes.Look` of the running SOLIDWORKS read `HasVisibleWindow` true (263 MB),
+of a shell with a hidden console false. Not run: `--check-catalog` and the catalog test (no
+description changed).
+Made stricter: none; a windowless process out of the table 3 minutes or more is named a
+leftover where it read "may still be starting".
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

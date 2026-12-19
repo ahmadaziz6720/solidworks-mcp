@@ -285,7 +285,8 @@ public sealed class SwSession : IDisposable
             if (running.Count > 0)
                 throw SessionNotes.Unreachable(running, SessionNotes.OtherServerProcesses(),
                     running.Any(id => SessionNotes.StartedThroughCom(SessionNotes.CommandLine(id))),
-                    running.Cast<int?>().FirstOrDefault(id => ReachedBefore(id!.Value)));
+                    running.Cast<int?>().FirstOrDefault(id => ReachedBefore(id!.Value)),
+                    running.Count == 1 ? SessionNotes.Look(running[0]) : null);
             // Auto-launch only on the very first attach of this process; after a disconnect only sw_connect may launch.
             bool mayLaunch = launch || (Options.AutoLaunch && !_everAttached);
             if (!mayLaunch)

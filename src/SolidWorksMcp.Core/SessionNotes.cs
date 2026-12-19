@@ -6,6 +6,12 @@ using SolidWorksMcp.Core.Win32;
 namespace SolidWorksMcp.Core;
 
 /// <summary>
+/// What the one SOLIDWORKS process out of the running object table shows (S150 a): its start time (local), whether it has a
+/// visible top-level window, and its working set (null when unread). Read by the caller, so the rule takes plain inputs.
+/// </summary>
+public sealed record SwProcessLook(int Pid, DateTime? Started, bool HasVisibleWindow, long? WorkingSetBytes);
+
+/// <summary>
 /// What sw_connect and NOT_CONNECTED say about the processes around the server (S60 b, c). Free of the SolidWorks
 /// interop, so the unit tests compile it in.
 /// </summary>
@@ -21,6 +27,31 @@ public static class SessionNotes
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
     }
+
+    /// <summary>Whether the process has a visible top-level window (EnumWindows; its title may still read empty).</summary>
+    public static bool HasVisibleWindow(int pid)
+    {
+        bool found = false;
+        NativeMethods.EnumWindows((h, _) =>
+        {
+            NativeMethods.GetWindowThreadProcessId(h, out uint owner);
+            if (owner == (uint)pid && NativeMethods.IsWindowVisible(h)) { found = true; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    /// <summary>What the SOLIDWORKS process <paramref name="pid"/> shows for the leftover rule (S150 a).</summary>
+    public static SwProcessLook Look(int pid)
+    {
+        long? workingSet = null;
+        try { using var p = Process.GetProcessById(pid); workingSet = p.WorkingSet64; }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        return new SwProcessLook(pid, StartTime(pid), HasVisibleWindow(pid), workingSet);
+    }
+
+    /// <summary>How old a windowless SOLIDWORKS out of the table is before it is named a leftover (S150 a).</summary>
+    public static readonly TimeSpan LeftoverAge = TimeSpan.FromMinutes(3);
 
     /// <summary>The other solidworks-mcp processes on this machine (an older build, another session), with their start time.</summary>
     public static IReadOnlyList<(int Pid, DateTime? Started)> OtherServerProcesses()
@@ -81,9 +112,12 @@ public static class SessionNotes
     /// running, the error names it (S60 b): it may have started SOLIDWORKS at its own privilege level, or hold it in a call.
     /// A SOLIDWORKS started through COM (<paramref name="startedThroughCom"/>) is never "still starting" (S89), nor one a
     /// server process had reached (<paramref name="reachedPid"/>, the same pid and start time): it left the table (S231).
+    /// The one process (<paramref name="only"/>) with no visible window, <see cref="LeftoverAge"/> old or more at
+    /// <paramref name="now"/>, is a leftover of a closed SOLIDWORKS, reached before or not: it has no window to save from
+    /// (S150 a).
     /// </summary>
     public static SwException Unreachable(IReadOnlyList<int> solidWorksPids, IReadOnlyList<(int Pid, DateTime? Started)> otherServers,
-        bool startedThroughCom = false, int? reachedPid = null)
+        bool startedThroughCom = false, int? reachedPid = null, SwProcessLook? only = null, DateTime? now = null)
     {
         string others = string.Join(", ", otherServers.Select(o => o.Started is { } t
             ? $"pid {o.Pid} since {t.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)}"
@@ -98,6 +132,14 @@ public static class SessionNotes
                 (otherServers.Count == 0 ? "" : "If that is another session's process, " + dontEnd) +
                 "Ask the user to close that SOLIDWORKS (saving their work; with no window shown, end SLDWORKS.exe) and start " +
                 "SOLIDWORKS from its exe, then call sw_connect.");
+        if (solidWorksPids.Count == 1 && only is { HasVisibleWindow: false, Started: { } since } look && look.Pid == solidWorksPids[0]
+            && (now ?? DateTime.Now) - since is var age && age >= LeftoverAge)
+            return new SwException(ErrorCodes.NotConnected,
+                head + "it is a leftover of a closed SOLIDWORKS: no window, started " +
+                $"{since.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)} ({Ago(age)})" +
+                (look.WorkingSetBytes is long ws ? $", working set {ws >> 20} MB" : "") +
+                ". It does not come back by waiting or by sw_connect.",
+                $"Ask the user to end SLDWORKS.exe (pid {look.Pid}) and start SOLIDWORKS from its exe, then call sw_connect.");
         if (reachedPid is int reached)
             return LeftTheTable(reached, "a server process had reached it");
         return new SwException(ErrorCodes.NotConnected,
@@ -129,6 +171,9 @@ public static class SessionNotes
                 "Read sw_status, then retry the call if it did not take effect.", inner);
         return LeftTheTable(pid, how, inner);
     }
+
+    private static string Ago(TimeSpan age) =>
+        age.TotalMinutes < 120 ? $"{(int)age.TotalMinutes} min ago" : $"{(int)age.TotalHours} h ago";
 
     /// <summary>A SOLIDWORKS that runs on but left the running object table a server had reached it through (S231).</summary>
     private static SwException LeftTheTable(int pid, string how, Exception? inner = null) =>

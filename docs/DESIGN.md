@@ -148,8 +148,9 @@ MCP client (Claude Code / Desktop / …)
 
 ### 3.3 Connection lifecycle
 - **Attach** with `GetActiveObject("SldWorks.Application")` (P/Invoke). If SLDWORKS.exe is running but can't be
-  attached (still starting, or a different elevation), the call returns `NOT_CONNECTED` with that diagnosis. **A
-  second instance is never launched.**
+  attached (still starting, or a different elevation), the call returns `NOT_CONNECTED` with that diagnosis. The one
+  SLDWORKS.exe out of the table with no visible top-level window (`EnumWindows`) and started 3 minutes or more before
+  is named a leftover of a closed SolidWorks, to be ended and started again. **A second instance is never launched.**
 - **Launch** happens only through `sw_connect {launch:true}`, or with `SWMCP_AUTO_LAUNCH=1` on the process's first
   attach. It uses COM activation (never `Process.Start`), so SolidWorks isn't a child of the server and survives it. It
   sets `Visible` and `UserControl` to true, then waits for `StartupProcessCompleted`.

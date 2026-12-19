@@ -136,6 +136,94 @@ public class SessionNoteTests
         Assert.DoesNotContain("held by another server process", ex.ToAgentText());
     }
 
+    // S150 (a): after the user closed SOLIDWORKS, its process stayed, out of the table and windowless, hours old with a 30 MB
+    // working set; NOT_CONNECTED said "it may still be starting", for 35 min and more.
+    private static readonly DateTime Now = new(2026, 11, 25, 18, 40, 0);
+
+    private static SwProcessLook Look(TimeSpan age, bool window = false, long? workingSet = 30L << 20) =>
+        new(5148, Now - age, window, workingSet);
+
+    [Fact]
+    public void A_windowless_SOLIDWORKS_hours_old_out_of_the_table_is_a_leftover_never_still_starting()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromHours(4)), now: Now);
+        string text = ex.ToAgentText();
+        Assert.Equal(ErrorCodes.NotConnected, ex.Code);
+        Assert.Contains("leftover of a closed SOLIDWORKS", ex.Message);
+        Assert.Contains("no window", ex.Message);
+        Assert.Contains("started 2026-11-25 14:40 (4 h ago)", ex.Message);
+        Assert.Contains("working set 30 MB", ex.Message);
+        Assert.Contains("end SLDWORKS.exe (pid 5148) and start SOLIDWORKS from its exe", ex.Hint);
+        Assert.DoesNotContain("still starting", text);
+        Assert.DoesNotContain("Wait until", text);
+    }
+
+    [Fact]
+    public void A_windowless_SOLIDWORKS_30_s_old_may_still_be_starting()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromSeconds(30)), now: Now);
+        Assert.Contains("may still be starting", ex.Message);
+        Assert.DoesNotContain("leftover", ex.ToAgentText());
+    }
+
+    [Theory]
+    [InlineData(179, false)] // under 3 minutes
+    [InlineData(180, true)]
+    [InlineData(600, true)]
+    public void A_windowless_SOLIDWORKS_is_a_leftover_from_3_minutes_on(int seconds, bool leftover) =>
+        Assert.Equal(leftover, SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromSeconds(seconds)), now: Now)
+            .ToAgentText().Contains("leftover"));
+
+    [Fact]
+    public void A_SOLIDWORKS_with_a_visible_window_is_no_leftover()
+    {
+        // A fresh SOLIDWORKS read MainWindowTitle empty for 170 s with its window listed: the window, not the title, counts.
+        var ex = SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromHours(4), window: true), now: Now);
+        Assert.DoesNotContain("leftover", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void A_windowless_SOLIDWORKS_of_unknown_start_is_no_leftover()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], only: new SwProcessLook(5148, null, false, null), now: Now);
+        Assert.DoesNotContain("leftover", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void Two_SOLIDWORKS_processes_are_never_named_a_leftover()
+    {
+        var ex = SessionNotes.Unreachable([5148, 6392], [], only: Look(TimeSpan.FromHours(4)), now: Now);
+        Assert.DoesNotContain("leftover", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void A_leftover_a_server_reached_before_has_no_window_to_save_from()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], reachedPid: 5148, only: Look(TimeSpan.FromHours(4)), now: Now);
+        Assert.Contains("leftover of a closed SOLIDWORKS", ex.Message);
+        Assert.DoesNotContain("own window", ex.Hint);
+    }
+
+    [Fact]
+    public void A_leftover_of_unread_working_set_is_named_without_it()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], only: Look(TimeSpan.FromMinutes(35), workingSet: null), now: Now);
+        Assert.Contains("(35 min ago)", ex.Message);
+        Assert.DoesNotContain("working set", ex.Message);
+    }
+
+    [Fact]
+    public void A_windowless_SOLIDWORKS_started_through_COM_keeps_its_own_message()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], startedThroughCom: true, only: Look(TimeSpan.FromHours(4)), now: Now);
+        Assert.Contains("started through COM", ex.Message);
+        Assert.DoesNotContain("leftover", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void A_process_that_is_gone_has_no_window() =>
+        Assert.False(SessionNotes.HasVisibleWindow(int.MaxValue - 7));
+
     [Fact]
     public void A_process_runs_while_its_pid_and_start_time_match()
     {
