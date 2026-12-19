@@ -27,8 +27,8 @@ internal sealed class SwContext
     private IModelDoc2? _doc;
     private int? _stampAtBind; // writes: the document's update stamp when the operation started
     private Dictionary<string, List<string>>? _unboundAtBind; // writes: equations naming no existing dimension (S54)
-    private bool _selfCleanAtBind; // writes: the document's stamp matched the server's record before the call (S57)
-    private List<(DocumentRegistry.Entry Entry, int Stamp)>? _othersCleanAtBind; // writes: other documents likewise (S57)
+    private bool _selfCleanAtBind; // the document's stamp matched the server's record before the call (S57; reads too, S81)
+    private List<(DocumentRegistry.Entry Entry, int Stamp)>? _othersCleanAtBind; // other documents likewise (S57, S81)
     private bool? _noUndoStep; // writes: set by NoUndoStep
 
     /// <summary>
@@ -132,12 +132,27 @@ internal sealed class SwContext
             try { _unboundAtBind = Services.EquationBindings.Unbound(doc); }
             catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { _unboundAtBind = null; /* a check, not the call's work */ }
         }
+        else if (!options.Unrecorded)
+        {
+            // S81: a read that moves the stamp (vba_run, a rebuild inside a check) is the server's too; only a document
+            // with a stamp on record that nobody changed since, so a read never takes in a change made before it.
+            try
+            {
+                _selfCleanAtBind = entry.StampSeen is int s0 && s0 == doc.GetUpdateStamp();
+                _othersCleanAtBind = CleanOthers(entry);
+            }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { _selfCleanAtBind = false; /* a check, not the call's work */ }
+        }
         _doc = doc;
     }
 
-    /// <summary>After a successful write: remember the update stamp to detect edits by others.</summary>
+    /// <summary>
+    /// After a successful call: remember the update stamp to detect edits by others. After a read (S81) the stamp only, as
+    /// <see cref="DocumentRegistry.Entry.StampSeen"/>: doc_undo's count and limit stay with the writes.
+    /// </summary>
     internal void AfterWrite()
     {
+        if (Access == DocAccess.Read) { SeeSelf(); return; }
         if (Access != DocAccess.Write || _doc is null) return;
         // S54: equations left by a deleted feature that this call gave a dimension again, by a new name or a rename.
         if (_unboundAtBind is { Count: > 0 } unbound)
@@ -178,13 +193,17 @@ internal sealed class SwContext
     }
 
     /// <summary>
-    /// After a write that failed (S57): what it left (a rollback, a feature kept or made in error) is the server's, so the
-    /// next call does not read it as the user's. A document already changed by someone else at the start keeps its warning.
+    /// After a call that failed, a write (S57) or a read (S81): what it left (a rollback, a feature kept or made in error)
+    /// is the server's, so the next call does not read it as the user's. A document already changed by someone else at the
+    /// start keeps its warning.
     /// doc_undo still holds to <see cref="DocumentRegistry.Entry.StampAfterLastOp"/>, the last completed change.
     /// </summary>
-    internal void AfterFailedWrite()
+    internal void AfterFailedWrite() => SeeSelf();
+
+    /// <summary>The bound document's stamp, when it was clean at the bind, and the other clean ones', put on record as seen.</summary>
+    private void SeeSelf()
     {
-        if (Access != DocAccess.Write || _doc is null) return;
+        if (Access == DocAccess.None || _doc is null) return;
         try
         {
             if (_selfCleanAtBind && Documents.Find(_doc) is { } e) e.StampSeen = _doc.GetUpdateStamp();

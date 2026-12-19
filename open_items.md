@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1357,8 +1357,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S150 (a): committed (S273; the one process only, a visible window by `EnumWindows` and an age of 3 min the conditions, the working set named; a windowless process reached before is a leftover, narrowing S231's line; not made live; default model, 132k tokens, 4.5 min, 55 calls; e2e6e92)
 - [x] S189: probed (not reproduced: in the table 5 to 15 s after a start from its exe or the shell, 963 logged starts none late; the message fixed anyway, one wording with S231's for one state (`OutOfTable`), one 3-minute limit; default model, 131k tokens, 9.5 min, 48 calls; 834ce9e)
 - [x] S150 (b): committed (S274, S150 closed; pid and start read after the attach, `otherSolidWorks` listing the rest; the wrong-start case held by unit tests only, the live test's stand-in process listed first anyway; Sonnet, 157k tokens, 6.5 min, 67 calls; d585322)
-- [x] S60 (e): committed (S275; fields in MB, the warning in `warnings`, the plan's thresholds as written; the warning not made live; Sonnet, 115k tokens, 4 min, 30 calls)
-- [ ] S81: committed
+- [x] S60 (e): committed (S275; fields in MB, the warning in `warnings`, the plan's thresholds as written; the warning not made live; Sonnet, 115k tokens, 4 min, 30 calls; a5a24bb)
+- [x] S81: committed (the three reads named did not move the stamp here, `vba_run` did; a read now records, as seen only, the stamp of documents clean at its bind; the plan's test kept as a guard; default model, 199k tokens, 12.5 min, 95 calls)
 - [ ] S267: committed
 - [ ] S251: probed
 - [ ] S139: probed
@@ -2645,119 +2645,6 @@ console", point 15), build `20261214-135811`: rectangles snapped to model edges,
 rectangle's corners 2 mm off, to another unused sketch's line and to the origin's axis; the
 relations deleted by hand before dimensioning. A construction centre `rectangle` sent with four
 circles on its corners failed `VERIFY_FAILED` "4 lines created".
-
-### S81 - "modified outside this server (by the user?)" again after the server's own changes - OPEN 2026-11-16
-
-Sorted out of the entries of 2026-11-16 ("an edit of two mirrored printed parts", point 2;
-"layout sketches added to an existing part", point 4), on build `20261116-124830`, which
-has S57's fix: S57 (Closed) again. (1) `equation_set` and `doc_save` on an assembly warned
-"'...SLDASM' was modified outside this server since its last change (by the user?)" on
-every call after `doc_activate {allowEdit:true}`, when the only changes were the server's
-own: its parts edited and saved earlier in the session, and the assembly dirty from their
-rebuild when it was adopted. (2) `feature_delete {deleteEquations:true}`, which held (a
-sketch and its 9 equations removed in one call, no rebuild error), warned the same of a
-part the user had only been viewing, with no hint of what changed. The owner was not
-working in SOLIDWORKS either time. A false alarm that, read literally, stops a session from
-saving under the rule never to save while the owner works. Bears on S60 (what a session
-cannot tell about the process it runs on).
-
-Proposed: a probe of the stamp the warning compares in the two cases (an assembly adopted
-by `doc_activate allowEdit` after its parts' rebuild moved its stamp; a document only
-viewed in SOLIDWORKS); the stamp taken at adoption, or the warning saying what changed.
-Local. Not decided.
-Met again 2026-11-17 (findings 2026-11-17, "an edit to three parts and their assembly",
-point 6; "fillets and a trim cut on three parts of an assembly", point 1), build
-`20261117-012659`: `doc_save` of an assembly warned "'…' was modified outside this server
-since its last change (by the user?)" after this server had saved two (then three) of its
-parts and nothing else had touched it; the assembly was dirty only from their rebuild. As
-case (1) above, twice more.
-Met again 2026-11-18 (findings 2026-11-18, "a two-sheet A3 drawing of a 16-member weldment
-part", point 3), build `20261118-060615`: a part saved (`dirty:false`), then
-`drw_views_standard` of it warned that it "is open with unsaved changes", and a later
-`doc_save` of the part warned "was modified outside this server since its last change (by
-the user?)". New: a drawing made from the part, its views on a weldment configuration
-(`Default<As Welded>`); not known whether the user edited the part meanwhile or the views
-dirtied it. Not probed.
-Decided 2026-11-21 by the owner: taken into the run of 2026-11-21, group 3, a probe of the stamp in case (1) first (`## Run 2026-11-21`).
-Probed 2026-11-22 on 2023 SP3, case (1), not reproduced: the stamp is taken at adoption already
-(`doc_activate` sets it after `ActivateDoc3`, upstream's code), and the assembly's update stamp
-(`GetUpdateStamp`, read after every call) did not move when its parts changed or were saved, in
-six variants: two 20 mm cubes in the user's assembly (opened outside the server), with and
-without a coincident mate that moves one when the other grows; the parts in windows of their
-own (the server's) or loaded only by the assembly, adopted by `doc_open` + `doc_activate` or by
-`doc_activate {allowEdit:true}` on the listed part; the assembly adopted before or after the
-parts' `dimension_set` and `doc_save`; 0 or 3 s idle between calls. Each time the stamp stood
-still (106 or 107) until the assembly's own `equation_set` (+1 each), the assembly never read
-dirty from its parts, and no call warned. So the cause is not what the plan named: something in
-the sessions moved the assembly's stamp between calls (it read dirty "from their rebuild" there,
-never here), what is not known: in-context references, features or a configuration the probe's
-assembly lacks, a lightweight or large-assembly load, or the owner's SOLIDWORKS options. No fix;
-case (2) and the drawing of 2026-11-18 not probed, their cause not shown to be the same. Kept as
-a guard: `AssemblyLiveTests.An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
-(passes, 1/1; its message lists the stamp after each call). Next: when it is met again, the
-session runs `sw_status` and `doc_list` (dirty) before and after the call that warns, and names
-what the assembly holds (mates to changed faces, in-context parts, configurations).
-Decided 2026-11-22 by the run, not the owner: the probe's test kept, though it does not fail,
-because it guards the path case (1) names and its message gives the stamps a repro will need.
-Parked 2026-11-27 by the owner (the opening answer of the run of 2026-11-27): probed 2026-11-22 in the run of 2026-11-21 and not reproduced, its guard test kept, not met since; taken up when met again.
-Met again 2026-12-03 (findings 2026-12-03, "an envelope block placed and mated in a large
-assembly", point 3; "two mirrored printed brackets built as native parts", points 1 and 4),
-build `20261130-090728`: `doc_save` in place of an assembly adopted by `doc_activate {allowEdit:true}`
-(loaded earlier as a child of another assembly, `dirty:false`, the server's two inserts and
-six mates the only changes) warned "'….SLDASM' was modified outside this server since its
-last change (by the user?)", and again on a second save after only `dimension_set` of two
-mate distances; in the other entry the owner may have saved by hand in the hour before, not
-known. The `sw_status` and `doc_list` reads before and after that the item asks for were not
-taken.
-Met again 2026-12-08 to 12-12, eighteen times in eighteen entries (findings 2026-12-08, "an
-assembly copied to a new folder", point 5; "a second assembly copied", point 3; "copied parts
-driven by new equations", point 3; "a printed drum's hub rebuilt", point 3; "printed parts
-edited across a two-stand assembly", point 2; 2026-12-09, "two printed parts of a fixed pair",
-point 3; "a printed part's outline cut short", point 2; "a printed part's clearance changed",
-point 1; "a printed part's lane features cut", point 4; 2026-12-10, "a subassembly raised",
-point 2; 2026-12-11, "a subassembly inserted into a large assembly", point 1; "two parts
-inserted and mated", point 1; "two placeholder parts", point 1; 2026-12-12, "an edit to a
-printed part", point 1; "one part placed and mated", point 2; "two cuts added", point 4; "two
-new printed parts", point 4; "a split clamp bracket redrawn", point 4), build
-`20261130-090728`: the warning after the server's own changes only, the owner not working in
-SOLIDWORKS. New: on a `doc_save` of an assembly after `asm_insert`, `asm_mate_add`,
-`asm_interference` and `model_review` with no rebuild between, so a forced rebuild is not
-needed for it ("two placeholder parts"); `doc_open` of an assembly whose part this server had
-just saved returned `dirty:true` at once, and the save with no other change warned ("an edit to
-a printed part"); right after the server's own `doc_save` of the same part ("two cuts added");
-after the server's own `vba_run` calls (three entries of 2026-12-08); after only a turn of the
-view by the owner, the volume the last the server saw ("a printed part's clearance changed").
-Reported as a warning each time; nothing was lost.
-Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 9), build
-`20261217-164952`: `doc_save {mode:"copy"}` of an assembly opened read-only, after reads only; it
-read `dirty: true` from its opening, one referenced file missing.
-Met again 2026-12-12 to 12-18, in twelve entries (findings 2026-12-12, "a two-part subassembly
-made", point 5; "a configuration of a profile part", point 2; "a printed part of 12 features",
-point 6; 2026-12-13, "a printed part's twelve features", point 4; "(3)", point 5; "(4)", point
-3; 2026-12-15, "a welded tube frame", point 13; "a second read-only check", points 7 and 14;
-2026-12-16, "a sheet-metal console", point 13, in eight of its thirteen jobs; 2026-12-17, "a
-length configuration", point 1; "a printed bracket driven", point 2, about ten times;
-2026-12-18, "a frame's revision", points 5 and 10, about fourteen times), builds
-`20261130-090728`, `20261214-135811` and `20261217-164952`. The pattern the last two name: the
-warning comes on the write after this server's own `asm_interference`, `view_screenshot`,
-`config_activate` or `vba_run`.
-A lead 2026-12-18, read in the code by the sort, not run: the update stamp is put on record
-after a write only (`SwContext.AfterWrite` and `AfterFailedWrite` return at once when the call's
-access is not `Write`, `SwContext.cs`), and `asm_interference` and `view_screenshot` are read
-tools. A read that moves the document's stamp leaves the old one on record, so the next write
-reads the server's own change as the user's. S251 (reads that leave a document dirty) is the
-same calls. The probe of 2026-11-22 ran no read tool between its writes, which fits its not
-reproducing.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-18 and 12-19 (findings 2026-12-18, "a second configuration of a printed
-bracket", point 3, build `20261218-122110`; findings 2026-12-19, "an unattended run of four
-days", point 15, builds up to `20261218-122110`): "modified outside this server" on
-`config_activate` after the server's own `asm_interference`, `model_review` and
-`view_screenshot`, and on `doc_save` after `asm_interference`; about ten times in the second,
-after `asm_insert`, on the first `asm_component_set` after `doc_open`, on `config_activate` and
-on `doc_save`.
 
 ### S82 - `sketch_constrain` angular where two lines meet only virtually turns the shape inside out, reported `ok` - OPEN 2026-11-16
 
@@ -5563,5 +5450,177 @@ carrying the attached look); live, 8/8: the new test and `M0LiveTests`
 memory); the unit test holds its rule.
 Made stricter: none; `sw_status` now says when the machine or SOLIDWORKS is short of memory, where
 it said nothing.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S81 - "modified outside this server (by the user?)" again after the server's own changes - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entries of 2026-11-16 ("an edit of two mirrored printed parts", point 2;
+"layout sketches added to an existing part", point 4), on build `20261116-124830`, which
+has S57's fix: S57 (Closed) again. (1) `equation_set` and `doc_save` on an assembly warned
+"'...SLDASM' was modified outside this server since its last change (by the user?)" on
+every call after `doc_activate {allowEdit:true}`, when the only changes were the server's
+own: its parts edited and saved earlier in the session, and the assembly dirty from their
+rebuild when it was adopted. (2) `feature_delete {deleteEquations:true}`, which held (a
+sketch and its 9 equations removed in one call, no rebuild error), warned the same of a
+part the user had only been viewing, with no hint of what changed. The owner was not
+working in SOLIDWORKS either time. A false alarm that, read literally, stops a session from
+saving under the rule never to save while the owner works. Bears on S60 (what a session
+cannot tell about the process it runs on).
+
+Proposed: a probe of the stamp the warning compares in the two cases (an assembly adopted
+by `doc_activate allowEdit` after its parts' rebuild moved its stamp; a document only
+viewed in SOLIDWORKS); the stamp taken at adoption, or the warning saying what changed.
+Local. Not decided.
+Met again 2026-11-17 (findings 2026-11-17, "an edit to three parts and their assembly",
+point 6; "fillets and a trim cut on three parts of an assembly", point 1), build
+`20261117-012659`: `doc_save` of an assembly warned "'…' was modified outside this server
+since its last change (by the user?)" after this server had saved two (then three) of its
+parts and nothing else had touched it; the assembly was dirty only from their rebuild. As
+case (1) above, twice more.
+Met again 2026-11-18 (findings 2026-11-18, "a two-sheet A3 drawing of a 16-member weldment
+part", point 3), build `20261118-060615`: a part saved (`dirty:false`), then
+`drw_views_standard` of it warned that it "is open with unsaved changes", and a later
+`doc_save` of the part warned "was modified outside this server since its last change (by
+the user?)". New: a drawing made from the part, its views on a weldment configuration
+(`Default<As Welded>`); not known whether the user edited the part meanwhile or the views
+dirtied it. Not probed.
+Decided 2026-11-21 by the owner: taken into the run of 2026-11-21, group 3, a probe of the stamp in case (1) first (`## Run 2026-11-21`).
+Probed 2026-11-22 on 2023 SP3, case (1), not reproduced: the stamp is taken at adoption already
+(`doc_activate` sets it after `ActivateDoc3`, upstream's code), and the assembly's update stamp
+(`GetUpdateStamp`, read after every call) did not move when its parts changed or were saved, in
+six variants: two 20 mm cubes in the user's assembly (opened outside the server), with and
+without a coincident mate that moves one when the other grows; the parts in windows of their
+own (the server's) or loaded only by the assembly, adopted by `doc_open` + `doc_activate` or by
+`doc_activate {allowEdit:true}` on the listed part; the assembly adopted before or after the
+parts' `dimension_set` and `doc_save`; 0 or 3 s idle between calls. Each time the stamp stood
+still (106 or 107) until the assembly's own `equation_set` (+1 each), the assembly never read
+dirty from its parts, and no call warned. So the cause is not what the plan named: something in
+the sessions moved the assembly's stamp between calls (it read dirty "from their rebuild" there,
+never here), what is not known: in-context references, features or a configuration the probe's
+assembly lacks, a lightweight or large-assembly load, or the owner's SOLIDWORKS options. No fix;
+case (2) and the drawing of 2026-11-18 not probed, their cause not shown to be the same. Kept as
+a guard: `AssemblyLiveTests.An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
+(passes, 1/1; its message lists the stamp after each call). Next: when it is met again, the
+session runs `sw_status` and `doc_list` (dirty) before and after the call that warns, and names
+what the assembly holds (mates to changed faces, in-context parts, configurations).
+Decided 2026-11-22 by the run, not the owner: the probe's test kept, though it does not fail,
+because it guards the path case (1) names and its message gives the stamps a repro will need.
+Parked 2026-11-27 by the owner (the opening answer of the run of 2026-11-27): probed 2026-11-22 in the run of 2026-11-21 and not reproduced, its guard test kept, not met since; taken up when met again.
+Met again 2026-12-03 (findings 2026-12-03, "an envelope block placed and mated in a large
+assembly", point 3; "two mirrored printed brackets built as native parts", points 1 and 4),
+build `20261130-090728`: `doc_save` in place of an assembly adopted by `doc_activate {allowEdit:true}`
+(loaded earlier as a child of another assembly, `dirty:false`, the server's two inserts and
+six mates the only changes) warned "'….SLDASM' was modified outside this server since its
+last change (by the user?)", and again on a second save after only `dimension_set` of two
+mate distances; in the other entry the owner may have saved by hand in the hour before, not
+known. The `sw_status` and `doc_list` reads before and after that the item asks for were not
+taken.
+Met again 2026-12-08 to 12-12, eighteen times in eighteen entries (findings 2026-12-08, "an
+assembly copied to a new folder", point 5; "a second assembly copied", point 3; "copied parts
+driven by new equations", point 3; "a printed drum's hub rebuilt", point 3; "printed parts
+edited across a two-stand assembly", point 2; 2026-12-09, "two printed parts of a fixed pair",
+point 3; "a printed part's outline cut short", point 2; "a printed part's clearance changed",
+point 1; "a printed part's lane features cut", point 4; 2026-12-10, "a subassembly raised",
+point 2; 2026-12-11, "a subassembly inserted into a large assembly", point 1; "two parts
+inserted and mated", point 1; "two placeholder parts", point 1; 2026-12-12, "an edit to a
+printed part", point 1; "one part placed and mated", point 2; "two cuts added", point 4; "two
+new printed parts", point 4; "a split clamp bracket redrawn", point 4), build
+`20261130-090728`: the warning after the server's own changes only, the owner not working in
+SOLIDWORKS. New: on a `doc_save` of an assembly after `asm_insert`, `asm_mate_add`,
+`asm_interference` and `model_review` with no rebuild between, so a forced rebuild is not
+needed for it ("two placeholder parts"); `doc_open` of an assembly whose part this server had
+just saved returned `dirty:true` at once, and the save with no other change warned ("an edit to
+a printed part"); right after the server's own `doc_save` of the same part ("two cuts added");
+after the server's own `vba_run` calls (three entries of 2026-12-08); after only a turn of the
+view by the owner, the volume the last the server saw ("a printed part's clearance changed").
+Reported as a warning each time; nothing was lost.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 9), build
+`20261217-164952`: `doc_save {mode:"copy"}` of an assembly opened read-only, after reads only; it
+read `dirty: true` from its opening, one referenced file missing.
+Met again 2026-12-12 to 12-18, in twelve entries (findings 2026-12-12, "a two-part subassembly
+made", point 5; "a configuration of a profile part", point 2; "a printed part of 12 features",
+point 6; 2026-12-13, "a printed part's twelve features", point 4; "(3)", point 5; "(4)", point
+3; 2026-12-15, "a welded tube frame", point 13; "a second read-only check", points 7 and 14;
+2026-12-16, "a sheet-metal console", point 13, in eight of its thirteen jobs; 2026-12-17, "a
+length configuration", point 1; "a printed bracket driven", point 2, about ten times;
+2026-12-18, "a frame's revision", points 5 and 10, about fourteen times), builds
+`20261130-090728`, `20261214-135811` and `20261217-164952`. The pattern the last two name: the
+warning comes on the write after this server's own `asm_interference`, `view_screenshot`,
+`config_activate` or `vba_run`.
+A lead 2026-12-18, read in the code by the sort, not run: the update stamp is put on record
+after a write only (`SwContext.AfterWrite` and `AfterFailedWrite` return at once when the call's
+access is not `Write`, `SwContext.cs`), and `asm_interference` and `view_screenshot` are read
+tools. A read that moves the document's stamp leaves the old one on record, so the next write
+reads the server's own change as the user's. S251 (reads that leave a document dirty) is the
+same calls. The probe of 2026-11-22 ran no read tool between its writes, which fits its not
+reproducing.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-18 and 12-19 (findings 2026-12-18, "a second configuration of a printed
+bracket", point 3, build `20261218-122110`; findings 2026-12-19, "an unattended run of four
+days", point 15, builds up to `20261218-122110`): "modified outside this server" on
+`config_activate` after the server's own `asm_interference`, `model_review` and
+`view_screenshot`, and on `doc_save` after `asm_interference`; about ten times in the second,
+after `asm_insert`, on the first `asm_component_set` after `doc_open`, on `config_activate` and
+on `doc_save`.
+Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6, the lead first: the plan's
+reads did not move the stamp here. A server-made assembly of two overlapping 20 mm cubes, saved,
+then `asm_interference`, `view_screenshot`, `config_activate` (there and back) and a forced
+`doc_rebuild`, a `doc_save` after each: stamp 106 through the reads, 107 in the second
+configuration and 106 again in the first (the stamp reads per configuration), no warning. The
+user's assembly (opened outside the server, parts loaded only by it, a mate) adopted by
+`doc_activate {allowEdit}`: `asm_interference`, `view_screenshot`, `model_review`,
+`asm_component_list`, `asm_component_set`, a `doc_save` after each, stamp 107 throughout, no
+warning (`asm_interference` left it dirty, not stamped: S251). The server's `doc_open` of it, its
+first `asm_component_set` at once, then a part changed and saved in its own window: the
+assembly's stamp stood still until `asm_interference` rebuilt it (107 to 108, put on record by
+S209's rebuild), no warning. What did move the stamp in a read is `vba_run`, which is a read
+call: a macro of the server's that set a dimension left 108 against 106 on record.
+Cause: the stamp was put on record after a write only (`SwContext.AfterWrite` and
+`AfterFailedWrite` returned at once for a read), so what a read call changed (a `vba_run`, and
+any read that moves the stamp in the sessions' cases not reproduced here) read on the next write
+as the user's.
+Fix: `SwContext.Bind` reads, for a read call too, whether the bound document's stamp is the one on
+record (`StampSeen`, a record required: a document never on record stays so) and which other
+documents' are; after the call, failed or not, those clean at the bind get the stamp they now
+have as `StampSeen` only (`SeeSelf`), `StampAfterLastOp`, `ServerWritesStamp` and doc_undo's
+count left to the writes. `RunOptions.Unrecorded` (new) keeps a read off the record: the test hook
+that changes a dimension as the user (`TestHooks.SetDimensionRawAsync {asUser}`) uses it.
+`config_activate` is a write and was on record already. `docs/DESIGN.md` §3.7.
+Decided 2026-12-20 by the run, not the owner: the record after a read takes a document only when
+its stamp was on record and unchanged at the bind, and the other open documents likewise, because
+a change made before the read is the user's and must still warn; a read leaves doc_undo's count
+as it was, as the plan says.
+Decided 2026-12-20 by the run, not the owner: `RunOptions.Unrecorded` for the user's change in the
+tests, because a test hook bound as a read would otherwise be taken in as the server's and the
+"still warns" checks would lose their meaning.
+Decided 2026-12-20 by the run, not the owner: the item moved to Waiting whole, the plan's
+`asm_interference`, `view_screenshot` and `config_activate` cases not reproduced, because the fix
+covers any read that moves the stamp, the sessions met the warning about ten times a session, and
+the scenario test of the group 6 build is where a session's assembly meets it; met again there,
+it comes back to Open with the stamps (`sw_status`, `doc_list` before and after the call).
+Test before: `FeatureManagementLiveTests.A_write_after_the_servers_own_vba_run_and_reads_does_not_read_as_the_users_change`
+failed: "'fm_s81_vba_…' was modified outside this server since its last change (by the user?).
+|| extruded: 106 (seen 106); vba_run set 30: 108 (seen 106); doc_rebuild: 108 (seen 108)".
+`AssemblyLiveTests.A_save_after_the_servers_own_reads_and_configuration_switch_does_not_read_as_the_users_change`
+(the plan's test: the four calls, a `doc_save` after each, the stamps in its message) passed
+before as after, kept as the guard.
+Tests after: live, 19/19: the two above, both ending with a change outside the server read by
+the server's reads before its next write, which still warns;
+`FeatureManagementLiveTests.The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users`,
+`AssemblyLiveTests` `A_change_through_a_document_an_assembly_loads_does_not_read_as_the_users`,
+`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
+`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
+`Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension`; the six
+`FeatureManagementLiveTests.Undo_*`; `M0LiveTests.Vba_captures_output_errors_and_syntax_failures`,
+`Foreign_documents_are_read_only`; `PropertiesLiveTests.Foreign_documents_can_be_read_but_not_changed`;
+`ExportLiveTests` `A_read_only_open_is_reported`, `A_read_only_document_that_got_dirty_closes_without_discard`;
+`FeatureManagementLiveTests.Dimension_list_gives_the_equation_of_a_dimension_it_drives_and_marks_only_a_reference_dimension_driven`;
+unit tests 442/442; `check_repo` ok. Not run: `--check-catalog` and the catalog
+test (no description changed).
+Made stricter: none; a read call's own change to a document on record is the server's, where the
+next write warned of it as the user's. The save flag is not touched (S251).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

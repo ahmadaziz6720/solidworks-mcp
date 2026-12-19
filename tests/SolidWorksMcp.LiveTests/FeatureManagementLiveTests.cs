@@ -764,6 +764,48 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains(after, x => x.Contains(Outside));
     }
 
+    [Fact]
+    public async Task A_write_after_the_servers_own_vba_run_and_reads_does_not_read_as_the_users_change()
+    {
+        // S81: the write after this server's own vba_run (a read call) warned "'…' was modified outside this server since its
+        // last change (by the user?)": the update stamp went on record after a write only. A change outside the server,
+        // read by the server before its next write, still warns.
+        const string Outside = "modified outside this server";
+        var vs = Fx.VbaSession;
+        string doc = await NewPartAsync("fm_s81_vba", vs);
+        var sk = new SketchService(vs);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 }]);
+        var r = await new FeatureService(vs).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        string depth = r.Dimensions!.First(x => x.Unit == "mm" && Math.Abs(x.Value - 20) < 1e-6).Name;
+        var fm = new FeatureManagementService(vs);
+        var vba = new AutomationService(vs);
+        var log = new List<string>();
+        async Task<IReadOnlyList<string>> Logged(string at, IReadOnlyList<string>? w)
+        {
+            var (now, seen) = await TestHooks.UpdateStampAsync(vs, doc);
+            log.Add($"{at}: {now} (seen {seen?.ToString() ?? "none"})");
+            return w ?? [];
+        }
+
+        await Logged("extruded", null);
+        var set = await vba.VbaRunAsync(doc, $"Dim d As Object\nSet d = swDoc.Parameter(\"{depth}\")\nd.SystemValue = MM(30)\nswDoc.EditRebuild3", 20);
+        Assert.True(set.Completed, set.Error);
+        await Logged("vba_run set 30", null);
+        var w1 = await Logged("doc_rebuild", (await fm.RebuildAsync(doc)).Warnings);
+        await vba.VbaRunAsync(doc, "Echo swDoc.GetUpdateStamp", 20);
+        await new ViewService(vs).ScreenshotAsync(doc, "iso", true, "shaded_edges", true, true, 400, null, false);
+        var w2 = await Logged("doc_rebuild after a read vba_run and view_screenshot", (await fm.RebuildAsync(doc)).Warnings);
+        Assert.False(w1.Concat(w2).Any(x => x.Contains(Outside)), $"{string.Join(" | ", w1.Concat(w2))} || {string.Join("; ", log)}");
+
+        // The user's change, then the server's reads: the next write still warns.
+        Assert.Equal(25, (await TestHooks.SetDimensionRawAsync(vs, doc, depth, 25, asUser: true)).Mm, 1e-6);
+        await vba.VbaRunAsync(doc, "Echo 1", 20);
+        await new ViewService(vs).ScreenshotAsync(doc, "iso", true, "shaded_edges", true, true, 400, null, false);
+        var after = (await fm.RebuildAsync(doc)).Warnings ?? [];
+        Assert.Contains(after, x => x.Contains(Outside));
+    }
+
     // ------------------------------------------------------------------ doc_undo
 
     [Fact]

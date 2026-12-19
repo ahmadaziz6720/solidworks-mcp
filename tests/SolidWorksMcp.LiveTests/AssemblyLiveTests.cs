@@ -3146,6 +3146,54 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_save_after_the_servers_own_reads_and_configuration_switch_does_not_read_as_the_users_change()
+    {
+        // S81: doc_save (or the next write) after this server's own asm_interference, view_screenshot, config_activate or
+        // vba_run warned "'…' was modified outside this server since its last change (by the user?)": the stamp went on
+        // record after a write only, so a read that moved it left the old one there. A change outside the server still warns.
+        const string Outside = "modified outside this server";
+        var a = await CubeAsync("s81A");
+        var b = await CubeAsync("s81B");
+        string asm = await NewAssemblyAsync("s81_asm");
+        await InsertAsync(asm, a.Path, [0, 0, 0]);
+        await InsertAsync(asm, b.Path, [10, 0, 0]); // overlapping: the check has an interference to show
+        string first = (await new PropertiesService(S).ConfigAddAsync(asm, "S81", activate: false)).Active;
+        await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"s81_asm_{_tag}.sldasm"), overwrite: false);
+
+        var log = new List<string>();
+        var bad = new List<string>();
+        async Task Stamp(string at)
+        {
+            var (now, seen) = await TestHooks.UpdateStampAsync(S, asm);
+            log.Add($"{at}: {now} (seen {seen?.ToString() ?? "none"})");
+        }
+        async Task SaveAfter(string step, Func<Task> call)
+        {
+            await Stamp($"before {step}");
+            await call();
+            await Stamp($"after {step}");
+            var w = (await Docs.SaveAsync(asm, "inPlace", null, overwrite: false)).Warnings ?? [];
+            if (w.Any(x => x.Contains(Outside))) bad.Add($"doc_save after {step}: {string.Join(" | ", w)}");
+            await Stamp($"saved after {step}");
+        }
+
+        var fm = new FeatureManagementService(S);
+        var props = new PropertiesService(S);
+        await SaveAfter("asm_interference", () => Asm.InterferenceAsync(asm));
+        await SaveAfter("view_screenshot", () => new ViewService(S).ScreenshotAsync(asm, "iso", true, "shaded_edges", true, true, 400, null, false));
+        await SaveAfter("config_activate", () => props.ConfigActivateAsync(asm, "S81"));
+        await SaveAfter("config_activate back", () => props.ConfigActivateAsync(asm, first));
+        await SaveAfter("a forced rebuild", () => fm.RebuildAsync(asm, force: true));
+        Assert.True(bad.Count == 0, $"{string.Join(" || ", bad)} || stamps: {string.Join("; ", log)}");
+
+        // A change made outside the server, then a read: the next write still warns.
+        await TestHooks.SetDimensionRawAsync(S, a.Doc, "D1@Boss-Extrude1", 25, asUser: true);
+        await Asm.InterferenceAsync(asm);
+        var after = (await fm.RebuildAsync(a.Doc)).Warnings ?? [];
+        Assert.Contains(after, x => x.Contains(Outside));
+    }
+
+    [Fact]
     public async Task Dimension_set_through_an_assembly_names_the_component_the_volume_and_the_part_it_changed()
     {
         // S49: a component's dimension set through its assembly came back as 'D1@Boss-Extrude1', without the component (two

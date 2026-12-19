@@ -36,6 +36,12 @@ public sealed record RunOptions
     /// </summary>
     public bool ReadOnlyOk { get; init; }
 
+    /// <summary>
+    /// With <see cref="DocAccess.Read"/>: what the call changes is not put on record as the server's (S81), so the next
+    /// write warns of it as of a change by someone else. For test hooks that act as the user.
+    /// </summary>
+    public bool Unrecorded { get; init; }
+
     public static RunOptions Read(string? doc = null) => new() { Access = DocAccess.Read, Doc = doc };
     public static RunOptions Write(string? doc = null) => new() { Access = DocAccess.Write, Doc = doc };
 }
