@@ -1369,8 +1369,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S193: committed (the handle found again by its path, in `Prune` too; made stricter: an owned or adopted document reopened outside is foreign, unless S62 (d); how the reported case went stale still unknown; default model, 177k tokens, 16 min, 83 calls; bdd821f)
 - [x] S236: committed (the component-path half not reproduced since S238, its test kept as a guard; hung = 30 s past the limit, no dialog, under 0.5 % CPU, read once at the limit; default model, 206k tokens, 12.5 min, 82 calls; 5d22035)
 - [x] S240: committed (the filter in `DescribeSeenDialogs` and, sent back once for `sw_status`'s note, in `SwSession.ListDialogs`, so `dialog_list` and S236's hung rule drop the window too; not made live; Sonnet, 89k and 108k tokens over two rounds, 2.5 and 4.5 min, 34 and 50 calls; dddda49)
-- [x] S188 (a): committed (S280; the dispatcher marked a call started before the cross-process lock, so a call cancelled there still ran: every call cancelled before its work now runs nothing, and `Attach` checks the caller before `Launch`; a cancel during `Launch`'s own 180 s wait left to the owner in S188; offline; default model, 165k tokens, 14 min, 64 calls)
-- [ ] S188 (b): committed
+- [x] S188 (a): committed (S280; the dispatcher marked a call started before the cross-process lock, so a call cancelled there still ran: every call cancelled before its work now runs nothing, and `Attach` checks the caller before `Launch`; a cancel during `Launch`'s own 180 s wait left to the owner in S188; offline; default model, 165k tokens, 14 min, 64 calls; 1e588ed)
+- [x] S188 (b): committed (S281, S188 Open for the owner's point; SOLIDWORKS 2023 writes no AP242, the test's file an AP214 export given AP242's schema; `outcome` in `recentOps` for a call its caller gave up on, `doc_open` only; default model, 209k tokens, 15 min, 92 calls)
 - [ ] S271: committed
 - [ ] S272: committed
 - [ ] S279: committed
@@ -3818,6 +3818,10 @@ starts no SOLIDWORKS for a caller that cancelled. Not covered: a cancel after th
 Whether the server ends a SOLIDWORKS it started for a caller gone during its startup, or names it
 in `recentOps`, is the owner's choice, not taken by the run. The item stays Open for (b), on its
 step.
+(b) done 2026-12-20 in the run of 2026-11-27, group 6, split out as S281 (Waiting): `doc_open` of
+a STEP answers the reader's AP242 question Yes, and a `doc_open` its caller gave up on names in
+`recentOps` the document it opened, or says none is open from it. The item stays Open for the
+owner's point above, a cancel during `sw_connect`'s wait for SOLIDWORKS' startup.
 
 ### S192 - Appearances: none cleared, listed or applied from the library; `material_set` of the material a part has changes nothing - OPEN 2026-12-05
 
@@ -6202,6 +6206,71 @@ run: `Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (it ends SOLIDW
 it by `sw_connect`), `--check-catalog` and the catalog test (no description changed).
 Made stricter: a call whose caller cancelled while it waited for the lock is not run (was: run
 with no one waiting for it).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S281 - S188 (b): `doc_open` of an AP242 STEP stopped on the reader's "not a STEP AP203 or AP214 file" question, and completed after its caller gave up with no document named - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S188 (b), split out of S188 (which stays Open for the owner's point, a cancel during
+`sw_connect`'s wait for SOLIDWORKS' startup) in the run of 2026-11-27, group 6. Sorted out of the
+entry of 2026-12-03 ("an envelope block placed and mated in a large assembly", point 1), build
+`20261130-090728`: `doc_open` of a 4.3 MB AP242 STEP written by another CAD system went to the
+background after 120 s and failed `DIALOG_BLOCKING` on "The file being read in is not a STEP AP203
+or AP214 file. Do you want to continue ?" [Yes, No]; `dialog_respond {handle, button:"Yes"}` a
+moment later `ENTITY_NOT_FOUND`, only "Progress..." left, the import going on. `sw_status` then
+read `doc_open` completed after the caller gave up, 308 s, `succeeded: true`, while `doc_list`
+showed no imported document and a 7.5 MB `.err` file was left beside the STEP.
+Decided 2026-12-05 in the plan, not the owner: the AP242 question answered Yes by `doc_open`'s own
+dialog rule and a late completion naming its document, because the call asked for that import and
+the question has one answer that continues it (`## Run 2026-11-27`).
+Probe 2026-12-20, 2023 SP3: `model_export {stepAp:242}` is refused (SOLIDWORKS wrote AP203); an
+AP214 export given AP242's schema name (`AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF`) makes
+`LoadFile4` show the question, title "SOLIDWORKS", beside "Progress..." ("Parsing file, pass 1");
+Yes imports one solid of the right volume (an untitled "Creating model" window meanwhile), No ends
+the import with no document. The late `doc_open` read only "completed (after the caller gave up)".
+Cause: no dialog rule of `doc_open` covered the question, so the dispatcher answered the caller
+`DIALOG_BLOCKING` after 2.5 s and left the import waiting; and a call's record kept its status and
+error only, so a late completion could not say what it left.
+Fix: `DialogRules.StepSchemaContinueYes` (title `^SOLIDWORKS$`, text "not a STEP AP203 or AP214
+file", Yes), in `doc_open`'s rules for a STEP only, as S207's `DiscardSketchYes` is for
+`sketch_finish {discard}` only; the result's `dialogsHandled` names it. `OperationContext.Outcome`,
+set by a tool's work, goes into `recentOps` and `lateCompletions` (`outcome`) for a call its caller
+gave up on; `doc_open` sets it from `OpenOutcome.Describe` (interop-free): "opened D4 'x' (part); it
+is the target", "no document is open from it: D4 'x' was no longer open when it ended" (read from
+SOLIDWORKS' open documents as the call ends), or for a failed call "no document is open from it" or
+the documents it left open. `docs/DESIGN.md` (timeouts), `docs/solidworks-api-notes.md` (STEP
+import). No tool description changed.
+Decided 2026-12-20 by the run, not the owner: the test's AP242 file is an AP214 export given
+AP242's schema name, because SOLIDWORKS 2023 here writes AP203 when AP242 is asked and the reader
+asks of the schema name it reads.
+Decided 2026-12-20 by the run, not the owner: the outcome is recorded for a call its caller gave up
+on only, and set by `doc_open` only, because a caller that read the result has it, `recentOps`
+keeps its ten rows short, and the other tools' late completions were not part of the step.
+Decided 2026-12-20 by the run, not the owner: no rule for the import's progress windows, because
+the test's import passed with them up; a large import whose progress window keeps SOLIDWORKS'
+window disabled past 2.5 s after the question was not probed, and would still answer
+`DIALOG_BLOCKING` naming "Progress...".
+Test before: live `ExportLiveTests.A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes`
+failed: "DIALOG_BLOCKING: 'doc_open' is waiting on a SOLIDWORKS dialog: … 'SOLIDWORKS': "Warning:
+The file being read in is not a STEP AP203 or AP214 file. Do you want to continue ?" [buttons: Yes,
+No]; … 'Progress...': "Parsing file, pass 1" [buttons: ]".
+Tests after: it (one solid, 120000 mm³, `dialogsHandled` naming the rule); new unit
+`DispatcherTests.A_call_its_caller_gave_up_on_names_what_it_left_and_one_read_in_time_does_not`,
+`DispatcherTests.Doc_open_s_outcome_names_the_document_or_says_none_is_open`,
+`DialogRuleTests.The_step_reader_s_question_of_an_ap242_file_is_answered_yes_and_nothing_else_is`;
+unit tests 497/497, `DispatcherTests` 17/17 four times; live 11/11: `ExportLiveTests`
+`An_exported_step_imports_back_as_one_solid_of_the_same_volume`,
+`A_saved_part_reopens_as_owned_target_with_its_geometry`,
+`A_file_that_is_already_open_is_not_reopened_and_keeps_its_access`,
+`An_exported_stl_imports_back_with_a_body`,
+`Open_refuses_missing_files_unknown_types_and_unknown_configurations`, `A_read_only_open_is_reported`,
+`M0LiveTests` `A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`,
+`Connect_reports_the_revision`; `check_repo` ok. Not run: `--check-catalog` and the catalog test
+(no description changed).
+Made stricter: `doc_open` of a STEP continues past the reader's AP242 question (was: held on it,
+`DIALOG_BLOCKING`); a `doc_open` its caller gave up on names what it left (was: "completed" only).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
 

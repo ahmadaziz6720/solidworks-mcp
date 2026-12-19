@@ -39,6 +39,14 @@ public static class DialogRules
         new("SOLIDWORKS|FeatureWorks", "feature recognition", "No", "FeatureWorks feature-recognition prompt after an import (declined)");
 
     /// <summary>
+    /// "Warning: The file being read in is not a STEP AP203 or AP214 file. Do you want to continue ?" (Yes/No, title
+    /// "SOLIDWORKS"), asked by the STEP reader of an AP242 file: continue, as doc_open asked for that import. doc_open of
+    /// a STEP only. VERIFIED on 2023 SP3 (S188 b).
+    /// </summary>
+    public static readonly DialogRule StepSchemaContinueYes =
+        new("^SOLIDWORKS$", @"not a STEP AP203 or AP214 file", "Yes", "STEP reader's question of an AP242 file (continued)");
+
+    /// <summary>
     /// "Run Import Diagnostics?" after an import, normally prevented by options 291/690 being off during doc_open: decline.
     /// The text is not verified live yet.
     /// </summary>

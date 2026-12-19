@@ -141,6 +141,17 @@ public class DialogRuleTests
     }
 
     [Fact]
+    public void The_step_reader_s_question_of_an_ap242_file_is_answered_yes_and_nothing_else_is()
+    {
+        // S188 (b): the text as SOLIDWORKS 2023 SP3 shows it, read by the watchdog.
+        var asked = D("SOLIDWORKS", "Warning: The file being read in is not a STEP AP203 or AP214 file. Do you want to continue ?", "Yes", "No");
+        Assert.True(DialogRules.StepSchemaContinueYes.Matches(asked));
+        Assert.Equal("Yes", DialogRules.StepSchemaContinueYes.Button);
+        Assert.False(DialogRules.StepSchemaContinueYes.Matches(D("Progress...", "Parsing file, pass 1")));
+        Assert.False(DialogRules.StepSchemaContinueYes.Matches(D("SOLIDWORKS", "Do you want to save changes to Part1?", "Yes", "No", "Cancel")));
+    }
+
+    [Fact]
     public void Describe_is_compact()
     {
         var d = D("SOLIDWORKS", new string('x', 400), "OK");

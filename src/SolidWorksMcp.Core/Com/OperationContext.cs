@@ -42,6 +42,12 @@ internal sealed class OperationContext
     /// </summary>
     public bool CallerGone => CallerToken.IsCancellationRequested;
 
+    /// <summary>
+    /// What the call left, in a few words, set by its work (S188 b: doc_open names the document it opened, or says none
+    /// is open from it). recentOps and lateCompletions show it for a call its caller gave up on, who never read its result.
+    /// </summary>
+    public string? Outcome { get; set; }
+
     /// <summary>Dialogs the watchdog answered automatically during this operation (in order).</summary>
     public IReadOnlyList<HandledDialog> HandledDialogs => _handled.ToArray();
 

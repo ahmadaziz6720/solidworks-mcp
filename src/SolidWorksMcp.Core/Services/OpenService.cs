@@ -97,9 +97,54 @@ public sealed class OpenService(SwSession session)
         string full = session.Paths.ForRead(path); // IO_ERROR when the file doesn't exist
 
         var timeout = TimeSpan.FromSeconds(Math.Max(300, session.Options.DefaultTimeout.TotalSeconds));
-        var rules = kind.Neutral is null ? null : new[] { DialogRules.ImportDiagnosticsNo, DialogRules.ImportFeatureRecognitionNo };
-        return session.RunAsync("doc_open", ctx => Open(ctx, full, kind, readOnly, config),
-            new RunOptions { Timeout = timeout, DialogRules = rules }, ct);
+        DialogRule[]? rules = kind.Neutral switch
+        {
+            null => null,
+            "step" => [DialogRules.ImportDiagnosticsNo, DialogRules.ImportFeatureRecognitionNo, DialogRules.StepSchemaContinueYes],
+            _ => [DialogRules.ImportDiagnosticsNo, DialogRules.ImportFeatureRecognitionNo],
+        };
+        return session.RunAsync("doc_open", ctx =>
+        {
+            var before = ctx.App.Documents();
+            try
+            {
+                var r = Open(ctx, full, kind, readOnly, config);
+                ctx.Op.Outcome = OpenOutcome.Describe(r.Document.Handle, r.Document.Title, r.Document.Type, r.AlreadyOpen == true, StillOpen(ctx, r.Document.Handle), []);
+                return r;
+            }
+            catch
+            {
+                ctx.Op.Outcome = OpenOutcome.Describe(null, null, null, false, false, LeftOpen(ctx, before));
+                throw;
+            }
+        }, new RunOptions { Timeout = timeout, DialogRules = rules }, ct);
+    }
+
+    /// <summary>
+    /// False when the document <paramref name="handle"/> names is no longer among SOLIDWORKS' open documents; true when it
+    /// is, or when they cannot be read (the call's own result says it is open).
+    /// </summary>
+    private static bool StillOpen(SwContext ctx, string handle)
+    {
+        try
+        {
+            return ctx.Documents.FindHandle(handle) is { } e &&
+                   ctx.App.Documents().Any(d => ReferenceEquals(d, e.Doc) || DocLocator.SameDoc(d, e.Doc));
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException) { return true; }
+    }
+
+    /// <summary>The documents open now that were not before the call, as "D5 'Part2' (part)"; null when they cannot be read.</summary>
+    private static List<string>? LeftOpen(SwContext ctx, IReadOnlyList<IModelDoc2> before)
+    {
+        try
+        {
+            return ctx.App.Documents()
+                .Where(d => !before.Any(b => ReferenceEquals(b, d) || DocLocator.SameDoc(b, d)))
+                .Select(d => $"{ctx.Documents.Track(d).Handle} '{ctx.Title(d)}' ({SwContext.TypeName(d.GetType())})")
+                .ToList();
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or SwException) { return null; }
     }
 
     private static OpenResult Open(SwContext ctx, string full, OpenKind kind, bool readOnly, string? config)

@@ -295,4 +295,36 @@ public class DispatcherTests
         Assert.True(after);
         Assert.False(await d.InvokeAsync("no token", op => op.CallerGone, TimeSpan.FromSeconds(5)));
     }
+
+    [Fact]
+    public async Task A_call_its_caller_gave_up_on_names_what_it_left_and_one_read_in_time_does_not()
+    {
+        // S188 (b): a doc_open that completed after its caller gave up read only "completed (after the caller gave up)",
+        // while doc_list showed no document from it; recentOps now says what the call left, as its tool words it.
+        using var d = New();
+        var release = new ManualResetEventSlim();
+        var ex = await Assert.ThrowsAsync<SwException>(() =>
+            d.InvokeAsync("doc_open", op => { release.Wait(); op.Outcome = "opened D4 'block' (part)"; return 1; }, TimeSpan.FromMilliseconds(300)));
+        Assert.Equal(ErrorCodes.Timeout, ex.Code);
+        release.Set();
+        await d.InvokeAsync("doc_open", op => { op.Outcome = "opened D5 'other' (part)"; return 2; }, TimeSpan.FromSeconds(5));
+        Settled(d);
+        var late = d.Recent[^2];
+        Assert.Equal("completed (after the caller gave up)", late.Status);
+        Assert.Equal("opened D4 'block' (part)", late.Outcome);
+        Assert.Equal("opened D4 'block' (part)", Assert.Single(d.LateCompletions).Outcome);
+        Assert.Null(d.Recent[^1].Outcome); // its caller read the result
+    }
+
+    [Fact]
+    public void Doc_open_s_outcome_names_the_document_or_says_none_is_open()
+    {
+        Assert.Equal("opened D4 'block' (part); it is the target", Core.Services.OpenOutcome.Describe("D4", "block", "part", false, true, []));
+        Assert.Equal("D2 'a' (part) was already open; it is the target", Core.Services.OpenOutcome.Describe("D2", "a", "part", true, true, []));
+        Assert.Equal("no document is open from it: D4 'block' was no longer open when it ended",
+            Core.Services.OpenOutcome.Describe("D4", "block", "part", false, false, []));
+        Assert.Equal("no document is open from it", Core.Services.OpenOutcome.Describe(null, null, null, false, false, []));
+        Assert.Equal("it failed and left open D6 'Part2' (part)", Core.Services.OpenOutcome.Describe(null, null, null, false, false, ["D6 'Part2' (part)"]));
+        Assert.StartsWith("it failed; which documents it left open could not be read", Core.Services.OpenOutcome.Describe(null, null, null, false, false, null));
+    }
 }

@@ -15,11 +15,17 @@ public sealed record OperationSnapshot(string Name, DateTime StartedUtc, double 
 /// <summary>SOLIDWORKS' CPU time, all its threads, read at one moment, with the process it was read from (S236).</summary>
 public sealed record CpuSample(int Pid, TimeSpan Cpu);
 
-/// <summary>An operation that timed out for its caller but kept running and finished later.</summary>
-public sealed record LateCompletion(string Name, DateTime FinishedUtc, double DurationS, bool Succeeded, string? Error);
+/// <summary>
+/// An operation that timed out for its caller but kept running and finished later; <paramref name="Outcome"/> what it
+/// left, when its tool says (S188 b).
+/// </summary>
+public sealed record LateCompletion(string Name, DateTime FinishedUtc, double DurationS, bool Succeeded, string? Error, string? Outcome = null);
 
-/// <summary>The most recent operation and how it ended (sw_status shows it, e.g. after a TIMEOUT).</summary>
-public sealed record LastOperation(string Name, DateTime StartedUtc, double? DurationS, string Status, string? Error);
+/// <summary>
+/// The most recent operation and how it ended (sw_status shows it, e.g. after a TIMEOUT); <paramref name="Outcome"/> what
+/// a call its caller gave up on left, when its tool says (S188 b).
+/// </summary>
+public sealed record LastOperation(string Name, DateTime StartedUtc, double? DurationS, string Status, string? Error, string? Outcome = null);
 
 /// <summary>
 /// Runs every SolidWorks COM call on one dedicated STA thread (SolidWorks objects are apartment-bound, and an
@@ -302,7 +308,8 @@ public sealed class StaDispatcher : IDisposable
                 }
                 string status = (item.Succeeded ? "completed" : "failed") + (item.Abandoned ? " (after the caller gave up)" : "");
                 _last = new LastOperation(item.Name, item.StartedUtc!.Value,
-                    Math.Round((DateTime.UtcNow - item.StartedUtc!.Value).TotalSeconds, 2), status, item.Error);
+                    Math.Round((DateTime.UtcNow - item.StartedUtc!.Value).TotalSeconds, 2), status, item.Error,
+                    item.Abandoned ? item.Context.Outcome : null);
                 lock (_recent)
                 {
                     _recent.Enqueue(_last);
@@ -437,7 +444,7 @@ public sealed class StaDispatcher : IDisposable
                 cb = _onLate;
             }
             if (cb is not null && StartedUtc is not null)
-                cb(new LateCompletion(Name, DateTime.UtcNow, (DateTime.UtcNow - StartedUtc.Value).TotalSeconds, ok, error));
+                cb(new LateCompletion(Name, DateTime.UtcNow, (DateTime.UtcNow - StartedUtc.Value).TotalSeconds, ok, error, Context.Outcome));
         }
 
         public abstract void Execute();

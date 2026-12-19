@@ -436,6 +436,30 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(120000, info.VolumeMm3!.Value, 0.01);
     }
 
+    /// <summary>
+    /// S188 (b): SOLIDWORKS' STEP reader asks "The file being read in is not a STEP AP203 or AP214 file. Do you want to
+    /// continue ?" (Yes/No) of an AP242 file; doc_open asked for that import, so it answers Yes and the import ends with no
+    /// dialog left to the caller. SOLIDWORKS 2023 writes no AP242 here (an AP203 file instead), so the AP214 export is
+    /// given AP242's schema name, which is what the reader asks about.
+    /// </summary>
+    [Fact]
+    public async Task A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes()
+    {
+        string doc = await BlockAsync("ap242");
+        var step = await Export(doc, "block214.step");
+        string ap242 = Path.Combine(_dir, "block242.step");
+        string text = Regex.Replace(File.ReadAllText(step.Path), @"FILE_SCHEMA\s*\(\(\s*'AUTOMOTIVE_DESIGN[^']*'\s*\)\)",
+            "FILE_SCHEMA (('AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF { 1 0 10303 442 1 1 4 }'))");
+        Assert.Contains("AP242_MANAGED_MODEL_BASED", text);
+        File.WriteAllText(ap242, text);
+
+        var r = await Open(ap242);
+        Assert.Equal("step", r.Imported!.Format);
+        Assert.Equal(1, r.Imported.SolidBodies);
+        Assert.Equal(120000, r.Imported.VolumeMm3!.Value, 0.01);
+        Assert.Contains(r.DialogsHandled!, h => h.Contains("→ Yes", StringComparison.Ordinal) && h.Contains("AP242", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task An_exported_stl_imports_back_with_a_body()
     {

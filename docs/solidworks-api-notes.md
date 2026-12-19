@@ -57,6 +57,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Import STEP/IGES.** `ISldWorks.GetImportFileData(path)` → `LoadFile4(path, "r", importData, ref err)`. VERIFIED: it
   opens a new unsaved part.
   - `OpenDoc6` with type Part on a `.step` file fails with error 2097152 (`swFileRequiresRepairError`).
+  - **An AP242 file** (`FILE_SCHEMA` `AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF`): the reader shows a modal
+    "Warning: The file being read in is not a STEP AP203 or AP214 file. Do you want to continue ?" (title "SOLIDWORKS",
+    Yes/No) beside its "Progress..." window ("Parsing file, pass 1"), inside `LoadFile4`; Yes imports it (an AP214
+    file given that schema name: one solid, its volume), No ends the import.
+    2023 SP3 writes no AP242 here (`SaveAs` with integer 75 = 242 writes AP203). VERIFIED on 2023 SP3 (S188 b).
   - A STEP with an assembly level in its product structure (one written from an assembly, even of one part) comes in as
     an **assembly**, with 3D Interconnect off too (VERIFIED 2026-11-13 on 2023 SP3). Its components point to
     `<step name>_1.sldprt` next to the STEP, not written until saved; the bodies are read through the components

@@ -125,7 +125,8 @@ MCP client (Claude Code / Desktop / …)
   - The execution time limit counts from start: `SWMCP_TIMEOUT_S`, default **50 s**. That is below the 60 s request
     timeout of many clients. Long tools set their own limits and report progress.
   - A started call that overruns gets `TIMEOUT` and is *abandoned*: it keeps running, because COM can't be aborted, and
-    its outcome goes to `lateCompletions` and `recentOps` (the last 10 operations, shown in `sw_status`). The next tool
+    its outcome goes to `lateCompletions` and `recentOps` (the last 10 operations, shown in `sw_status`), with what it
+    left where its tool says (`doc_open`: the document it opened, or that none is open from it). The next tool
     result carries a one-line notice about it.
 - **Early `DIALOG_BLOCKING`.** The SolidWorks main window is disabled (a modal dialog is up) for more than 2.5 s
   during a call, the dialog was not there before the call started, and no rule of the call covers it. The caller then
