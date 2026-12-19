@@ -1373,8 +1373,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S188 (b): committed (S281, S188 Open for the owner's point; SOLIDWORKS 2023 writes no AP242, the test's file an AP214 export given AP242's schema; `outcome` in `recentOps` for a call its caller gave up on, `doc_open` only; default model, 209k tokens, 15 min, 92 calls; 0693902)
 - [x] S271: committed (`CheckDriven` follows the rows that use a written row; made stricter: a driven dimension that already disagreed before the call fails the write too; S175's case not tested, S175 stays Open; one SOLIDWORKS restart for S92's state; default model, 167k tokens, 10.5 min, 58 calls; 5e0ad68)
 - [x] S272: committed (a `changedIn` field and a warning; each target read per configuration before and after with `all`; Sonnet, 103k tokens, 5 min, 38 calls; 5c28a59)
-- [x] S279: committed (`WorkItem.Complete()` after the record; the cleanup after the answer, out of a call's duration; S278's waits dropped where the record now comes first; Sonnet, 91k tokens, 8 min, 30 calls)
-- [ ] Group 6: full live tests and release (build: )
+- [x] S279: committed (`WorkItem.Complete()` after the record; the cleanup after the answer, out of a call's duration; S278's waits dropped where the record now comes first; Sonnet, 91k tokens, 8 min, 30 calls; d3e2c39)
+- [ ] Group 6: full live tests and release (build: ); live tests on d3e2c39 started 2026-12-20 06:54 by `run-1127\group6-launch.ps1` through `Win32_Process.Create`, pid 18204, 2.40 GB free before, every class as group 5's list, output `group6.out.txt` with an `END` line, build `group6.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6-1127 START`; watched by `watch.py`; the commits from fed0646 on not pushed yet
 - [ ] Group 6: scenario test (session id: ), its entry committed and sorted
 - [ ] S248: committed
 - [ ] S260: committed
