@@ -1329,8 +1329,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S252 again: probed (found: `SetEquationAndConfigurationOption` returns the row's index, -1 when refused, and any return but 0 was read as a refusal, so every row past the first was refused over a value written; the first fix's test had its global at row 0; default model, 139k tokens, 11 min, 61 calls; 7226fb9)
 - [x] S269: committed (absent fields for a model with no volume, a change of 0 when already active; Sonnet, 106k tokens, 6 min, 46 calls; dcb5431)
 - Added 2026-12-20 on the owner's word ("lanjut terus ke grup berikutnya jangan berenti atas alasan apapun, lanjut terus, lo bisa restart SW dan server kalau diperlukan, gw izinkan"): the run goes on from group to group in this session, no hand-over after a group's sort (the rule of 2026-11-22 set aside for this run); SOLIDWORKS and the server restarted as needed
-- [ ] Group 5 again: full live tests and release (build: ), the Waiting items naming `20261218-122110` moved to it; live tests on dcb5431 started 2026-12-19 23:59 by `run-1127\group5b-launch.ps1` through `Win32_Process.Create`, pid 3140, 1.69 GB free before, every class as group 5's list, output `group5b.out.txt` with an `END` line, build `group5b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP5B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, then waited on in the foreground); the commits from 2d8aec1 on not pushed yet. **Live tests done on dcb5431**, `END 0` 2026-12-20 01:59, 2 h, one guard stop (PartFeature after 41 tests, the rest one by one): SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 27/28 (the machine's custom material library, as before), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 02:01 and passed: a flake, as in group 5's first run), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 11/11, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; no tool description changed since build `20261218-122110`. Next: the release
-- [ ] Group 5: scenario test (session id: ), its entry committed and sorted
+- [x] Group 5 again: full live tests and release (build: `20261220-020103`, tag build-20261220-020103 at 061a072, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-020103`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261218-122110's page saying it was superseded), the Waiting items naming `20261218-122110` moved to it (the 12 of group 5, S252 and S269; release subagent Sonnet, 73k tokens, 2 min, 11 calls); live tests on dcb5431 started 2026-12-19 23:59 by `run-1127\group5b-launch.ps1` through `Win32_Process.Create`, pid 3140, 1.69 GB free before, every class as group 5's list, output `group5b.out.txt` with an `END` line, build `group5b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP5B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, then waited on in the foreground); the commits from 2d8aec1 on not pushed yet. **Live tests done on dcb5431**, `END 0` 2026-12-20 01:59, 2 h, one guard stop (PartFeature after 41 tests, the rest one by one): SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 27/28 (the machine's custom material library, as before), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 02:01 and passed: a flake, as in group 5's first run), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 11/11, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; no tool description changed since build `20261218-122110`. Next: the release
+- [ ] Group 5: scenario test, on build `20261220-020103` (session id: 67f07aab-26ef-4bdb-a3b4-98651dbf7385; launcher `run-1127\check5.ps1`, output `check5.out.txt`; 2.35 GB free, SOLIDWORKS pid 948 started from its exe at 01:59), its entry committed and sorted
 - [ ] S109: probed
 - [ ] S231: committed
 - [ ] S150 (a): committed
@@ -5096,7 +5096,7 @@ Tests after: that test 2/2 (the mark kept with the prompt on, gone with it off, 
 Made stricter: none; with the variable unset the catalog is as before.
 Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
-### S134 - `doc_save` in place of a library feature part already known dissolved overwrites the only good file before it refuses - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S134 - `doc_save` in place of a library feature part already known dissolved overwrites the only good file before it refuses - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
 3, its small part; bears on S100 (held and closed by the same point). On an owned copy of a
@@ -5159,10 +5159,10 @@ in place (`WeldmentLiveTests` `A_library_feature_part_adopted_and_redrawn_keeps_
 (no description changed).
 Made stricter: a save in place of a `.sldlfp` whose library feature holds nothing is
 refused before writing (`IO_ERROR`), where it wrote the file and then was `VERIFY_FAILED`.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S263 - `config_table` reads 0 for every dimension of a configuration that is not active, reported `ok` - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S263 - `config_table` reads 0 for every dimension of a configuration that is not active, reported `ok` - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 **A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-17 ("two
 bought-part placeholders", point 3) and 2026-12-18 ("a frame's revision", point 7), build
@@ -5227,10 +5227,10 @@ new among them) 8/8; unit tests 380/380; `check_repo` ok. Not run: `--check-cata
 catalog test (no description changed).
 Made stricter: a dimension's cell outside the active configuration is empty and warned about
 where SOLIDWORKS gives no value, where it was 0, reported `ok`.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S209 - `asm_interference` on an assembly whose parts changed reads the geometry before its rebuild: `count: 0` where a forced rebuild finds 18 pairs - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S209 - `asm_interference` on an assembly whose parts changed reads the geometry before its rebuild: `count: 0` where a forced rebuild finds 18 pairs - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 **A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-08 ("a hole in a
 weldment part's plate widened", point 1) and 2026-12-09 ("two driven parts re-parameterised (a
@@ -5312,10 +5312,10 @@ changed).
 Made stricter: `asm_interference` on an assembly waiting for a rebuild rebuilds it first when it
 is the server's (naming what that left unsaved) and warns when it is not, where both read the
 geometry before, reported `ok`.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S208 - `asm_interference` with several components named keeps only the pairs among them, its check line saying "involve": a clash with the rest reads as none - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S208 - `asm_interference` with several components named keeps only the pairs among them, its check line saying "involve": a clash with the rest reads as none - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 **A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a split
 clamp bracket redrawn", point 1; "two new printed parts from empty documents", point 4, part),
@@ -5384,10 +5384,10 @@ description changed).
 Made stricter: with several names a clash of one of them with the rest is given and counted
 apart, where it was dropped unsaid; `listed`, `overlapping` and `touching` of a filtered call
 are those of the pairs kept, where they were the whole assembly's (now in `whole`).
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S268 - `asm_interference` leaves out unsaid the pairs inside subassemblies, and refuses an assembly loaded only as a component with no hint - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S268 - `asm_interference` leaves out unsaid the pairs inside subassemblies, and refuses an assembly loaded only as a component with no hint - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 S210 (a), (c) and (e), split out of S210 (which stays Open for (b) and (d)) in the run of
 2026-11-27, group 5. Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by
@@ -5463,10 +5463,10 @@ changed).
 Made stricter: an unfiltered check of an assembly with subassemblies says which ones' inner
 pairs it does not include, where it said nothing; an assembly loaded only as a component is
 refused before the rebuild of S209, where it was refused after it.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S194 - `asm_interference` lists overlaps with a body hidden in its part and does not say it is hidden - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S194 - `asm_interference` lists overlaps with a body hidden in its part and does not say it is hidden - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 Sorted out of the entries of 2026-12-03 ("a sloped printed cover part", point 5; "a printed
 sloped cover edited", point 5), build `20261130-090728`. Two of 3 164 mm³ of overlaps, and in a
@@ -5540,10 +5540,10 @@ test (no description changed).
 Made stricter: a pair with a body hidden in its part or a component hidden in the assembly
 says so, where it read like any other; an overlap left out because the session's "ignore
 hidden bodies" was on is listed and marked, where it vanished unsaid.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S219 - Mates whose components are gone read healthy: no `component` in `asm_mate_list`, `inError` 0, rebuild and review clean - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S219 - Mates whose components are gone read healthy: no `component` in `asm_mate_list`, `inError` 0, rebuild and review clean - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("two
 subassemblies of a top assembly swapped", points 1 and 2), build `20261130-090728`; bears on
@@ -5619,10 +5619,10 @@ open waiting for a rebuild says its constrained status may be that of before, wh
 "fully" unsaid; `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes` and
 `Coincident_mates_take_the_assembly_s_origin_and_a_component_s_origin` now assert no mate in
 error with the assembly's own plane and origin.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S257 - `model_review` does not name a missing reference inside a subassembly - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S257 - `model_review` does not name a missing reference inside a subassembly - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("library
 finishes", point 7), build `20261214-135811`; near S211 and S219. `model_review` of a top
@@ -5661,10 +5661,10 @@ reads suppressed or not, because SOLIDWORKS marks the component suppressed only 
 could not load it, and "suppressed" (info) said the opposite of what is wrong.
 Decided 2026-12-18 by the run, not the owner: a missing reference no component names is kind
 `reference_missing`, not `component_missing`, because it is not a component.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-18 ("a frame's
 revision", point 2), build `20261217-164952`. Another configuration of the assembly kept the old
@@ -5722,10 +5722,10 @@ already as asked is not shown, as showing rebuilds it.
 Decided 2026-12-18 by the run, not the owner: with `all`, `configurations` lists every
 configuration, those already as asked included, and `changed` names those set, because each now
 holds the state asked for.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S229 - `asm_mate_add` takes no configurations: a new mate comes in unsuppressed where the mate it replaces was suppressed - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S229 - `asm_mate_add` takes no configurations: a new mate comes in unsuppressed where the mate it replaces was suppressed - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 Sorted out of the entry of 2026-12-10 ("a broken rebuild warning traced", point 4), build
 `20261130-090728`. In an assembly with two configurations, a new mate came in unsuppressed in
@@ -5786,13 +5786,13 @@ Decided 2026-12-18 by the run, not the owner: in a document of one configuration
 added (`configurations` is the active one), so the results of today's single-configuration callers stay as they were.
 Decided 2026-12-18 by the run, not the owner: with `this` the mate is suppressed in the others after it is verified in
 the active configuration, so a mate that fails is rolled back as before, and one whose read-back fails is deleted too.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet decided.
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet decided.
 Checked 2026-12-18 by a working session on build `20261218-122110` (findings 2026-12-18, "a
 second configuration of a printed bracket", point 4): `asm_mate_add` naming the configurations a
 mate is active in, in an assembly given a third configuration, read back right; not the scenario
 test.
 
-### S191 - A mate's side: the first call often lands on the far side, and no option keeps the side the component is on - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
+### S191 - A mate's side: the first call often lands on the far side, and no option keeps the side the component is on - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 Sorted out of the entries of 2026-12-02 ("a vendor STEP assembly imported, one part cut",
 point 2) and 2026-12-03 ("an assembly edited: components deleted", point 6; "an envelope block
@@ -5882,9 +5882,9 @@ mirror-side failures turned, and it holds for both alignments (30° and 150° ke
 Decided 2026-12-18 by the run, not the owner: when the flipped remake fails or crosses too, the mate is made again as
 SOLIDWORKS first solved it and warned, not refused, because that mate was right and verified, and refusing would cost
 the caller a mate the tool had.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet decided.
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet decided.
 
-### S118 - S112's sign misses S92's state when the globals are whole numbers: every derived row read 0 with no warning, and a batch refused blaming the expression, reported `ok` - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110 (no false alarm; the state by its unit tests)
+### S118 - S112's sign misses S92's state when the globals are whole numbers: every derived row read 0 with no warning, and a batch refused blaming the expression, reported `ok` - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103 (no false alarm; the state by its unit tests)
 
 Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-030022`), point
 5, on S112's fix (Closed); S92's state met live. A part with ten globals, all set to whole
@@ -6061,10 +6061,10 @@ guessed wrong would be a false alarm telling the user to restart a healthy SOLID
 Decided 2026-12-18 by the run, not the owner: the proof is the scenario test of the group 5
 build for no false alarm on a part with these rows, the state itself by the unit tests and the
 first session that meets it, because the state cannot be brought on at will (S92 (c)).
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - BUILT 2026-12-19, proof: the scenario test of the group 5 build
+### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 **A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a
 configuration of a profile part", point 1) (build `20261130-090728`), 2026-12-15 ("a welded tube
@@ -6138,7 +6138,7 @@ set per configuration, to name what it overwrote and to put it back on a rollbac
 Decided 2026-12-18 by the run, not the owner: the warning names only the other configurations
 whose own text differed from the new one, and only when the values differed before, because
 the active one is the one asked for and equal values lose nothing.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+Local: on `sw2023`, in build `20261220-020103`. Upstream: not yet
 decided.
 
 Failed 2026-12-19 (findings 2026-12-18, "a second configuration of a printed bracket", point 1),
@@ -6197,10 +6197,10 @@ Decided 2026-12-19 by the run, not the owner: a row that reads the new text afte
 below 0 is taken as written and left to the read-back, not refused with a rollback, because
 the probe never saw that case and the read-back judges and rolls back a write that is wrong:
 the check stays honest and no error stands over a changed model.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261220-020103`. Upstream: not yet
 decided.
 
-### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - BUILT 2026-12-19, proof: the scenario test of the group 5 build
+### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - BUILT 2026-12-20, proof: the scenario test of build 20261220-020103
 
 Sorted out of the entry of 2026-12-18 ("a second configuration of a printed bracket", point 2),
 build `20261218-122110`. A sketch dimension from the sketch origin, driven to 0 or negative by
@@ -6239,5 +6239,5 @@ read `ok` with no sign of it.
 Decided 2026-12-19 by the run, not the owner: a model with no volume reads as absent fields,
 not 0, because 0 would say a change the server did not see; the already-active call gives the
 volume and a change of 0, because nothing was switched.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261220-020103`. Upstream: not yet
 decided.
