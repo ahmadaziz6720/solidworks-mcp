@@ -216,6 +216,10 @@ public sealed class ConfigChangeResult : ToolResult
     /// <summary>The active configuration's display states (kind display_state), the active one first.</summary>
     public IReadOnlyList<string>? DisplayStates { get; init; }
     public string? Message { get; init; }
+    /// <summary>config_activate: the volume of the model after the switch, mm³.</summary>
+    public double? VolumeMm3 { get; init; }
+    /// <summary>config_activate: that volume minus the one of the configuration left, mm³ (0 when it was already active).</summary>
+    public double? VolumeChangeMm3 { get; init; }
 }
 
 public sealed class AppearanceRow
@@ -1452,11 +1456,13 @@ public sealed partial class PropertiesService(SwSession session)
             var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
             string target = ExistingConfig(d, name);
             string previous = ActiveConfig(d);
+            double? volumeBefore = ModelVolume(d);
             if (target == previous)
                 return new ConfigChangeResult
                 {
                     Doc = ctx.Title(d), Configuration = target, Active = previous, Previous = previous, Configurations = ConfigNames(d),
                     Message = $"'{target}' was already active.",
+                    VolumeMm3 = volumeBefore is double v0 ? Units.Mm3(v0) : null, VolumeChangeMm3 = volumeBefore is null ? null : 0.0,
                 };
             NoOpenSketch(ctx, d, "config_activate");
             using var prefs = ctx.SystemPrefs();
@@ -1467,8 +1473,23 @@ public sealed partial class PropertiesService(SwSession session)
                 throw new SwException(ErrorCodes.VerifyFailed,
                     $"'{target}' did not become active (ShowConfiguration2 returned {ok}; '{active}' is active).",
                     "A modal dialog may have interrupted it (dialog_list), or the configuration is a SpeedPak/derived one SOLIDWORKS can't show.");
-            return new ConfigChangeResult { Doc = ctx.Title(d), Configuration = target, Active = active, Previous = previous, Configurations = ConfigNames(d) };
+            // The volume shown now and its change from the configuration left: a switch that alters the model unasked (a sketch
+            // solved to the other side) is seen here, as SOLIDWORKS reports no error for it (S269).
+            double? volumeAfter = ModelVolume(d);
+            return new ConfigChangeResult
+            {
+                Doc = ctx.Title(d), Configuration = target, Active = active, Previous = previous, Configurations = ConfigNames(d),
+                VolumeMm3 = volumeAfter is double v1 ? Units.Mm3(v1) : null,
+                VolumeChangeMm3 = volumeAfter is double a && volumeBefore is double b ? Units.Mm3(a - b) : null,
+            };
         }, RunOptions.Write(doc) with { Timeout = RebuildTimeout }, ct);
+
+    /// <summary>The model's volume now, m³, read as config_table reads it; null for a model with no volume (surfaces only) or no reading.</summary>
+    private static double? ModelVolume(IModelDoc2 d)
+    {
+        try { return MassProps(d) is { } mp && mp.Volume > 0 ? mp.Volume : null; }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
 
     public Task<ConfigChangeResult> ConfigDeleteAsync(string? doc, string name, CancellationToken ct = default) =>
         session.RunAsync("config_delete", ctx =>

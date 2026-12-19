@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S269, S270.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270.**
 Planned 2026-12-19, on the owner's fourth answer: S252 (again) and S269 added to the run of
 2026-11-27 as two steps of group 5, which is built again before its scenario test; S270 into
 group 7, after S247. The run goes on with S252's step.
@@ -1326,8 +1326,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S118: probed (found: the sign judged only rows of two or more non-zero globals; each row now evaluated from the rows' own definitions, a dimension with no row read from the model, one judged row enough; rows with a function or chained power left unjudged, looser than before; no description changed; default model, 205k tokens, 16 min, 89 calls; acbd547)
 - [x] Group 5: full live tests and release (build: `20261218-122110`, tag build-20261218-122110 at 458c538, pushed, registered in the three projects (only `command` changed, clove sorter's `SWMCP_VBA=on` and `SWMCP_VBA_PROMPT=off` kept, read back against `run-1127\claude.json.bak-before-20261218-122110`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 13 items in Waiting name the build; release subagent Sonnet 66k tokens, 2 min, 15 calls; live tests on acbd547 started 2026-12-18 10:27 by `run-1127\group5-launch.ps1` (it builds the live tests first, output `group5.build.txt`), pid 14156, 1.36 GB free before, every class as group 4's list, output `group5.out.txt` with an `END` line, per class in `livetest\logs\summary.txt` after `GROUP5-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from 931b9a7 on not pushed yet). **Live tests done on acbd547**, `END 0` 2026-12-18 12:19, 1 h 52 min, no guard stop: SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as in groups 1 to 3), Molding 4/4, Properties 27/28 (the machine's custom material library, as in groups 2 and 3), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 12:20 and passed: a flake, as in group 3), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 9/9, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in each step that changed a description. Next: the release
 - Added 2026-12-19 on the owner's fourth answer: S252 failed on build `20261218-122110` in a working session; it and S269 are fixed and group 5 built again before its scenario test
-- [x] S252 again: probed (found: `SetEquationAndConfigurationOption` returns the row's index, -1 when refused, and any return but 0 was read as a refusal, so every row past the first was refused over a value written; the first fix's test had its global at row 0; default model, 139k tokens, 11 min, 61 calls)
-- [ ] S269: committed
+- [x] S252 again: probed (found: `SetEquationAndConfigurationOption` returns the row's index, -1 when refused, and any return but 0 was read as a refusal, so every row past the first was refused over a value written; the first fix's test had its global at row 0; default model, 139k tokens, 11 min, 61 calls; 7226fb9)
+- [x] S269: committed (absent fields for a model with no volume, a change of 0 when already active; Sonnet, 106k tokens, 6 min, 46 calls)
 - [ ] Group 5 again: full live tests and release (build: ), the Waiting items naming `20261218-122110` moved to it
 - [ ] Group 5: scenario test (session id: ), its entry committed and sorted
 - [ ] S109: probed
@@ -5062,24 +5062,6 @@ never had: the discard records the stamp it leaves as the server's, and `doc_und
 after it says the undo stack ends at the discard. Test to start from: a part the server made,
 its sketch edited and discarded, then `doc_undo` (fails now: `NOT_OWNED`, "someone else").
 
-### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - OPEN 2026-12-19
-
-Sorted out of the entry of 2026-12-18 ("a second configuration of a printed bracket", point 2),
-build `20261218-122110`. A sketch dimension from the sketch origin, driven to 0 or negative by
-an equation in one configuration, solved right there; when the first configuration was shown
-again, its sketch kept the other side: every equation read right, `doc_rebuild` had no errors,
-and the volume was 685 mm³ off. `config_activate` said nothing. Dimensions taken from an edge
-instead, positive in both configurations, held: both volumes and the holes' axes read back right
-after switching. The solve is SOLIDWORKS'; what the server misses is any sign of it.
-
-Proposed by the session: `config_activate` returns the volume, as `config_table` does, so a
-switch that changes the model unasked can be seen. Local, small. Not decided.
-Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
-plan's, as items added to a run in progress (`backlog:plan`), not yet written.
-Decided 2026-12-19 by the owner (the run's fourth answer): the proposed form, `volumeMm3` and
-`volumeChangeMm3` in `config_activate`'s result, no warning of its own; a step of group 5,
-after S252, which is built again before its scenario test (`## Run 2026-11-27`).
-
 ### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - OPEN 2026-12-19
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-19 ("an unattended
@@ -6214,5 +6196,47 @@ Decided 2026-12-19 by the run, not the owner: a row that reads the new text afte
 below 0 is taken as written and left to the read-back, not refused with a rollback, because
 the probe never saw that case and the read-back judges and rolls back a write that is wrong:
 the check stays honest and no error stands over a changed model.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - BUILT 2026-12-19, proof: the scenario test of the group 5 build
+
+Sorted out of the entry of 2026-12-18 ("a second configuration of a printed bracket", point 2),
+build `20261218-122110`. A sketch dimension from the sketch origin, driven to 0 or negative by
+an equation in one configuration, solved right there; when the first configuration was shown
+again, its sketch kept the other side: every equation read right, `doc_rebuild` had no errors,
+and the volume was 685 mm³ off. `config_activate` said nothing. Dimensions taken from an edge
+instead, positive in both configurations, held: both volumes and the holes' axes read back right
+after switching. The solve is SOLIDWORKS'; what the server misses is any sign of it.
+
+Proposed by the session: `config_activate` returns the volume, as `config_table` does, so a
+switch that changes the model unasked can be seen. Local, small. Not decided.
+Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
+plan's, as items added to a run in progress (`backlog:plan`), not yet written.
+Decided 2026-12-19 by the owner (the run's fourth answer): the proposed form, `volumeMm3` and
+`volumeChangeMm3` in `config_activate`'s result, no warning of its own; a step of group 5,
+after S252, which is built again before its scenario test (`## Run 2026-11-27`).
+Cause: the result gave the configuration and the one left, nothing of the model; SOLIDWORKS
+reports no error when a switch solves a sketch to the other side, so only a volume shows it.
+Fix: `config_activate`'s result gives `volumeMm3`, the model's volume after the switch, read as
+`config_table` reads it (the mass properties' volume, mm³), and `volumeChangeMm3`, that volume
+minus the one of the configuration left, 0 when the configuration was already active; both
+absent for a model with no volume (surfaces only). `PropertiesService.ConfigActivateAsync`
+and `ModelVolume` (new); `ConfigChangeResult` (two new fields, set by `config_activate` only).
+No description changed, no warning of its own (the owner's choice).
+Test before: `ConfigurationLiveTests.Config_activate_gives_the_volume_after_the_switch_and_its_change`
+(a holed block of three sizes by `config_table`, `config_activate` to each, the fields equal to
+`model_mass`'s volume and to the difference) failed: "config_activate 'Short' gave no
+volumeMm3".
+Tests after: that test 1/1 (also against the arithmetic of the block, 40 vs 20 mm high, and the
+already-active call: the volume, change 0); the live tests that call `config_activate`
+(`ConfigurationLiveTests` 10 cases with the new one, `PropertiesLiveTests` 2,
+`AssemblyLiveTests` 3) 16/16 in three runs, the new one fixed in its tolerance after a first run; unit tests 392/392; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
+description changed).
+Made stricter: a switch that changes the model unasked can now be seen in the result, which
+read `ok` with no sign of it.
+Decided 2026-12-19 by the run, not the owner: a model with no volume reads as absent fields,
+not 0, because 0 would say a change the server did not see; the already-active call gives the
+volume and a change of 0, because nothing was switched.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

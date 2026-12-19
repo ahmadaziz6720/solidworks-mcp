@@ -225,6 +225,38 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(400.0, longRow.Values["D1@Boss-Extrude1"]);
     }
 
+    [Fact]
+    public async Task Config_activate_gives_the_volume_after_the_switch_and_its_change()
+    {
+        // S269: a switch that changes the model unasked said nothing; the result now carries the volume shown and its change.
+        string doc = await HoledBlockAsync("cfg_actvol");
+        string start = (await P.ConfigListAsync(doc)).Active;
+        await P.ConfigTableAsync(doc, [Row("Short", ("D1@Boss-Extrude1", 10)), Row("Long", ("D1@Boss-Extrude1", 40))]);
+        var mass = new MeasureService(S);
+        double before = (await mass.MassAsync(doc, null)).VolumeMm3; // the configuration shown now
+
+        foreach (var cfg in new[] { "Short", "Long", start })
+        {
+            var r = await P.ConfigActivateAsync(doc, cfg);
+            double shown = (await mass.MassAsync(doc, null)).VolumeMm3;
+            Assert.True(r.VolumeMm3.HasValue, $"config_activate '{cfg}' gave no volumeMm3");
+            Assert.Equal(shown, r.VolumeMm3!.Value, V);
+            Assert.True(r.VolumeChangeMm3.HasValue, $"config_activate '{cfg}' gave no volumeChangeMm3");
+            Assert.Equal(shown - before, r.VolumeChangeMm3!.Value, 2 * V); // each volume is rounded to 0.001 on its own
+            before = shown;
+        }
+
+        // Block(40) vs Block(20): the oracle by arithmetic, not by the tool.
+        var again = await P.ConfigActivateAsync(doc, "Long");
+        Assert.Equal(Block(40, true), again.VolumeMm3!.Value, 1e-2);
+        Assert.Equal(Block(40, true) - Block(20, true), again.VolumeChangeMm3!.Value, 1e-2);
+
+        // Already active: the volume shown, no change.
+        var same = await P.ConfigActivateAsync(doc, "Long");
+        Assert.Equal(Block(40, true), same.VolumeMm3!.Value, 1e-2);
+        Assert.Equal(0.0, same.VolumeChangeMm3!.Value, V);
+    }
+
     /// <summary>The value of the global <paramref name="name"/> with <paramref name="cfg"/> active (mm).</summary>
     private async Task<double?> GlobalInAsync(string doc, string cfg, string name)
     {
