@@ -78,6 +78,7 @@
     <Compile Include="..\..\src\SolidWorksMcp.Core\Verify\FilletJoints.cs" Link="Core\Verify\FilletJoints.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Documents\UndoLedger.cs" Link="Core\Documents\UndoLedger.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Documents\SaveFlag.cs" Link="Core\Documents\SaveFlag.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Services\ListTrim.cs" Link="Core\Services\ListTrim.cs" />
   </ItemGroup>
 
 </Project>

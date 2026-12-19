@@ -14,9 +14,9 @@ public sealed class SessionTools(SwSession session)
 
     [McpServerTool(Name = "sw_status", Title = "SOLIDWORKS status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [McpMeta("anthropic/alwaysLoad", true)]
-    [Description("Status of the SOLIDWORKS connection: version, open documents (handle, access, dirty), the target document, " +
-                 "open sketch, visible dialogs, whether a modal dialog blocks SOLIDWORKS, the running operation and recentOps (what happened " +
-                 "to calls that timed out; a failed call shows its error code, and its text only when the caller gave up on it). Never hangs: works even while SOLIDWORKS is busy. Call it first, and after any TIMEOUT.")]
+    [Description("Status of the SOLIDWORKS connection: version, the server's and unsaved documents (handle, access, dirty; others counted), " +
+                 "the target document, open sketch, dialogs, whether a modal dialog blocks SOLIDWORKS, the running operation and recentOps " +
+                 "(how recent calls ended; a call given up on keeps its error text). Answers while SOLIDWORKS is busy. Call it first, and after any TIMEOUT.")]
     public async Task<string> SwStatus(CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.StatusAsync(cancellationToken));
 

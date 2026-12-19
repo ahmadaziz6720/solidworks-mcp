@@ -73,7 +73,7 @@ public sealed class MeasureTools(SwSession session)
     [McpServerTool(Name = "model_review", Title = "Design review", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Health report of a part or assembly in one call, errors first: features with rebuild errors or warnings, over- and " +
                  "under-defined sketches, suppressed features, a pending rebuild; parts: no material, faulty geometry, several bodies; " +
-                 "assemblies: missing, unloaded or suppressed components, floating ones and mate errors. Read-only.")]
+                 "assemblies: missing, unloaded or suppressed components, floating ones and mate errors.")]
     public Task<string> ModelReview(
         IProgress<ProgressNotificationValue> progress,
         [Description(DocDescription)] string? doc = null,

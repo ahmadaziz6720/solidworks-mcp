@@ -218,8 +218,12 @@ public sealed class RebuildResult : ToolResult
     public ModelState? Model { get; init; }
     /// <summary>Other open documents the rebuild left unsaved (clean before it) that the server may save: owned, adopted (S148 b).</summary>
     public IReadOnlyList<string>? LeftDirtyOwned { get; init; }
-    /// <summary>Other open documents the rebuild left unsaved that are the user's or read-only: not the server's to save (S148 b).</summary>
+    /// <summary>
+    /// Other open documents the rebuild left unsaved that are the user's or read-only: not the server's to save (S148 b). The
+    /// first five (S149 c: a forced rebuild listed about 100); <see cref="LeftDirtyForeignCount"/> counts them all.
+    /// </summary>
     public IReadOnlyList<string>? LeftDirtyForeign { get; init; }
+    public int? LeftDirtyForeignCount { get; init; }
 }
 
 public sealed class UndoResult : ToolResult
@@ -1407,7 +1411,8 @@ public sealed partial class FeatureManagementService(SwSession session)
                 DurationS = Math.Round(sw.Elapsed.TotalSeconds, 2),
                 Model = IsPart(d) ? Snapshot.Take(d).ToState() : null,
                 LeftDirtyOwned = mine.Count > 0 ? mine : null,
-                LeftDirtyForeign = theirs.Count > 0 ? theirs : null,
+                LeftDirtyForeign = ListTrim.First(theirs),
+                LeftDirtyForeignCount = theirs.Count > 0 ? theirs.Count : null,
             };
         }, RunOptions.Write(doc) with { Timeout = LongTimeout, ReadOnlyOk = true }, ct).ConfigureAwait(false);
 

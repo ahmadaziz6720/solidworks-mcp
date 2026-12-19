@@ -1361,8 +1361,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S81: committed (the three reads named did not move the stamp here, `vba_run` did; a read now records, as seen only, the stamp of documents clean at its bind; the plan's test kept as a guard; default model, 199k tokens, 12.5 min, 95 calls; 835e8f9)
 - [x] S267: committed (the discard's stamp was already the server's; the fault was `doc_undo`'s refusal, now `NOT_SUPPORTED` naming the discard by an `EndsAt` in the undo record; default model, 148k tokens, 7 min, 59 calls; 8382e98)
 - [x] S251: probed (found: `asm_interference`'s `Done()` sets the save flag, the stamp unchanged, and an assembly with a missing component opens dirty; the other reads set nothing, the pending-rebuild open and another configuration's insert not reproduced; the flag kept and named as `dirtyOnlyFrom`, `SwContext.FlagSetBy` left for S139; the subagent cut by the 5-hour usage limit and resumed by `SendMessage` after its reset; default model, the resumed half 234k tokens, 8.5 min, 46 calls; e1a7300)
-- [x] S139: probed (found: a drawing with a detail view is marked changed by every export, its stamp unchanged; a cut-list table marks its part; the weldment rebuild case not reproduced; an owned drawing clean before the export saved again in place, any other's flag named; one SOLIDWORKS restart for S92's state; default model, 198k tokens, 20 min, 99 calls)
-- [ ] S149 (b) and (c): committed
+- [x] S139: probed (found: a drawing with a detail view is marked changed by every export, its stamp unchanged; a cut-list table marks its part; the weldment rebuild case not reproduced; an owned drawing clean before the export saved again in place, any other's flag named; one SOLIDWORKS restart for S92's state; default model, 198k tokens, 20 min, 99 calls; c231b54)
+- [x] S149 (b) and (c): committed (S276 and S277, S149 Open for (a); seven descriptions changed and trimmed, catalog 247.6 KB, `docs/tools.md` regenerated; (c)'s other proposals left in S149; default model, 288k tokens, 20 min, 123 calls)
 - [ ] S177 (a) and (b): committed
 - [ ] S193: committed
 - [ ] S236: committed
@@ -3285,6 +3285,13 @@ up to `20261218-122110`: no name filter or short form for `asm_component_list {a
 000 to 50 000 characters a call), `doc_list`, `doc_close`'s list of files closed (about 200
 names), `asm_interference` with known pairs (136 of 178 rows one hidden component's); one
 component's box took `edge_list` and 32 edges, where a box by child path would be one line.
+(b) done 2026-12-20 in the run of 2026-11-27, group 6, split out as S276 (Waiting): `doc_list`
+takes `filter` (owned, dirty), `sw_status` lists the server's and the unsaved documents and counts
+the rest, and its own timeout answers with a note of what it skipped, not the `TIMEOUT` text. (c)
+done the same day, split out as S277 (Waiting): `asm_component_list {name, unconstrained}`, and
+`leftDirtyForeign` names five and counts all. (c)'s other proposals (`asm_interference` with known
+pairs, `doc_close`'s list of files closed, a box by child path) not taken, left here. The item stays
+Open for (a), in group 10.
 
 ### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - OPEN 2026-11-27
 
@@ -5782,5 +5789,131 @@ on a rerun after a SOLIDWORKS restart (its first run met S92's refused equation)
 (no description changed).
 Made stricter: none; a check line in `model_export` and `drw_table_add` results, a save in place of
 an owned drawing the export marked changed, and a longer name in a drawing.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S276 - S149 (b): `sw_status` and `doc_list` gave every loaded document in full, 20 000 to 60 000 characters a call, and `sw_status` answered with a `TIMEOUT` note - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S149 (b), split out of S149 (which stays Open for (a), group 10) in the run of 2026-11-27, group 6.
+Findings of 2026-11-25 to 2026-12-18 (S149's record, about twenty entries), builds
+`20261124-174916` to `20261217-164952`: with 36 to 190 documents loaded, nearly all the user's,
+`sw_status` and `doc_list` returned each one in full, 20 000 to 60 000 characters a call, read
+several times a job to learn that none or three were unsaved, or to find one document. Before
+S238's fix `sw_status` also ran past its 15 s limit and answered with the `TIMEOUT` error text as
+its `note`, `attached:true` and its fields beside it, so it read as both an answer and a timeout
+(2026-12-03, 2026-12-16). Proposed by the sessions: a filter on `doc_list`, a short form of
+`sw_status`, no stale `TIMEOUT` note on a call that answered.
+Decided 2026-11-27 by the owner: `doc_list` takes a filter (owned, dirty) and `sw_status` lists the
+owned and dirty documents in full and counts the rest (`## Run 2026-11-27`, group 6).
+Cause: `SessionService.StatusAsync` and `DocumentService.ListAsync` built the full row (`DocInfo`:
+title, path, type, flag, units, configuration, ...) of every open document; `sw_status`'s catch of
+its own `TIMEOUT` put that error's text in `note`.
+Fix: `DocumentService.Infos` reads each document's access and save flag and builds the full row
+only for the ones a filter keeps. `doc_list {filter}`: `owned` (not foreign: owned, adopted,
+readOnly), `dirty`, or `owned,dirty` (either), with `total` (every open document) when filtered and
+`INVALID_ARGUMENT` for another word. `sw_status` lists the owned-or-dirty ones, each with the fields
+it had (`dirtyOnlyFrom` and the rest), counts the others in `moreOpen` and says so in `note` ("31
+more open (the user's, saved): doc_list lists them."). When its read of the documents runs past
+15 s its note reads "Document details skipped: reading them ran past sw_status's limit, and this
+answer did not wait for them (recentOps shows when that read ends)." in place of the `TIMEOUT` text;
+`BUSY`, `NOT_CONNECTED` and `DIALOG_BLOCKING` keep theirs. The rules are the interop-free `ListTrim`
+(`DocFilter`, `Keeps`, `MoreOpenNote`, `StatusSkipped`). `docs/DESIGN.md` §3.3; `docs/tools.md`
+regenerated.
+Decided 2026-12-20 by the run, not the owner: `owned` keeps every document that is not the user's
+(owned, adopted, readOnly), not the `owned` access alone, because an adopted document is the one a
+session works on and a readOnly one is one it opened; the references loaded with them stay foreign
+and are counted.
+Decided 2026-12-20 by the run, not the owner: the active and the target document are not listed for
+being so when they are the user's and saved (`activeDocument` and `targetDocument` name them),
+because the plan lists the owned and dirty ones only.
+Decided 2026-12-20 by the run, not the owner: "no stale `TIMEOUT` note on a call that answered"
+read as `sw_status`'s own `TIMEOUT` caught into its answer, because the entries of 2026-12-03 and
+2026-12-16 describe an answer with its fields and that note, and no other path puts a `TIMEOUT` text
+into a result (`recentOps` keeps a failed call's code; `TIMEOUT` is never a call's own error). The
+rule has a unit test; a 15 s timeout of `sw_status` was not made live.
+Decided 2026-12-20 by the run, not the owner: no `doc_list {doc}` reading one document (proposed
+2026-12-03), because `filter: dirty` answers the case met (one document's flag) and the catalog is
+at its byte budget.
+Decided 2026-12-20 by the run, not the owner: paid for by trimming, with S277, in the tools these
+two touch or beside them: `sw_status`'s description (recentOps' clause shortened; "Never hangs" now
+"Answers while SOLIDWORKS is busy", as its 15 s limit was met), `doc_list`'s access words,
+`doc_close`'s "(discard only for documents this server created)" (its `discard` says it),
+`doc_open`'s list of load warnings, `model_review`'s "Read-only." (the annotation says it),
+`asm_component_list`'s suppression values, and the assembly tools' `doc`, "default: the target"
+(was "the target document"). `CATALOG: 165 tools, tools/list 247.6 KB`, ok (247.7 before).
+Test before: `M0LiveTests.Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`
+(two parts of the server's, one unsaved, and 34 of the user's made through the API, one marked
+changed: 36 open; `sw_status`, then `doc_list` with each filter and a wrong one), the parameter and
+fields added first with no effect, failed: "sw_status listed 36 of 36 documents: [D1, D10, ...,
+D9], the server's and the unsaved: [D1, D2, D3]". `ListTrimTests.Status_that_ran_past_its_limit_says_what_it_skipped_not_TIMEOUT`,
+on `StatusSkipped` first written as the code behaved, failed: "TIMEOUT: 'sw_status' has been
+running for 15 s and exceeded its 15 s limit. Hint: ...".
+Tests after: unit tests 474/474 (`ListTrimTests` 26, new); `ContractTests` 9/9, the catalog test
+among them; live, 18/18 with S277's: the new test, `M0LiveTests`
+`Dirty_reads_unsaved_changes_made_through_another_process`, `Foreign_documents_are_read_only`,
+`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
+`Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`, `AssemblyLiveTests`
+`A_save_flag_set_only_by_asm_interference_or_by_the_opening_is_named_until_a_change`,
+`A_call_reads_each_loaded_document_a_fixed_number_of_times`, `DrawingLiveTests`
+`An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named`,
+`A_drawing_shows_no_open_sketch_before_or_after_a_section`; `--check-catalog` ok; `check_repo` ok.
+Made stricter: `doc_list` refuses a filter word it does not know (`INVALID_ARGUMENT`); none else.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S277 - S149 (c): `asm_component_list` had no filter, and `doc_rebuild`'s `leftDirtyForeign` named about 100 of the user's documents - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S149 (c), split out of S149 (which stays Open for (a), group 10) in the run of 2026-11-27, group 6.
+Findings of 2026-12-12 to 2026-12-19 (S149's record), builds `20261130-090728` to
+`20261218-122110`: `asm_component_list {allLevels}` returned 45 000 to 60 000 characters a call, 30
+to 90 components with paths, rotations and boxes read in full up to five times a job, to learn that
+all were constrained or to read one part's box; `doc_rebuild {force:true}` named about 100 (once
+190) `leftDirtyForeign` documents in full, about 5 000 characters. Proposed by the sessions: only
+the components not fully constrained, or by name; a count.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6, with (b) and in its form:
+`asm_component_list` takes the filter of a name prefix and of components not fully constrained,
+`leftDirtyForeign` is a count with the first five names (`## Run 2026-11-27`).
+Cause: `AssemblyService.ComponentListAsync` paged every component of the levels it read;
+`FeatureManagementService.RebuildAsync`, and `asm_interference`'s rebuild (S209), named every
+foreign document the rebuild left unsaved.
+Fix: `asm_component_list {name, unconstrained}`: `name` keeps the components whose name starts with
+it (case ignored; with `allLevels`, `sub-1/` keeps a subassembly's children), `unconstrained` those
+not fully constrained (kept unless `fixed` or `constrained` "fully", both read as the row reads them,
+S77's tree mark for a flexible subassembly's child included: `AssemblyService.ConstrainedState`, now
+shared by the row). The filter runs on the name and that state before a row's box and placement are
+read; `matched` counts what it kept, `truncated` pages over it, `total` stays every component.
+`leftDirtyForeign` names the first five and `leftDirtyForeignCount` counts them all, in
+`doc_rebuild` and `asm_interference` alike; `leftDirtyOwned` stays whole (the server's to save).
+Rules in `ListTrim` (`KeepsComponent`, `First`). `docs/DESIGN.md` §3.3; `docs/tools.md` regenerated.
+Decided 2026-12-20 by the run, not the owner: `asm_interference`'s `leftDirtyForeign` trimmed too,
+because it is the same list from the same forced rebuild and costs the same.
+Decided 2026-12-20 by the run, not the owner: "not fully constrained" keeps under, over,
+no_solution, invalid, unknown and unread, and leaves out fixed and "fully", because SOLIDWORKS reads
+a fixed component "fully" and an over-defined or unsolved one is what such a check looks for.
+Decided 2026-12-20 by the run, not the owner: S149 (c)'s other proposals (`asm_interference` with
+known pairs or one component's pairs with its children, `doc_close`'s list of files closed, a box
+by child path) not taken, left in S149's record, because the plan's step names the two above and
+each would be a new option paid for by the catalog.
+Paid for by trimming: with S276 (its "Decided" line on the trims).
+Test before: `AssemblyLiveTests.Component_list_keeps_a_name_prefix_and_the_components_not_fully_constrained`
+(two cubes, each inserted twice, one of each fixed; by name prefix, case ignored, by
+`unconstrained`, both, and a page of one), the parameters and `matched` added first with no
+effect, failed: "name 's149cA_35894f': [s149cA_35894f-1, s149cA_35894f-2, s149cB_35894f-1,
+s149cB_35894f-2], matched  of 4".
+`AssemblyLiveTests.A_forced_rebuild_names_five_of_the_user_s_documents_it_left_unsaved_and_counts_them_all`
+(seven copies of a cube opened as the user's, added to an assembly, a forced rebuild) failed:
+"leftDirtyForeign 7 names [s149r0_5fcf00.sldprt (D5), ..., s149r6_5fcf00.sldprt (D11)],
+leftDirtyForeignCount ".
+Tests after: the two, and `AssemblyLiveTests`
+`A_forced_rebuild_names_the_documents_it_left_unsaved_owned_and_foreign_apart`,
+`Insert_puts_the_origin_at_originMm_not_the_box_center_and_reports_the_auto_fix`,
+`A_child_of_a_flexible_subassembly_reads_as_able_to_move`,
+`A_flexible_subassembly_s_box_covers_its_children_as_they_are_placed`,
+`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`, passed
+(18/18 live with S276's); unit tests 474/474 (`ListTrimTests`); `--check-catalog` ok; `check_repo`
+ok.
+Made stricter: none; `leftDirtyForeign` names five where it named all, the count beside it.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

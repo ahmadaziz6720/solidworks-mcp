@@ -1261,6 +1261,64 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         }
     }
 
+    [Fact]
+    public async Task A_forced_rebuild_names_five_of_the_user_s_documents_it_left_unsaved_and_counts_them_all()
+    {
+        // S149 (c): a forced rebuild of a large assembly named about 100 of the user's documents it left unsaved, in full
+        // (5 000 characters), where a count would do. The first five are named, all are counted.
+        var cube = await CubeAsync("s149r");
+        var files = Enumerable.Range(0, 7).Select(i => Path.Combine(_dir, $"s149r{i}_{_tag}.sldprt")).ToList();
+        foreach (var f in files) File.Copy(cube.Path, f);
+        var titles = new List<string>();
+        try
+        {
+            foreach (var f in files) titles.Add(await TestHooks.OpenRawAsync(S, f)); // the user's parts, opened by them
+            string top = await NewAssemblyAsync("s149r_top");
+            Assert.Equal(7, await TestHooks.AddComponentsRawAsync(S, top, files));
+            var r = await new FeatureManagementService(S).RebuildAsync(top, force: true);
+            var left = (await Docs.ListAsync()).Documents.Where(x => x.Dirty && x.Access == "foreign" && titles.Contains(x.Title)).ToList();
+            Assert.Equal(7, left.Count);
+            Assert.True(r.LeftDirtyForeign?.Count == 5 && r.LeftDirtyForeignCount == 7,
+                $"leftDirtyForeign {r.LeftDirtyForeign?.Count} names [{string.Join(", ", r.LeftDirtyForeign ?? [])}], leftDirtyForeignCount {r.LeftDirtyForeignCount}");
+            Assert.All(r.LeftDirtyForeign!, n => Assert.Contains(left, x => n == $"{x.Title} ({x.Handle})"));
+        }
+        finally
+        {
+            foreach (string t in titles) await TestHooks.CloseRawAsync(S, t);
+        }
+    }
+
+    [Fact]
+    public async Task Component_list_keeps_a_name_prefix_and_the_components_not_fully_constrained()
+    {
+        // S149 (c): asm_component_list had no filter, so 30 to 90 components with paths, rotations and boxes were read in
+        // full up to five times in a job, to learn that all were constrained or to read one part's box.
+        var a = await CubeAsync("s149cA");
+        var b = await CubeAsync("s149cB");
+        string asm = await NewAssemblyAsync("s149c_asm");
+        string a1 = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;                     // the first: fixed
+        string a2 = (await InsertAsync(asm, a.Path, [40, 0, 0], fixedState: false)).Component.Name;  // floating, no mate
+        string b1 = (await InsertAsync(asm, b.Path, [0, 40, 0], fixedState: true)).Component.Name;
+        string b2 = (await InsertAsync(asm, b.Path, [40, 40, 0], fixedState: false)).Component.Name;
+        async Task<(string[] Names, int Total, int? Matched)> List(string? name, bool unconstrained, int limit = 100)
+        {
+            var r = await Asm.ComponentListAsync(asm, false, limit, 0, name, unconstrained);
+            return ([.. r.Components.Select(c => c.Name).Order()], r.Total, r.Matched);
+        }
+        var all = await List(null, false);
+        Assert.Equal([a1, a2, b1, b2], all.Names);
+        Assert.Null(all.Matched);
+        var named = await List(a.Name, false);
+        Assert.True(named.Names.SequenceEqual([a1, a2]) && named.Matched == 2 && named.Total == 4,
+            $"name '{a.Name}': [{string.Join(", ", named.Names)}], matched {named.Matched} of {named.Total}");
+        Assert.Equal([a1, a2], (await List(a.Name.ToUpperInvariant(), false)).Names);
+        var loose = await List(null, true);
+        Assert.True(loose.Names.SequenceEqual([a2, b2]) && loose.Matched == 2, $"unconstrained: [{string.Join(", ", loose.Names)}], matched {loose.Matched}");
+        Assert.Equal([a2], (await List(a.Name, true)).Names);
+        var page = await Asm.ComponentListAsync(asm, false, 1, 0, null, true);
+        Assert.True(page.Components.Count == 1 && page.Truncated == true && page.Matched == 2);
+    }
+
     // ------------------------------------------------------------------ asm_mate_add / asm_mate_list
 
     [Fact]

@@ -76,6 +76,16 @@ internal static class TestHooks
             return 0;
         }, RunOptions.Read(doc));
 
+    /// <summary>Marks an open document changed (IModelDoc2.SetSaveFlag) through the raw API, as a user's unsaved edit; returns GetSaveFlag after.</summary>
+    public static Task<bool> SetSaveFlagRawAsync(SwSession s, string title) =>
+        s.RunAsync("test_set_save_flag_raw", ctx =>
+        {
+            var d = ctx.App.Documents().FirstOrDefault(x => ctx.Title(x) == title)
+                    ?? throw new SwException(ErrorCodes.EntityNotFound, $"'{title}' is not open.");
+            d.SetSaveFlag();
+            return d.GetSaveFlag();
+        });
+
     /// <summary>Closes a document by title through the raw API (test cleanup only).</summary>
     public static Task CloseRawAsync(SwSession s, string title) =>
         s.RunAsync("test_close_raw", ctx =>

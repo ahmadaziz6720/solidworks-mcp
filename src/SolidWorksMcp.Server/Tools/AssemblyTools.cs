@@ -12,7 +12,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("assembly")]
 public sealed class AssemblyTools(SwSession session)
 {
-    private const string DocDesc = "Assembly (handle, title or path); default: the target document.";
+    private const string DocDesc = "Assembly (handle, title or path); default: the target.";
     private const string CompDesc = "Component name, e.g. \"bracket-1\" (asm_component_list).";
     private const string KeepDesc = "Keep the result even if verification fails (for diagnosis).";
     private const string FileDesc = "A saved .sldprt/.sldasm (relative: the output folder), or an open saved document (handle D2 or title).";
@@ -85,15 +85,17 @@ public sealed class AssemblyTools(SwSession session)
         Json(_svc.MateListAsync(doc, limit, offset, cancellationToken));
 
     [McpServerTool(Name = "asm_component_list", Title = "List components", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("List components: name, path, configuration, fixed, suppression (resolved | lightweight | suppressed), visible, " +
+    [Description("List components: name, path, configuration, fixed, suppression, visible, " +
                  "placement (originMm; rotation rows: assembly = R·part + origin), assembly box, constrained status, mate count, children.")]
     public Task<string> AsmComponentList(
         [Description("Also components inside subassemblies (named sub-1/part-1).")] bool allLevels = false,
+        [Description("Only names starting with this (sub-1/: its children).")] string? name = null,
+        [Description("Only those not fully constrained (fixed is fully).")] bool unconstrained = false,
         [Description("Maximum components to return.")] int limit = 100,
         [Description("Skip this many first.")] int offset = 0,
         [Description(DocDesc)] string? doc = null,
         CancellationToken cancellationToken = default) =>
-        Json(_svc.ComponentListAsync(doc, allLevels, limit, offset, cancellationToken));
+        Json(_svc.ComponentListAsync(doc, allLevels, limit, offset, name, unconstrained, cancellationToken));
 
     [McpServerTool(Name = "asm_component_set", Title = "Set component state", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Change a component's state, each change read back (all undone if one fails). Returns the previous and new " +

@@ -160,6 +160,13 @@ MCP client (Claude Code / Desktop / …)
   physical memory and the attached process's own counters) and warns when free memory is under 1 GB or the working set
   under half the private bytes (SolidWorks paged out: calls take 20 to 90 s with nothing else naming the cause), naming
   a restart. The rule is `SessionNotes.MemoryWarning`.
+- **`sw_status` lists the server's documents and the unsaved ones** (owned, adopted, readOnly, or dirty) in full and
+  counts the rest (`moreOpen`, the user's saved documents; `doc_list` lists them): with 36 to 190 documents loaded the
+  whole list was 20 000 to 60 000 characters a call. `doc_list {filter: owned | dirty | owned,dirty}` keeps the same
+  ones and gives `total`; `asm_component_list {name, unconstrained}` keeps a name prefix and the components not fully
+  constrained (`matched`); `leftDirtyForeign` (`doc_rebuild`, `asm_interference`) names the first five and
+  `leftDirtyForeignCount` counts them. When its read of the documents runs past its 15 s limit, `sw_status` answers
+  with a note that the details were skipped, not with the `TIMEOUT` text. The rules are in `ListTrim`.
 - **Launch** happens only through `sw_connect {launch:true}`, or with `SWMCP_AUTO_LAUNCH=1` on the process's first
   attach. It uses COM activation (never `Process.Start`), so SolidWorks isn't a child of the server and survives it. It
   sets `Visible` and `UserControl` to true, then waits for `StartupProcessCompleted`.
@@ -435,7 +442,7 @@ Conventions:
 |---|---|---|
 | `doc_new` | A part, assembly or drawing (drawings in M4); units default to MMGS; optional template and name. It becomes the target. | ⏳ |
 | `doc_open` | Open a native file (silent; it reports missing references), or import STEP/IGES/Parasolid/STL via `LoadFile4`. An already open file is returned as foreign with `alreadyOpen`. | ⏳ M1 |
-| `doc_list` | Open documents: handle, title, path, type, dirty, access (owned / adopted / foreign), active, target, units. | ⏳ |
+| `doc_list` | Open documents: handle, title, path, type, dirty, access (owned / adopted / foreign), active, target, units; `filter` owned / dirty. | ⏳ |
 | `doc_activate` | Make a document active and the target; `allowEdit:true` adopts a user document (with a backup). | ⏳ |
 | `doc_save` | `mode`: `inPlace`, `as` (renames; owned only) or `copy`. Overwrite policy; it warns when an older file is upgraded. | ⏳ |
 | `doc_close` | Close by identity; a dirty document needs `save` or `discard`; foreign documents are never closed. | ⏳ |

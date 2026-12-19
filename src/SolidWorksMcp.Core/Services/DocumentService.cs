@@ -45,6 +45,8 @@ public sealed class DocResult : ToolResult
 public sealed class DocListResult : ToolResult
 {
     public required IReadOnlyList<DocInfo> Documents { get; init; }
+    /// <summary>With a filter: every open document, the ones listed and the rest (S149 b).</summary>
+    public int? Total { get; init; }
     public string? Active { get; init; }
     public string? Target { get; init; }
 }
@@ -129,8 +131,11 @@ public sealed class DocumentService(SwSession session)
 
     // ------------------------------------------------------------------ list
 
-    public Task<DocListResult> ListAsync(CancellationToken ct = default) =>
-        session.RunAsync("doc_list", ctx =>
+    /// <summary>doc_list; <paramref name="filter"/> owned | dirty | owned,dirty keeps those and counts all (S149 b).</summary>
+    public Task<DocListResult> ListAsync(string? filter = null, CancellationToken ct = default)
+    {
+        var keep = ListTrim.DocFilter(filter);
+        return session.RunAsync("doc_list", ctx =>
         {
             var docs = ctx.App.Documents();
             ctx.Documents.Prune(docs);
@@ -138,11 +143,26 @@ public sealed class DocumentService(SwSession session)
             var target = ctx.Documents.Target;
             return new DocListResult
             {
-                Documents = docs.Select(d => Info(ctx, d, active)).ToList(),
+                Documents = Infos(ctx, docs, active, keep),
+                Total = keep is null ? null : docs.Count,
                 Active = active is null ? null : ctx.Title(active),
                 Target = target is null ? null : ctx.Title(target),
             };
         }, null, ct);
+    }
+
+    /// <summary>
+    /// The open documents <paramref name="keep"/> keeps (all when null), each in full; the others are read only for their
+    /// access and save flag (S149 b: with 190 loaded, every one in full was 60 000 characters a call).
+    /// </summary>
+    internal static List<DocInfo> Infos(SwContext ctx, List<IModelDoc2> docs, IModelDoc2? active, (bool Owned, bool Dirty)? keep)
+    {
+        if (keep is null) return docs.Select(d => Info(ctx, d, active)).ToList();
+        var list = new List<DocInfo>();
+        foreach (var d in docs)
+            if (ListTrim.Keeps(keep, ctx.Documents.Track(d).Class == DocClass.Foreign, d.GetSaveFlag())) list.Add(Info(ctx, d, active));
+        return list;
+    }
 
     // ------------------------------------------------------------------ activate
 

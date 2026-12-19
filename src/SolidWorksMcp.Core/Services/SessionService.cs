@@ -51,7 +51,10 @@ public sealed class StatusResult : ToolResult
     public IReadOnlyList<LateCompletion>? LateCompletions { get; init; }
     public string? ActiveDocument { get; init; }
     public string? TargetDocument { get; init; }
+    /// <summary>The server's documents and the unsaved ones, in full (S149 b); the rest are counted in <see cref="MoreOpen"/>.</summary>
     public IReadOnlyList<DocInfo>? Documents { get; init; }
+    /// <summary>Open documents not in <see cref="Documents"/>: the user's, saved (S149 b). doc_list lists them.</summary>
+    public int? MoreOpen { get; init; }
     public string? OpenSketch { get; init; }
     public IReadOnlyList<JournalRow>? PendingPreferenceRestores { get; init; }
     public IReadOnlyList<int>? OtherServerPids { get; init; }
@@ -165,7 +168,9 @@ public sealed class SessionService(SwSession session)
                 var docs = ctx.App.Documents();
                 ctx.Documents.Prune(docs);
                 var active = ctx.ActiveDocOrNull;
-                var infos = docs.Select(x => DocumentService.Info(ctx, x, active)).ToList();
+                // S149 (b): the server's documents and the unsaved ones in full, the rest (the user's, saved) counted.
+                var infos = DocumentService.Infos(ctx, docs, active, (Owned: true, Dirty: true));
+                string? more = ListTrim.MoreOpenNote(docs.Count - infos.Count);
                 var target = ctx.Documents.Target;
                 string? sketch = null;
                 if (active?.SketchInEdit() is ISketch s) sketch = ((IFeature)s).Name;
@@ -190,21 +195,24 @@ public sealed class SessionService(SwSession session)
                     ActiveDocument = active is null ? null : ctx.Title(active),
                     TargetDocument = target is null ? null : ctx.Title(target),
                     Documents = infos,
+                    MoreOpen = docs.Count > infos.Count ? docs.Count - infos.Count : null,
                     OpenSketch = sketch,
                     PendingPreferenceRestores = st.PendingPreferenceRestores,
                     OtherServerPids = st.OtherServerPids,
                     VbaEnabled = st.VbaEnabled,
-                    Note = st.Note ?? (target is null && infos.Count > 0
+                    Note = Join(st.Note ?? (target is null && docs.Count > 0
                         ? "No target document yet: doc_new creates one; doc_activate picks an open one (allowEdit=true only if the user asked you to change it)."
-                        : null),
+                        : null), more),
                 };
             }, new RunOptions { Timeout = TimeSpan.FromSeconds(15) }, ct).ConfigureAwait(false);
         }
         catch (SwException ex) when (ex.Code is ErrorCodes.NotConnected or ErrorCodes.Busy or ErrorCodes.Timeout or ErrorCodes.DialogBlocking)
         {
-            return Partial(ex.ToAgentText());
+            return Partial(ListTrim.StatusSkipped(ex));
         }
     }
+
+    private static string? Join(string? a, string? b) => a is null ? b : b is null ? a : a + " " + b;
 
     private static string? Stamp(DateTime? t) => t?.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 

@@ -241,7 +241,10 @@ public sealed class AsmMateListResult : ToolResult
 public sealed class AsmComponentListResult : ToolResult
 {
     public required IReadOnlyList<AsmComponentInfo> Components { get; init; }
+    /// <summary>Every component at the levels read, filtered or not.</summary>
     public int Total { get; init; }
+    /// <summary>With a filter (name, unconstrained): the components it kept, of which this page is a part (S149 c).</summary>
+    public int? Matched { get; init; }
     public bool? Truncated { get; init; }
     /// <summary>
     /// S219 (b): true when doc_open left the assembly waiting for a rebuild and nothing changed it since, so each
@@ -337,8 +340,12 @@ public sealed class AsmInterferenceResult : ToolResult
     public bool? Rebuilt { get; init; }
     /// <summary>Other open documents the rebuild left unsaved (clean before it) that the server may save: owned, adopted.</summary>
     public IReadOnlyList<string>? LeftDirtyOwned { get; init; }
-    /// <summary>Other open documents the rebuild left unsaved that are the user's or read-only: not the server's to save.</summary>
+    /// <summary>
+    /// Other open documents the rebuild left unsaved that are the user's or read-only: not the server's to save. The first
+    /// five (S149 c); <see cref="LeftDirtyForeignCount"/> counts them all.
+    /// </summary>
     public IReadOnlyList<string>? LeftDirtyForeign { get; init; }
+    public int? LeftDirtyForeignCount { get; init; }
     public IReadOnlyList<string>? Checks { get; init; }
 }
 
@@ -1188,15 +1195,20 @@ public sealed partial class AssemblyService(SwSession session)
     // ================================================================== asm_component_list
 
     public Task<AsmComponentListResult> ComponentListAsync(string? doc, bool allLevels = false, int limit = 100, int offset = 0,
-        CancellationToken ct = default) =>
+        string? name = null, bool unconstrained = false, CancellationToken ct = default) =>
         session.RunAsync("asm_component_list", ctx =>
         {
             var asm = ctx.Assembly();
             var d = (IModelDoc2)asm;
             var comps = asm.Components(!allLevels);
+            // S149 (c): a name prefix and the components not fully constrained, read before the full rows are.
+            bool filtered = !string.IsNullOrEmpty(name) || unconstrained;
+            var kept = filtered
+                ? comps.Where(c => ListTrim.KeepsComponent(c.Name2, name, unconstrained, () => ConstrainedState(ctx, c))).ToList()
+                : comps;
             var counts = MateCounts(d);
             int skip = Math.Max(0, offset), take = Math.Clamp(limit, 1, 500);
-            var page = comps.Skip(skip).Take(take).Select(c => Info(ctx, c, counts)).ToList();
+            var page = kept.Skip(skip).Take(take).Select(c => Info(ctx, c, counts)).ToList();
             WarnStaleSubassemblies(ctx, asm);
             // S219 (b): only while nothing changed it since an open that left it waiting for a rebuild: after an insert it
             // waits too, its statuses solved (S148's listing), and a warning on every such listing would say nothing.
@@ -1208,8 +1220,9 @@ public sealed partial class AssemblyService(SwSession session)
                 Doc = ctx.Title(d),
                 Components = page,
                 Total = comps.Count,
+                Matched = filtered ? kept.Count : null,
                 ReadBeforeRebuild = pending.Count > 0 ? true : null,
-                Truncated = skip + page.Count < comps.Count ? true : null,
+                Truncated = skip + page.Count < kept.Count ? true : null,
             };
         }, RunOptions.Read(doc), ct);
 
@@ -1735,7 +1748,8 @@ public sealed partial class AssemblyService(SwSession session)
             IncludeCoincident = includeCoincident,
             Rebuilt = rebuilt,
             LeftDirtyOwned = leftMine.Count > 0 ? leftMine : null,
-            LeftDirtyForeign = leftTheirs.Count > 0 ? leftTheirs : null,
+            LeftDirtyForeign = ListTrim.First(leftTheirs),
+            LeftDirtyForeignCount = leftTheirs.Count > 0 ? leftTheirs.Count : null,
             Checks = checks,
         };
     }
@@ -2044,6 +2058,15 @@ public sealed partial class AssemblyService(SwSession session)
         return loose.Length == 6 ? (loose, true) : (null, false);
     }
 
+    /// <summary>Fixed and constrained as <see cref="Info"/> reads them (a child of flexible subassemblies by its tree mark, S77).</summary>
+    private static (bool Fixed, string? Constrained) ConstrainedState(SwContext ctx, IComponent2 c)
+    {
+        var flex = Safe(() => FlexibleChildState(ctx, c), null);
+        if (flex is { } f) return (f.Fixed, f.Constrained);
+        int? cs = Safe<int?>(() => c.GetConstrainedStatus(), null);
+        return (Safe(() => c.IsFixed(), false), cs is int s ? AsmParse.ConstrainedName(s) : null);
+    }
+
     private static AsmComponentInfo Info(SwContext ctx, IComponent2 c, IReadOnlyDictionary<string, int>? mates)
     {
         string name = c.Name2;
@@ -2054,20 +2077,19 @@ public sealed partial class AssemblyService(SwSession session)
         string? parent = ParentOf(c)?.Name2;
         string path = CompPath(c);
         string? cfg = Safe<string?>(() => c.ReferencedConfiguration, null);
-        int? cs = Safe<int?>(() => c.GetConstrainedStatus(), null);
-        var flex = Safe(() => FlexibleChildState(ctx, c), null);
+        var (isFixed, constrained) = ConstrainedState(ctx, c);
         return new AsmComponentInfo
         {
             Name = name,
             Path = path.Length == 0 ? null : path,
             Configuration = string.IsNullOrEmpty(cfg) ? null : cfg,
-            Fixed = flex?.Fixed ?? Safe(() => c.IsFixed(), false),
+            Fixed = isFixed,
             Suppression = AsmParse.SuppressionName(supp),
             Visible = IsVisible(c),
             OriginMm = f is null ? null : Units.Mm(f.Origin),
             Rotation = f is null ? null : AsmMath.Rows(f.R),
             Box = BoxMm.FromMeters(box, approx),
-            Constrained = flex?.Constrained ?? (cs is int s ? AsmParse.ConstrainedName(s) : null),
+            Constrained = constrained,
             Mates = mates is null ? null : mates.TryGetValue(name, out int n) ? n : 0,
             Children = kids > 0 ? kids : null,
             Parent = parent,

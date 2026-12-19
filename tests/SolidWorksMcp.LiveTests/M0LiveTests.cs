@@ -504,6 +504,56 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest()
+    {
+        // S149 (b): with 36 to 190 documents loaded, nearly all the user's, sw_status and doc_list gave every one in full
+        // (20 000 to 60 000 characters a call) to learn that none or three were unsaved. sw_status now lists the server's
+        // documents and the unsaved ones and counts the rest; doc_list takes that filter.
+        var docs = new DocumentService(S);
+        var foreign = new List<string>();
+        try
+        {
+            string clean = await NewPartAsync("s149_clean");     // the server's, saved state (new and empty)
+            string dirty = await BlockAsync("s149_dirty");       // the server's, unsaved
+            for (int i = 0; i < 34; i++) foreign.Add(await TestHooks.NewForeignPartAsync(S));
+            Assert.True(await TestHooks.SetSaveFlagRawAsync(S, foreign[0])); // one of the user's, unsaved
+            var all = (await docs.ListAsync()).Documents;
+            Assert.InRange(all.Count, 36, int.MaxValue);
+            string userDirty = all.Single(d => d.Title == foreign[0]).Handle;
+            Assert.False(all.Single(d => d.Handle == clean).Dirty);
+            var mine = all.Where(d => d.Access != "foreign").Select(d => d.Handle).ToHashSet();
+            var unsaved = all.Where(d => d.Dirty).Select(d => d.Handle).ToHashSet();
+            var either = mine.Union(unsaved).ToHashSet();
+            Assert.Subset(either, new HashSet<string> { clean, dirty, userDirty });
+
+            var st = await new SessionService(S).StatusAsync();
+            var listed = st.Documents!.Select(d => d.Handle).ToHashSet();
+            Assert.True(listed.SetEquals(either), $"sw_status listed {listed.Count} of {all.Count} documents: [{string.Join(", ", listed.Order())}], " +
+                $"the server's and the unsaved: [{string.Join(", ", either.Order())}]");
+            Assert.Equal(all.Count - either.Count, st.MoreOpen);
+            Assert.Contains($"{all.Count - either.Count} more open", st.Note);
+            Assert.Contains("doc_list", st.Note);
+            Assert.True(st.Documents!.Single(d => d.Handle == dirty).Dirty); // listed in full, as before
+
+            async Task<HashSet<string>> Filtered(string f)
+            {
+                var r = await docs.ListAsync(f);
+                Assert.Equal(all.Count, r.Total);
+                return r.Documents.Select(d => d.Handle).ToHashSet();
+            }
+            Assert.True((await Filtered("owned")).SetEquals(mine));
+            Assert.True((await Filtered("dirty")).SetEquals(unsaved));
+            Assert.True((await Filtered("owned,dirty")).SetEquals(either));
+            Assert.Null((await docs.ListAsync()).Total);
+            Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => docs.ListAsync("mine"))).Code);
+        }
+        finally
+        {
+            foreach (string t in foreign) await TestHooks.CloseRawAsync(S, t);
+        }
+    }
+
+    [Fact]
     public async Task Dirty_reads_unsaved_changes_made_through_another_process()
     {
         // S60 (a), probe kept as a test: a part holding unsaved work read dirty:false in a session with a second server

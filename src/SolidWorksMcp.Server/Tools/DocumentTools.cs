@@ -26,11 +26,13 @@ public sealed class DocumentTools(SwSession session)
         ResultJson.Serialize(await _svc.NewAsync(type, units, template, name, cancellationToken));
 
     [McpServerTool(Name = "doc_list", Title = "List documents", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Lists open documents: handle (D1…), title, path, type, dirty, access (owned = created by this server; adopted = the user " +
-                 "allowed edits; foreign = the user's, read-only; readOnly = doc_open readOnly), active and target flags, units. loadedBy: a reference that doc_open " +
-                 "loaded with another document (a drawing's model), that document's handle; closing it may close this one too.")]
-    public async Task<string> DocList(CancellationToken cancellationToken = default) =>
-        ResultJson.Serialize(await _svc.ListAsync(cancellationToken));
+    [Description("Lists open documents: handle (D1…), title, path, type, dirty, access (owned: made by this server; adopted: the user " +
+                 "allowed edits; foreign: the user's, read-only; readOnly: doc_open readOnly), active, target, units; loadedBy: the document " +
+                 "whose doc_open loaded this one (closing it may close this one).")]
+    public async Task<string> DocList(
+        [Description("owned (not foreign) | dirty | owned,dirty (either); the rest counted (total).")] string? filter = null,
+        CancellationToken cancellationToken = default) =>
+        ResultJson.Serialize(await _svc.ListAsync(filter, cancellationToken));
 
     [McpServerTool(Name = "doc_activate", Title = "Activate document", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Makes a document active and the session's target. With allowEdit=true, a user document becomes editable for this server " +
@@ -75,8 +77,8 @@ public sealed class DocumentTools(SwSession session)
         }, cancellationToken), progress, "doc_pack");
 
     [McpServerTool(Name = "doc_close", Title = "Close document", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Closes a document this server owns (or the user allowed). A document with unsaved changes needs save=true or discard=true " +
-                 "(discard only for documents this server created); one this server opened read-only closes without them, its changes discarded. " +
+    [Description("Closes a document this server owns (or the user allowed). A document with unsaved changes needs save=true or discard=true; " +
+                 "one this server opened read-only closes without them, its changes discarded. " +
                  "The user's own documents are never closed.")]
     public async Task<string> DocClose(
         [Description("Save before closing (the document must already have a file).")] bool save = false,
