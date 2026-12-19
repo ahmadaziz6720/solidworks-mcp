@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using SolidWorksMcp.Core;
+using SolidWorksMcp.Core.Com;
 using Xunit;
 
 namespace SolidWorksMcp.UnitTests;
@@ -61,6 +63,106 @@ public class SessionNoteTests
         Assert.Contains("only the server process that started it can reach it (running: pid 21332 since 2026-11-13 07:54)", ex.Message);
         Assert.Contains("never end it yourself", ex.Hint);
         Assert.DoesNotContain("still starting", ex.ToAgentText());
+    }
+
+    // S231: a SOLIDWORKS this server had reached left the running object table while it ran on. Calls failed with the raw
+    // INTERNAL 0x800706B5 (sw_status too), or "it closed or crashed" for 0x800706BA, and then "it may still be starting".
+    [Theory]
+    [InlineData(0x800706B5u)] // RPC_S_UNKNOWN_IF
+    [InlineData(0x800706BAu)] // RPC_S_SERVER_UNAVAILABLE
+    public void Both_HRESULTs_of_a_lost_SOLIDWORKS_are_disconnects(uint hresult) =>
+        Assert.True(ComArgs.IsDisconnect(new COMException("lost", unchecked((int)hresult))), $"0x{hresult:X8}");
+
+    [Theory]
+    [InlineData(0x800706B5u, "RPC_S_UNKNOWN_IF")]
+    [InlineData(0x800706BAu, "RPC_S_SERVER_UNAVAILABLE")]
+    public void A_lost_SOLIDWORKS_that_runs_on_out_of_the_table_is_named_with_the_restart(uint hresult, string name)
+    {
+        var ex = SessionNotes.Lost(unchecked((int)hresult), 5148, processRuns: true, inTable: false);
+        string text = ex.ToAgentText();
+        Assert.Equal(ErrorCodes.NotConnected, ex.Code);
+        Assert.Contains("pid 5148", ex.Message);
+        Assert.Contains("still runs", ex.Message);
+        Assert.Contains("left the COM running object table", ex.Message);
+        Assert.Contains($"0x{hresult:X8} {name}", ex.Message);
+        Assert.Contains("neither sw_connect nor reconnecting the server recovers it", ex.Message);
+        Assert.Contains("save their work from SOLIDWORKS' own window", ex.Hint);
+        Assert.Contains("start it again from its exe", ex.Hint);
+        Assert.DoesNotContain("closed or crashed", text);
+        Assert.DoesNotContain("re-attaches", text);
+    }
+
+    [Fact]
+    public void A_lost_SOLIDWORKS_whose_process_is_gone_closed_or_crashed()
+    {
+        var ex = SessionNotes.Lost(unchecked((int)0x800706BAu), 5148, processRuns: false, inTable: false);
+        Assert.Equal(ErrorCodes.NotConnected, ex.Code);
+        Assert.Contains("closed or crashed", ex.Message);
+        Assert.Contains("the next call re-attaches", ex.Hint);
+        Assert.DoesNotContain("running object table", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void A_lost_SOLIDWORKS_still_in_the_table_is_attached_again_by_the_next_call()
+    {
+        var ex = SessionNotes.Lost(unchecked((int)0x800706B5u), 5148, processRuns: true, inTable: true);
+        Assert.Equal(ErrorCodes.NotConnected, ex.Code);
+        Assert.Contains("still registered", ex.Message);
+        Assert.Contains("the next call attaches again", ex.Message);
+        Assert.DoesNotContain("closed or crashed", ex.ToAgentText());
+        Assert.DoesNotContain("start it again", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void Unreachable_SOLIDWORKS_a_server_reached_before_left_the_table_never_still_starting()
+    {
+        var ex = SessionNotes.Unreachable([5148], [], reachedPid: 5148);
+        string text = ex.ToAgentText();
+        Assert.Equal(ErrorCodes.NotConnected, ex.Code);
+        Assert.Contains("left the COM running object table", ex.Message);
+        Assert.Contains("neither sw_connect nor reconnecting the server recovers it", ex.Message);
+        Assert.Contains("start it again from its exe", ex.Hint);
+        Assert.DoesNotContain("still starting", text);
+        Assert.DoesNotContain("different privileges", text);
+    }
+
+    [Fact]
+    public void Unreachable_reached_before_with_another_server_running_still_says_the_restart()
+    {
+        // 2026-12-19: every sw_connect's hint blamed another session's server; only a restart of SOLIDWORKS brought it back.
+        var ex = SessionNotes.Unreachable([5148], [(21332, new DateTime(2026, 11, 13, 7, 54, 3))], reachedPid: 5148);
+        Assert.Contains("left the COM running object table", ex.Message);
+        Assert.Contains("start it again from its exe", ex.Hint);
+        Assert.DoesNotContain("held by another server process", ex.ToAgentText());
+    }
+
+    [Fact]
+    public void A_process_runs_while_its_pid_and_start_time_match()
+    {
+        DateTime me = SessionNotes.StartTime(Environment.ProcessId)!.Value;
+        Assert.True(SessionNotes.Runs(Environment.ProcessId, me));
+        Assert.False(SessionNotes.Runs(Environment.ProcessId, me.AddMinutes(-5))); // a reused pid
+        Assert.False(SessionNotes.Runs(0, me));
+    }
+
+    [Fact]
+    public void A_SOLIDWORKS_a_server_reached_is_known_to_the_next_server_by_its_pid_and_start_time()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "swmcp-reached-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            DateTime me = SessionNotes.StartTime(Environment.ProcessId)!.Value;
+            Assert.False(SessionNotes.WasReached(dir, Environment.ProcessId, me));
+            // A marker of a process that is gone is cleared by the next mark.
+            Directory.CreateDirectory(Path.Combine(dir, "reached"));
+            string stale = Path.Combine(dir, "reached", $"{int.MaxValue - 7}-{me.ToUniversalTime().Ticks}");
+            File.WriteAllText(stale, "");
+            SessionNotes.MarkReached(dir, Environment.ProcessId, me);
+            Assert.True(SessionNotes.WasReached(dir, Environment.ProcessId, me));
+            Assert.False(SessionNotes.WasReached(dir, Environment.ProcessId, me.AddMinutes(-5)));
+            Assert.False(File.Exists(stale));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
     }
 
     [Theory]

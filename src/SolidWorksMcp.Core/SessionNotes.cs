@@ -79,10 +79,11 @@ public static class SessionNotes
     /// <summary>
     /// NOT_CONNECTED for a SOLIDWORKS that runs but is not in the COM running object table. With another server process
     /// running, the error names it (S60 b): it may have started SOLIDWORKS at its own privilege level, or hold it in a call.
-    /// A SOLIDWORKS started through COM (<paramref name="startedThroughCom"/>) is never "still starting" (S89).
+    /// A SOLIDWORKS started through COM (<paramref name="startedThroughCom"/>) is never "still starting" (S89), nor one a
+    /// server process had reached (<paramref name="reachedPid"/>, the same pid and start time): it left the table (S231).
     /// </summary>
     public static SwException Unreachable(IReadOnlyList<int> solidWorksPids, IReadOnlyList<(int Pid, DateTime? Started)> otherServers,
-        bool startedThroughCom = false)
+        bool startedThroughCom = false, int? reachedPid = null)
     {
         string others = string.Join(", ", otherServers.Select(o => o.Started is { } t
             ? $"pid {o.Pid} since {t.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)}"
@@ -97,6 +98,8 @@ public static class SessionNotes
                 (otherServers.Count == 0 ? "" : "If that is another session's process, " + dontEnd) +
                 "Ask the user to close that SOLIDWORKS (saving their work; with no window shown, end SLDWORKS.exe) and start " +
                 "SOLIDWORKS from its exe, then call sw_connect.");
+        if (reachedPid is int reached)
+            return LeftTheTable(reached, "a server process had reached it");
         return new SwException(ErrorCodes.NotConnected,
             head + "it may still be starting, " +
             (otherServers.Count == 0
@@ -106,6 +109,77 @@ public static class SessionNotes
             "Wait until SOLIDWORKS has finished starting and retry. If it was started 'as administrator' (or the MCP client was), " +
             "restart one of them so both run at the same level. A second SOLIDWORKS is never launched.");
     }
+
+    /// <summary>
+    /// NOT_CONNECTED for a call after which the application object failed its probe too, with <paramref name="hresult"/>
+    /// (S231). "It closed or crashed" only when its process is gone (<paramref name="processRuns"/>: the same pid and start
+    /// time). One that runs on and is out of the running object table (<paramref name="inTable"/>) is reached by no client
+    /// again, sw_connect and a new server process included: only a restart brings it back (S109's probe of 2026-12-20).
+    /// Plain inputs, so that later cases of the same state (S150 a, S189) extend it.
+    /// </summary>
+    public static SwException Lost(int hresult, int pid, bool processRuns, bool inTable, Exception? inner = null)
+    {
+        if (!processRuns)
+            return new SwException(ErrorCodes.NotConnected, $"Lost the connection to SOLIDWORKS{(pid > 0 ? $" (pid {pid})" : "")}: it closed or crashed.",
+                "If SOLIDWORKS is running again, the next call re-attaches automatically.", inner);
+        string how = $"it stopped answering this server's calls, {HResultText(hresult)}";
+        if (inTable)
+            return new SwException(ErrorCodes.NotConnected,
+                $"SOLIDWORKS (pid {pid}) still runs and is still registered for COM, but {how}: the next call attaches again.",
+                "Read sw_status, then retry the call if it did not take effect.", inner);
+        return LeftTheTable(pid, how, inner);
+    }
+
+    /// <summary>A SOLIDWORKS that runs on but left the running object table a server had reached it through (S231).</summary>
+    private static SwException LeftTheTable(int pid, string how, Exception? inner = null) =>
+        new(ErrorCodes.NotConnected,
+            $"SOLIDWORKS (pid {pid}) still runs but has left the COM running object table that this server reached it through " +
+            $"({how}): no call reaches it again, and neither sw_connect nor reconnecting the server recovers it.",
+            "Stop calling tools that need SOLIDWORKS. Ask the user to save their work from SOLIDWORKS' own window, close it " +
+            "(end SLDWORKS.exe if it won't close) and start it again from its exe, then call sw_connect.", inner);
+
+    /// <summary>"0x800706B5 RPC_S_UNKNOWN_IF" for the HRESULTs of a lost connection, the bare number for others.</summary>
+    public static string HResultText(int hresult) => $"0x{(uint)hresult:X8}" + ((uint)hresult switch
+    {
+        0x800706B5 => " RPC_S_UNKNOWN_IF",
+        0x800706BA => " RPC_S_SERVER_UNAVAILABLE",
+        0x800706BE => " RPC_S_CALL_FAILED",
+        0x80010108 => " RPC_E_DISCONNECTED",
+        _ => "",
+    });
+
+    /// <summary>Whether the process <paramref name="pid"/> runs and is the one started at <paramref name="started"/> (local).</summary>
+    public static bool Runs(int pid, DateTime? started) =>
+        pid > 0 && started is { } s && StartTime(pid) is { } t && t == s;
+
+    /// <summary>
+    /// Records that a server reached the SOLIDWORKS of <paramref name="pid"/> started at <paramref name="started"/> (local),
+    /// so that a later server process that cannot reach it knows it left the running object table rather than "may still
+    /// be starting" (S231). Markers of processes no longer running go. Best effort.
+    /// </summary>
+    public static void MarkReached(string dataDir, int pid, DateTime started)
+    {
+        try
+        {
+            string dir = Path.Combine(dataDir, "reached");
+            Directory.CreateDirectory(dir);
+            foreach (var f in Directory.EnumerateFiles(dir))
+            {
+                var parts = Path.GetFileName(f).Split('-');
+                if (parts.Length == 2 && int.TryParse(parts[0], out int p) && long.TryParse(parts[1], out long ticks)
+                    && StartTime(p) is { } t && t.ToUniversalTime().Ticks == ticks) continue;
+                File.Delete(f);
+            }
+            File.WriteAllText(ReachedFile(dataDir, pid, started), "");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best effort */ }
+    }
+
+    /// <summary>Whether a server reached the SOLIDWORKS of <paramref name="pid"/> started at <paramref name="started"/>.</summary>
+    public static bool WasReached(string dataDir, int pid, DateTime started) => File.Exists(ReachedFile(dataDir, pid, started));
+
+    private static string ReachedFile(string dataDir, int pid, DateTime started) =>
+        Path.Combine(dataDir, "reached", $"{pid}-{started.ToUniversalTime().Ticks}");
 
     /// <summary>
     /// Whether sw_connect found the SOLIDWORKS process this server was attached to before (S60 c): the same pid and start

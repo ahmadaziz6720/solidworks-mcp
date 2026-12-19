@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267, S270 to S272.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1352,8 +1352,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-20 on the owner's word ("lanjut terus ke grup berikutnya jangan berenti atas alasan apapun, lanjut terus, lo bisa restart SW dan server kalau diperlukan, gw izinkan"): the run goes on from group to group in this session, no hand-over after a group's sort (the rule of 2026-11-22 set aside for this run); SOLIDWORKS and the server restarted as needed
 - [x] Group 5 again: full live tests and release (build: `20261220-020103`, tag build-20261220-020103 at 061a072, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-020103`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261218-122110's page saying it was superseded), the Waiting items naming `20261218-122110` moved to it (the 12 of group 5, S252 and S269; release subagent Sonnet, 73k tokens, 2 min, 11 calls); live tests on dcb5431 started 2026-12-19 23:59 by `run-1127\group5b-launch.ps1` through `Win32_Process.Create`, pid 3140, 1.69 GB free before, every class as group 5's list, output `group5b.out.txt` with an `END` line, build `group5b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP5B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, then waited on in the foreground); the commits from 2d8aec1 on not pushed yet. **Live tests done on dcb5431**, `END 0` 2026-12-20 01:59, 2 h, one guard stop (PartFeature after 41 tests, the rest one by one): SketchEdit 102/102, PartFeature 61/61, FeatureManagement 42/42, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 27/28 (the machine's custom material library, as before), Assembly 82/83 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 02:01 and passed: a flake, as in group 5's first run), Drawing 65/65, Export 21/21, M0 27/27, TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 11/11, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; no tool description changed since build `20261218-122110`. Next: the release
 - [x] Group 5: scenario test, on build `20261220-020103` (session id: 67f07aab-26ef-4bdb-a3b4-98651dbf7385; launcher `run-1127\check5.ps1`, output `check5.out.txt`; 2.35 GB free, SOLIDWORKS pid 948 started from its exe at 01:59; started 02:03 through `Win32_Process.Create`, launcher pid 4408, `EXIT 0` 02:12, 191 calls, entry 21957dc; thirteen held, closed; S194 checked, its hidden body not reached, kept Waiting for the first session that meets one; S271 and S272 new, into group 6, S187 (f) into group 9, S251 met again; the check left a scratch part open, adopted and changed (S187 (f)'s case), SOLIDWORKS restarted from its exe at 02:13 under the grant; sort subagent default model 150k tokens, 3.5 min, 31 calls), its entry committed and sorted
-- [x] S109: probed (not reproduced: about 45 min of load, the table and a kept pointer read every 20 s, no loss; parked again, S231's wording the way out; the "down to zero" release of `CommandInProgress` cutting another client's flag is S238's note, not filed again; default model, 171k tokens, 47.5 min, 92 calls)
-- [ ] S231: committed
+- [x] S109: probed (not reproduced: about 45 min of load, the table and a kept pointer read every 20 s, no loss; parked again, S231's wording the way out; the "down to zero" release of `CommandInProgress` cutting another client's flag is S238's note, not filed again; default model, 171k tokens, 47.5 min, 92 calls; fed0646)
+- [x] S231: committed (`0x800706B5` counted as a disconnect; an interop-free `SessionNotes.Lost` and a marker per reached pid and start time, so a reconnected server names the state too; not made live; default model, 157k tokens, 7 min, 70 calls)
 - [ ] S150 (a): committed
 - [ ] S189: probed
 - [ ] S150 (b): committed
@@ -4596,39 +4596,6 @@ stayed open after the mirrored part closed and was refused `NOT_OWNED` until `do
 {allowEdit:true}`, which made a backup. Wanted by the session: the server may close what its own
 call loaded.
 
-### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-10 ("a part copied and widened by equations", point 1 (c);
-"(evening): a printed part widened", point 1) and 2026-12-11 ("a large assembly opened
-read-only to read component positions", point 1; "a large assembly opened read-only to read the
-space", points 1 and 3; "edge breaks on a printed bracket", point 1), build `20261130-090728`;
-the losses themselves are S109's (met again there), S189 and S150 nearby. When a SOLIDWORKS
-this server had reached left the running object table mid-session, calls failed `INTERNAL:
-COMException: The interface is unknown. (0x800706B5)` (`RPC_S_UNKNOWN_IF`, the COM proxy lost),
-`sw_status` and `sw_connect` included: `sw_status` returned the raw error instead of its data
-with a `NOT_CONNECTED` note, five times. After the client reconnected the server,
-`NOT_CONNECTED: SOLIDWORKS is running (pid ...) but can't be reached over COM: it may still be
-starting, or it runs with different privileges`, wrong on both counts: it had been reached
-minutes before, at the same level. Sessions spent calls on `sw_connect` and a server reconnect
-that cannot recover it; only a restart of SOLIDWORKS did, the owner asked first, since no
-document's state can be read.
-
-Proposed by the sessions: `0x800706B5` (and `0x800706BA`) answered as `NOT_CONNECTED`, or a
-code of its own, whose hint says SOLIDWORKS left the running object table while running and
-must be saved from its window and restarted, a client reconnect not recovering it; `sw_status`
-keeps answering, with that note. Local. Not decided.
-Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 6), build
-`20261217-164952`: the call that lost it said "it closed or crashed" of a process that ran on and
-responded, and `sw_status` answered with its data and the note "it may still be starting".
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
-up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
-before, between two calls, the process alive and responding; every `sw_connect` returned
-`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
-brought it back.
-
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-10 ("(later): a part's cuts rebuilt", point 2, part;
@@ -5304,3 +5271,95 @@ Decided 2026-12-20 by the run, not the owner: the proof moved to the first sessi
 a body hidden in its part, because no tool hides a body and the check could not bring the
 item's own case on (as S89's and S118's proofs were moved); the live test
 `Interference_says_which_pairs_hold_a_body_hidden_in_its_part` holds it meanwhile.
+
+### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entries of 2026-12-10 ("a part copied and widened by equations", point 1 (c);
+"(evening): a printed part widened", point 1) and 2026-12-11 ("a large assembly opened
+read-only to read component positions", point 1; "a large assembly opened read-only to read the
+space", points 1 and 3; "edge breaks on a printed bracket", point 1), build `20261130-090728`;
+the losses themselves are S109's (met again there), S189 and S150 nearby. When a SOLIDWORKS
+this server had reached left the running object table mid-session, calls failed `INTERNAL:
+COMException: The interface is unknown. (0x800706B5)` (`RPC_S_UNKNOWN_IF`, the COM proxy lost),
+`sw_status` and `sw_connect` included: `sw_status` returned the raw error instead of its data
+with a `NOT_CONNECTED` note, five times. After the client reconnected the server,
+`NOT_CONNECTED: SOLIDWORKS is running (pid ...) but can't be reached over COM: it may still be
+starting, or it runs with different privileges`, wrong on both counts: it had been reached
+minutes before, at the same level. Sessions spent calls on `sw_connect` and a server reconnect
+that cannot recover it; only a restart of SOLIDWORKS did, the owner asked first, since no
+document's state can be read.
+
+Proposed by the sessions: `0x800706B5` (and `0x800706BA`) answered as `NOT_CONNECTED`, or a
+code of its own, whose hint says SOLIDWORKS left the running object table while running and
+must be saved from its window and restarted, a client reconnect not recovering it; `sw_status`
+keeps answering, with that note. Local. Not decided.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 6), build
+`20261217-164952`: the call that lost it said "it closed or crashed" of a process that ran on and
+responded, and `sw_status` answered with its data and the note "it may still be starting".
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
+up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
+before, between two calls, the process alive and responding; every `sw_connect` returned
+`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
+brought it back.
+Cause: `ComArgs.IsDisconnect` did not count `0x800706B5` (`RPC_S_UNKNOWN_IF`), so the failing
+probe of the application object (`SwSession.IsAlive`) threw it out of `Attach` on every call,
+`sw_status` and `sw_connect` included, as a raw `INTERNAL`, and `_app` was kept and tried
+again each time. `0x800706BA` was counted, and a failed probe always read "it closed or
+crashed", the process not looked at. Once detached, `Attach` found the instance out of the
+table, and `SessionNotes.Unreachable` had only "it may still be starting" for it, though this
+server, or an earlier one, had reached that same process (S109's probe of 2026-12-20: no
+pointer reaches it again).
+Decided 2026-12-20 by the run, not the owner: the server records each instance it reaches, a
+marker `reached\<pid>-<start time, UTC ticks>` in its data folder (the markers of processes
+no longer running deleted at the next attach), so that a new server process after a client
+reconnect names the state too, because the item's own case is the reconnect and nothing else
+tells a server that a process out of the table was reached before; the age and window rules
+of S150 (a) and S189 stay theirs, for an instance never reached.
+Decided 2026-12-20 by the run, not the owner: a lost call whose process runs on and is still
+in the table (`GetActiveObject` gives the same pid) says that the next call attaches again,
+because the restart wording would be untrue there and `Attach` does take it again.
+Fix: `0x800706B5` added to `ComArgs.IsDisconnect`. `SessionNotes.Lost(hresult, pid,
+processRuns, inTable)` (new, interop-free, plain inputs for S150 (a) and S189 to extend):
+"Lost the connection to SOLIDWORKS (pid …): it closed or crashed." only when the process is
+gone (`SessionNotes.Runs`: the same pid and start time); out of the table `NOT_CONNECTED`
+"SOLIDWORKS (pid …) still runs but has left the COM running object table that this server
+reached it through (it stopped answering this server's calls, 0x800706B5 RPC_S_UNKNOWN_IF): no
+call reaches it again, and neither sw_connect nor reconnecting the server recovers it.", hint
+"Stop calling tools that need SOLIDWORKS. Ask the user to save their work from SOLIDWORKS' own
+window, close it (end SLDWORKS.exe if it won't close) and start it again from its exe, then
+call sw_connect." `SessionNotes.Unreachable` takes `reachedPid` and gives the same wording ("a
+server process had reached it") after the `-Embedding` case and before "may still be
+starting". `SwSession` uses them in `RunAsync`'s disconnect catch and in `Attach`
+(`ReachedBefore`: this process's last attach or the marker; `InTable`), and writes the marker
+on attach (`SessionNotes.MarkReached`, `WasReached`). `sw_status` already catches
+`NOT_CONNECTED`, so it answers with its data and that note. `docs/DESIGN.md` §3.3.
+Test before: `SessionNoteTests`, the rule first written as the code behaved (`Lost` always
+"closed or crashed", `Unreachable` ignoring the instance reached, no marker), 8 of 28 failed:
+`Both_HRESULTs_of_a_lost_SOLIDWORKS_are_disconnects(0x800706B5)` "Assert.True() Failure" (the
+raw `INTERNAL`); `A_lost_SOLIDWORKS_that_runs_on_out_of_the_table_is_named_with_the_restart`,
+both HRESULTs, "Sub-string not found, String: "Lost the connection to SOLIDWORKS (it closed or
+cr"···"; `Unreachable_SOLIDWORKS_a_server_reached_before_left_the_table_never_still_starting`
+and its case with another server running, "String: "SOLIDWORKS is running (pid 5148) but can't
+be reac"···, Not found: "left the COM running object table"" (the "may still be starting"
+text); the in-table case, `Runs` and the marker. Not made live: no outside client can take an
+instance out of the running object table (`IRunningObjectTable.Revoke` needs SOLIDWORKS' own
+cookie), and S109's probe could not bring the state on.
+Tests after: `SessionNoteTests` 28/28 (10 new); unit tests 402/402; the live tests that call
+the changed code, `M0LiveTests` `Connect_reports_the_revision`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`An_edge_id_listed_before_a_cut_split_it_is_refused_stale`,
+`Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (SOLIDWORKS killed and launched:
+the killed instance's marker deleted, the new one's written) and
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`, 8/8; `check_repo` ok. Not run:
+`--check-catalog` and the catalog test (no description changed).
+Made stricter: `0x800706B5` is a disconnect, so the places that swallow a COM error unless it
+is one (`catch when (!ComArgs.IsDisconnect(..))`) let it through to the lost-connection
+answer; "it closed or crashed" is said only of a process that is gone.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.

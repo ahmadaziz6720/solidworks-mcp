@@ -191,9 +191,11 @@ public sealed class SwSession : IDisposable
                 // the application object means SOLIDWORKS itself is gone.
                 if (_app is null || !IsAlive(_app))
                 {
+                    var (pid, started) = (_lastPid, _lastStarted);
                     Detach();
-                    throw new SwException(ErrorCodes.NotConnected, "Lost the connection to SOLIDWORKS (it closed or crashed).",
-                        "If SOLIDWORKS is running again, the next call re-attaches automatically.", ex);
+                    // S231: "it closed or crashed" only when the process is gone; one that runs on left the table.
+                    bool runs = SessionNotes.Runs(pid, started);
+                    throw SessionNotes.Lost(ex.HResult, pid, runs, runs && InTable(pid), ex);
                 }
                 throw new SwException(ErrorCodes.EntityStale, "An object used by this call no longer exists (its document was closed or rebuilt).",
                     "List again (doc_list / face_list / feature_tree) and retry with current references.", ex);
@@ -282,7 +284,8 @@ public sealed class SwSession : IDisposable
             var running = SolidWorksProcessIds();
             if (running.Count > 0)
                 throw SessionNotes.Unreachable(running, SessionNotes.OtherServerProcesses(),
-                    running.Any(id => SessionNotes.StartedThroughCom(SessionNotes.CommandLine(id))));
+                    running.Any(id => SessionNotes.StartedThroughCom(SessionNotes.CommandLine(id))),
+                    running.Cast<int?>().FirstOrDefault(id => ReachedBefore(id!.Value)));
             // Auto-launch only on the very first attach of this process; after a disconnect only sw_connect may launch.
             bool mayLaunch = launch || (Options.AutoLaunch && !_everAttached);
             if (!mayLaunch)
@@ -297,6 +300,7 @@ public sealed class SwSession : IDisposable
         _revision = app.RevisionNumber();
         _started = SessionNotes.StartTime(_pid);
         (_lastPid, _lastStarted) = (_pid, _started);
+        if (_started is { } st) SessionNotes.MarkReached(Options.DataDir, _pid, st); // S231: for a later server process
         try { Interlocked.Exchange(ref _mainHwnd, ((IFrame)(object)app.Frame()).GetHWndx64()); }
         catch { Interlocked.Exchange(ref _mainHwnd, 0); }
         _attached = true;
@@ -337,6 +341,21 @@ public sealed class SwSession : IDisposable
         _attached = false;
         Documents.Clear();
         Entities.Clear();
+    }
+
+    /// <summary>
+    /// Whether this server process, or an earlier one (its marker), reached the SOLIDWORKS of <paramref name="pid"/> as it
+    /// runs now (the same start time): out of the table, it left it, rather than "may still be starting" (S231).
+    /// </summary>
+    private bool ReachedBefore(int pid) =>
+        SessionNotes.StartTime(pid) is { } st &&
+        ((pid == _lastPid && st == _lastStarted) || SessionNotes.WasReached(Options.DataDir, pid, st));
+
+    /// <summary>Whether the running object table holds the SOLIDWORKS of <paramref name="pid"/> (STA thread).</summary>
+    private static bool InTable(int pid)
+    {
+        try { return TryGetRunning() is { } app && app.GetProcessID() == pid; }
+        catch (Exception ex) when (ex is COMException or InvalidComObjectException) { return false; }
     }
 
     private static ISldWorks? TryGetRunning()

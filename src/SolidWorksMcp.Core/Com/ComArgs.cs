@@ -81,11 +81,15 @@ internal static class ComArgs
         return list;
     }
 
-    /// <summary>HRESULTs meaning the SOLIDWORKS process (or the object's server) is gone.</summary>
+    /// <summary>
+    /// HRESULTs meaning the SOLIDWORKS process (or the object's server) is gone or no longer answers through this pointer:
+    /// RPC_S_UNKNOWN_IF came from one that ran on out of the running object table (S231).
+    /// </summary>
     public static bool IsDisconnect(Exception ex) =>
         ex is InvalidComObjectException ||
         ex is COMException ce && (uint)ce.HResult is
             0x80010108 /*RPC_E_DISCONNECTED*/ or 0x800706BA /*RPC_S_SERVER_UNAVAILABLE*/ or 0x800706BE /*RPC_S_CALL_FAILED*/ or
+            0x800706B5 /*RPC_S_UNKNOWN_IF*/ or
             0x800706BF /*RPC_S_CALL_FAILED_DNE*/ or 0x80010007 /*RPC_E_SERVER_DIED*/ or 0x80010012 /*RPC_E_SERVER_DIED_DNE*/ or
             0x800401FD /*CO_E_OBJNOTCONNECTED*/ or 0x80010114 /*RPC_E_INVALID_OBJECT*/;
 

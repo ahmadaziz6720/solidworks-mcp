@@ -155,10 +155,13 @@ MCP client (Claude Code / Desktop / …)
   sets `Visible` and `UserControl` to true, then waits for `StartupProcessCompleted`.
 - **On every attach:** cache the pid, the revision and the main-window HWND (`IFrame.GetHWndx64`); replay orphaned
   preference journals; reload the persisted document registry.
-- **Disconnects** are `RPC_E_DISCONNECTED`, `RPC_S_SERVER_UNAVAILABLE`, `RPC_S_CALL_FAILED(_DNE)`,
+- **Disconnects** are `RPC_E_DISCONNECTED`, `RPC_S_SERVER_UNAVAILABLE`, `RPC_S_UNKNOWN_IF`, `RPC_S_CALL_FAILED(_DNE)`,
   `RPC_E_SERVER_DIED(_DNE)`, `CO_E_OBJNOTCONNECTED` and `RPC_E_INVALID_OBJECT`. One of them triggers a probe of the
-  application object; only a failed probe means SolidWorks is gone. A dead application drops every RCW, clears the
+  application object; only a failed probe means SolidWorks is lost. A lost application drops every RCW, clears the
   registries and reports `NOT_CONNECTED`; the next call re-attaches. A stale document proxy raises `ENTITY_STALE`.
+  "It closed or crashed" only when the process is gone: one that runs on out of the running object table, or that a
+  server reached before (a marker per pid and start time in the data folder), is named so, with a restart as the only
+  way back.
   `RPC_E_SERVERFAULT` becomes `INTERNAL`. Mutating calls are never retried across a reconnect.
 
 ### 3.4 Version support
