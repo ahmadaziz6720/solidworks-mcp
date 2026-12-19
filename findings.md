@@ -5181,6 +5181,8 @@ Server build `0.1.0-sw2023-20261218-122110+458c538`.
 3. S81, met again: "was modified outside this server" on `config_activate` after the server's own `asm_interference`, `model_review` and `view_screenshot`, and on `doc_save` after `asm_interference`.
 4. Held: `config_table` with one dimension and eight component states in one new assembly configuration, and the two new components suppressed in the other two, each read back; `asm_mate_add` naming the configurations a mate is active in; `asm_component_move {absolute}` about a slanted axis; `sketch_delete` of one dimension and `sketch_constrain` to a model edge in its place in three consumed sketches, volume unchanged.
 
+Sorted into S252 (1), failed; S269 (2), new; S81 (3), met again; S229 (4), checked. Nothing to file (4): held.
+
 **2026-12-19: an unattended run of four days: about 90 new parts (sheet metal, turned, milled, printed), seven subassemblies, their mates in an assembly of 420 components, four independent checks, a cost read and pictures**
 
 Three builds in turn: the one before `20261217-164952` (points marked "old build"), `20261217-164952`, and `0.1.0-sw2023-20261218-122110+458c538`. Collected step by step, written at the end.
@@ -5221,3 +5223,5 @@ Cost of calls:
 26. Missing: one component inserted at many placings (23 calls); a `fix` for a whole sketch; `sketch_add` slots with their own tangent relations (six relations each by hand). S65.
 
 Held, worth keeping: `model_compare` against an earlier revision copied out under another name answers "what did this save change" in one call, part or assembly; `asm_replace` onto a configuration of an unmated component; `feature_delete {dryRun}` on a component names its dependent mates; `face_list`, `model_cut_list` and `model_review` with `doc` naming a part loaded by an open assembly, so one open covered 13 parts; `asm_interference` right after `asm_insert`, before any mate, proves a place.
+
+Sorted into S247 (1), met again; S270 (2), new; S198 (3), met again; S249 (4), met again; S248 (4), met again; S64 (5, 7), (s) met again, part (y); S65 (6, 26), parts (dd) to (ff), (f) met again; S215 (8), met again; S244 (10), met again; S211 (11), met again; S233 (12), met again; S214 (13), met again; S137 (14), met again; S81 (15), met again; S251 (16), met again; S230 (17), met again; S250 (18), met again; S231 (19), met again; S189 (19), met again; S60 (20), met again; S177 (22), met again; S149 (23), met again; S220 (24), met again; S151 (24), met again; S245 (25), met again; S258 (25), met again. Before its fix: S191 (9); S238 (21). Held: S238 (21), closed.

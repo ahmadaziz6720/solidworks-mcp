@@ -17,7 +17,15 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S267.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79 to S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149 to S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S189, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230 to S236, S239 to S252, S254 to S256, S258 to S262, S264 to S267, S269, S270.**
+Sorted 2026-12-19, two working sessions' entries of 2026-12-18 and 2026-12-19 on builds up to
+`20261218-122110`: S252 failed (`configs:"this"` refused `FEATURE_FAILED` though written, not
+rolled back) and back to Open, its run step left ticked; S269 new (`config_activate` saying
+nothing of a model that solved otherwise) and S270 new (`sheetmetal_bend` snapping its line's
+ends, reported `ok` while wrong), neither in the run; S64 (y) and S65 (dd) to (ff) new parts;
+S229 checked in a working session, kept Waiting; S81, S251, S247 and S149 met again with 21
+more; S191 and S238 met on builds before their fixes, S238 held on its own. Next: the owner's
+decision on S252, S269 and S270 for the run.
 Sorted 2026-12-18, the scenario test of group 4 on build `20261217-164952` (findings 2026-12-18):
 S143, S147, S154, S173, S174, S181, S190, S195, S199 to S202 and S204 to S207 held and closed;
 S264 to S267 new, reported `ok` while wrong S265 and S266 (`model_measure`), taken into groups
@@ -1588,6 +1596,10 @@ point 2), build `20261130-090728`, before group 5's build that is to hold (e): 9
 took 22 to 35 s, six tools ran past their 50 s limit and completed late, `sw_status` past its
 15 s twice, and nothing the server returned named memory. After a restart with one part open
 the same calls took 1 to 5 s.
+Met again 2026-12-19 ((e); findings 2026-12-19, "an unattended run of four days", point 20),
+builds up to `20261218-122110`: SOLIDWORKS held 6.5 GB private with no document open after about
+three hours of steps; closed, free memory went from 1.2 to 3.6 GB; restarted between steps from
+then on. Wanted, as (e): `sw_status` gives the process's memory.
 
 ### S64 - Feature calls refused, failed or counted wrong, with hints that miss - OPEN 2026-11-12
 
@@ -1965,6 +1977,16 @@ point 6), the same build: `ref_plane {edit, flip}` refuses `kind`, though `kind`
 description; `feature_thread_cosmetic` rightly refuses a radial hole's outer rim on a cylinder
 (a spline edge) without naming the hole's other end, at a flat face, which took. Proposed: both
 hints. Local, small. Not decided.
+Met again 2026-12-19 ((s); findings 2026-12-19, "an unattended run of four days", point 5),
+builds up to `20261218-122110`: right chamfers refused and rolled back: equal legs on an edge
+between a plane and a cylinder ("found legs 1.484021/1.5 mm") and 1.2 / 4.5 on a 1.5 sheet's end
+("found legs 1.2/1.7 mm"); kept by `keepOnFailure`, the first lost the `name` asked for.
+
+(y) Sorted out of the entry of 2026-12-19 ("an unattended run of four days", point 7), builds up
+to `20261218-122110`: `feature_extrude` cut `through_all` with the direction left to auto, its
+sketch on the plate's face, failed "created no feature"; blind with a direction given worked.
+Bears on (b), a direction left to auto failing where the other built. Proposed: with auto, the
+other direction tried before failing, or the hint naming the direction. Local. Not decided.
 
 ### S65 - Missing options met while modelling - OPEN 2026-11-12
 
@@ -2413,6 +2435,22 @@ matrix input. Local. Not decided.
 `20261214-135811`: `sketch_add`'s text has no alignment (centre), and neither its result nor
 `sketch_info` gives the text's size; the width was read by an extrude with `merge:false` and
 `body_list`. Proposed: the text's box in both results, and an alignment. Local. Not decided.
+Met again 2026-12-19 ((f); findings 2026-12-19, "an unattended run of four days", point 26),
+builds up to `20261218-122110`: `sketch_add` slots with no tangent relations, six relations each
+by hand.
+
+(dd) Sorted out of the entry of 2026-12-19 ("an unattended run of four days", point 6), builds
+up to `20261218-122110`: `feature_revolve` has no direction for a partial angle: 90° went the
+wrong way, reported `ok`, and `angleDeg` 0 with `angle2Deg` 90 was refused; the centreline drawn
+from its other end turned it. Proposed: a direction (or `reverse`) on `feature_revolve`, or the
+second direction taken alone. Local. Not decided.
+
+(ee) Sorted out of the same entry, point 26: no insert of one component at many placings, 23
+calls for 23 placings of one part. Proposed: `asm_insert` taking a list of placings. Local. Not
+decided.
+
+(ff) Sorted out of the same entry, point 26: no `fix` for a whole sketch, every point fixed in
+one call. Proposed: `sketch_constrain` fixing a sketch named whole. Local. Not decided.
 
 ### S79 - `doc_undo` undoes the step before an `equation_set`, reported `ok`, and is refused after a chamfer split by `flipEdges` - OPEN 2026-11-16
 
@@ -2619,6 +2657,13 @@ reproducing.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-18 and 12-19 (findings 2026-12-18, "a second configuration of a printed
+bracket", point 3, build `20261218-122110`; findings 2026-12-19, "an unattended run of four
+days", point 15, builds up to `20261218-122110`): "modified outside this server" on
+`config_activate` after the server's own `asm_interference`, `model_review` and
+`view_screenshot`, and on `doc_save` after `asm_interference`; about ten times in the second,
+after `asm_insert`, on the first `asm_component_set` after `doc_open`, on `config_activate` and
+on `doc_save`.
 
 ### S82 - `sketch_constrain` angular where two lines meet only virtually turns the shape inside out, reported `ok` - OPEN 2026-11-16
 
@@ -3138,6 +3183,10 @@ Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7
 `20261217-164952`: `doc_close` of a subassembly and of a part that an open top assembly loads,
 `VERIFY_FAILED` "still open after CloseDoc" with the dialog hint and no dialog up; closing the
 top assembly closed both.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 14), builds
+up to `20261218-122110`: the same shape with an assembly: `doc_close {save:true}` on a part an
+open assembly uses, `VERIFY_FAILED` "still open after CloseDoc" with a dialog hint; saved, and
+only still loaded.
 
 ### S138 - `doc_activate {allowEdit:true}` on a document opened read-only does not say that `allowEdit` did not apply - OPEN 2026-11-24
 
@@ -3239,6 +3288,11 @@ in a job, to learn that all were constrained or to read one part's box; `asm_int
 the same 27 known pairs in full two and three times. Proposed by the sessions: only components
 not fully constrained, or by name; only dirty documents; pairs of one component with its
 children. Local. Not decided.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 23), builds
+up to `20261218-122110`: no name filter or short form for `asm_component_list {allLevels}` (45
+000 to 50 000 characters a call), `doc_list`, `doc_close`'s list of files closed (about 200
+names), `asm_interference` with known pairs (136 of 178 rows one hidden component's); one
+component's box took `edge_list` and 32 edges, where a box by child path would be one line.
 
 ### S150 - A leftover `SLDWORKS.exe` of a closed SOLIDWORKS: `NOT_CONNECTED` says "still starting", and `sw_status` may give its start time - OPEN 2026-11-27
 
@@ -3309,6 +3363,9 @@ of a large assembly", point 17; "a second read-only check", point 10), build `20
 23.8 gives 25), which its result does not say; a square-ended flange on a sloped edge dips t x
 sin(slope) under the base's lower edge. Proposed: a clause in its description, and the reference
 face in its result. Usage. Not decided.
+Met again 2026-12-19 ((d); findings 2026-12-19, "an unattended run of four days", point 24),
+builds up to `20261218-122110`: `face_list` with `parallelTo` beside `normal` gave 0 where
+`normal` alone gave 14 or 33, no warning.
 
 ### S157 - Results met on the in-place mirror route: an insert names no body, a body delete is named `-1`, a mirror part's delete warns of its folders - OPEN 2026-11-27
 
@@ -3521,6 +3578,9 @@ point 2), builds `20261130-090728` and `20261214-135811`, before S238's fix: (a)
 together dropped `BUSY`, four of five once. (c) `vertex_list {where:{ofFace}}` on 144 components
 never finished, one core busy past 600 s, the process killed; `edge_list {where:{ofFace}}` on
 one component's face past 87 s.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 22), builds
+up to `20261218-122110`: calls sent beside a slow one dropped `BUSY`, about 30 in all; several
+quick `asm_component_set` calls in one message ran in order, none dropped.
 
 ### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - OPEN 2026-12-05
 
@@ -3799,6 +3859,11 @@ Met again 2026-12-15 (findings 2026-12-15, "an unattended CAD run", point 1), bu
 elevated, and 55 minutes later still `NOT_CONNECTED` "may still be starting"; an unattended run
 stopped on it as blocked. The message should say that the user has to save, close and restart
 it.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
+up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
+before, between two calls, the process alive and responding; every `sw_connect` returned
+`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
+brought it back.
 
 ### S192 - Appearances: none cleared, listed or applied from the library; `material_set` of the material a part has changes nothing - OPEN 2026-12-05
 
@@ -3936,6 +4001,10 @@ read-only check", point 9; 2026-12-16, "a turned and drilled tube", point 8), bu
 call (corners at 90 and 105 deg) gave warning 51 and 6 geometry faults that only `model_check`
 or `model_review` found; one edge a call, or opposite edges, built clean, and
 `sheetmetal_miter_flange` on the same chain was clean.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 3), builds up
+to `20261218-122110`: `sheetmetal_edge_flange` on three or four edges in one call returned `ok`
+with warning 51 only and left 6 geometry faults; the parallel pair in one call and the rest in
+another came out clean.
 
 ### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - OPEN 2026-12-11
 
@@ -4000,6 +4069,10 @@ file name come from different folders. Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 11), builds
+up to `20261218-122110`: a worse case: a subassembly inserted while a sibling just deleted was
+still loaded took three same-named parts from the sibling's folder, no warning; closed and
+reopened, the paths were right.
 
 ### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - OPEN 2026-12-12
 
@@ -4078,6 +4151,11 @@ and a broken one named with the restart. Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 13), builds
+up to `20261218-122110`: a `vba_run` loop inserting components returned "macro engine is not
+running any macros" after it had inserted one, at the origin, and said nothing of it. Also: a
+macro that sets only units leaves the document not dirty, and `doc_close {save:true}` then
+writes nothing (`SetSaveFlag`, then `doc_save`).
 
 ### S215 - `feature_delete` leaves absorbed sketches and their equations that its dry run listed as going, and a failed verify leaves the features deleted - OPEN 2026-12-12
 
@@ -4111,6 +4189,11 @@ every named feature was gone: the '?' names nothing.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 8), builds up
+to `20261218-122110`: `feature_delete` on a copied sheet part's features said "'?' still exist"
+though they were gone, and left the absorbed sketches with equations that gave error 51; a
+second call with `deleteEquations:true` cleared them. A cut's delete also took the part's
+Sheet-Metal feature, warned.
 
 ### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - OPEN 2026-12-12
 
@@ -4185,6 +4268,9 @@ passed a clearance.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 24), builds
+up to `20261218-122110`: `face_list` with a subassembly as `component` gave 0 faces and no hint;
+seven walls took twelve calls.
 
 ### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - OPEN 2026-12-12
 
@@ -4363,6 +4449,11 @@ them; SOLIDWORKS was ended to clear them. A `vba_run` that closed the target end
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 17), builds
+up to `20261218-122110`: a mirrored part opened read-only loaded its source as `foreign`, which
+stayed open after the mirrored part closed and was refused `NOT_OWNED` until `doc_activate
+{allowEdit:true}`, which made a backup. Wanted by the session: the server may close what its own
+call loaded.
 
 ### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - OPEN 2026-12-12
 
@@ -4391,6 +4482,11 @@ responded, and `sw_status` answered with its data and the note "it may still be 
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
+up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
+before, between two calls, the process alive and responding; every `sw_connect` returned
+`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
+brought it back.
 
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12
 
@@ -4427,6 +4523,9 @@ subassembly component reloaded, `ReloadOrReplace`). Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 12), builds
+up to `20261218-122110`: `asm_interference` called a subassembly stale after a save and a forced
+rebuild; only a close and reopen cleared it.
 
 ### S234 - `feature_fillet` with `propagate:false` rounds a longer edge than the one picked - OPEN 2026-12-12
 
@@ -4570,6 +4669,9 @@ its leftover named. Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 10), builds
+up to `20261218-122110`: `asm_structure` form with several instances of one part,
+`VERIFY_FAILED` though right; the instances had been renumbered.
 
 ### S245 - `view_screenshot` does not say how the view is turned, and has no zoom to a component, free angle or named view - OPEN 2026-12-18
 
@@ -4585,6 +4687,12 @@ Proposed: the screen's up and right as model vectors in the result; a `zoomTo` a
 box. Local, new options. Not decided.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 25), builds
+up to `20261218-122110`: no zoom to a component, no view direction, no list of components to
+hide for one picture (about 35 calls for four pictures). Zoom to fit right after `asm_insert`
+into a new assembly was cropped, `ok`, until a `doc_rebuild`; a section on an assembly of 122
+components left a modal dialog, seen only when the next call failed `DIALOG_BLOCKING`.
+Workaround: the assembly put into a new unsaved one, hidden and turned there.
 
 ### S246 - A sketch dimension's side cannot be given: from the origin it lands on the positive side, and a negative value is refused - OPEN 2026-12-18
 
@@ -4617,6 +4725,11 @@ Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 1), builds up
+to `20261218-122110`: 7 of 9 right flanges in one part, the second of two symmetric bends and a
+U's second flange answered `VERIFY_FAILED` ("the model grew 0 mm", "reaches 0 mm farther off the
+face, expected about 17.06"), each kept by `keepOnFailure:true` and checked against a hand
+figure; once "Rollback incomplete: 1 new feature(s) remain" with none in the tree.
 
 ### S248 - `sheetmetal_flatten` gives a tilted flat's size and thickness from the axis-aligned box, reported `ok` - OPEN 2026-12-18
 
@@ -4632,6 +4745,8 @@ decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
+to `20261218-122110`: a tilted base plate's flat read with a thickness of 14 to 125.
 
 ### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - OPEN 2026-12-18
 
@@ -4649,6 +4764,9 @@ follows; else the result says it does not follow. Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
+to `20261218-122110`: a flange's profile not tied to its edge, so a sheet part could not take a
+second set of sizes.
 
 ### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - OPEN 2026-12-18
 
@@ -4664,6 +4782,11 @@ put back for a flatten, since nothing is saved there. Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 18), builds
+up to `20261218-122110`: `config_activate` and `sheetmetal_flatten` refused on a read-only
+document. Also: `doc_open {configuration}` of another configuration just after closing the same
+file crashed SOLIDWORKS once (`NOT_CONNECTED` after 14.6 s); after a restart the same call took
+16 s.
 
 ### S251 - Reads and inserts leave documents dirty with no edit made, so a check cannot tell its own reads from a change - OPEN 2026-12-18
 
@@ -4685,6 +4808,11 @@ that makes the result true or names the way (`## Run 2026-11-27`).
 Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7), build
 `20261217-164952`: an assembly just saved by the server, and one opened read-only, each read
 `dirty:true` after `asm_interference` calls only.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 16), builds
+up to `20261218-122110`: documents dirty after reads alone; `doc_close` refused `DIRTY` right
+after a clean save with only reads between; `doc_rebuild {force:true}` on 420 components left
+about 190 referenced documents dirty and listed each, twice (some 25 000 characters), while the
+save wrote the top file alone (read by file times).
 
 ### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - OPEN 2026-12-18
 
@@ -4744,6 +4872,9 @@ Proposed: a `view_render` tool (`docs/DESIGN.md` names one) and a light tool. Lo
 tools. Not decided.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 25), builds
+up to `20261218-122110`: no way to dim a scene light, so an assembly lit for a render gives a
+washed-out shot.
 
 ### S259 - `asm_replace` with `reattachMates` left all 12 mates in error for a part with the same holes on the same origin - OPEN 2026-12-18
 
@@ -4864,6 +4995,124 @@ directly after S81, default model, test first, because it is S81's stamp in a ca
 never had: the discard records the stamp it leaves as the server's, and `doc_undo`'s refusal
 after it says the undo stack ends at the discard. Test to start from: a part the server made,
 its sketch edited and discarded, then `doc_undo` (fails now: `NOT_OWNED`, "someone else").
+
+### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - OPEN 2026-12-19
+
+**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a
+configuration of a profile part", point 1) (build `20261130-090728`), 2026-12-15 ("a welded tube
+frame", point 16) (build `20261214-135811`), 2026-12-17 ("two bought-part placeholders", point
+4) and 2026-12-18 ("a frame's revision", point 8) (build `20261217-164952`); beside S65 (s), the
+same need through `config_table`. A global set in a part with several configurations overwrote
+two others, `ok`, no warning. Done each time by `vba_run`:
+`SetEquationAndConfigurationOption(index, text, 1, Empty)` with the configuration active, then a
+rebuild, right in every case, up to five configurations in one run.
+
+Proposed: `configs: this | all` as `dimension_set` has, and the result naming the configurations
+written. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probe (2026-12-18, 2023 SP3; a part with a global `L` driving a depth, three configurations,
+`L` 100, 150 and 400 mm, each read with its configuration shown): `GetConfigurationOption`
+reads 1 (`swThisConfiguration`) for a row with a value per configuration, 2 for one for all.
+Assigning `Equation(i)` (what `equation_set` did) made it 2 and every configuration read the
+new 200; `SetEquationAndConfigurationOption(i, text, 2, null)` the same; with 1 only the
+active configuration changed (option 1 after), from a row for all too; 3 with `["Long"]`
+returned -1 and changed nothing. An `IEquationMgr` taken before `ShowConfiguration2` kept
+reading the texts of the configuration it was taken in.
+Cause: `equation_set` updated an existing equation by assigning `Equation(i)`, which writes
+every configuration, and said nothing of the values it overwrote or of the configurations.
+Fix: `equation_set` takes `configs: all | this` (default `all`, what it did). `this` writes
+the active configuration only by `SetEquationAndConfigurationOption(i, text, 1, null)`; `all`
+assigns as before. In a document of more than one configuration each row's configuration
+option is read back (a check line "set in '<cfg>' only" or "one equation for all <n>
+configurations", a mismatch `VERIFY_FAILED` and rolled back); the result's `configurations`
+(new, on the single and the batch result) names those written. With `all` over a row set per
+configuration, every other configuration's text is read first with it shown, and those whose
+own value differed are named with their old text in a warning ("configs 'all' overwrote "L" in
+2 other configuration(s) that had their own value: 'Default' ("L" = 100mm), 'Long' ("L" =
+400mm). configs 'this' sets the active one only."); a rollback puts them back, each with its
+configuration shown, and a row set per configuration goes back in the active one only.
+`PropertiesService.RowsBefore`, `Overwritten` and `EquationRowBefore` (new). Paid for by
+trimming the description's example equations and the `model` field list; `docs/tools.md`
+regenerated; `docs/solidworks-api-notes.md` (equations per configuration) says the probe.
+Test before: `ConfigurationLiveTests.Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites`
+(the probe's part; `L` set to 200 with 'Mid' active), run on the current code with the
+`configs` arguments and the `configurations` asserts left out (no option to give), failed:
+"Assert.Equal() Failure: Values differ Expected: 100 Actual: 200" ('Default' overwritten, no
+warning).
+Tests after: that test (with `this` 'Default' 100, 'Long' 400, 'Mid' 200, `configurations`
+["Mid"]; a new `W` with `this` refused `INVALID_ARGUMENT`, nothing written; with `all` the
+warning naming 'Default' and 'Long', not 'Mid', every configuration 250, 'Mid' still active)
+1/1; the live tests that call `equation_set` (`PropertiesLiveTests` 10,
+`ConfigurationLiveTests` 2 with the new one, `FeatureManagementLiveTests` 6,
+`PartFeatureLiveTests` 1, `AssemblyLiveTests` 2, `SketchEditLiveTests` 1) 22/22; unit tests
+385/385; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB);
+`ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the rollback of
+an `all` that overwrote values set per configuration (no case fails the read-back).
+Made stricter: an `equation_set` that overwrites values other configurations had names them,
+where it read `ok` with no word; in a document of several configurations a row's configuration
+option is checked after the write.
+Decided 2026-12-18 by the run, not the owner: a new equation with `this` in a document of
+several configurations is refused ("Create it with configs 'all' first, then set it per
+configuration with 'this'"), because what SOLIDWORKS gives the other configurations then was
+not probed, and the refusal names the way.
+Decided 2026-12-18 by the run, not the owner: `all` keeps the assignment, not
+`SetEquationAndConfigurationOption(..., 2, ...)`, because the probe gave the same (option 2,
+every configuration the new value) and the checks on an equation SOLIDWORKS drops stay as they
+were: the smaller change.
+Decided 2026-12-18 by the run, not the owner: the read-back "in every configuration written" is
+the row's configuration option (1 for `this`, 2 for `all`), not each configuration shown,
+because the probe showed option 2 with every configuration reading the new value, and showing
+each one rebuilds it on every call; configurations are shown only where `all` overwrites a row
+set per configuration, to name what it overwrote and to put it back on a rollback.
+Decided 2026-12-18 by the run, not the owner: the warning names only the other configurations
+whose own text differed from the new one, and only when the values differed before, because
+the active one is the one asked for and equal values lose nothing.
+Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
+decided.
+
+Failed 2026-12-19 (findings 2026-12-18, "a second configuration of a printed bracket", point 1),
+build `20261218-122110`: `equation_set {lhs, expression:"0mm", configs:"this"}` on a global of a
+part with two configurations, the new one active, was refused `FEATURE_FAILED` "SOLIDWORKS
+rejected the equation ... though the equation is valid" with the hint to restart SOLIDWORKS,
+while the value had been written in the active configuration and was not rolled back: 4 of 4
+calls with `this` refused, all 4 written (`18mm` refused alike; `20mm` with `configs:"all"` then
+went through, its `previous` 18 mm and its volume delta that of 18 to 20). No restart was
+needed: `doc_rebuild {force}` read the right volume, and the other configuration kept its value.
+Two faults: the refusal is false, and the model is left changed under an error that says nothing
+was done; the hint would cost a restart for nothing. The fix's live test passed with `this` in a
+part of three configurations; what differs here (two configurations, the active one just added,
+a value of 0) is not known. Back to Open; the run's step for it stays ticked, as committed.
+
+### S269 - `config_activate` says nothing of the model it shows: a sketch solved to the other side in one configuration reads wrong in the other, no error - OPEN 2026-12-19
+
+Sorted out of the entry of 2026-12-18 ("a second configuration of a printed bracket", point 2),
+build `20261218-122110`. A sketch dimension from the sketch origin, driven to 0 or negative by
+an equation in one configuration, solved right there; when the first configuration was shown
+again, its sketch kept the other side: every equation read right, `doc_rebuild` had no errors,
+and the volume was 685 mm³ off. `config_activate` said nothing. Dimensions taken from an edge
+instead, positive in both configurations, held: both volumes and the holes' axes read back right
+after switching. The solve is SOLIDWORKS'; what the server misses is any sign of it.
+
+Proposed by the session: `config_activate` returns the volume, as `config_table` does, so a
+switch that changes the model unasked can be seen. Local, small. Not decided.
+
+### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - OPEN 2026-12-19
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-19 ("an unattended
+run of four days", point 2), builds up to `20261218-122110`; S140's fault (closed: `sketch_add`
+warns of a point the solve moved) through another tool, and S80 (b)'s merge. `sheetmetal_bend`
+moved its line's start onto the part's origin, 0.26 mm away, with a coincident relation, and
+reported `ok`: three bends 0.26 mm off. It also snapped to a vertex 0.4 to 0.6 mm away, the fold
+then up to 1 mm off under a generic `VERIFY_FAILED`. Workaround: a blank vertex exactly on the
+bend line, or the line redrawn in the bend's sketch with its ends fixed. The side it folds to
+follows the material, not the sketch normal, which the description does not say.
+
+Proposed: the bend line's ends compared with where the solved sketch has them and a warning
+naming the relation when one moved (S140's check), or no relation to an origin or vertex the
+line was not on; a clause in the description on the side it folds to. Local. Not decided.
 
 ## Waiting
 
@@ -5445,83 +5694,6 @@ Decided 2026-12-18 by the run, not the owner: a missing reference no component n
 Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
 decided.
 
-### S252 - `equation_set` writes every configuration and does not say so, with no way to set one - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
-
-**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-12 ("a
-configuration of a profile part", point 1) (build `20261130-090728`), 2026-12-15 ("a welded tube
-frame", point 16) (build `20261214-135811`), 2026-12-17 ("two bought-part placeholders", point
-4) and 2026-12-18 ("a frame's revision", point 8) (build `20261217-164952`); beside S65 (s), the
-same need through `config_table`. A global set in a part with several configurations overwrote
-two others, `ok`, no warning. Done each time by `vba_run`:
-`SetEquationAndConfigurationOption(index, text, 1, Empty)` with the configuration active, then a
-rebuild, right in every case, up to five configurations in one run.
-
-Proposed: `configs: this | all` as `dimension_set` has, and the result naming the configurations
-written. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Probe (2026-12-18, 2023 SP3; a part with a global `L` driving a depth, three configurations,
-`L` 100, 150 and 400 mm, each read with its configuration shown): `GetConfigurationOption`
-reads 1 (`swThisConfiguration`) for a row with a value per configuration, 2 for one for all.
-Assigning `Equation(i)` (what `equation_set` did) made it 2 and every configuration read the
-new 200; `SetEquationAndConfigurationOption(i, text, 2, null)` the same; with 1 only the
-active configuration changed (option 1 after), from a row for all too; 3 with `["Long"]`
-returned -1 and changed nothing. An `IEquationMgr` taken before `ShowConfiguration2` kept
-reading the texts of the configuration it was taken in.
-Cause: `equation_set` updated an existing equation by assigning `Equation(i)`, which writes
-every configuration, and said nothing of the values it overwrote or of the configurations.
-Fix: `equation_set` takes `configs: all | this` (default `all`, what it did). `this` writes
-the active configuration only by `SetEquationAndConfigurationOption(i, text, 1, null)`; `all`
-assigns as before. In a document of more than one configuration each row's configuration
-option is read back (a check line "set in '<cfg>' only" or "one equation for all <n>
-configurations", a mismatch `VERIFY_FAILED` and rolled back); the result's `configurations`
-(new, on the single and the batch result) names those written. With `all` over a row set per
-configuration, every other configuration's text is read first with it shown, and those whose
-own value differed are named with their old text in a warning ("configs 'all' overwrote "L" in
-2 other configuration(s) that had their own value: 'Default' ("L" = 100mm), 'Long' ("L" =
-400mm). configs 'this' sets the active one only."); a rollback puts them back, each with its
-configuration shown, and a row set per configuration goes back in the active one only.
-`PropertiesService.RowsBefore`, `Overwritten` and `EquationRowBefore` (new). Paid for by
-trimming the description's example equations and the `model` field list; `docs/tools.md`
-regenerated; `docs/solidworks-api-notes.md` (equations per configuration) says the probe.
-Test before: `ConfigurationLiveTests.Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites`
-(the probe's part; `L` set to 200 with 'Mid' active), run on the current code with the
-`configs` arguments and the `configurations` asserts left out (no option to give), failed:
-"Assert.Equal() Failure: Values differ Expected: 100 Actual: 200" ('Default' overwritten, no
-warning).
-Tests after: that test (with `this` 'Default' 100, 'Long' 400, 'Mid' 200, `configurations`
-["Mid"]; a new `W` with `this` refused `INVALID_ARGUMENT`, nothing written; with `all` the
-warning naming 'Default' and 'Long', not 'Mid', every configuration 250, 'Mid' still active)
-1/1; the live tests that call `equation_set` (`PropertiesLiveTests` 10,
-`ConfigurationLiveTests` 2 with the new one, `FeatureManagementLiveTests` 6,
-`PartFeatureLiveTests` 1, `AssemblyLiveTests` 2, `SketchEditLiveTests` 1) 22/22; unit tests
-385/385; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB);
-`ContractTests.Tool_catalog_follows_the_conventions` 1/1. Not exercised live: the rollback of
-an `all` that overwrote values set per configuration (no case fails the read-back).
-Made stricter: an `equation_set` that overwrites values other configurations had names them,
-where it read `ok` with no word; in a document of several configurations a row's configuration
-option is checked after the write.
-Decided 2026-12-18 by the run, not the owner: a new equation with `this` in a document of
-several configurations is refused ("Create it with configs 'all' first, then set it per
-configuration with 'this'"), because what SOLIDWORKS gives the other configurations then was
-not probed, and the refusal names the way.
-Decided 2026-12-18 by the run, not the owner: `all` keeps the assignment, not
-`SetEquationAndConfigurationOption(..., 2, ...)`, because the probe gave the same (option 2,
-every configuration the new value) and the checks on an equation SOLIDWORKS drops stay as they
-were: the smaller change.
-Decided 2026-12-18 by the run, not the owner: the read-back "in every configuration written" is
-the row's configuration option (1 for `this`, 2 for `all`), not each configuration shown,
-because the probe showed option 2 with every configuration reading the new value, and showing
-each one rebuilds it on every call; configurations are shown only where `all` overwrites a row
-set per configuration, to name what it overwrote and to put it back on a rollback.
-Decided 2026-12-18 by the run, not the owner: the warning names only the other configurations
-whose own text differed from the new one, and only when the values differed before, because
-the active one is the one asked for and equal values lose nothing.
-Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet
-decided.
-
 ### S253 - `asm_component_set {configuration}` acts in the active configuration only, and its result does not say so - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-18 ("a frame's
@@ -5645,6 +5817,10 @@ added (`configurations` is the active one), so the results of today's single-con
 Decided 2026-12-18 by the run, not the owner: with `this` the mate is suppressed in the others after it is verified in
 the active configuration, so a mate that fails is rolled back as before, and one whose read-back fails is deleted too.
 Local: on `sw2023`, in build `20261218-122110`. Upstream: not yet decided.
+Checked 2026-12-18 by a working session on build `20261218-122110` (findings 2026-12-18, "a
+second configuration of a printed bracket", point 4): `asm_mate_add` naming the configurations a
+mate is active in, in an assembly given a third configuration, read back right; not the scenario
+test.
 
 ### S191 - A mate's side: the first call often lands on the far side, and no option keeps the side the component is on - BUILT 2026-12-18, proof: the scenario test of build 20261218-122110
 
