@@ -11,9 +11,17 @@ internal static class DocLocator
         if (want.Length > 1 && (want[0] == 'D' || want[0] == 'd') && int.TryParse(want.AsSpan(1), out _))
         {
             var e = registry.FindHandle(want);
-            var live = e is null ? null : open.FirstOrDefault(d => ReferenceEquals(d, e.Doc)) ?? open.FirstOrDefault(d => SameDoc(d, e.Doc));
+            var live = Live(open, e);
+            string? title = e?.Title;
+            if (live is null && e is not null)
+            {
+                // S193: closed and opened again since the last call that pruned (doc_activate prunes nothing): the
+                // handle resolved again by its path, or an unsaved document's title.
+                registry.Prune(open);
+                live = Live(open, e = registry.FindHandle(want));
+            }
             if (live is not null) return live;
-            throw new SwException(ErrorCodes.DocClosed, $"Document {want}{(e is null ? "" : $" ('{e.Title}')")} is not open any more.",
+            throw new SwException(ErrorCodes.DocClosed, $"Document {want}{(title is null ? "" : $" ('{title}')")} is not open any more.",
                 "doc_list shows the open documents.");
         }
         var matches = open.Where(d => string.Equals(DocumentRegistry.SafeTitle(d), want, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -32,6 +40,9 @@ internal static class DocLocator
         throw new SwException(ErrorCodes.InvalidArgument, $"No open document matches '{spec}'.",
             $"Open documents: {string.Join(", ", open.Select(d => $"{registry.Track(d).Handle} '{DocumentRegistry.SafeTitle(d)}'"))}.");
     }
+
+    private static IModelDoc2? Live(IReadOnlyList<IModelDoc2> open, DocumentRegistry.Entry? e) =>
+        e is null ? null : open.FirstOrDefault(d => ReferenceEquals(d, e.Doc)) ?? open.FirstOrDefault(d => SameDoc(d, e.Doc));
 
     public static bool SameDoc(IModelDoc2 a, IModelDoc2 b)
     {

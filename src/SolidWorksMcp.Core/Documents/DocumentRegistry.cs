@@ -91,8 +91,22 @@ internal sealed class DocumentRegistry
         /// (<see cref="SaveFlag.OnlyFrom"/>); a write of the server's drops it. The flag itself is never cleared.
         /// </summary>
         public (string By, int Stamp)? FlagOnlyFrom { get; set; }
+        /// <summary>
+        /// S193: the access the handle had before its document was closed and opened again outside this server, when the
+        /// rebuilt entry's differs (null otherwise); cleared once a call has said so.
+        /// </summary>
+        public string? ReopenedFrom { get; set; }
         /// <summary>What doc_list and sw_status report: owned | adopted | foreign, or readOnly.</summary>
         public string Access => ReadOnly ? "readOnly" : Class.ToString().ToLowerInvariant();
+
+        /// <summary>S193: the note that the document was closed and opened again outside this server, once; else null.</summary>
+        public string? TakeReopenedNote()
+        {
+            if (ReopenedFrom is not string was) return null;
+            ReopenedFrom = null;
+            if (was == Access) return null; // adopted again by the call that meets it (doc_activate allowEdit)
+            return $"{Handle} ('{Title}') was closed and opened again outside this server, so it is {Access} now, no longer {was}.";
+        }
     }
 
     /// <summary>The document server operations act on by default (set by doc_new / doc_open / doc_activate).</summary>
@@ -113,8 +127,16 @@ internal sealed class DocumentRegistry
             Remember(e);
             return e;
         }
-        e = new Entry { Doc = doc, Handle = $"D{++_next}", Title = SafeTitle(doc), Path = SafePath(doc), Class = DocClass.Foreign, How = "seen" };
+        e = Seen(doc, $"D{++_next}", SafePath(doc));
         _entries.Add(e);
+        if (e.Class == DocClass.Owned) Persist();
+        return e;
+    }
+
+    /// <summary>A new entry for a document first seen: the user's (Foreign), unless S62 (d) claims it.</summary>
+    private Entry Seen(IModelDoc2 doc, string handle, string path)
+    {
+        var e = new Entry { Doc = doc, Handle = handle, Title = SafeTitle(doc), Path = path, Class = DocClass.Foreign, How = "seen" };
         // S62 (d), decided by the owner: a part an assembly of this server's loaded, from a file this server owned, is the
         // server's again, not "the user's document".
         if (OwnedLoaderOf(doc, e.Path) is Entry loader)
@@ -122,7 +144,6 @@ internal sealed class DocumentRegistry
             e.Class = DocClass.Owned;
             e.How = $"loaded by {loader.Handle} from a file this server owned";
             e.LoadedBy = loader.Handle;
-            Persist();
         }
         return e;
     }
@@ -210,7 +231,8 @@ internal sealed class DocumentRegistry
     /// <summary>
     /// Drops entries of documents that are no longer open (and refreshes titles/paths of the rest). An entry's document is
     /// the same COM object, else the one with its path, else (both untitled) with its title. Runs before every call that
-    /// needs a document.
+    /// needs a document. S193: an entry whose own object is disconnected (the document was closed) and whose path is open
+    /// again was opened again outside the server: it keeps its handle, the rest rebuilt as for a document first seen.
     /// </summary>
     public void Prune(IReadOnlyCollection<IModelDoc2> openDocs)
     {
@@ -218,17 +240,39 @@ internal sealed class DocumentRegistry
         foreach (var e in _entries) Remember(e);
 
         var open = new OpenIndex(openDocs);
+        var reopened = new List<Entry>();
         _entries.RemoveAll(e =>
         {
-            var live = open.Holds(e.Doc) ? e.Doc : open.Find(e.Path, e.Title);
+            bool held = open.Holds(e.Doc);
+            var live = held ? e.Doc : open.Find(e.Path, e.Title);
             if (live is null) return true;
+            if (!held && Disconnected(e.Doc)) reopened.Add(e);
             e.Doc = live;
             e.Title = SafeTitle(live);
             e.Path = open.PathOf(live);
             return false;
         });
+        // After the pass, so that S62 (d)'s search for an owned loader reads every entry's live document.
+        foreach (var old in reopened)
+        {
+            var e = Seen(old.Doc, old.Handle, old.Path);
+            if (e.Access != old.Access) e.ReopenedFrom = old.Access;
+            _entries[_entries.IndexOf(old)] = e;
+        }
         if (Target is not null && !open.Holds(Target)) Target = null;
-        if (_entries.Count != before) Persist();
+        if (_entries.Count != before || reopened.Count > 0) Persist();
+    }
+
+    /// <summary>The COM object no longer reaches a document: SOLIDWORKS closed it (RPC_E_DISCONNECTED, S193 probe).</summary>
+    private static bool Disconnected(IModelDoc2 doc)
+    {
+        try
+        {
+            doc.GetTitle();
+            return false;
+        }
+        catch (Exception ex) when (ComArgs.IsDisconnect(ex)) { return true; }
+        catch (COMException) { return false; }
     }
 
     /// <summary>

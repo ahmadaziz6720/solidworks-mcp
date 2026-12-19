@@ -554,6 +554,46 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_handle_whose_document_was_closed_and_opened_again_outside_is_found_by_its_path_as_the_user_s()
+    {
+        // S193: doc_activate by a handle whose document was closed and opened again outside the server (its COM object
+        // disconnected) failed DOC_CLOSED, while by title it worked. The handle is found again by its path and kept; the
+        // document is the user's now, an opening the server did not make: owned (through doc_activate, which prunes
+        // nothing) and adopted (through doc_list, which prunes) both come back foreign, and the first call says so.
+        var docs = new DocumentService(S);
+        string dir = Path.Combine(Path.GetTempPath(), $"swmcp_reopen_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        string doc = await BlockAsync("reopen");
+        string file = Path.Combine(dir, "reopen.sldprt");
+        await docs.SaveAsync(doc, "as", file, false);
+        string title = (await docs.ListAsync()).Documents.Single(x => x.Handle == doc).Title;
+        await TestHooks.CloseRawAsync(S, title);
+        string raw = await TestHooks.OpenRawAsync(S, file);
+        try
+        {
+            var r = await docs.ActivateAsync(doc, false);
+            Assert.Equal(doc, r.Document.Handle);
+            Assert.Equal("foreign", r.Document.Access);
+            Assert.Contains(r.Warnings ?? [], w => w.Contains("opened again outside this server") && w.Contains("no longer owned"));
+            var write = await Assert.ThrowsAsync<SwException>(() => new SketchService(S).StartAsync(doc, new EntityRef { Name = "top" }, false));
+            Assert.Equal(ErrorCodes.NotOwned, write.Code);
+            Assert.Equal(doc, (await docs.ActivateAsync(raw, false)).Document.Handle);
+
+            Assert.Equal("adopted", (await docs.ActivateAsync(doc, allowEdit: true)).Document.Access);
+            await TestHooks.CloseRawAsync(S, raw);
+            raw = await TestHooks.OpenRawAsync(S, file);
+            Assert.Equal("foreign", (await docs.ListAsync()).Documents.Single(x => x.Handle == doc).Access);
+            var again = await docs.ActivateAsync(doc, false);
+            Assert.Contains(again.Warnings ?? [], w => w.Contains("no longer adopted"));
+        }
+        finally
+        {
+            await TestHooks.CloseRawAsync(S, raw);
+            try { Directory.Delete(dir, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* the sweep removes it */ }
+        }
+    }
+
+    [Fact]
     public async Task Dirty_reads_unsaved_changes_made_through_another_process()
     {
         // S60 (a), probe kept as a test: a part holding unsaved work read dirty:false in a session with a second server

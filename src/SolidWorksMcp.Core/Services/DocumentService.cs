@@ -180,6 +180,7 @@ public sealed class DocumentService(SwSession session)
                 ctx.Documents.SetClass(target, DocClass.Adopted, "adopted (allowEdit)");
                 entry.BackupPath = backup;
             }
+            if (entry.TakeReopenedNote() is string reopened) ctx.Warn(reopened);
             int errors = ctx.ActivateDoc(target, entry.Title);
             var now = ctx.ActiveDocOrNull;
             if (now is null || !DocLocator.SameDoc(now, target))

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1365,8 +1365,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S251: probed (found: `asm_interference`'s `Done()` sets the save flag, the stamp unchanged, and an assembly with a missing component opens dirty; the other reads set nothing, the pending-rebuild open and another configuration's insert not reproduced; the flag kept and named as `dirtyOnlyFrom`, `SwContext.FlagSetBy` left for S139; the subagent cut by the 5-hour usage limit and resumed by `SendMessage` after its reset; default model, the resumed half 234k tokens, 8.5 min, 46 calls; e1a7300)
 - [x] S139: probed (found: a drawing with a detail view is marked changed by every export, its stamp unchanged; a cut-list table marks its part; the weldment rebuild case not reproduced; an owned drawing clean before the export saved again in place, any other's flag named; one SOLIDWORKS restart for S92's state; default model, 198k tokens, 20 min, 99 calls; c231b54)
 - [x] S149 (b) and (c): committed (S276 and S277, S149 Open for (a); seven descriptions changed and trimmed, catalog 247.6 KB, `docs/tools.md` regenerated; (c)'s other proposals left in S149; default model, 288k tokens, 20 min, 123 calls; 38f8480)
-- [x] S177 (a) and (b): committed (S278, S177 Open for (c); `sw_status` kept at 20 s; no new variable; the dispatcher hands back a result before it writes `Last`, the two older unit checks made to wait for it, filed as S279 into this group; default model, 170k tokens, 13.5 min, 96 calls)
-- [ ] S193: committed
+- [x] S177 (a) and (b): committed (S278, S177 Open for (c); `sw_status` kept at 20 s; no new variable; the dispatcher hands back a result before it writes `Last`, the two older unit checks made to wait for it, filed as S279 into this group; default model, 170k tokens, 13.5 min, 96 calls; 44b9b9d)
+- [x] S193: committed (the handle found again by its path, in `Prune` too; made stricter: an owned or adopted document reopened outside is foreign, unless S62 (d); how the reported case went stale still unknown; default model, 177k tokens, 16 min, 83 calls)
 - [ ] S236: committed
 - [ ] S240: committed
 - [ ] S188 (a): committed
@@ -3864,19 +3864,6 @@ the appearance was not kept; the part's `MaterialPropertyValues` set after it re
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
 
-### S193 - `doc_activate` by a handle `sw_status` still lists fails `DOC_CLOSED`; by title it works - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-02 ("a printed part edited", point 1), build `20261130-090728`.
-`doc_activate {doc:"D56"}`, an assembly the session had targeted, listed by `sw_status` under
-that handle with `active:true`, failed `DOC_CLOSED: Document D56 ... is not open any more`; the
-same call by its title seconds later worked and returned D56. The owner had used the document
-in SOLIDWORKS in between (`doc_rebuild` warned "modified outside this server"). Reported as a
-failure; the hint (`doc_list`) points away from the cause.
-
-Proposed: the handle resolved again by path or title before `DOC_CLOSED`, or the hint naming
-activation by title. Local, small. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-05 in the plan, not the owner: the handle resolved again by path or title before `DOC_CLOSED`, because the document was open all along and a hint would still cost a call (`## Run 2026-11-27`).
-
 ### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-12-03 ("an assembly edited: components deleted", points 1 and
@@ -5993,5 +5980,80 @@ writes), the catalog test among them; live, 5/5: `M0LiveTests`
 (the first, third and fifth again, 3/3, after dropped calls were left out of the calls ahead);
 `check_repo` ok.
 Made stricter: none; a read waits longer, a write as before.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S193 - `doc_activate` by a handle `sw_status` still lists fails `DOC_CLOSED`; by title it works - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entry of 2026-12-02 ("a printed part edited", point 1), build `20261130-090728`.
+`doc_activate {doc:"D56"}`, an assembly the session had targeted, listed by `sw_status` under
+that handle with `active:true`, failed `DOC_CLOSED: Document D56 ... is not open any more`; the
+same call by its title seconds later worked and returned D56. The owner had used the document
+in SOLIDWORKS in between (`doc_rebuild` warned "modified outside this server"). Reported as a
+failure; the hint (`doc_list`) points away from the cause.
+
+Proposed: the handle resolved again by path or title before `DOC_CLOSED`, or the hint naming
+activation by title. Local, small. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-05 in the plan, not the owner: the handle resolved again by path or title before `DOC_CLOSED`, because the document was open all along and a hint would still cost a call (`## Run 2026-11-27`).
+Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6: an owned part saved, closed with
+`CloseDoc` and opened again with `OpenDoc6` through the API, no call of the server's between. The
+registry's object for it read its title and path while open; once closed, and still once the file
+was open again, every read of it threw `RPC_E_DISCONNECTED`; the new object was another one, with
+the same path. `doc_activate` by the handle: `DOC_CLOSED`. How the object went stale in the case
+met is not known (`sw_status` before it rebinds by path); a close and an opening again after the
+last call that pruned is the case made live.
+Cause: `doc_activate` prunes nothing, and `DocLocator.Find` took a handle only to the object on
+record, compared by reference or by the path read through that object, which a closed document no
+longer answers. Every other call rebinds the entry by its path first (`DocumentRegistry.Prune`), and
+kept its class: an owned document closed and opened again by the user came back owned.
+Fix: `DocLocator.Find`, a handle whose object is not open: the registry pruned, then the handle
+looked up again, so it is found by its path, or an unsaved document's title, and kept.
+`DocumentRegistry.Prune`: an entry not held by reference whose own object is disconnected
+(`ComArgs.IsDisconnect`) and whose path is open again keeps its handle, the rest rebuilt as `Track`
+builds one for a document first seen (`Seen`, shared): foreign, unless S62 (d) claims it (a part
+an owned assembly loaded, invisible, from a file the server owned); `ReopenedFrom` keeps the access
+it had when that differs, and `doc_activate` warns once ("D1 ('…') was closed and opened again
+outside this server, so it is foreign now, no longer owned."), or a write's `NOT_OWNED` says it
+(nothing when `doc_activate {allowEdit}` adopts it back to what it was). An object found by path
+but not disconnected is the same document: its entry stays as it was.
+`docs/DESIGN.md` §3.7.
+Decided 2026-12-20 by the run, not the owner: a document found again by its path keeps its handle
+and has its record rebuilt as for a document first seen (foreign; owned only by S62 (d)'s rule,
+whose record says why), adopted ones too, because a document closed and opened again outside the
+server is the user's opening: the server neither made it nor was let edit it, and its undo, sketch
+and stamp records belong to the closed one.
+Decided 2026-12-20 by the run, not the owner: the rule sits in `Prune`, which every call that binds
+a document runs, as well as in the handle lookup, because otherwise the same reopened document would
+come back owned or foreign by whether a `doc_list` came before the `doc_activate`.
+Test before: `M0LiveTests.A_handle_whose_document_was_closed_and_opened_again_outside_is_found_by_its_path_as_the_user_s`
+(an owned block saved, closed and opened again through the API, `doc_activate` by the handle, a
+write, by title; then adopted, closed and opened again, `doc_list`, `doc_activate`) failed:
+"Document D1 ('reopen.SLDPRT') is not open any more." (`DOC_CLOSED` in `doc_activate`).
+Tests after: live, 22/22: the one above; `M0LiveTests` `Foreign_documents_are_read_only`,
+`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`,
+`Dirty_reads_unsaved_changes_made_through_another_process`,
+`Dirty_owned_documents_need_save_or_discard`,
+`Save_copy_writes_a_fresh_file_and_refuses_overwrites`; `AssemblyLiveTests`
+`A_part_the_server_owned_comes_back_owned_when_its_owned_assembly_loads_it`,
+`Activating_a_part_an_assembly_loaded_leaves_the_rebuild_preference_as_it_was`,
+`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
+`A_call_reads_each_loaded_document_a_fixed_number_of_times`,
+`A_save_flag_set_only_by_asm_interference_or_by_the_opening_is_named_until_a_change`,
+`A_forced_rebuild_names_the_documents_it_left_unsaved_owned_and_foreign_apart`,
+`A_forced_rebuild_names_five_of_the_user_s_documents_it_left_unsaved_and_counts_them_all`,
+`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
+`A_step_inserted_after_a_part_is_written_by_the_assemblys_save_and_resolves_on_reopen`;
+`ExportLiveTests` `A_saved_part_reopens_as_owned_target_with_its_geometry`,
+`A_file_that_is_already_open_is_not_reopened_and_keeps_its_access`;
+`ReferenceLiveTests.Body_list_of_a_closed_document_is_DOC_CLOSED`;
+`DrawingLiveTests.Closing_a_drawing_names_what_solidworks_closed_with_it`;
+`ConfigurationLiveTests.A_table_read_after_reopening_gives_each_configuration_its_own_length`;
+`WeldmentLiveTests.A_library_feature_part_adopted_and_redrawn_keeps_its_profile_sketch_when_saved`;
+`SimulationLiveTests.Simulation_refuses_to_change_the_users_documents`; after the note's last
+change the first, `Foreign_documents_are_read_only` and S62 (d)'s again, 3/3. Unit tests 478/478;
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: an owned or adopted document closed and opened again outside the server between two
+calls is foreign now (was: kept its class), so a write to it is refused `NOT_OWNED` until
+`doc_activate {allowEdit:true}`.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

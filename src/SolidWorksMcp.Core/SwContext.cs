@@ -112,7 +112,7 @@ internal sealed class SwContext
         {
             if (entry.Class == DocClass.Foreign)
                 throw new SwException(ErrorCodes.NotOwned,
-                    $"'{entry.Title}' ({entry.Handle}) is a document this server did not create or open, so it won't modify it.",
+                    $"'{entry.Title}' ({entry.Handle}) is a document this server did not create or open, so it won't modify it.{(entry.TakeReopenedNote() is string n ? " " + n : "")}",
                     "If the user asked you to edit it, call doc_activate with allowEdit=true first (a backup copy is made). Otherwise create your own with doc_new.");
             if (entry.ReadOnly && !options.ReadOnlyOk)
                 throw new SwException(ErrorCodes.NotOwned,

@@ -281,6 +281,11 @@ call. They come back in `warnings[]`.
   leave its stamp as it was); a cut-list table names the flag it sets on its weldment part.
 - **Persistence.** The registry is persisted per SolidWorks session (`registry-<swPid>-<swStartTicks>.json`), so a
   restarted server re-claims what it created.
+- **Closed and opened again outside the server.** A handle whose document object is disconnected while a document with
+  its path (or, unsaved, its title) is open is found again by that, `doc_activate` and a `doc` handle included, and keeps
+  its handle (S193). The rest of its entry is rebuilt as for a document first seen: the user's opening is foreign, unless
+  it is a part an owned assembly loaded from a file the server owned; `doc_activate`, or a write refused `NOT_OWNED`,
+  says once what it was.
 - **Undo.** `doc_undo` is allowed only when the document's update stamp still equals the one recorded after the server's
   last write, and only up to the number of server operations since then. Each mutating tool is wrapped in a named undo
   object (to verify live). Refused in drawings (`NOT_SUPPORTED`): there most changes leave the update stamp as it was,
