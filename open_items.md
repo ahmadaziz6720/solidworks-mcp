@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -803,6 +803,8 @@ the run stands* is the order.
     and S229: `feature_suppress_set {configs:"all"}` names the configurations whose state it
     changed besides the active one, as S253's result does. Test: a mate suppressed in one of
     two configurations, unsuppressed with `all` (fails now: `previous` only, no word).
+  - **S279** (Sonnet), added 2026-12-20 from S177's step, in `StaDispatcher.cs`: a call's record
+    written before its task completes, as its item's "Decided" line says. Test: the item's.
 - **Group 7, results reported `ok` while wrong: parts, sheet metal and drawings**
   (`SheetMetalService*.cs`, `FeatureService.Fillets.cs`, `CircularPatternSense.cs`,
   `SketchEditService.cs`, `DrawingService*.cs`):
@@ -1362,8 +1364,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S267: committed (the discard's stamp was already the server's; the fault was `doc_undo`'s refusal, now `NOT_SUPPORTED` naming the discard by an `EndsAt` in the undo record; default model, 148k tokens, 7 min, 59 calls; 8382e98)
 - [x] S251: probed (found: `asm_interference`'s `Done()` sets the save flag, the stamp unchanged, and an assembly with a missing component opens dirty; the other reads set nothing, the pending-rebuild open and another configuration's insert not reproduced; the flag kept and named as `dirtyOnlyFrom`, `SwContext.FlagSetBy` left for S139; the subagent cut by the 5-hour usage limit and resumed by `SendMessage` after its reset; default model, the resumed half 234k tokens, 8.5 min, 46 calls; e1a7300)
 - [x] S139: probed (found: a drawing with a detail view is marked changed by every export, its stamp unchanged; a cut-list table marks its part; the weldment rebuild case not reproduced; an owned drawing clean before the export saved again in place, any other's flag named; one SOLIDWORKS restart for S92's state; default model, 198k tokens, 20 min, 99 calls; c231b54)
-- [x] S149 (b) and (c): committed (S276 and S277, S149 Open for (a); seven descriptions changed and trimmed, catalog 247.6 KB, `docs/tools.md` regenerated; (c)'s other proposals left in S149; default model, 288k tokens, 20 min, 123 calls)
-- [ ] S177 (a) and (b): committed
+- [x] S149 (b) and (c): committed (S276 and S277, S149 Open for (a); seven descriptions changed and trimmed, catalog 247.6 KB, `docs/tools.md` regenerated; (c)'s other proposals left in S149; default model, 288k tokens, 20 min, 123 calls; 38f8480)
+- [x] S177 (a) and (b): committed (S278, S177 Open for (c); `sw_status` kept at 20 s; no new variable; the dispatcher hands back a result before it writes `Last`, the two older unit checks made to wait for it, filed as S279 into this group; default model, 170k tokens, 13.5 min, 96 calls)
 - [ ] S193: committed
 - [ ] S236: committed
 - [ ] S240: committed
@@ -1371,6 +1373,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [ ] S188 (b): committed
 - [ ] S271: committed
 - [ ] S272: committed
+- [ ] S279: committed
 - [ ] Group 6: full live tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its entry committed and sorted
 - [ ] S248: committed
@@ -3544,6 +3547,10 @@ one component's face past 87 s.
 Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 22), builds
 up to `20261218-122110`: calls sent beside a slow one dropped `BUSY`, about 30 in all; several
 quick `asm_component_set` calls in one message ran in order, none dropped.
+(a) and (b) done 2026-12-20 in the run of 2026-11-27, group 6, split out as S278 (Waiting): a
+`ReadOnly` tool's call waits up to 120 s for its turn, a write 20 s, `sw_status` 20 s; the `BUSY`
+message names the calls that were ahead of it when the one running started after it was queued.
+The item stays Open for (c), the costs in the descriptions, on S151's step.
 
 ### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - OPEN 2026-12-05
 
@@ -4929,6 +4936,21 @@ Test to start from: a mate suppressed in one of two configurations and active in
 `feature_suppress_set {suppressed:false, configs:"all"}` from the configuration where it is
 active (fails now: `previous: false` only, the other configuration not named).
 
+### S279 - The dispatcher hands back a call's result before it records the call as done, so `recentOps` may read a finished call as running - OPEN 2026-12-20
+
+**A result reported wrong for a moment.** Met by the run of 2026-11-27 on 2026-12-20, in S177's
+step (S278): with new dispatcher tests run first, `DispatcherTests.Exceptions_propagate_and_are_recorded`
+read the last operation's status "running" for a call that had already failed. `StaDispatcher`
+completes the caller's task before it writes the operation's record (`Last`), so a caller that
+reads the record at once (the next call's `sw_status`, `recentOps`) may see a finished call as
+still running. The two older unit checks of `Last` were made to wait up to 2 s for it; the order
+itself was left. Of group 6's kind (`Com/StaDispatcher.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: the record of a call is written before its task is
+completed, so what the caller reads afterwards is always settled, because a status that lags the
+result is a status reported wrong.
+Test to start from: offline, a call that fails, its record read the moment its task completes,
+with no wait (fails now, now and then: "running"; made sure by a hook that delays the write).
+
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5915,5 +5937,61 @@ Tests after: the two, and `AssemblyLiveTests`
 (18/18 live with S276's); unit tests 474/474 (`ListTrimTests`); `--check-catalog` ok; `check_repo`
 ok.
 Made stricter: none; `leftDirtyForeign` names five where it named all, the count beside it.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S278 - S177 (a) and (b): a read sent beside another call was dropped `BUSY` after 20 s, and the message's two times disagreed - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+S177 (a) and (b), split out of S177 (which stays Open for (c), on S151's step) in the run of
+2026-11-27, group 6. Findings of 2026-11-27 to 2026-12-19 (S177's record, about thirty entries),
+builds `20261127-085502` to `20261218-122110`: a call sent beside another, or queued by the client
+while one ran, waited 20 s and was dropped `BUSY`, read-only ones too (six or seven `sketch_info`
+in one turn, three `face_list`, `equation_list`, four reads of five once, about 30 in one run of
+four days), each a retry. Once the message read "running for 3 s" against the 20 s waited.
+Decided 2026-12-05 by the owner: a `ReadOnly` tool's call waits up to 120 s for its turn, a write
+20 s, the `BUSY` message reading the blocker's time right (`## Run 2026-11-27`, group 6).
+Cause: `StaDispatcher.InvokeAsync` gave every call the same queue wait, `MaxQueueWait`
+(`SWMCP_QUEUE_WAIT_S`, 20 s), and its `BUSY` text named only the call running when the wait ran
+out: one that started after this call was queued ran for less than the wait, as the calls ahead
+of it took the rest.
+Fix: `StaDispatcher.ReadOperations` (the tools whose attribute says `ReadOnly`, 30, set by
+`ServerSetup` from `Toolsets.Catalog`) wait `ReadQueueWait`, 120 s, or `MaxQueueWait` if longer
+(`QueueWaitFor`); every other call keeps `MaxQueueWait`; `RunOptions.QueueWait` sets one call's
+wait. Each call keeps the calls ahead of it when queued (the one running and the queue, read
+under a lock, let go once it starts); its `BUSY` message adds them when the one running started
+after it was queued or more than one was ahead: "... because 'second' (running for 1 s) is still
+in progress; the calls ahead of it when it was queued: 'first' (ran 1 s), 'second' (running),
+'third' (still queued)." Behind the one call running it reads as before. README's and
+`docs/DESIGN.md`'s `SWMCP_QUEUE_WAIT_S` rows and DESIGN's *Queue and timeouts* say so. No tool
+description changed.
+Decided 2026-12-20 by the run, not the owner: `sw_status` keeps the write's 20 s wait, not a
+read's 120 s, because it answers in part while SOLIDWORKS is busy (S276, its own 15 s limit) and
+would otherwise hold its answer up to 120 s behind a call that started under 2 s before it.
+Decided 2026-12-20 by the run, not the owner: no new variable for the read wait; it is 120 s, or
+`SWMCP_QUEUE_WAIT_S` when that is set longer, because the owner's choice names 120 s and a
+setting raised for writes should not leave reads shorter.
+Decided 2026-12-20 by the run, not the owner: `DispatcherTests`' two older checks of `Last` wait up
+to 2 s for the STA thread to write it, because the call's result is handed back before `Last` is
+written (an ordering in place before this change), and with the new tests run before them
+`Exceptions_propagate_and_are_recorded` read "running" where "failed" was due.
+Test before: `DispatcherTests.A_read_waits_for_its_turn_past_the_write_wait_and_a_write_is_dropped_at_20_s`
+(the default waits, a 25 s blocker, a `face_list` and a `feature_fillet` queued behind it), the
+properties added first with no effect, failed: "'face_list' could not start within 20 s because
+'feature_extrude' (running for 20 s) is still in progress." (both `BUSY`).
+`DispatcherTests.BUSY_names_the_calls_queued_ahead_when_the_one_running_started_after_it` (three
+calls ahead, the first let go after 1 s, a 2 s wait) failed: "'mine' could not start within 2 s
+because 'second' (running for 1 s) is still in progress." with no 'first' in it.
+Tests after: the two, `DispatcherTests.A_read_waits_at_least_the_write_wait` and
+`BUSY_behind_the_one_call_running_reads_as_before`, new; unit tests 478/478 (`DispatcherTests`
+11); `ContractTests` 10/10 with `A_ReadOnly_tool_waits_120_s_for_its_turn_and_a_write_20_s` (the
+server's session: as many read operations as `ReadOnly` tools, 120 s for five reads, 20 s for four
+writes), the catalog test among them; live, 5/5: `M0LiveTests`
+`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`, `Box_extrude_matches_the_oracle`
+(the first, third and fifth again, 3/3, after dropped calls were left out of the calls ahead);
+`check_repo` ok.
+Made stricter: none; a read waits longer, a write as before.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

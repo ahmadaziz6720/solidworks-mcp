@@ -118,8 +118,10 @@ MCP client (Claude Code / Desktop / …)
 - **OLE message filter** on the STA. It retries `SERVERCALL_RETRYLATER` every 150 ms, for up to 30 s, and stops as soon
   as the caller of the running operation has given up. Incoming calls are accepted.
 - **Queue and timeouts.**
-  - `InvokeAsync` waits at most `SWMCP_QUEUE_WAIT_S` (default 20 s) for its turn. Otherwise it is dropped (it can never
-    run later) and fails with `BUSY`, naming the running operation.
+  - `InvokeAsync` waits at most `SWMCP_QUEUE_WAIT_S` (default 20 s) for its turn; a call of a `ReadOnly` tool waits up
+    to 120 s (a write keeps the short wait, as the state it was sent against may change behind it). Otherwise it is
+    dropped (it can never run later) and fails with `BUSY`, naming the running operation and, when that one started
+    after the call was queued, the calls that were ahead of it.
   - The execution time limit counts from start: `SWMCP_TIMEOUT_S`, default **50 s**. That is below the 60 s request
     timeout of many clients. Long tools set their own limits and report progress.
   - A started call that overruns gets `TIMEOUT` and is *abandoned*: it keeps running, because COM can't be aborted, and
@@ -397,7 +399,7 @@ call. They come back in `warnings[]`.
 | Variable | Default | Effect |
 |---|---|---|
 | `SWMCP_TIMEOUT_S` | 50 | Execution time limit per call (long tools use more). |
-| `SWMCP_QUEUE_WAIT_S` | 20 | Wait for a turn before `BUSY`. |
+| `SWMCP_QUEUE_WAIT_S` | 20 | Wait for a turn before `BUSY` (a `ReadOnly` tool's call: 120 s, or this if longer). |
 | `SWMCP_AUTO_LAUNCH` | off | Launch SolidWorks on the first attach if it isn't running. |
 | `SWMCP_VBA` | off | `on` enables `vba_run` / `macro_run`. |
 | `SWMCP_VBA_PROMPT` | on | `off` drops `vba_run`'s `anthropic/requiresUserInteraction` (no prompt on every call). |

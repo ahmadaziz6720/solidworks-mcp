@@ -163,6 +163,7 @@ public sealed class SessionService(SwSession session)
 
         try
         {
+            // S177: sw_status keeps the write's short wait for its turn (not a read's 120 s): it answers in part instead.
             return await session.RunAsync("sw_status", ctx =>
             {
                 var docs = ctx.App.Documents();
@@ -204,7 +205,7 @@ public sealed class SessionService(SwSession session)
                         ? "No target document yet: doc_new creates one; doc_activate picks an open one (allowEdit=true only if the user asked you to change it)."
                         : null), more),
                 };
-            }, new RunOptions { Timeout = TimeSpan.FromSeconds(15) }, ct).ConfigureAwait(false);
+            }, new RunOptions { Timeout = TimeSpan.FromSeconds(15), QueueWait = session.Options.MaxQueueWait }, ct).ConfigureAwait(false);
         }
         catch (SwException ex) when (ex.Code is ErrorCodes.NotConnected or ErrorCodes.Busy or ErrorCodes.Timeout or ErrorCodes.DialogBlocking)
         {

@@ -10,14 +10,24 @@ public class DispatcherTests
     private static StaDispatcher New(TimeSpan? queueWait = null) =>
         new("test STA", mutexName: null) { MaxQueueWait = queueWait ?? TimeSpan.FromSeconds(5), DialogGrace = TimeSpan.FromSeconds(30) };
 
+    /// <summary>
+    /// Last, once the STA thread has written how the call ended: the caller's await can resume before it does (the
+    /// result is handed back first), which a run with other dispatcher tests before showed.
+    /// </summary>
+    private static LastOperation Settled(StaDispatcher d)
+    {
+        SpinWait.SpinUntil(() => d.Last is { Status: not "running" }, TimeSpan.FromSeconds(2));
+        return d.Last!;
+    }
+
     [Fact]
     public async Task Runs_work_on_an_sta_thread_and_returns_the_result()
     {
         using var d = New();
         var apt = await d.InvokeAsync("probe", _ => Thread.CurrentThread.GetApartmentState(), TimeSpan.FromSeconds(5));
         Assert.Equal(ApartmentState.STA, apt);
-        Assert.Equal("probe", d.Last!.Name);
-        Assert.Equal("completed", d.Last.Status);
+        Assert.Equal("probe", Settled(d).Name);
+        Assert.Equal("completed", Settled(d).Status);
     }
 
     [Fact]
@@ -27,7 +37,7 @@ public class DispatcherTests
         var ex = await Assert.ThrowsAsync<SwException>(() =>
             d.InvokeAsync<int>("bad", _ => throw new SwException(ErrorCodes.InvalidArgument, "nope"), TimeSpan.FromSeconds(5)));
         Assert.Equal(ErrorCodes.InvalidArgument, ex.Code);
-        Assert.Equal("failed", d.Last!.Status);
+        Assert.Equal("failed", Settled(d).Status);
     }
 
     [Fact]
@@ -85,6 +95,80 @@ public class DispatcherTests
         using var d = New();
         int v = await d.InvokeAsync("outer", _ => d.InvokeAsync("inner", __ => 41, TimeSpan.FromSeconds(1)).Result + 1, TimeSpan.FromSeconds(5));
         Assert.Equal(42, v);
+    }
+
+    [Fact]
+    public async Task A_read_waits_for_its_turn_past_the_write_wait_and_a_write_is_dropped_at_20_s()
+    {
+        // S177 (a): the defaults, 20 s for a write and 120 s for a read, behind a 25 s call.
+        using var d = new StaDispatcher("test STA", mutexName: null)
+            { DialogGrace = TimeSpan.FromSeconds(60), ReadOperations = new HashSet<string> { "face_list" } };
+        var blocker = d.InvokeAsync("feature_extrude", _ => { Thread.Sleep(TimeSpan.FromSeconds(25)); return 1; }, TimeSpan.FromSeconds(60));
+        var queued = DateTime.UtcNow;
+        bool wrote = false;
+        var read = d.InvokeAsync("face_list", _ => DateTime.UtcNow, TimeSpan.FromSeconds(60));
+        var write = d.InvokeAsync("feature_fillet", _ => { wrote = true; return DateTime.UtcNow; }, TimeSpan.FromSeconds(60));
+        var ex = await Assert.ThrowsAsync<SwException>(() => write);
+        double busyAt = (DateTime.UtcNow - queued).TotalSeconds;
+        Assert.Equal(ErrorCodes.Busy, ex.Code);
+        Assert.InRange(busyAt, 19.5, 23);
+        Assert.Contains("within 20 s", ex.Message);
+        var readStarted = await read; // not BUSY: it ran once the blocker ended
+        Assert.Equal(1, await blocker);
+        Assert.InRange((readStarted - queued).TotalSeconds, 24, 30);
+        Assert.False(wrote);
+        Assert.Equal(TimeSpan.FromSeconds(120), d.QueueWaitFor("face_list"));
+        Assert.Equal(TimeSpan.FromSeconds(20), d.QueueWaitFor("feature_fillet"));
+    }
+
+    [Fact]
+    public void A_read_waits_at_least_the_write_wait()
+    {
+        using var d = new StaDispatcher("test STA", mutexName: null)
+            { MaxQueueWait = TimeSpan.FromSeconds(200), ReadOperations = new HashSet<string> { "face_list" } };
+        Assert.Equal(TimeSpan.FromSeconds(200), d.QueueWaitFor("face_list"));
+        Assert.Equal(TimeSpan.FromSeconds(200), d.QueueWaitFor("feature_fillet"));
+    }
+
+    [Fact]
+    public async Task BUSY_names_the_calls_queued_ahead_when_the_one_running_started_after_it()
+    {
+        // S177 (b): "running for 1 s" against 2 s waited, read alone, looks wrong; the calls ahead explain it.
+        using var d = new StaDispatcher("test STA", mutexName: null)
+        {
+            MaxQueueWait = TimeSpan.FromSeconds(2), DialogGrace = TimeSpan.FromSeconds(30),
+            ReadOperations = new HashSet<string> { "first", "second", "third" },
+        };
+        var releaseFirst = new ManualResetEventSlim();
+        var releaseSecond = new ManualResetEventSlim();
+        var first = d.InvokeAsync("first", _ => { releaseFirst.Wait(); return 1; }, TimeSpan.FromSeconds(30));
+        var second = d.InvokeAsync("second", _ => { releaseSecond.Wait(); return 2; }, TimeSpan.FromSeconds(30));
+        var third = d.InvokeAsync("third", _ => 3, TimeSpan.FromSeconds(30));
+        var mine = d.InvokeAsync("mine", _ => 4, TimeSpan.FromSeconds(30));
+        await Task.Delay(1000);
+        releaseFirst.Set(); // 'second' starts after 'mine' was queued
+        var ex = await Assert.ThrowsAsync<SwException>(() => mine);
+        Assert.Equal(ErrorCodes.Busy, ex.Code);
+        Assert.Matches(@"'second' \(running for \d+ s\)", ex.Message);
+        Assert.Matches(@"'first' \(ran \d+ s\)", ex.Message);
+        Assert.Contains("'third' (still queued)", ex.Message);
+        releaseSecond.Set();
+        Assert.Equal(1, await first);
+        Assert.Equal(2, await second);
+        Assert.Equal(3, await third);
+    }
+
+    [Fact]
+    public async Task BUSY_behind_the_one_call_running_reads_as_before()
+    {
+        using var d = New(queueWait: TimeSpan.FromMilliseconds(300));
+        var release = new ManualResetEventSlim();
+        var blocker = d.InvokeAsync("blocker", _ => { release.Wait(); return 1; }, TimeSpan.FromSeconds(30));
+        await Task.Delay(100);
+        var ex = await Assert.ThrowsAsync<SwException>(() => d.InvokeAsync("queued", _ => 2, TimeSpan.FromSeconds(30)));
+        Assert.Matches(@"^'queued' could not start within 0 s because 'blocker' \(running for \d+ s\) is still in progress\.$", ex.Message);
+        release.Set();
+        await blocker;
     }
 
     [Fact]

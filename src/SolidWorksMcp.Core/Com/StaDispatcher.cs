@@ -53,6 +53,20 @@ public sealed class StaDispatcher : IDisposable
     /// <summary>Longest time a call waits for its turn before failing with BUSY (SWMCP_QUEUE_WAIT_S, default 20 s).</summary>
     public TimeSpan MaxQueueWait { get; set; } = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    /// Longest time a call of a <see cref="ReadOperations"/> tool waits for its turn (default 120 s, never less than
+    /// <see cref="MaxQueueWait"/>), S177: a read sent beside another call waits for it instead of being dropped. A write
+    /// keeps <see cref="MaxQueueWait"/>, as the state it was sent against may change behind it.
+    /// </summary>
+    public TimeSpan ReadQueueWait { get; set; } = TimeSpan.FromSeconds(120);
+
+    /// <summary>The operations (tool names) that only read, so wait <see cref="ReadQueueWait"/> (set by the server).</summary>
+    public IReadOnlySet<string> ReadOperations { get; set; } = new HashSet<string>();
+
+    /// <summary>How long a call named <paramref name="name"/> waits for its turn before BUSY.</summary>
+    public TimeSpan QueueWaitFor(string name) =>
+        ReadOperations.Contains(name) ? Max(ReadQueueWait, MaxQueueWait) : MaxQueueWait;
+
     /// <summary>The operation currently executing on the STA thread, or null when idle.</summary>
     public OperationSnapshot? Current
     {
@@ -102,12 +116,12 @@ public sealed class StaDispatcher : IDisposable
     internal Func<OperationContext, IReadOnlyList<DialogInfo>>? BlockingDialogProbe { get; set; }
 
     /// <summary>
-    /// Queue <paramref name="work"/> on the STA thread. It must start within <see cref="MaxQueueWait"/> (else BUSY) and
-    /// finish within <paramref name="timeout"/> of starting (else TIMEOUT). Re-entrant: when called on the STA thread
-    /// itself the work runs inline.
+    /// Queue <paramref name="work"/> on the STA thread. It must start within <paramref name="queueWait"/> (default
+    /// <see cref="QueueWaitFor"/>; else BUSY) and finish within <paramref name="timeout"/> of starting (else TIMEOUT).
+    /// Re-entrant: when called on the STA thread itself the work runs inline.
     /// </summary>
     internal Task<T> InvokeAsync<T>(string name, Func<OperationContext, T> work, TimeSpan timeout,
-        IReadOnlyList<DialogRule>? dialogRules = null, CancellationToken cancellationToken = default)
+        IReadOnlyList<DialogRule>? dialogRules = null, CancellationToken cancellationToken = default, TimeSpan? queueWait = null)
     {
         if (IsDispatcherThread)
         {
@@ -118,10 +132,44 @@ public sealed class StaDispatcher : IDisposable
         }
         if (_queue.IsAddingCompleted) throw new ObjectDisposedException(nameof(StaDispatcher));
 
-        var startBy = DateTime.UtcNow + MaxQueueWait;
+        var startBy = DateTime.UtcNow + (queueWait ?? QueueWaitFor(name));
         var item = new WorkItem<T>(name, work, new OperationContext(name, dialogRules), startBy);
-        _queue.Add(item, CancellationToken.None);
+        lock (_enqueueGate)
+        {
+            // S177 (b): the calls ahead of this one, for its BUSY message. The queue is read before the running call,
+            // so a call taken off the queue in between is in one of the two.
+            var queued = _queue.Where(q => q.State != WorkItem.Dropped).ToArray(); // a dropped call stays until taken off
+            var running = _current;
+            var ahead = new List<WorkItem>(queued.Length + 1);
+            if (running is not null && !queued.Contains(running)) ahead.Add(running);
+            ahead.AddRange(queued);
+            item.Ahead = ahead;
+            _queue.Add(item, CancellationToken.None);
+        }
         return AwaitWithDeadline(item, timeout, startBy, cancellationToken);
+    }
+
+    private readonly object _enqueueGate = new();
+
+    /// <summary>
+    /// What a BUSY message adds when its two times would disagree (S177 b): the calls that were ahead of
+    /// <paramref name="item"/> when it was queued, with what became of each, when the one running now started after it
+    /// was queued or more than one was ahead. Empty otherwise.
+    /// </summary>
+    private static string DescribeAhead(WorkItem item, OperationSnapshot? running)
+    {
+        var ahead = item.Ahead;
+        if (ahead is null || ahead.Count == 0) return "";
+        if (ahead.Count == 1 && (running is null || running.StartedUtc <= item.EnqueuedUtc)) return "";
+        var parts = ahead.Select(a => a.State switch
+        {
+            WorkItem.Finished when a.StartedUtc is { } s && a.FinishedUtc is { } f => $"'{a.Name}' (ran {(f - s).TotalSeconds:0} s)",
+            WorkItem.Running => $"'{a.Name}' (running)",
+            WorkItem.Queued => $"'{a.Name}' (still queued)",
+            WorkItem.Dropped => $"'{a.Name}' (dropped)",
+            _ => $"'{a.Name}'",
+        });
+        return $"; the calls ahead of it when it was queued: {string.Join(", ", parts)}";
     }
 
     private async Task<T> AwaitWithDeadline<T>(WorkItem<T> item, TimeSpan timeout, DateTime startBy, CancellationToken ct)
@@ -135,11 +183,13 @@ public sealed class StaDispatcher : IDisposable
         }
         if (!item.Started.IsCompleted && item.TryCancelQueued())
         {
-            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
             var cur = Current;
+            string ahead = DescribeAhead(item, cur);
+            item.Ahead = null;
+            if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
             string running = cur is null ? "another operation" : $"'{cur.Name}' (running for {cur.ElapsedS:0} s)";
             throw new SwException(ErrorCodes.Busy,
-                $"'{item.Name}' could not start within {(startBy - item.EnqueuedUtc).TotalSeconds:0} s because {running} is still in progress.",
+                $"'{item.Name}' could not start within {(startBy - item.EnqueuedUtc).TotalSeconds:0} s because {running} is still in progress{ahead}.",
                 "The request was dropped and will not run. Call sw_status / dialog_list (a dialog may be blocking SOLIDWORKS), then retry.");
         }
 
@@ -270,8 +320,15 @@ public sealed class StaDispatcher : IDisposable
     {
         private readonly object _gate = new();
         private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private int _state; // 0 queued, 1 running, 2 finished, 3 dropped
+        public const int Queued = 0, Running = 1, Finished = 2, Dropped = 3;
+        private int _state; // Queued, Running, Finished, Dropped
         private Action<LateCompletion>? _onLate;
+
+        public int State => Volatile.Read(ref _state);
+        public DateTime? FinishedUtc { get; private set; }
+
+        /// <summary>The calls ahead of this one when it was queued (S177 b); let go once it starts, so none chain up.</summary>
+        public volatile IReadOnlyList<WorkItem>? Ahead;
 
         protected WorkItem(string name, OperationContext context, DateTime startBy)
         {
@@ -292,6 +349,7 @@ public sealed class StaDispatcher : IDisposable
         public bool TryStart()
         {
             if (Interlocked.CompareExchange(ref _state, 1, 0) != 0) return false;
+            Ahead = null;
             StartedUtc = DateTime.UtcNow;
             Context.StartedUtc = StartedUtc.Value;
             _started.TrySetResult();
@@ -321,6 +379,7 @@ public sealed class StaDispatcher : IDisposable
             Succeeded = ok;
             Error = error;
             Action<LateCompletion>? cb;
+            FinishedUtc = DateTime.UtcNow;
             lock (_gate)
             {
                 _state = 2;

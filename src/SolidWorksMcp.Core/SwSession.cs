@@ -18,6 +18,9 @@ public sealed record RunOptions
     /// <summary>Time limit for this call (queue wait included). Null uses <see cref="SwOptions.DefaultTimeout"/>.</summary>
     public TimeSpan? Timeout { get; init; }
 
+    /// <summary>Longest wait for a turn before BUSY. Null: by the tool, <see cref="Com.StaDispatcher.QueueWaitFor"/>.</summary>
+    public TimeSpan? QueueWait { get; init; }
+
     /// <summary>Dialogs the watchdog may answer automatically while this call runs.</summary>
     public IReadOnlyList<DialogRule>? DialogRules { get; init; }
 
@@ -226,7 +229,7 @@ public sealed class SwSession : IDisposable
                     "SOLIDWORKS is still running. Check the model state (feature_list / model_info) before continuing; if this repeats, " +
                     "the operation isn't supported in this state.", ex);
             }
-        }, options.Timeout ?? Options.DefaultTimeout, options.DialogRules, cancellationToken);
+        }, options.Timeout ?? Options.DefaultTimeout, options.DialogRules, cancellationToken, options.QueueWait);
     }
 
     private ISldWorks? _commandHeld; // STA thread only: the instance whose CommandInProgress this operation holds

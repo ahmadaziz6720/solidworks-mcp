@@ -30,7 +30,13 @@ public static class ServerSetup
         builder.Logging.SetMinimumLevel(LogLevel.Trace);
 
         builder.Services.AddSingleton(options);
-        builder.Services.AddSingleton(sp => new SwSession(sp.GetRequiredService<SwOptions>(), sp.GetRequiredService<ILoggerFactory>()));
+        builder.Services.AddSingleton(sp =>
+        {
+            var session = new SwSession(sp.GetRequiredService<SwOptions>(), sp.GetRequiredService<ILoggerFactory>());
+            // S177: a call of a ReadOnly tool waits longer for its turn than a write.
+            session.Dispatcher.ReadOperations = Toolsets.Catalog.Where(t => t.Value.ReadOnly).Select(t => t.Key).ToHashSet(StringComparer.Ordinal);
+            return session;
+        });
 
         var sets = Toolsets.Selected();
         bool readOnly = Toolsets.ReadOnlyMode;

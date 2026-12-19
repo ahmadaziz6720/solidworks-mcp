@@ -183,7 +183,7 @@ The server sends these rules to the client as instructions, and `sw_help` explai
 | Variable | Default | Effect |
 |---|---|---|
 | `SWMCP_TIMEOUT_S` | `50` | Time limit per call, counted from when it starts (long tools use more and report progress). |
-| `SWMCP_QUEUE_WAIT_S` | `20` | How long a call waits for its turn before `BUSY`. |
+| `SWMCP_QUEUE_WAIT_S` | `20` | How long a call waits for its turn before `BUSY`. A read-only tool's call waits 120 s (or this, if longer). |
 | `SWMCP_VBA` | `off` | `on` enables `vba_run`. |
 | `SWMCP_VBA_PROMPT` | `on` | `off` drops `vba_run`'s `anthropic/requiresUserInteraction`, so Claude Code no longer asks before every call and its own permission rules decide. |
 | `SWMCP_AUTO_LAUNCH` | `off` | Start SOLIDWORKS on the first call if it isn't running (otherwise only `sw_connect {launch:true}` does). |

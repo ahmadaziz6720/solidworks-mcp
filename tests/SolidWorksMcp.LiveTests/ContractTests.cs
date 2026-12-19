@@ -52,6 +52,22 @@ public class ContractTests
             foreach (var v in a) foreach (var c in Objects(v)) yield return c;
     }
 
+    [Fact]
+    public void A_ReadOnly_tool_waits_120_s_for_its_turn_and_a_write_20_s()
+    {
+        // S177 (a): the server's session knows its read-only tools; sw_status keeps the short wait itself.
+        var builder = Microsoft.Extensions.Hosting.Host.CreateEmptyApplicationBuilder(new());
+        ServerSetup.Configure(builder, fileLog: false, new SwOptions());
+        using var host = builder.Build();
+        var d = host.Services.GetService(typeof(SwSession)) is SwSession s ? s.Dispatcher : throw new InvalidOperationException("no session");
+        Assert.Equal(Toolsets.Catalog.Count(t => t.Value.ReadOnly), d.ReadOperations.Count);
+        Assert.True(d.ReadOperations.Count >= 30, $"{d.ReadOperations.Count} read-only tools");
+        foreach (var read in new[] { "face_list", "edge_list", "sketch_info", "equation_list", "asm_mate_list" })
+            Assert.Equal(TimeSpan.FromSeconds(120), d.QueueWaitFor(read));
+        foreach (var write in new[] { "feature_fillet", "doc_save", "vba_run", "asm_component_set" })
+            Assert.Equal(TimeSpan.FromSeconds(20), d.QueueWaitFor(write));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
