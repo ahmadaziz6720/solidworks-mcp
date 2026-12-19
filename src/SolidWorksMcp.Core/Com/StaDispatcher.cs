@@ -4,8 +4,16 @@ using SolidWorksMcp.Core.Win32;
 
 namespace SolidWorksMcp.Core.Com;
 
-/// <summary>Snapshot of the operation the STA thread is running.</summary>
-public sealed record OperationSnapshot(string Name, DateTime StartedUtc, double ElapsedS, int QueueLength);
+/// <summary>
+/// Snapshot of the operation the STA thread is running. <see cref="ElapsedS"/> is the clock's, now against its start.
+/// Past its limit (<see cref="LimitS"/>, S236): SOLIDWORKS' CPU time read once, at the limit when its caller was waiting
+/// for it, else at the first read after it (<see cref="CpuSampledUtc"/>).
+/// </summary>
+public sealed record OperationSnapshot(string Name, DateTime StartedUtc, double ElapsedS, int QueueLength,
+    double? LimitS = null, DateTime? CpuSampledUtc = null, CpuSample? CpuAtSample = null);
+
+/// <summary>SOLIDWORKS' CPU time, all its threads, read at one moment, with the process it was read from (S236).</summary>
+public sealed record CpuSample(int Pid, TimeSpan Cpu);
 
 /// <summary>An operation that timed out for its caller but kept running and finished later.</summary>
 public sealed record LateCompletion(string Name, DateTime FinishedUtc, double DurationS, bool Succeeded, string? Error);
@@ -74,10 +82,17 @@ public sealed class StaDispatcher : IDisposable
         {
             var c = _current;
             if (c is null || c.StartedUtc is null) return null;
-            return new OperationSnapshot(c.Name, c.StartedUtc.Value, (DateTime.UtcNow - c.StartedUtc.Value).TotalSeconds,
-                _queue.Count);
+            var now = DateTime.UtcNow;
+            var limit = c.Limit;
+            if (limit is { } l && now >= c.StartedUtc.Value + l) c.SampleCpu(CpuProbe);
+            var (at, cpu) = c.Cpu;
+            return new OperationSnapshot(c.Name, c.StartedUtc.Value, (now - c.StartedUtc.Value).TotalSeconds,
+                _queue.Count, limit?.TotalSeconds, at, cpu);
         }
     }
+
+    /// <summary>Reads SOLIDWORKS' CPU time (set by the session; null when it can't be read), S236.</summary>
+    internal Func<CpuSample?>? CpuProbe { get; set; }
 
     /// <summary>The <see cref="OperationContext"/> of the running operation (null when idle).</summary>
     internal OperationContext? CurrentContext => _current?.Context;
@@ -195,6 +210,7 @@ public sealed class StaDispatcher : IDisposable
 
         // Phase 2: wait for completion until start + timeout, checking for an unexpected modal dialog meanwhile.
         var deadline = (item.StartedUtc ?? DateTime.UtcNow) + timeout;
+        item.Limit = timeout;
         DateTime? blockedSince = null;
         IReadOnlyList<DialogInfo> blocking = [];
         while (true)
@@ -213,6 +229,8 @@ public sealed class StaDispatcher : IDisposable
             if (DateTime.UtcNow - blockedSince.Value >= DialogGrace) break;
         }
 
+        // S236: at the limit, SOLIDWORKS' CPU time, so sw_status can tell a call that computes from one that hangs.
+        if (DateTime.UtcNow >= deadline) item.SampleCpu(CpuProbe);
         // Started but not finished: abandon (it keeps running) and report its eventual outcome as a late completion.
         if (!item.TryAbandon(RecordLate)) return await item.Task.ConfigureAwait(false); // finished in the meantime
         if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
@@ -357,6 +375,34 @@ public sealed class StaDispatcher : IDisposable
         }
 
         public bool TryCancelQueued() => Interlocked.CompareExchange(ref _state, 3, 0) == 0;
+
+        private long _limitTicks; // 0: none yet
+        private (DateTime? At, CpuSample? Sample) _cpu;
+
+        /// <summary>The call's time limit, set when its caller starts waiting for it to finish (S236).</summary>
+        public TimeSpan? Limit
+        {
+            get { long t = Interlocked.Read(ref _limitTicks); return t == 0 ? null : TimeSpan.FromTicks(t); }
+            set => Interlocked.Exchange(ref _limitTicks, value?.Ticks ?? 0);
+        }
+
+        /// <summary>SOLIDWORKS' CPU time read past the limit, and when (S236).</summary>
+        public (DateTime? At, CpuSample? Sample) Cpu
+        {
+            get { lock (_gate) return _cpu; }
+        }
+
+        /// <summary>Reads SOLIDWORKS' CPU time once (the first read that gets one stays).</summary>
+        public void SampleCpu(Func<CpuSample?>? probe)
+        {
+            lock (_gate) if (_cpu.At is not null) return;
+            CpuSample? s;
+            try { s = probe?.Invoke(); }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception) { s = null; }
+            if (s is null) return;
+            var at = DateTime.UtcNow;
+            lock (_gate) if (_cpu.At is null) _cpu = (at, s);
+        }
 
         /// <summary>Marks a running item as abandoned by its caller; false if it already finished.</summary>
         public bool TryAbandon(Action<LateCompletion> onLate)

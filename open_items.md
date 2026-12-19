@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272, S279.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1366,8 +1366,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S139: probed (found: a drawing with a detail view is marked changed by every export, its stamp unchanged; a cut-list table marks its part; the weldment rebuild case not reproduced; an owned drawing clean before the export saved again in place, any other's flag named; one SOLIDWORKS restart for S92's state; default model, 198k tokens, 20 min, 99 calls; c231b54)
 - [x] S149 (b) and (c): committed (S276 and S277, S149 Open for (a); seven descriptions changed and trimmed, catalog 247.6 KB, `docs/tools.md` regenerated; (c)'s other proposals left in S149; default model, 288k tokens, 20 min, 123 calls; 38f8480)
 - [x] S177 (a) and (b): committed (S278, S177 Open for (c); `sw_status` kept at 20 s; no new variable; the dispatcher hands back a result before it writes `Last`, the two older unit checks made to wait for it, filed as S279 into this group; default model, 170k tokens, 13.5 min, 96 calls; 44b9b9d)
-- [x] S193: committed (the handle found again by its path, in `Prune` too; made stricter: an owned or adopted document reopened outside is foreign, unless S62 (d); how the reported case went stale still unknown; default model, 177k tokens, 16 min, 83 calls)
-- [ ] S236: committed
+- [x] S193: committed (the handle found again by its path, in `Prune` too; made stricter: an owned or adopted document reopened outside is foreign, unless S62 (d); how the reported case went stale still unknown; default model, 177k tokens, 16 min, 83 calls; bdd821f)
+- [x] S236: committed (the component-path half not reproduced since S238, its test kept as a guard; hung = 30 s past the limit, no dialog, under 0.5 % CPU, read once at the limit; default model, 206k tokens, 12.5 min, 82 calls)
 - [ ] S240: committed
 - [ ] S188 (a): committed
 - [ ] S188 (b): committed
@@ -4460,25 +4460,6 @@ point and component. Local, a new tool. Not decided.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
 
-### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-11 ("a large assembly opened read-only to read component
-positions", point 3), build `20261130-090728`; S188 (a call that outlives its caller) nearby.
-With 1.6 GB free of 7.5, `feature_list {doc:<path of a part loaded only as a component>}` ran
-past its 50 s limit; `sw_status` went on reading it as running (175 s, then 194 s) while
-SOLIDWORKS' CPU time stood still and `dialog_list` showed none. It never completed; the
-instance (this session's, nothing dirty) was restarted.
-
-Proposed by the session: a path that names a document open only as a component is refused, or
-opened read-only first; a running call whose SOLIDWORKS stays idle past its limit is reported
-as hung by `sw_status`. Local. Not decided.
-A line 2026-12-15 (findings 2026-12-15, "a read-only check of a large assembly", point 10),
-build `20261214-135811`: `sw_status`'s `runningOperation` read 121, 124, 130 and 142 s across
-several minutes of real time, as if the counter advanced only when polled.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - OPEN 2026-12-17
 
 Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 7, build
@@ -6055,5 +6036,79 @@ change the first, `Foreign_documents_are_read_only` and S62 (d)'s again, 3/3. Un
 Made stricter: an owned or adopted document closed and opened again outside the server between two
 calls is foreign now (was: kept its class), so a write to it is refused `NOT_OWNED` until
 `doc_activate {allowEdit:true}`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+
+Sorted out of the entry of 2026-12-11 ("a large assembly opened read-only to read component
+positions", point 3), build `20261130-090728`; S188 (a call that outlives its caller) nearby.
+With 1.6 GB free of 7.5, `feature_list {doc:<path of a part loaded only as a component>}` ran
+past its 50 s limit; `sw_status` went on reading it as running (175 s, then 194 s) while
+SOLIDWORKS' CPU time stood still and `dialog_list` showed none. It never completed; the
+instance (this session's, nothing dirty) was restarted.
+
+Proposed by the session: a path that names a document open only as a component is refused, or
+opened read-only first; a running call whose SOLIDWORKS stays idle past its limit is reported
+as hung by `sw_status`. Local. Not decided.
+A line 2026-12-15 (findings 2026-12-15, "a read-only check of a large assembly", point 10),
+build `20261214-135811`: `sw_status`'s `runningOperation` read 121, 124, 130 and 142 s across
+several minutes of real time, as if the counter advanced only when polled.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6: a part saved and closed, an
+assembly holding it saved, closed and opened read-only, so the part is loaded only as its
+component with no window; `feature_list {doc}` by the part's full path, its file name and its
+handle each answered with its rows, under 20 s, the assembly still the active document (10.6 s for
+the test). The first case no longer hangs since S238 (closed): not reproduced, the test kept as a
+guard. An idle SOLIDWORKS used 0.03 s of CPU in 30 s (0.1 %).
+Cause (the second case): the running call's seconds were already the clock's (now against its
+start); what made the line of 2026-12-15 read 121 to 142 s over minutes is not found. Nothing read
+SOLIDWORKS' CPU, so a call past its limit read "running" whether SOLIDWORKS worked on it or not.
+Fix: `StaDispatcher` reads SOLIDWORKS' CPU time (`CpuProbe`, set by `SwSession`) once, at the limit
+while the caller waits for it, else at the first read of `Current` past it; `OperationSnapshot`
+gives the limit and that reading. `SessionNotes.Running` words `runningOperation` for `sw_status`
+and `dialog_list`: `<tool> (<s> s, started HH:mm:ss)`, past the limit `; past its 50 s limit,
+SOLIDWORKS used 0.03 s of CPU in the last 125 s: hung)`. Hung: no dialog up, 30 s or more since the
+reading (`HungAfter`), and SOLIDWORKS' CPU under 0.5 % of that time (`IdleCpuShare`); `sw_status`'s
+note then says the call is unlikely to complete, that calls stay `BUSY` behind it, and to ask the
+user before ending SOLIDWORKS.
+Decided 2026-12-20 by the run, not the owner: a `doc` naming a document loaded only as a component
+is left as it is, neither activated nor refused, because the probe found the read answering by its
+path, file name and handle with the active document kept; what hung in the finding's session (1.6
+GB free of 7.5, before S238) is not made live, and the test guards the case.
+Decided 2026-12-20 by the run, not the owner: hung is 30 s or more past the limit by the clock, no
+dialog up, and SOLIDWORKS' CPU under 0.5 % of a core in that time, read at the limit and at the
+poll, because an idle SOLIDWORKS uses 0.1 % and one that computes about a core; a SOLIDWORKS that
+waits on paging also uses little CPU, which `sw_status`'s low-memory warning (S275) names beside it.
+Decided 2026-12-20 by the run, not the owner: `runningOperation` gives the call's start as a local
+clock time, because its seconds were read as moving only when polled; with the start beside them a
+reader can check them against the clock.
+Test before: unit `DispatcherTests.A_call_past_its_limit_has_SOLIDWORKS_CPU_read_at_the_limit_and_its_time_from_the_clock`,
+`A_call_within_its_limit_has_no_CPU_read` and five `SessionNoteTests` on the rule (the finding's
+case: 50 s limit, read at 175 s, 0.03 s of CPU since: hung) failed to build on the code before:
+24 errors, "'StaDispatcher' does not contain a definition for 'CpuProbe'", "'OperationSnapshot'
+does not contain a definition for 'LimitS'", "The type or namespace name 'CpuSample' could not be
+found". Live `AssemblyLiveTests.A_read_on_a_part_loaded_only_as_a_component_answers_by_its_path`
+passed on the code before (the probe above).
+Tests after: unit tests 487/487; live 12/12: `M0LiveTests.Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`
+(new: `vba_run` with a 5 s limit waiting on a hidden 40 s ping reads `: hung)` with the note 33 s
+past it, a 40 s loop reads its CPU and no hung; 83.5 s), the guard above, and `M0LiveTests`
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes`,
+`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`Status_names_the_commit_the_server_was_built_from`,
+`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`,
+`Dirty_reads_unsaved_changes_made_through_another_process`, `Connect_reports_the_revision`,
+`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`; `check_repo` ok. Not run:
+`--check-catalog` and the catalog test (no description changed);
+`Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (reads only `dialog_list`'s dialogs).
+Made stricter: none; nothing is refused that was taken. `runningOperation` reads
+`<tool> (<s> s, started HH:mm:ss…)` where it read `<tool> (<s> s)`.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

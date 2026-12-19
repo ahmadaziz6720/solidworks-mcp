@@ -179,4 +179,50 @@ public class DispatcherTests
         Assert.Equal(10, d.Recent.Count);
         Assert.Equal("op11", d.Recent[^1].Name);
     }
+    [Fact]
+    public async Task A_call_past_its_limit_has_SOLIDWORKS_CPU_read_at_the_limit_and_its_time_from_the_clock()
+    {
+        // S236: sw_status read a call past its limit as running, 175 s then 194 s, while SOLIDWORKS used no CPU, and its
+        // seconds seemed to move only when polled. The dispatcher reads SOLIDWORKS' CPU time at the limit, not at a poll,
+        // and the snapshot's seconds are the clock's.
+        using var d = New();
+        int probes = 0;
+        d.CpuProbe = () => { Interlocked.Increment(ref probes); return new CpuSample(4242, TimeSpan.FromSeconds(5)); };
+        var release = new ManualResetEventSlim();
+        try
+        {
+            var ex = await Assert.ThrowsAsync<SwException>(() => d.InvokeAsync("hangs", _ => { release.Wait(); return 1; }, TimeSpan.FromMilliseconds(300)));
+            Assert.Equal(ErrorCodes.Timeout, ex.Code);
+            var caught = DateTime.UtcNow;
+            Assert.Equal(1, probes);
+            await Task.Delay(400);
+            var cur = d.Current!;
+            Assert.Equal("hangs", cur.Name);
+            Assert.Equal(0.3, cur.LimitS!.Value, 3);
+            Assert.True(cur.CpuSampledUtc <= caught, $"sampled {cur.CpuSampledUtc:O}, the TIMEOUT caught {caught:O}");
+            Assert.Equal(new CpuSample(4242, TimeSpan.FromSeconds(5)), cur.CpuAtSample);
+            Assert.True(cur.ElapsedS >= 0.7, $"{cur.ElapsedS} s: not the clock's");
+            await Task.Delay(300);
+            Assert.True(d.Current!.ElapsedS >= cur.ElapsedS + 0.25, "the seconds moved less than the clock");
+            Assert.Equal(1, probes); // read once, not at every poll
+        }
+        finally { release.Set(); }
+    }
+
+    [Fact]
+    public async Task A_call_within_its_limit_has_no_CPU_read()
+    {
+        using var d = New();
+        int probes = 0;
+        d.CpuProbe = () => { Interlocked.Increment(ref probes); return new CpuSample(1, TimeSpan.Zero); };
+        var release = new ManualResetEventSlim();
+        var call = d.InvokeAsync("busy", _ => { release.Wait(); return 1; }, TimeSpan.FromSeconds(30));
+        SpinWait.SpinUntil(() => d.Current is not null, TimeSpan.FromSeconds(2));
+        var cur = d.Current!;
+        Assert.Equal(30, cur.LimitS ?? 30, 3);
+        Assert.Null(cur.CpuSampledUtc);
+        release.Set();
+        Assert.Equal(1, await call);
+        Assert.Equal(0, probes);
+    }
 }

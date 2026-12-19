@@ -504,6 +504,35 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes()
+    {
+        // S236: a call past its limit was read as running (175 s, then 194 s) while SOLIDWORKS used no CPU. A macro that
+        // waits on a hidden ping holds SOLIDWORKS idle; one that loops keeps it computing. Each runs ~40 s against a 5 s limit.
+        var session = Fx.VbaSession;
+        string doc = await NewPartAsync("hung", session);
+        var status = new SessionService(session);
+        async Task<StatusResult> PastLimit(string code)
+        {
+            var ex = await Assert.ThrowsAsync<SwException>(() => new AutomationService(session).VbaRunAsync(doc, code, 5));
+            Assert.Equal(ErrorCodes.Timeout, ex.Code);
+            await Task.Delay(TimeSpan.FromSeconds(SessionNotes.HungAfter.TotalSeconds + 3));
+            var st = await status.StatusAsync();
+            for (int i = 0; i < 600 && session.Dispatcher.Current is not null; i++) await Task.Delay(100);
+            Assert.Null(session.Dispatcher.Current);
+            return st;
+        }
+
+        var idle = await PastLimit("CreateObject(\"WScript.Shell\").Run \"ping -n 41 127.0.0.1\", 0, True");
+        Assert.True(idle.RunningOperation?.EndsWith(": hung)", StringComparison.Ordinal) == true, $"{idle.RunningOperation} | {idle.Note}");
+        Assert.Contains("'vba_run' is hung", idle.Note ?? "");
+
+        var busy = await PastLimit("Dim t As Double, n As Double\nt = Timer\nDo While Timer < t + 40\n n = n + 1\nLoop");
+        Assert.True(busy.RunningOperation?.Contains("past its 5 s limit, SOLIDWORKS used", StringComparison.Ordinal) == true &&
+                    !busy.RunningOperation.Contains("hung", StringComparison.Ordinal), $"{busy.RunningOperation} | {busy.Note}");
+        Assert.DoesNotContain("hung", busy.Note ?? "");
+    }
+
+    [Fact]
     public async Task Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest()
     {
         // S149 (b): with 36 to 190 documents loaded, nearly all the user's, sw_status and doc_list gave every one in full

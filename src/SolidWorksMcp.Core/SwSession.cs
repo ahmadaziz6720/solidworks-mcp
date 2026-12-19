@@ -86,6 +86,8 @@ public sealed class SwSession : IDisposable
         Options = options ?? SwOptions.FromEnvironment();
         _log = loggerFactory?.CreateLogger("SolidWorksMcp.Session") ?? NullLogger.Instance;
         Dispatcher = new StaDispatcher { MaxQueueWait = Options.MaxQueueWait, OperationEnded = ReleaseCommand };
+        // S236: SOLIDWORKS' CPU time past a call's limit, for sw_status to tell a call that computes from one that hangs.
+        Dispatcher.CpuProbe = () => ProcessId is int pid && SessionNotes.CpuTime(pid) is { } cpu ? new CpuSample(pid, cpu) : null;
         Journal = new PreferenceJournal(Options.DataDir);
         Paths = PathPolicy.FromEnvironment(Options.DataDir);
         Watchdog = new DialogWatchdog(Dispatcher, () => ProcessId, loggerFactory?.CreateLogger("SolidWorksMcp.Watchdog"));

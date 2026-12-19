@@ -119,6 +119,7 @@ public sealed class SessionService(SwSession session)
         var dialogs = Rows(session.ListDialogs());
         bool blocked = session.IsUiBlocked;
         var current = session.Dispatcher.Current;
+        var running = Running(current, blocked || dialogs.Count > 0);
         var others = SessionNotes.OtherServerProcesses().Select(o => o.Pid).ToList();
         var pending = session.Journal.Entries.Select(e => new JournalRow
         {
@@ -145,7 +146,7 @@ public sealed class SessionService(SwSession session)
                 Warnings = SessionNotes.MemoryWarning(free, procs.Attached?.WorkingSetBytes, procs.Attached?.PrivateBytes) is { } w ? [w] : null,
                 UiBlocked = blocked,
                 Dialogs = dialogs.Count == 0 ? null : dialogs,
-                RunningOperation = current is null ? null : $"{current.Name} ({current.ElapsedS:0.0} s)",
+                RunningOperation = running?.Text,
                 RecentOps = session.Dispatcher.Recent is { Count: > 0 } r ? Brief(r) : null,
                 LateCompletions = session.Dispatcher.LateCompletions is { Count: > 0 } l ? l : null,
                 PendingPreferenceRestores = pending.Count == 0 ? null : pending,
@@ -156,6 +157,7 @@ public sealed class SessionService(SwSession session)
         }
 
         if (blocked) return Partial("A modal dialog blocks SOLIDWORKS; document details are unavailable until it is answered.");
+        if (running is { Hung: true }) return Partial(SessionNotes.HungNote(current!.Name) + " Document details are skipped.");
         if (current is not null && current.ElapsedS > 2)
             return Partial($"SOLIDWORKS is busy with '{current.Name}'; document details are skipped.");
         if (session.ProcessId is null && !session.IsAttached)
@@ -215,6 +217,14 @@ public sealed class SessionService(SwSession session)
 
     private static string? Join(string? a, string? b) => a is null ? b : b is null ? a : a + " " + b;
 
+    /// <summary>The running call as <see cref="SessionNotes.Running"/> words it, SOLIDWORKS' CPU read now (S236).</summary>
+    private static (string Text, bool Hung)? Running(OperationSnapshot? cur, bool dialogUp)
+    {
+        if (cur is null) return null;
+        TimeSpan? used = cur.CpuAtSample is { } at && SessionNotes.CpuTime(at.Pid) is { } now ? now - at.Cpu : null;
+        return SessionNotes.Running(cur.Name, cur.StartedUtc, DateTime.UtcNow, cur.LimitS, cur.CpuSampledUtc, used, dialogUp);
+    }
+
     private static string? Stamp(DateTime? t) => t?.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
@@ -254,12 +264,13 @@ public sealed class SessionService(SwSession session)
 
     public DialogListResult ListDialogs()
     {
-        var cur = session.Dispatcher.Current;
+        var dialogs = Rows(session.ListDialogs());
+        bool blocked = session.IsUiBlocked;
         return new DialogListResult
         {
-            Dialogs = Rows(session.ListDialogs()),
-            UiBlocked = session.IsUiBlocked,
-            RunningOperation = cur is null ? null : $"{cur.Name} ({cur.ElapsedS:0.0} s)",
+            Dialogs = dialogs,
+            UiBlocked = blocked,
+            RunningOperation = Running(session.Dispatcher.Current, blocked || dialogs.Count > 0)?.Text,
         };
     }
 

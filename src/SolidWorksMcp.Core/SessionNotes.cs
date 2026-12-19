@@ -62,6 +62,55 @@ public static class SessionNotes
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return null; }
     }
 
+    /// <summary>A process's CPU time, all its threads, or null when it is gone or can't be read (S236).</summary>
+    public static TimeSpan? CpuTime(int pid)
+    {
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            return p.TotalProcessorTime;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
+    }
+
+    /// <summary>How long by the clock a call stays past its limit with SOLIDWORKS idle before it reads as hung (S236).</summary>
+    public static readonly TimeSpan HungAfter = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// SOLIDWORKS' share of one core under which it counts as idle (S236): an idle SOLIDWORKS 2023 used 0.03 s of CPU in 30 s
+    /// (0.1 %, probe of 2026-12-20), one that computes about a core.
+    /// </summary>
+    public const double IdleCpuShare = 0.005;
+
+    /// <summary>
+    /// What sw_status and dialog_list say of the running call (S236), and whether it is hung. Its seconds are the clock's
+    /// (<paramref name="nowUtc"/> against <paramref name="startedUtc"/>, the start given as a local time), never a count of
+    /// polls. Past its limit with SOLIDWORKS' CPU time read then (<paramref name="cpuSampledUtc"/>) and now
+    /// (<paramref name="cpuSinceSample"/>, null when unread or from another process): hung when no dialog is up
+    /// (<paramref name="dialogUp"/>), <see cref="HungAfter"/> or more passed since that read and SOLIDWORKS used under
+    /// <see cref="IdleCpuShare"/> of it.
+    /// </summary>
+    public static (string Text, bool Hung) Running(string name, DateTime startedUtc, DateTime nowUtc, double? limitS,
+        DateTime? cpuSampledUtc, TimeSpan? cpuSinceSample, bool dialogUp)
+    {
+        var ic = System.Globalization.CultureInfo.InvariantCulture;
+        double elapsed = (nowUtc - startedUtc).TotalSeconds;
+        string head = string.Format(ic, "{0} ({1:0.0} s, started {2:HH:mm:ss}", name, elapsed, startedUtc.ToLocalTime());
+        if (limitS is not double limit || elapsed < limit) return (head + ")", false);
+        string past = string.Format(ic, "; past its {0:0} s limit", limit);
+        if (cpuSampledUtc is not DateTime at || cpuSinceSample is not TimeSpan cpu || cpu < TimeSpan.Zero) return (head + past + ")", false);
+        double window = (nowUtc - at).TotalSeconds;
+        bool hung = !dialogUp && window >= HungAfter.TotalSeconds && cpu.TotalSeconds < IdleCpuShare * window;
+        return (head + past + string.Format(ic, ", SOLIDWORKS used {0:0.00} s of CPU in the last {1:0} s{2})",
+            cpu.TotalSeconds, window, hung ? ": hung" : ""), hung);
+    }
+
+    /// <summary>sw_status' note for a call <see cref="Running"/> reads as hung (S236).</summary>
+    public static string HungNote(string name) =>
+        $"'{name}' is hung: past its limit SOLIDWORKS computes nothing (no CPU) and shows no dialog, so it is unlikely to " +
+        "complete and waiting does not help; every call that needs SOLIDWORKS stays BUSY behind it. Ask the user to end SOLIDWORKS " +
+        "(its unsaved changes are lost) and start it from its exe, then call sw_connect.";
+
     /// <summary>Free memory under this, or a SOLIDWORKS working set under half its private bytes, is a machine that pages (S60 e).</summary>
     public const long LowFreeMemoryBytes = 1L << 30;
 

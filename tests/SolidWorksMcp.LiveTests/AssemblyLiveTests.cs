@@ -3536,6 +3536,34 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_read_on_a_part_loaded_only_as_a_component_answers_by_its_path()
+    {
+        // S236: feature_list {doc:<path of a part loaded only as a component of an assembly opened read-only>} ran past its
+        // limit and never completed. The part has no window of its own; the read answers within its limit, by its path and
+        // by its file name, and leaves the active document as it was.
+        var cube = await CubeAsync("s236");
+        string asm = await NewAssemblyAsync("s236_asm");
+        await InsertAsync(asm, cube.Path, [0, 0, 0]);
+        string asmPath = (await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"s236_asm_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        await Docs.CloseAsync(cube.Doc, save: false, discard: true);
+
+        var opened = await new OpenService(S).OpenAsync(asmPath, true, null);
+        _asms.Add(opened.Document.Handle);
+        var row = (await Docs.ListAsync()).Documents.Single(d => string.Equals(d.Path, cube.Path, StringComparison.OrdinalIgnoreCase));
+        Assert.False(row.Active);
+        var inspect = new InspectService(S);
+        foreach (string spec in new[] { cube.Path, Path.GetFileName(cube.Path), row.Handle })
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var tree = await inspect.FeatureListAsync(spec, false, 500, 0);
+            Assert.True(tree.Features.Any(f => f.Type == "Extrusion"), $"{spec}: {ResultJson.Serialize(tree)}");
+            Assert.True(sw.Elapsed < TimeSpan.FromSeconds(20), $"{spec}: {sw.Elapsed.TotalSeconds:0.0} s");
+        }
+        Assert.True((await Docs.ListAsync()).Documents.Single(d => d.Handle == opened.Document.Handle).Active, "the active document changed");
+    }
+
+    [Fact]
     public async Task A_limit_angle_mate_reads_fully_constrained_as_SOLIDWORKS_marks_it_in_the_tree()
     {
         // S62 (c), probed: a subassembly held by a concentric, a coincident and a limit angle mate (30..50°) on its child read

@@ -459,4 +459,56 @@ public class SessionNoteTests
     [InlineData("", null)]
     public void The_exe_is_read_from_a_LocalServer32_value(string value, string? expected) =>
         Assert.Equal(expected, SessionNotes.ExeFromLocalServer(value));
+    // ------------------------------------------------------------------ S236: a call past its limit, hung or computing
+
+    private static readonly DateTime Start = new(2026, 12, 11, 9, 0, 0, DateTimeKind.Utc);
+    private static string Local(DateTime utc) => utc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+
+    [Fact]
+    public void A_call_within_its_limit_reads_its_seconds_from_the_clock_and_its_start()
+    {
+        var (text, hung) = SessionNotes.Running("feature_list", Start, Start.AddSeconds(12.34), 50, null, null, false);
+        Assert.Equal($"feature_list (12.3 s, started {Local(Start)})", text);
+        Assert.False(hung);
+    }
+
+    [Fact]
+    public void A_call_past_its_limit_with_SOLIDWORKS_idle_since_reads_hung()
+    {
+        // The finding's case: 50 s limit, read at 175 s, SOLIDWORKS' CPU time unchanged since the limit, no dialog.
+        var (text, hung) = SessionNotes.Running("feature_list", Start, Start.AddSeconds(175), 50, Start.AddSeconds(50),
+            TimeSpan.FromSeconds(0.03), false);
+        Assert.True(hung, text);
+        Assert.Equal($"feature_list (175.0 s, started {Local(Start)}; past its 50 s limit, SOLIDWORKS used 0.03 s of CPU in the last 125 s: hung)", text);
+        Assert.Contains("'feature_list' is hung", SessionNotes.HungNote("feature_list"));
+    }
+
+    [Fact]
+    public void A_call_past_its_limit_that_SOLIDWORKS_works_on_is_not_hung()
+    {
+        var (text, hung) = SessionNotes.Running("asm_interference", Start, Start.AddSeconds(175), 50, Start.AddSeconds(50),
+            TimeSpan.FromSeconds(110), false);
+        Assert.False(hung, text);
+        Assert.EndsWith("SOLIDWORKS used 110.00 s of CPU in the last 125 s)", text);
+    }
+
+    [Theory]
+    [InlineData(20, 0.0, false, "under HungAfter since the read")]
+    [InlineData(125, 0.0, true, "a dialog is up")]
+    [InlineData(125, 0.7, false, "0.56 % of a core: over IdleCpuShare")]
+    public void A_call_past_its_limit_is_not_called_hung_too_soon(double since, double cpuS, bool dialog, string why)
+    {
+        var (text, hung) = SessionNotes.Running("x", Start, Start.AddSeconds(50 + since), 50, Start.AddSeconds(50),
+            TimeSpan.FromSeconds(cpuS), dialog);
+        Assert.False(hung, $"{why}: {text}");
+    }
+
+    [Fact]
+    public void A_call_past_its_limit_with_its_CPU_unread_or_from_another_process_says_only_the_limit()
+    {
+        var unread = SessionNotes.Running("x", Start, Start.AddSeconds(175), 50, null, null, false);
+        Assert.Equal(($"x (175.0 s, started {Local(Start)}; past its 50 s limit)", false), unread);
+        // A restarted SOLIDWORKS under the same pid reads less CPU than at the limit.
+        Assert.False(SessionNotes.Running("x", Start, Start.AddSeconds(175), 50, Start.AddSeconds(50), TimeSpan.FromSeconds(-3), false).Hung);
+    }
 }
