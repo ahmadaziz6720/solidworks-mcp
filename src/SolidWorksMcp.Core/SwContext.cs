@@ -30,6 +30,7 @@ internal sealed class SwContext
     private bool _selfCleanAtBind; // the document's stamp matched the server's record before the call (S57; reads too, S81)
     private List<(DocumentRegistry.Entry Entry, int Stamp)>? _othersCleanAtBind; // other documents likewise (S57, S81)
     private bool? _noUndoStep; // writes: set by NoUndoStep
+    private (bool Dirty, int Stamp, bool Held, bool MayEdit)? _flagAtBind; // reads: the save flag at the start (S251)
 
     /// <summary>
     /// For a write that leaves no SOLIDWORKS undo step: doc_undo's count of server steps stays as it was (or restarts at 0
@@ -146,10 +147,14 @@ internal sealed class SwContext
             // with a stamp on record that nobody changed since, so a read never takes in a change made before it.
             try
             {
-                _selfCleanAtBind = entry.StampSeen is int s0 && s0 == doc.GetUpdateStamp();
+                int stamp = doc.GetUpdateStamp();
+                _selfCleanAtBind = entry.StampSeen is int s0 && s0 == stamp;
                 _othersCleanAtBind = CleanOthers(entry);
+                // S251: the save flag at the start, to name a read that sets it.
+                bool dirty = doc.GetSaveFlag();
+                _flagAtBind = (dirty, stamp, SaveFlag.OnlyFrom(entry.FlagOnlyFrom, dirty, stamp) is not null, options.MayEdit);
             }
-            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { _selfCleanAtBind = false; /* a check, not the call's work */ }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { _selfCleanAtBind = false; _flagAtBind = null; /* a check, not the call's work */ }
         }
         _doc = doc;
     }
@@ -160,8 +165,9 @@ internal sealed class SwContext
     /// </summary>
     internal void AfterWrite()
     {
-        if (Access == DocAccess.Read) { SeeSelf(); return; }
+        if (Access == DocAccess.Read) { SeeSelf(); NoteFlag(); return; }
         if (Access != DocAccess.Write || _doc is null) return;
+        DropFlagNote();
         // S54: equations left by a deleted feature that this call gave a dimension again, by a new name or a rename.
         if (_unboundAtBind is { Count: > 0 } unbound)
             try { Services.EquationBindings.WarnBound(this, _doc, unbound); }
@@ -207,7 +213,48 @@ internal sealed class SwContext
     /// start keeps its warning.
     /// doc_undo still holds to <see cref="DocumentRegistry.Entry.StampAfterLastOp"/>, the last completed change.
     /// </summary>
-    internal void AfterFailedWrite() => SeeSelf();
+    internal void AfterFailedWrite()
+    {
+        SeeSelf();
+        if (Access == DocAccess.Read) NoteFlag();
+        else if (Access == DocAccess.Write) DropFlagNote();
+    }
+
+    /// <summary>
+    /// S251: after a read, the save flag it set with no change on record is named as set by this call
+    /// (<see cref="SaveFlag.AfterRead"/>); a read that moved the stamp or may edit drops the name.
+    /// </summary>
+    private void NoteFlag()
+    {
+        if (_flagAtBind is not { } at || _doc is null) return;
+        try
+        {
+            if (Documents.Find(_doc) is not { } e) return;
+            e.FlagOnlyFrom = SaveFlag.AfterRead(e.FlagOnlyFrom, at.Held, at.Dirty, at.Stamp, _doc.GetSaveFlag(), _doc.GetUpdateStamp(),
+                Op.Name, at.MayEdit);
+        }
+        catch { /* the document may have been closed, or SOLIDWORKS lost */ }
+    }
+
+    /// <summary>S251: a write of the server's, done or failed, is a change: the bound document's flag is no longer only a read's.</summary>
+    private void DropFlagNote()
+    {
+        try { if (_doc is not null && Documents.Find(_doc) is { } e) e.FlagOnlyFrom = null; }
+        catch { /* the document may have been closed */ }
+    }
+
+    /// <summary>
+    /// S251: names <paramref name="by"/> as what set <paramref name="d"/>'s save flag when it reads dirty now, for a call that
+    /// changes nothing the document saves (doc_open's opening; S139 may record a save or an export so).
+    /// </summary>
+    internal void FlagSetBy(IModelDoc2 d, string by)
+    {
+        try
+        {
+            if (d.GetSaveFlag()) Documents.Track(d).FlagOnlyFrom = (by, d.GetUpdateStamp());
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* a note, not the call's work */ }
+    }
 
     /// <summary>The bound document's stamp, when it was clean at the bind, and the other clean ones', put on record as seen.</summary>
     private void SeeSelf()

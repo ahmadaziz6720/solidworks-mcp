@@ -203,6 +203,7 @@ public sealed class OpenService(SwSession session)
         ctx.Documents.Target = doc;
         var opened = ctx.Documents.Track(doc);
         opened.StampAfterLastOp = doc.GetUpdateStamp();
+        ctx.FlagSetBy(doc, SaveFlag.Opened); // S251: an assembly with a component file missing opens dirty
         // The documents it loaded as references (a drawing's model, an assembly's parts) show in doc_list as foreign: say
         // which document brought them in, and doc_close of it may close them too (S27).
         foreach (var r in ctx.App.Documents().Where(x => !ReferenceEquals(x, doc) && !DocLocator.SameDoc(x, doc) &&

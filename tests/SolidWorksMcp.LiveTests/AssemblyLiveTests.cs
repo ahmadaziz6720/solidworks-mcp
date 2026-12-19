@@ -3194,6 +3194,61 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_save_flag_set_only_by_asm_interference_or_by_the_opening_is_named_until_a_change()
+    {
+        // S251, probed 2026-12-20: SOLIDWORKS marks an assembly changed when its interference check ends (Done), and an
+        // assembly opened with a component file missing reads dirty at once; doc_list, sw_status and doc_close said "dirty"
+        // and nothing more, so a check could not tell its own reads from a change. The flag itself is left as it is.
+        var a = await CubeAsync("s251A");
+        var b = await CubeAsync("s251B");
+        await Docs.CloseAsync(a.Doc, false, false);
+        await Docs.CloseAsync(b.Doc, false, false);
+        string asm = await NewAssemblyAsync("s251_asm");
+        string ca = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;
+        string cb = (await InsertAsync(asm, b.Path, [10, 0, 0], fixedState: false)).Component.Name;
+        string mateDim = (await Mate(asm, "distance", Plane(ca, "right"), Plane(cb, "right"), 10)).Mate.Dimension!;
+        string asmPath = Path.Combine(_dir, $"s251_asm_{_tag}.sldasm");
+        await Docs.SaveAsync(asm, "as", asmPath, overwrite: false);
+        async Task<DocInfo> Listed() => (await Docs.ListAsync()).Documents.Single(d => d.Handle == asm);
+        Assert.False((await Listed()).Dirty);
+
+        await Asm.InterferenceAsync(asm);
+        var l = await Listed();
+        Assert.True(l.Dirty);
+        Assert.True(l.DirtyOnlyFrom?.Contains("asm_interference") == true, $"doc_list: dirty {l.Dirty}, dirtyOnlyFrom '{l.DirtyOnlyFrom}'");
+        var st = (await new SessionService(S).StatusAsync()).Documents!.Single(d => d.Handle == asm);
+        Assert.Contains("asm_interference", st.DirtyOnlyFrom ?? "");
+        var refused = await Assert.ThrowsAsync<SwException>(() => Docs.CloseAsync(asm, false, false));
+        Assert.Equal(ErrorCodes.Dirty, refused.Code);
+        Assert.Contains("asm_interference", refused.Message);
+        await Asm.InterferenceAsync(asm); // a second read keeps it
+        Assert.Contains("asm_interference", (await Listed()).DirtyOnlyFrom ?? "");
+
+        // The server's own change drops it; so does a change outside the server after the read.
+        await Set(new AsmComponentSetRequest { Doc = asm, Component = cb, Fixed = true });
+        l = await Listed();
+        Assert.True(l.Dirty);
+        Assert.Null(l.DirtyOnlyFrom);
+        await Docs.SaveAsync(asm, "inPlace", null, overwrite: false);
+        await Asm.InterferenceAsync(asm);
+        await TestHooks.SetDimensionRawAsync(S, asm, mateDim, 15, asUser: true);
+        l = await Listed();
+        Assert.True(l.Dirty);
+        Assert.Null(l.DirtyOnlyFrom);
+
+        // The opening: a component's file missing.
+        await Docs.SaveAsync(asm, "inPlace", null, overwrite: false);
+        await Docs.CloseAsync(asm, false, false);
+        File.Move(b.Path, b.Path + ".moved");
+        var o = await new OpenService(S).OpenAsync(asmPath, true, null);
+        _asms.Add(o.Document.Handle);
+        Assert.True(o.Document.Dirty);
+        Assert.Contains("doc_open", o.Document.DirtyOnlyFrom ?? "");
+        var closed = await Docs.CloseAsync(o.Document.Handle, false, false);
+        Assert.Contains("doc_open", closed.Message);
+    }
+
+    [Fact]
     public async Task Dimension_set_through_an_assembly_names_the_component_the_volume_and_the_part_it_changed()
     {
         // S49: a component's dimension set through its assembly came back as 'D1@Boss-Extrude1', without the component (two

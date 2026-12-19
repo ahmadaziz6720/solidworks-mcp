@@ -1,0 +1,36 @@
+namespace SolidWorksMcp.Core.Documents;
+
+/// <summary>
+/// S251: a document's save flag set with no change on record, by a call of this server's that changes nothing it saves.
+/// SOLIDWORKS 2023 sets it when an assembly's interference check ends (IInterferenceDetectionManager.Done, VERIFIED
+/// 2026-12-20, its update stamp unchanged) and on the opening of an assembly with a component file missing. The API clears
+/// the flag only by a save, and a wrong clear would lose a user's edit, so the server says what set it instead.
+/// </summary>
+internal static class SaveFlag
+{
+    /// <summary>What doc_open records of a document that reads changed as soon as it opened.</summary>
+    public const string Opened = "this server's doc_open (it read changed as soon as it opened)";
+
+    /// <summary>What a read call records when it set the flag: its name.</summary>
+    public static string Read(string call) => $"this server's {call} (a read)";
+
+    /// <summary>
+    /// The call that alone set the flag, while the record holds: the document still dirty and its update stamp the one the
+    /// call left (a change by anyone since moves it). Null otherwise.
+    /// </summary>
+    public static string? OnlyFrom((string By, int Stamp)? record, bool dirty, int stamp) =>
+        dirty && record is { } r && r.Stamp == stamp ? r.By : null;
+
+    /// <summary>
+    /// The record after a read call (S251): <paramref name="dirtyBefore"/> / <paramref name="stampBefore"/> at its start,
+    /// <paramref name="held"/> whether the record held then. A read that moved the stamp (a rebuild inside it) or that may
+    /// change the document (vba_run, <paramref name="mayEdit"/>) is no longer "only a read": the record goes.
+    /// </summary>
+    public static (string By, int Stamp)? AfterRead((string By, int Stamp)? record, bool held, bool dirtyBefore, int stampBefore,
+        bool dirty, int stamp, string call, bool mayEdit)
+    {
+        if (!dirty || mayEdit || stamp != stampBefore) return null;
+        if (!dirtyBefore) return (Read(call), stamp);
+        return held ? record : null;
+    }
+}

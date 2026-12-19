@@ -1,0 +1,48 @@
+using SolidWorksMcp.Core.Documents;
+using Xunit;
+
+namespace SolidWorksMcp.UnitTests;
+
+/// <summary>
+/// S251: a save flag set by a call of the server's that changes nothing it saves is named while the document stays dirty
+/// and its update stamp reads as the call left it; a read that moved the stamp or may edit is not named.
+/// </summary>
+public class SaveFlagTests
+{
+    private const string Call = "asm_interference";
+
+    [Fact]
+    public void A_read_that_set_the_flag_without_moving_the_stamp_is_named()
+    {
+        var r = SaveFlag.AfterRead(null, held: false, dirtyBefore: false, stampBefore: 106, dirty: true, stamp: 106, Call, mayEdit: false);
+        Assert.Equal((SaveFlag.Read(Call), 106), r);
+        Assert.Contains(Call, SaveFlag.OnlyFrom(r, true, 106));
+    }
+
+    [Fact]
+    public void A_read_that_moved_the_stamp_or_may_edit_or_left_it_clean_is_not_named()
+    {
+        Assert.Null(SaveFlag.AfterRead(null, false, false, 106, true, 107, Call, false)); // a rebuild inside it
+        Assert.Null(SaveFlag.AfterRead(null, false, false, 106, true, 106, "vba_run", true));
+        Assert.Null(SaveFlag.AfterRead(null, false, false, 106, false, 106, Call, false));
+    }
+
+    [Fact]
+    public void A_flag_already_set_keeps_its_name_only_while_it_held()
+    {
+        (string, int)? held = (SaveFlag.Opened, 107);
+        Assert.Equal(held, SaveFlag.AfterRead(held, held: true, dirtyBefore: true, 107, true, 107, Call, false));
+        // Dirty at the start from something not on record (an edit): a read does not take it in.
+        Assert.Null(SaveFlag.AfterRead(null, held: false, dirtyBefore: true, 107, true, 107, Call, false));
+        Assert.Null(SaveFlag.AfterRead(held, held: false, dirtyBefore: true, 108, true, 108, Call, false));
+    }
+
+    [Fact]
+    public void A_change_since_or_a_save_ends_the_name()
+    {
+        (string, int)? r = (SaveFlag.Read(Call), 106);
+        Assert.Null(SaveFlag.OnlyFrom(r, dirty: true, stamp: 107)); // changed since
+        Assert.Null(SaveFlag.OnlyFrom(r, dirty: false, stamp: 106)); // saved
+        Assert.Null(SaveFlag.OnlyFrom(null, dirty: true, stamp: 106));
+    }
+}

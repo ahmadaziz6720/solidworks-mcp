@@ -91,7 +91,7 @@ public sealed class AutomationService(SwSession session)
                 try { File.Delete(macro); } catch { /* temp */ }
                 try { File.Delete(outFile); } catch { /* temp */ }
             }
-        }, RunOptions.Read(doc) with { Timeout = timeout, DialogRules = [DialogRules.VbaRuntimeError], OptionalDoc = true }, ct);
+        }, RunOptions.Read(doc) with { Timeout = timeout, DialogRules = [DialogRules.VbaRuntimeError], OptionalDoc = true, MayEdit = true }, ct);
     }
 
     /// <summary>

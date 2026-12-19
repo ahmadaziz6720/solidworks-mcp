@@ -85,6 +85,12 @@ internal sealed class DocumentRegistry
         /// still reads so, nothing has rebuilt or changed it since, and SOLIDWORKS' constrained status is that of before.
         /// </summary>
         public int? OpenedNeedingRebuild { get; set; }
+        /// <summary>
+        /// S251: the save flag set by a call of this server's that changes nothing it saves (a read: asm_interference; or
+        /// doc_open's opening), named, and the update stamp it left. Holds while the flag stays set and the stamp reads so
+        /// (<see cref="SaveFlag.OnlyFrom"/>); a write of the server's drops it. The flag itself is never cleared.
+        /// </summary>
+        public (string By, int Stamp)? FlagOnlyFrom { get; set; }
         /// <summary>What doc_list and sw_status report: owned | adopted | foreign, or readOnly.</summary>
         public string Access => ReadOnly ? "readOnly" : Class.ToString().ToLowerInvariant();
     }

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S251, S254 to S256, S258 to S262, S264 to S266, S270 to S272.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S139, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S193, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S236, S239 to S250, S254 to S256, S258 to S262, S264 to S266, S270 to S272.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1359,8 +1359,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S150 (b): committed (S274, S150 closed; pid and start read after the attach, `otherSolidWorks` listing the rest; the wrong-start case held by unit tests only, the live test's stand-in process listed first anyway; Sonnet, 157k tokens, 6.5 min, 67 calls; d585322)
 - [x] S60 (e): committed (S275; fields in MB, the warning in `warnings`, the plan's thresholds as written; the warning not made live; Sonnet, 115k tokens, 4 min, 30 calls; a5a24bb)
 - [x] S81: committed (the three reads named did not move the stamp here, `vba_run` did; a read now records, as seen only, the stamp of documents clean at its bind; the plan's test kept as a guard; default model, 199k tokens, 12.5 min, 95 calls; 835e8f9)
-- [x] S267: committed (the discard's stamp was already the server's; the fault was `doc_undo`'s refusal, now `NOT_SUPPORTED` naming the discard by an `EndsAt` in the undo record; default model, 148k tokens, 7 min, 59 calls)
-- [ ] S251: probed
+- [x] S267: committed (the discard's stamp was already the server's; the fault was `doc_undo`'s refusal, now `NOT_SUPPORTED` naming the discard by an `EndsAt` in the undo record; default model, 148k tokens, 7 min, 59 calls; 8382e98)
+- [x] S251: probed (found: `asm_interference`'s `Done()` sets the save flag, the stamp unchanged, and an assembly with a missing component opens dirty; the other reads set nothing, the pending-rebuild open and another configuration's insert not reproduced; the flag kept and named as `dirtyOnlyFrom`, `SwContext.FlagSetBy` left for S139; the subagent cut by the 5-hour usage limit and resumed by `SendMessage` after its reset; default model, the resumed half 234k tokens, 8.5 min, 46 calls)
 - [ ] S139: probed
 - [ ] S149 (b) and (c): committed
 - [ ] S177 (a) and (b): committed
@@ -4708,35 +4708,6 @@ document. Also: `doc_open {configuration}` of another configuration just after c
 file crashed SOLIDWORKS once (`NOT_CONNECTED` after 14.6 s); after a restart the same call took
 16 s.
 
-### S251 - Reads and inserts leave documents dirty with no edit made, so a check cannot tell its own reads from a change - OPEN 2026-12-18
-
-Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 12; "a read-only check of
-a large assembly", points 6 and 18; "a second read-only check", points 4 and 8), 2026-12-16
-("library finishes", point 6; "a second read-only check of the same subassembly", point 1)
-(build `20261214-135811`) and 2026-12-17 ("two bought-part placeholders", point 5; "a length
-configuration", point 2) (build `20261217-164952`); bears on S81, S139 and S60 (a). Documents
-read `dirty:true` after `asm_interference`, `model_measure`, `view_screenshot` or `edge_list`
-only; `doc_open` of a large assembly returned it dirty at once, and its close said "unsaved
-changes discarded"; `asm_insert` or `asm_component_set` of a part in another configuration left
-the part dirty, so each later insert warned "has unsaved changes".
-
-Proposed: a probe of which call sets the flag; then a read gives it back as it found it, or the
-result and `doc_close` say that only reads or the opening set it. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7), build
-`20261217-164952`: an assembly just saved by the server, and one opened read-only, each read
-`dirty:true` after `asm_interference` calls only.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 16), builds
-up to `20261218-122110`: documents dirty after reads alone; `doc_close` refused `DIRTY` right
-after a clean save with only reads between; `doc_rebuild {force:true}` on 420 components left
-about 190 referenced documents dirty and listed each, twice (some 25 000 characters), while the
-save wrote the top file alone (read by file times).
-Met again 2026-12-20 (findings 2026-12-20, the scenario test of group 5, point 5), build
-`20261220-020103`: the two-hinge-part assembly opened read-only read `dirty: true` at close
-after one `asm_interference` (no `rebuilt` in its result).
-
 ### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - OPEN 2026-12-18
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 17) (build
@@ -5659,5 +5630,103 @@ new, `UndoLedgerTests.A_discard_ends_the_stack_through_later_steps_until_someone
 `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
 Made stricter: none; `doc_undo` after a discard refuses as before, with `NOT_SUPPORTED` for
 `NOT_OWNED` and a text that says what happened.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S251 - Reads and inserts leave documents dirty with no edit made, so a check cannot tell its own reads from a change - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 12; "a read-only check of
+a large assembly", points 6 and 18; "a second read-only check", points 4 and 8), 2026-12-16
+("library finishes", point 6; "a second read-only check of the same subassembly", point 1)
+(build `20261214-135811`) and 2026-12-17 ("two bought-part placeholders", point 5; "a length
+configuration", point 2) (build `20261217-164952`); bears on S81, S139 and S60 (a). Documents
+read `dirty:true` after `asm_interference`, `model_measure`, `view_screenshot` or `edge_list`
+only; `doc_open` of a large assembly returned it dirty at once, and its close said "unsaved
+changes discarded"; `asm_insert` or `asm_component_set` of a part in another configuration left
+the part dirty, so each later insert warned "has unsaved changes".
+
+Proposed: a probe of which call sets the flag; then a read gives it back as it found it, or the
+result and `doc_close` say that only reads or the opening set it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7), build
+`20261217-164952`: an assembly just saved by the server, and one opened read-only, each read
+`dirty:true` after `asm_interference` calls only.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 16), builds
+up to `20261218-122110`: documents dirty after reads alone; `doc_close` refused `DIRTY` right
+after a clean save with only reads between; `doc_rebuild {force:true}` on 420 components left
+about 190 referenced documents dirty and listed each, twice (some 25 000 characters), while the
+save wrote the top file alone (read by file times).
+Met again 2026-12-20 (findings 2026-12-20, the scenario test of group 5, point 5), build
+`20261220-020103`: the two-hinge-part assembly opened read-only read `dirty: true` at close
+after one `asm_interference` (no `rebuilt` in its result).
+Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6: the save flag and update stamp of
+each document after each call, the documents saved again between. Two 20 mm cubes and their
+assembly, the parts open in their own windows, then loaded only by the assembly with a mate:
+`asm_interference` set the assembly's flag every time, its stamp unchanged (or moved by its own
+rebuild after a part changed); `model_measure`, `view_screenshot`, `edge_list`,
+`asm_component_list`, on the assembly and on a part, set none, nor with lightweight components.
+Step by step through the interference detection manager: getting it, its options read, set to the
+same or other values and restored, `GetInterferenceCount`, `GetInterferences` left the flag clear;
+its `Done` set it, the stamp unchanged. `doc_open` (and `readOnly`) of an assembly whose component
+file is missing: dirty at once, the stamp moved by the open. Not reproduced: the open of an assembly
+waiting for a rebuild (a part changed and saved while it was closed: clean), and `asm_insert` or
+`asm_component_set` of a part in another configuration leaving the part dirty (the assembly only,
+which those writes change).
+Cause: SOLIDWORKS sets the flag when an interference check ends (`Done`, which the check needs) and
+on the opening of an assembly with a missing component file; the API clears it only by a save, and
+nothing the server returned said where it came from.
+Fix: the document's record holds what set the flag with no change (`Entry.FlagOnlyFrom`, the call
+and the stamp it left, rules in `SaveFlag`, interop-free): a read call that finds the flag clear and
+leaves it set with the stamp unchanged records itself (`SwContext.NoteFlag`), a later read keeps the
+record while it held; `doc_open` records its opening (`SwContext.FlagSetBy`, which S139 can call for
+a drawing's save as or export). A write of the server's, done or failed, drops it, as does a read
+that moved the stamp; `vba_run` never records (`RunOptions.MayEdit`, new). While the document stays
+dirty and its stamp reads so, `doc_list`, `sw_status` and every document result give
+`dirtyOnlyFrom` ("this server's asm_interference (a read)", "this server's doc_open (it read changed
+as soon as it opened)"), and `doc_close` adds "Its save flag was set only by …, with no change on
+record since." to its `DIRTY` refusal and to its message after a close without save. The flag is not
+touched. `docs/DESIGN.md` §3.7.
+Decided 2026-12-20 by the run, not the owner: the flag named, not cleared, and `doc_close`'s `DIRTY`
+refusal kept, because the plan says so (a wrong clear loses an edit) and the name with "no change on
+record since" says only what the server saw.
+Decided 2026-12-20 by the run, not the owner: a read that moved the stamp (a rebuild inside it) is not
+named, because the rebuilt model is a change a save keeps; `asm_interference`'s `checks` already say
+when its rebuild left the assembly unsaved.
+Decided 2026-12-20 by the run, not the owner: only the bound document is watched, not every open one,
+because no read here set another document's flag and a read of each document's flag on every call
+costs a COM call per open document (S238).
+Decided 2026-12-20 by the run, not the owner: the item moved to Waiting whole, the plan's other cases
+not reproduced, because the record covers any read that sets the flag with no change and the
+scenario test of the group 6 build is where a session's assembly meets them; met again there (a
+document dirty after a read with no `dirtyOnlyFrom`, or a part left dirty by an insert), it comes
+back to Open with `doc_list` before and after the call. `doc_rebuild {force:true}` listing about 190
+documents twice is S149 (c)'s.
+Test before: `AssemblyLiveTests.A_save_flag_set_only_by_asm_interference_or_by_the_opening_is_named_until_a_change`
+(two cubes loaded only by their assembly, a distance mate, saved; `asm_interference`, then `doc_list`,
+`sw_status`, `doc_close`; a second check; the server's `asm_component_set` and a change outside the
+server drop the name; the assembly opened read-only with a component file missing, then closed)
+failed: "doc_list: dirty True, dirtyOnlyFrom ''".
+Tests after: live, 18/18: the one above; `AssemblyLiveTests`
+`A_save_after_the_servers_own_reads_and_configuration_switch_does_not_read_as_the_users_change`,
+`A_change_through_a_document_an_assembly_loads_does_not_read_as_the_users`,
+`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
+`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
+`Interference_of_two_overlapping_cubes_is_4000_mm3_and_none_when_they_only_touch`,
+`Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension`;
+`FeatureManagementLiveTests.A_write_after_the_servers_own_vba_run_and_reads_does_not_read_as_the_users_change`,
+`The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users`; `ExportLiveTests`
+`A_read_only_open_is_reported`, `A_read_only_document_that_got_dirty_closes_without_discard`,
+`A_file_that_is_already_open_is_not_reopened_and_keeps_its_access`,
+`A_saved_part_reopens_as_owned_target_with_its_geometry`; `M0LiveTests`
+`Vba_captures_output_errors_and_syntax_failures`, `Foreign_documents_are_read_only`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`;
+`PropertiesLiveTests.Foreign_documents_can_be_read_but_not_changed`;
+`SketchEditLiveTests.Undo_after_a_discard_says_the_undo_stack_ends_there_and_the_discard_is_the_servers`.
+Unit tests 447/447 (four new, `SaveFlagTests`); `check_repo` ok. Not run: `--check-catalog` and the
+catalog test (no description changed).
+Made stricter: none; a result field and a sentence in `doc_close`'s text, the flag and the refusal as
+they were.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

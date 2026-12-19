@@ -262,6 +262,11 @@ call. They come back in `warnings[]`.
 - **Close.** It closes by identity: it refuses when two open documents share the title, and it reports any other
   document that disappeared. A dirty document needs `save:true` or `discard:true`. Foreign documents are never
   closed, and the user's documents are never discarded. Nothing is closed at shutdown.
+- **A save flag set by no change.** SOLIDWORKS marks an assembly changed when its interference check ends, and opens an
+  assembly with a component file missing as changed. The flag is never cleared (only a save clears it, and a wrong clear
+  would lose an edit): a read call that sets it with the update stamp unchanged, and `doc_open`'s opening, are named as
+  `dirtyOnlyFrom` (`doc_list`, `sw_status`, a document result) and in `doc_close`'s text, while the document stays dirty
+  and its stamp reads so; a write of the server's drops the name, and `vba_run` never gives it.
 - **Persistence.** The registry is persisted per SolidWorks session (`registry-<swPid>-<swStartTicks>.json`), so a
   restarted server re-claims what it created.
 - **Undo.** `doc_undo` is allowed only when the document's update stamp still equals the one recorded after the server's

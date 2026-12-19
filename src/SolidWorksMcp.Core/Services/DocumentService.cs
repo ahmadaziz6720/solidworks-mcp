@@ -16,6 +16,11 @@ public sealed class DocInfo
     public string? Path { get; init; }
     public required string Type { get; init; }
     public bool Dirty { get; init; }
+    /// <summary>
+    /// S251: dirty with no change on record: what set the save flag, a call of this server's that changes nothing it saves
+    /// (asm_interference, whose check SOLIDWORKS ends by marking the assembly changed) or doc_open's opening. Null otherwise.
+    /// </summary>
+    public string? DirtyOnlyFrom { get; init; }
     /// <summary>owned | adopted | foreign (the user's) | readOnly (doc_open readOnly); foreign and readOnly are not changed by the server.</summary>
     public required string Access { get; init; }
     public bool Active { get; init; }
@@ -401,9 +406,11 @@ public sealed class DocumentService(SwSession session)
             if (entry.Class == DocClass.Foreign)
                 throw new SwException(ErrorCodes.NotOwned, $"'{info.Title}' is the user's document; the server doesn't close it.",
                     "Leave it open, or ask the user to close it.");
+            // S251: a flag set only by a read of the server's or by the opening is named.
+            string only = dirty && info.DirtyOnlyFrom is { } by ? $"Its save flag was set only by {by}, with no change on record since." : "";
             bool readOnlyDiscard = dirty && !save && !discard && entry.Class == DocClass.Owned && OpenService.SafeReadOnly(target);
             if (dirty && !save && !discard && !readOnlyDiscard)
-                throw new SwException(ErrorCodes.Dirty, $"'{info.Title}' has unsaved changes.",
+                throw new SwException(ErrorCodes.Dirty, $"'{info.Title}' has unsaved changes.{(only.Length > 0 ? " " + only : "")}",
                     "Pass save=true to save first, or discard=true to throw the changes away.");
             if (dirty && discard && entry.Class != DocClass.Owned)
                 throw new SwException(ErrorCodes.NotOwned, $"'{info.Title}' belongs to the user; the server never discards its changes.",
@@ -441,9 +448,9 @@ public sealed class DocumentService(SwSession session)
             {
                 Doc = title,
                 Document = info,
-                Message = readOnlyDiscard
+                Message = (readOnlyDiscard
                     ? $"Closed '{title}'. It was opened read-only, so its unsaved changes were discarded (they could not be saved in place)."
-                    : $"Closed '{title}'.",
+                    : $"Closed '{title}'.") + (only.Length > 0 && !save ? " " + only : ""),
                 DiscardedChanges = dirty && !save ? true : null,
                 NowActive = now is null ? null : ctx.Title(now),
             };
@@ -458,13 +465,15 @@ public sealed class DocumentService(SwSession session)
         string? cfg = null;
         try { cfg = d.ConfigurationManager?.ActiveConfiguration?.Name; } catch { /* drawings */ }
         string path = DocumentRegistry.SafePath(d);
+        bool dirty = d.GetSaveFlag();
         return new DocInfo
         {
             Handle = entry.Handle,
             Title = ctx.Title(d),
             Path = path.Length == 0 ? null : path,
             Type = SwContext.TypeName(d.GetType()),
-            Dirty = d.GetSaveFlag(),
+            Dirty = dirty,
+            DirtyOnlyFrom = dirty && entry.FlagOnlyFrom is not null ? SaveFlag.OnlyFrom(entry.FlagOnlyFrom, dirty, d.GetUpdateStamp()) : null,
             Access = entry.Access,
             Active = active is not null && DocLocator.SameDoc(active, d),
             Target = ctx.Documents.Target is not null && DocLocator.SameDoc(ctx.Documents.Target, d),

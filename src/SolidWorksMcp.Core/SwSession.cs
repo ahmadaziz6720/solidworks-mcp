@@ -42,6 +42,12 @@ public sealed record RunOptions
     /// </summary>
     public bool Unrecorded { get; init; }
 
+    /// <summary>
+    /// With <see cref="DocAccess.Read"/>: the call may change the document (vba_run), so a save flag it sets is not named as
+    /// set by a read (S251).
+    /// </summary>
+    public bool MayEdit { get; init; }
+
     public static RunOptions Read(string? doc = null) => new() { Access = DocAccess.Read, Doc = doc };
     public static RunOptions Write(string? doc = null) => new() { Access = DocAccess.Write, Doc = doc };
 }
