@@ -2291,6 +2291,43 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(2, (await Asm.MateListAsync(asm, 100, 0)).Total);
     }
 
+    [Fact]
+    public async Task Suppress_with_configs_all_names_the_other_configurations_it_changed()
+    {
+        // S272: feature_suppress_set {configs:'all'} gave the active configuration's 'previous' only, no word of the others.
+        var a = await CubeAsync("cfgSupA");
+        var b = await CubeAsync("cfgSupB");
+        string asm = await NewAssemblyAsync("asm_cfg_suppress");
+        string na = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;
+        string nb = (await InsertAsync(asm, b.Path, [37, 23, -15])).Component.Name;
+        var props = new PropertiesService(S);
+        var fm = new FeatureManagementService(S);
+        string first = (await props.ConfigListAsync(asm)).Active;
+        await props.ConfigAddAsync(asm, "Second", activate: false);
+        var mate = (await Asm.MateAddAsync(new AsmMateRequest
+        {
+            Doc = asm, Type = "coincident", A = Plane(na, "front"), B = Plane(nb, "front"), Configs = "this",
+        })).Mate.Name; // active in the first configuration, suppressed in 'Second'
+
+        // 'all' unsuppress from the first, where the mate is active: 'previous' is false, and 'Second' is named as changed.
+        var on = await fm.SuppressAsync(asm, [mate], false, "all");
+        Assert.False(on.Features[0].Suppressed);
+        Assert.False(on.Features[0].Previous);
+        Assert.Equal(["Second"], on.ChangedIn!);
+        Assert.Contains(on.Warnings ?? [], w => w.Contains("'Second'") && w.Contains("previous"));
+
+        // Already active in both: nothing changed anywhere, nothing named.
+        var same = await fm.SuppressAsync(asm, [mate], false, "all");
+        Assert.Null(same.ChangedIn);
+        Assert.DoesNotContain(same.Warnings ?? [], w => w.Contains("'Second'"));
+
+        // Suppressed in both: 'Second' named again. With 'this' no other configuration is named.
+        var off = await fm.SuppressAsync(asm, [mate], true, "all");
+        Assert.True(off.Features[0].Suppressed);
+        Assert.Equal(["Second"], off.ChangedIn!);
+        Assert.Null((await fm.SuppressAsync(asm, [mate], false, "this")).ChangedIn);
+    }
+
     // ------------------------------------------------------------------ asm_component_move
 
     [Fact]

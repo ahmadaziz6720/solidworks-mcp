@@ -128,6 +128,8 @@ public sealed class FeatureSuppressResult : ToolResult
     /// <summary>this | all.</summary>
     public required string Configs { get; init; }
     public required IReadOnlyList<SuppressionChange> Features { get; init; }
+    /// <summary>S272: with configs 'all', the other configurations where a feature's state changed ('Features' reads the active one).</summary>
+    public IReadOnlyList<string>? ChangedIn { get; init; }
     /// <summary>Other features whose state changed with them (dependents follow a suppressed parent).</summary>
     public IReadOnlyList<string>? AlsoChanged { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
@@ -737,6 +739,7 @@ public sealed partial class FeatureManagementService(SwSession session)
             var ordered = suppressed ? targets.OrderByDescending(Pos).ToList() : targets.OrderBy(Pos).ToList();
             int action = suppressed ? (int)swFeatureSuppressionAction_e.swSuppressFeature : (int)swFeatureSuppressionAction_e.swUnSuppressFeature;
             var previous = targets.ToDictionary(SafeId, t => stateBefore.TryGetValue(SafeId(t), out var s) ? s.Suppressed : IsSuppressed(t));
+            var configsBefore = cfg == 2 ? ConfigStates(d, targets) : null; // S272: each configuration's state, to name what changed
             var changed = new List<IFeature>();
             foreach (var t in ordered)
             {
@@ -770,17 +773,59 @@ public sealed partial class FeatureManagementService(SwSession session)
                 .Where(kv => !targetIds.Contains(kv.Key) && stateBefore.TryGetValue(kv.Key, out var b) && b.Suppressed != kv.Value.Suppressed)
                 .Select(kv => kv.Value.Name).ToList();
             WarnNewErrors(ctx, d, errorsBefore);
+            var changedIn = ConfigsChanged(d, configsBefore, targets);
+            if (changedIn.Count > 0)
+                ctx.Warn($"Also {(suppressed ? "suppressed" : "unsuppressed")} in {Quote(changedIn)} (configs 'all'); " +
+                         "'previous' is the active configuration's state only.");
             bool part = IsPart(d);
             return new FeatureSuppressResult
             {
                 Doc = ctx.Title(d),
                 Configs = FeatureManagementLogic.ConfigsName(cfg),
+                ChangedIn = changedIn.Count == 0 ? null : changedIn,
                 Features = targets.Select(t => new SuppressionChange { Name = t.Name, Previous = previous[SafeId(t)], Suppressed = IsSuppressed(t) }).ToList(),
                 AlsoChanged = also.Count == 0 ? null : also,
                 VolumeDeltaMm3 = part ? Units.Mm3(after.Volume - before.Volume) : null,
                 Model = part ? after.ToState() : null,
             };
         }, RunOptions.Write(doc) with { Timeout = LongTimeout }, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// S272: the suppression of each target in each configuration (IsSuppressed2 with one name at a time: asked for several
+    /// it answers in the document's order), or null for one configuration or when a state cannot be read.
+    /// </summary>
+    private static Dictionary<string, bool[]>? ConfigStates(IModelDoc2 d, List<IFeature> targets)
+    {
+        var names = d.ConfigNames();
+        if (names.Length < 2) return null;
+        var map = new Dictionary<string, bool[]>();
+        try
+        {
+            foreach (string n in names)
+            {
+                var states = new bool[targets.Count];
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    if (SwExt.Bools((object?)targets[i].IsSuppressed2((int)swInConfigurationOpts_e.swSpecifyConfiguration, new[] { n })) is not [bool s])
+                        return null;
+                    states[i] = s;
+                }
+                map[n] = states;
+            }
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+        return map;
+    }
+
+    /// <summary>S272: the configurations besides the active one where a target's state now differs from <paramref name="before"/>.</summary>
+    private static List<string> ConfigsChanged(IModelDoc2 d, Dictionary<string, bool[]>? before, List<IFeature> targets)
+    {
+        if (before is null) return [];
+        var after = ConfigStates(d, targets);
+        if (after is null) return [];
+        string current = d.ConfigurationManager?.ActiveConfiguration?.Name ?? "";
+        return before.Keys.Where(n => n != current && after.TryGetValue(n, out var a) && !a.SequenceEqual(before[n])).ToList();
     }
 
     /// <summary>True when <paramref name="f"/> has the wanted state in the active configuration, or in every one (cfg 2).</summary>

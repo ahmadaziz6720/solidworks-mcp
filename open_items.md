@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S272, S279.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S279.**
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -1371,8 +1371,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S240: committed (the filter in `DescribeSeenDialogs` and, sent back once for `sw_status`'s note, in `SwSession.ListDialogs`, so `dialog_list` and S236's hung rule drop the window too; not made live; Sonnet, 89k and 108k tokens over two rounds, 2.5 and 4.5 min, 34 and 50 calls; dddda49)
 - [x] S188 (a): committed (S280; the dispatcher marked a call started before the cross-process lock, so a call cancelled there still ran: every call cancelled before its work now runs nothing, and `Attach` checks the caller before `Launch`; a cancel during `Launch`'s own 180 s wait left to the owner in S188; offline; default model, 165k tokens, 14 min, 64 calls; 1e588ed)
 - [x] S188 (b): committed (S281, S188 Open for the owner's point; SOLIDWORKS 2023 writes no AP242, the test's file an AP214 export given AP242's schema; `outcome` in `recentOps` for a call its caller gave up on, `doc_open` only; default model, 209k tokens, 15 min, 92 calls; 0693902)
-- [x] S271: committed (`CheckDriven` follows the rows that use a written row; made stricter: a driven dimension that already disagreed before the call fails the write too; S175's case not tested, S175 stays Open; one SOLIDWORKS restart for S92's state; default model, 167k tokens, 10.5 min, 58 calls)
-- [ ] S272: committed
+- [x] S271: committed (`CheckDriven` follows the rows that use a written row; made stricter: a driven dimension that already disagreed before the call fails the write too; S175's case not tested, S175 stays Open; one SOLIDWORKS restart for S92's state; default model, 167k tokens, 10.5 min, 58 calls; 5e0ad68)
+- [x] S272: committed (a `changedIn` field and a warning; each target read per configuration before and after with `all`; Sonnet, 103k tokens, 5 min, 38 calls)
 - [ ] S279: committed
 - [ ] Group 6: full live tests and release (build: )
 - [ ] Group 6: scenario test (session id: ), its entry committed and sorted
@@ -4851,26 +4851,6 @@ Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line d
 guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
 (`## Run 2026-11-27`).
 
-### S272 - `feature_suppress_set {configs:"all"}` gives the active configuration's `previous` only, and no word of the other configurations it changed - OPEN 2026-12-20
-
-**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-20 (the scenario
-test of group 5, build `20261220-020103`), point 4. `feature_suppress_set {features:[<mate>],
-suppressed:false, configs:"all"}`, the way out S229's warning names, gave only `previous: false`
-(the active configuration's state) and no word that it unsuppressed the mate in the other
-configuration, which it did (read active there after `config_activate`). The result reads as if
-nothing changed.
-
-Of group 5's kind: the configurations work of S253 (`asm_component_set {configuration}` names the
-configurations it changed besides the active one) and S229 (a mate's configurations), both closed
-2026-12-20. Local.
-Decided 2026-12-20 by the run, not the owner: its result names, as S253's does, the
-configurations whose state it changed besides the active one, a field or a warning in the
-result, no description changed unless paid for by trimming, because a change made in other
-configurations that reads as none is what group 5 fixed for components and mates.
-Test to start from: a mate suppressed in one of two configurations and active in the other,
-`feature_suppress_set {suppressed:false, configs:"all"}` from the configuration where it is
-active (fails now: `previous: false` only, the other configuration not named).
-
 ### S279 - The dispatcher hands back a call's result before it records the call as done, so `recentOps` may read a finished call as running - OPEN 2026-12-20
 
 **A result reported wrong for a moment.** Met by the run of 2026-11-27 on 2026-12-20, in S177's
@@ -6310,3 +6290,50 @@ unchanged); a dimension that already disagreed with its row before the call fail
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
 
+### S272 - `feature_suppress_set {configs:"all"}` gives the active configuration's `previous` only, and no word of the other configurations it changed - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+
+**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-20 (the scenario
+test of group 5, build `20261220-020103`), point 4. `feature_suppress_set {features:[<mate>],
+suppressed:false, configs:"all"}`, the way out S229's warning names, gave only `previous: false`
+(the active configuration's state) and no word that it unsuppressed the mate in the other
+configuration, which it did (read active there after `config_activate`). The result reads as if
+nothing changed.
+
+Of group 5's kind: the configurations work of S253 (`asm_component_set {configuration}` names the
+configurations it changed besides the active one) and S229 (a mate's configurations), both closed
+2026-12-20. Local.
+Decided 2026-12-20 by the run, not the owner: its result names, as S253's does, the
+configurations whose state it changed besides the active one, a field or a warning in the
+result, no description changed unless paid for by trimming, because a change made in other
+configurations that reads as none is what group 5 fixed for components and mates.
+Test to start from: a mate suppressed in one of two configurations and active in the other,
+`feature_suppress_set {suppressed:false, configs:"all"}` from the configuration where it is
+active (fails now: `previous: false` only, the other configuration not named).
+Cause: with `configs:"all"`, `SuppressAsync` set the state through `IFeature.SetSuppression2` for every
+configuration and verified each (`InState`), but its result's `features` read the active configuration
+only (`previous`, `suppressed`), and nothing compared the other configurations before and after.
+Fix: with `all` in a document of more than one configuration, the state of each target in each
+configuration is read before and after (`IsSuppressed2`, one name at a time), and the configurations
+besides the active one where a target differs are named in the new `changedIn` field and in a warning
+("Also unsuppressed in 'Second' (configs 'all'); 'previous' is the active configuration's state
+only."). Nothing named when no other configuration changed, with `this`, or in one configuration. No
+tool description changed (the field is in the result only; the catalog is unchanged).
+Test before: `AssemblyLiveTests.Suppress_with_configs_all_names_the_other_configurations_it_changed`
+(two cubes, a coincident mate added with `this`: active in the first configuration, suppressed in
+'Second'; `feature_suppress_set {suppressed:false, configs:"all"}` from the first), run with the
+new read disabled, failed: "Assert.Equal() Failure: Collections differ, Expected: ["Second"],
+Actual: null".
+Tests after: that test (`all` unsuppress: `previous` false, `changedIn` ['Second'] and the warning; the
+same again: none; `all` suppress: 'Second' named; `this`: none) 1/1;
+`FeatureManagementLiveTests` `Suppress_and_unsuppress_round_trip_with_previous_states` and
+`Suppress_refuses_system_features_and_unknown_configs` 2/2;
+`AssemblyLiveTests.A_mate_added_in_one_of_two_configurations_is_suppressed_in_the_other_and_named` (calls
+`all`) 1/1; unit tests 497/497; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
+description changed).
+Made stricter: `feature_suppress_set` with `configs:"all"` names the configurations besides the active
+one whose state it changed, where it read `previous` of the active one only with no word of the rest.
+Decided 2026-12-20 by the run, not the owner: both a field (`changedIn`) and a warning, because the
+warning is what a caller reads, and it says `previous` is the active configuration's alone; the field is
+the same names for a program. A configuration where the state did not change is not named.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
