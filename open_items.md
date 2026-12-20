@@ -1435,8 +1435,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S284: probed (found: the metres are SOLIDWORKS' own, a process state as S72's: the scenario's part, opened read-only, kept metres in its folder names and TOTAL LENGTH, a fresh SOLIDWORKS gives mm, `model_cut_list {update:true}` puts mm back; an interop-free `MetreText` rule, the table and `model_cut_list` warning, the cells returned as read; no description changed; test parts left in `Documents\solidworks-mcp\s284`; default model, 152k tokens, 7.5 min, 68 calls; e36710a)
 - [x] S285: probed (found: SOLIDWORKS 2023's STEP reader holds its AP242 question back while SOLIDWORKS is behind another window, every time, a fresh SOLIDWORKS too: no dialog, so nothing to answer; the watchdog now brings it to the front until a question is answered, for a STEP whose schema is neither AP203's nor AP214's (`StepSchema`); not tested while the owner works in another program; no description changed; default model, 220k tokens, 34 min, 115 calls, past twice the median, lesson written; bfa6dbe)
 - [x] S286: committed (`OwnerWording` gains the reopened part's note and refusal, from `ReopenedOutsideFrom`; `doc_close`'s hint names adopting then closing for a reopened document only; that close not probed; no description changed; Sonnet, 95k tokens, 4 min, 41 calls; 6348a0f)
-- [ ] Group 7: full live tests and release (build: ; live tests on 6348a0f started 2026-12-21 01:24 by `run-1127\group7-launch.ps1` through `Win32_Process.Create`, pid 15632, 1.86 GB free before, every class as group 6's list, output `group7.out.txt` with an `END` line, build `group7.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from a702291 on not pushed yet. **Live tests done on 6348a0f**, `END 0` 2026-12-21 03:53, 2 h 29 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 60/60, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed: the flake, as before), Drawing 70/70, Export 22/22 (S285's AP242 import held), M0 31/32 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 1/3 (two guard-stopped at about 0.4 GB free, each rerun alone after a restart and passed, the nonlinear one in 3 min), Template skipped 1; reruns in `group7.rerun.txt`; `docs/tools.md` regenerated in S270's and S135's steps. Next: the release)
-- [ ] Group 7: scenario test (session id: ), its entry committed and sorted
+- [x] Group 7: full live tests and release (build: `20261221-040058`, tag build-20261221-040058 at 0645af3, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261221-040058`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 17 items of the group in Waiting name the build; release subagent Sonnet, 64k tokens, 1.5 min, 10 calls; live tests on 6348a0f started 2026-12-21 01:24 by `run-1127\group7-launch.ps1` through `Win32_Process.Create`, pid 15632, 1.86 GB free before, every class as group 6's list, output `group7.out.txt` with an `END` line, build `group7.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from a702291 on not pushed yet. **Live tests done on 6348a0f**, `END 0` 2026-12-21 03:53, 2 h 29 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 60/60, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed: the flake, as before), Drawing 70/70, Export 22/22 (S285's AP242 import held), M0 31/32 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 1/3 (two guard-stopped at about 0.4 GB free, each rerun alone after a restart and passed, the nonlinear one in 3 min), Template skipped 1; reruns in `group7.rerun.txt`; `docs/tools.md` regenerated in S270's and S135's steps. Next: the release)
+- [ ] Group 7: scenario test, on build `20261221-040058` (session id: 00027b37-c9cb-498d-a179-20723914e7f3; launcher `run-1127\check7.ps1`, output `check7.out.txt`; 2.53 GB free, SOLIDWORKS pid 18052 started from its exe at 04.02), its entry committed and sorted
 - [ ] S265: committed
 - [ ] S266: committed
 - [ ] S197 (a): committed
@@ -5273,7 +5273,7 @@ decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code; a cancelled call not reached (the check's client cannot cancel a call).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session whose client cancels a call waiting for its turn, or a `sw_connect {launch:true}`, because the check's client cannot cancel (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs` and `A_running_call_reads_that_its_caller_gave_up`, hold it meanwhile.
 
-### S248 - `sheetmetal_flatten` gives a tilted flat's size and thickness from the axis-aligned box, reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S248 - `sheetmetal_flatten` gives a tilted flat's size and thickness from the axis-aligned box, reported `ok` - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a welded tube
 frame", point 10) and 2026-12-16 ("a sheet-metal console", point 1; "a read-only check of a
@@ -5338,10 +5338,10 @@ unit tests 513/513 (new: `FlatFrameTests` 3,
 Made stricter: a flat whose thickness across its plane is not the sheet's is a warning (was a
 check line); a DXF whose longest line lies skew is measured along it (was: on the file's axes,
 a warning for a tilted blank).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
 decided.
 
-### S260 - `feature_fillet` on edges of several bodies rounds one body and reports success - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S260 - `feature_fillet` on edges of several bodies rounds one body and reports success - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("a sheet-metal
 console", point 4), build `20261214-135811`. One body rounded, `error 13
@@ -5406,10 +5406,10 @@ Tests after: both passed; live 20/20 with them: `ModellingLiveTests`
 515/515 (new: `FilletJointsTests` 2); `check_repo` ok. No tool description changed.
 Made stricter: a constant fillet that leaves an edge asked for unrounded, or carries warning 13,
 fails and rolls back (was `ok` with the warning).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
 decided.
 
-### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a read-only
 check of a large assembly", point 16) and 2026-12-16 ("a turned and drilled tube", point 8;
@@ -5471,10 +5471,10 @@ Tests after: that test passed (with the check "follows the edge"); live 6/6 with
 `check_repo` ok. No tool description changed.
 Made stricter: an edge flange whose profile is not tied to its edge warns that it keeps its length
 (was `ok` with nothing said); its profile sketch is fully defined, with a length dimension.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
 decided.
 
-### S247 - Right edge flanges and bends are refused: their checks read the whole part's box - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S247 - Right edge flanges and bends are refused: their checks read the whole part's box - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 8) and 2026-12-16 ("a
 sheet-metal console", point 2; "a turned and drilled tube", point 7; "fixes to sheet-metal
@@ -5565,10 +5565,10 @@ before it, the cut list read metres and equations were refused, S92's state),
 `docs/tools.md` regenerated (the two descriptions and the stamp).
 Made stricter: the reach is read on the flange's or leg's own faces, so a wall or leg that does
 not reach is refused even where the box grew for another reason; a rollback names what it left.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
 decided.
 
-### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-19 ("an unattended
 run of four days", point 2), builds up to `20261218-122110`; S140's fault (closed: `sketch_add`
@@ -5628,10 +5628,10 @@ Tests after: the two passed; live 9/9 with them: `BodySheetMetalLiveTests`
 description and the stamp).
 Made stricter: the bend line's ends are read back after every bend, and one not where it was
 asked is named.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
 decided.
 
-### S198 - `sheetmetal_edge_flange` on edges that meet at a corner, kept by `keepOnFailure`, reports only the volume while the feature carries error 51 and the body six faults - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S198 - `sheetmetal_edge_flange` on edges that meet at a corner, kept by `keepOnFailure`, reports only the volume while the feature carries error 51 and the body six faults - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 Sorted out of the entry of 2026-12-03 ("a check before an export", point 9), build `20261130-090728`.
 A four-edge `sheetmetal_edge_flange` kept with `keepOnFailure` carried rebuild warning 51
@@ -5679,10 +5679,10 @@ warning, one pair a call), `Edge_flange_rejects_a_thickness_edge_a_plain_part_an
 `Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`; unit tests 521/521;
 `check_repo` ok. No description changed.
 Made stricter: every edge flange call checks the body, and faults it added are named.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
 decided.
 
-### S228 - `sketch_constrain`'s point references: an `{at}` meant as a point taken as a segment for a point dimension, a bare `{at}` refused naming face, edge or vertex, a dimension between points 0 apart failing unexplained - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S228 - `sketch_constrain`'s point references: an `{at}` meant as a point taken as a segment for a point dimension, a bare `{at}` refused naming face, edge or vertex, a dimension between points 0 apart failing unexplained - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 Sorted out of the entries of 2026-12-10 ("a printed U-shaped part", point 2), 2026-12-11 ("a
 symmetric printed part", point 11) and 2026-12-12 ("two new printed parts", point 1), build
@@ -5752,10 +5752,10 @@ Tests after: the three passed; live 50/50 with them: the 48 `SketchEditLiveTests
 description changed.
 Made stricter: a horizontal or vertical dimension between two entities no longer takes a
 segment its `{at}` only passes near.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
 decided.
 
-### S223 - `feature_pattern_circular`'s check reads the same for both senses - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S223 - `feature_pattern_circular`'s check reads the same for both senses - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-08 ("two
 printed parts from a written plan", point 1), build `20261130-090728`. A rib seeded at 12
@@ -5799,9 +5799,9 @@ the axis, turned by one step, not a signed angle about the world axis, because t
 sense words already give the angles, and a model direction reads without turning the axis in the head.
 Decided 2026-12-20 by the run, not the owner: the tie is broken by points on the seed faces landing on result faces,
 the signature scoring left as it is, because only a tie needed it and the counts of every other pattern stay the same.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S222 - A dimension's clearance check reads its text box only: a dimension line into the title block passes as clear - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S222 - A dimension's clearance check reads its text box only: a dimension line into the title block passes as clear - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("a small
 machined bracket (six features) and its A3 drawing", point 6), build `20261130-090728`; bears
@@ -5850,9 +5850,9 @@ shared extension lines, a leader across a view), which a box test would warn of 
 arcs are not read (none probed).
 Decided 2026-12-20 by the run, not the owner: the test is a horizontal dimension, not a chain, because the tool
 makes no chain dimension and the fault lay in the check of any dimension's lines.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S136 - A section's cut line letters overlap a table and another section's label, the result saying "no overlaps", reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+### S136 - A section's cut line letters overlap a table and another section's label, the result saying "no overlaps", reported `ok` - BUILT 2026-12-20, proof: the scenario test of build `20261221-040058`
 
 Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
 11; S14 again (closed: its overlap checks left a section line's letters in the parent view
@@ -5905,9 +5905,9 @@ section, checked against annotations and the frame as a label is, not against th
 check after a view reads its own annotations that way, and a letter lies by the parent's outline by design.
 Decided 2026-12-20 by the run, not the owner: a letter is taken 0.77 × its height wide and upright, because that is
 how SOLIDWORKS spaced it in the probe; a turned letter (an ANSI drawing's options) was not probed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - BUILT 2026-12-21, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 7, build
 `20261217-164952`. On a view whose ten holes already had their center marks, inserted with the
@@ -5943,9 +5943,9 @@ Decided 2026-12-21 by the run, not the owner: the duplicates are deleted after t
 only key to which hole has one, and a deleted mark is the one SOLIDWORKS just made, identical to the one kept.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
 byte budget and the result field and the hint name the case where it happens.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - BUILT 2026-12-21, proof: the scenario test of build `20261221-040058`
 
 Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
 points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
@@ -5989,9 +5989,9 @@ Decided 2026-12-21 by the run, not the owner: an assembly view is not read (its 
 it gives no warning, because a count of 0 face-on circles cannot be told from an unread view.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
 byte budget and a warning costs none of it.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S135 - A hole table with no `atMm` is placed over the title block: the free-space search does not place tables - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S135 - A hole table with no `atMm` is placed over the title block: the free-space search does not place tables - BUILT 2026-12-21, proof: the scenario test of build `20261221-040058`
 
 Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
 10; bears on S128 (held and closed by point 7 of the same entry). `drw_table_add
@@ -6048,9 +6048,9 @@ free-space search also counts the sheet's annotations, not only the views, the t
 Decided 2026-12-21 by the run, not the owner: revision and cut-list tables with no `atMm` are placed the same way
 (the sheet's top-right corner first), and a revision added to an existing table moves nothing, because the item's
 decision names "a table with no `atMm`" and an existing table was placed before.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S283 - A feature made while another configuration is active comes in suppressed in one set to suppress new features: `feature_extrude` `ok` and no word - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S283 - A feature made while another configuration is active comes in suppressed in one set to suppress new features: `feature_extrude` `ok` and no word - BUILT 2026-12-21, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
 of group 6, build `20261220-085932`), point 4. A part from the default template, `config_add` a
@@ -6098,9 +6098,9 @@ S229 gives mates, and it costs no catalog bytes.
 Decided 2026-12-21 by the run, not the owner: the check sits in `FeatureVerifier.Result`, so every tool
 that builds its result there (reference geometry included) names it, the main feature only, because a
 sketch or sub-feature follows its feature and one place keeps the tools alike.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S284 - A weldment cut-list table's cells read in metres with 16 decimals in a part of MMGS units, reported `ok` - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S284 - A weldment cut-list table's cells read in metres with 16 decimals in a part of MMGS units, reported `ok` - BUILT 2026-12-21, proof: the scenario test of build `20261221-040058`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
 of group 6, build `20261220-085932`), point 5. A weldment cut-list table (`drw_table_add
@@ -6157,9 +6157,9 @@ and the item names a warning as the alternative.
 Decided 2026-12-21 by the run, not the owner: `model_cut_list` gets the same check, because it reads
 the same properties and returned them in metres from that part, and its `update:true` is the way
 out the probe proved.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S285 - `doc_open` of an AP242 STEP hung 300 s on the reader's "Parsing file, pass 1" once, its schema question never seen - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S285 - `doc_open` of an AP242 STEP hung 300 s on the reader's "Parsing file, pass 1" once, its schema question never seen - BUILT 2026-12-21, proof: the scenario test of build `20261221-040058`
 
 **A call that hangs SOLIDWORKS.** Met by the run of 2026-11-27 on 2026-12-20, in group 6's full live
 tests on `404017c`: `ExportLiveTests.A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes`
@@ -6238,9 +6238,9 @@ Not probed: whether `SetForegroundWindow` from the server succeeds while the use
 program (Windows gives a background process the foreground only as its foreground lock allows; here
 the lock's timeout is infinite and the test process, of the console's process tree, got it); the
 scenario test of the build shows it from the owner's session.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
 
-### S286 - `doc_activate`'s note and `doc_close`'s refusal call a part the server created "the user's" after it was closed and opened again outside - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S286 - `doc_activate`'s note and `doc_close`'s refusal call a part the server created "the user's" after it was closed and opened again outside - BUILT 2026-12-21, proof: the scenario test of build `20261221-040058`
 
 
 **Results worded wrong.** Sorted out of the entry of 2026-12-20 (the scenario test of S275 and S282,
@@ -6285,4 +6285,4 @@ Decided 2026-12-21 by the run, not the owner: `doc_close`'s hint names the two s
 for a reopened document only, the other foreign documents keeping "Leave it open, or ask the user to
 close it", because only a reopened one can be the server's own part, and the hint must not invite
 closing a document that is the user's.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
