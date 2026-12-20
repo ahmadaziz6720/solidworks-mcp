@@ -913,6 +913,21 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_short_strip_bend_names_the_reach_it_expects_and_compares_it()
+    {
+        // S291: the 50 x 30 x 2 plate (bend radius 1), a line 0.26 mm from the edge x = 25, the larger side staying (the
+        // strip beside the edge bends): ok, and the real reach (2 mm) is right, but the check line read "(≈ 0.26 mm x sin
+        // 90°)": an expected figure about eight times under the one read, and the check passed. The line names the figure
+        // it compares, from the side that moves, and the allowance it is compared within.
+        string doc = await SheetAsync("bend_short_strip");
+        var r = await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [24.74, 0, -15], ToMm = [24.74, 0, 15] });
+        string line = Assert.Single(r.Verified.Checks!, c => c.StartsWith("the bent side reaches", StringComparison.Ordinal));
+        Assert.DoesNotContain("(≈", line, StringComparison.Ordinal);
+        string want = $"expected {0.26} mm x sin 90° = {0.26} mm, within 5 mm for the bend radius and thickness"; // the host's decimal sign
+        Assert.True(line.Contains(want, StringComparison.Ordinal), $"the line reads: {line}");
+    }
+
+    [Fact]
     public async Task Sketched_bends_off_the_sheet_or_at_its_edge_are_refused()
     {
         string doc = await SheetAsync("bend_bad");

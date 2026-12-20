@@ -194,9 +194,13 @@ public sealed partial class SheetMetalService
         var (lo, hi) = BodyKit.Span(MadeFaces(shape, after, main), mid, n);
         double up = Math.Max(hi, -lo);
         double want = moving * Math.Sin(angle);
-        if (up < want - (r + 2 * t) - BodyKit.PosTol || up > moving + r + 2 * t + BodyKit.PosTol)
+        // S291: the line names the figure compared (the moving side's reach x sin) and the allowance for the bend's own
+        // radius and thickness it is compared within, not a bare "≈" figure the check does not hold the reach to.
+        double allow = r + 2 * t;
+        if (up < want - allow - BodyKit.PosTol || up > moving + allow + BodyKit.PosTol)
             problems.Add($"the bent side's faces reach {Units.Mm(up)} mm off the face, expected about {Units.Mm(want)} mm");
-        else checks.Add($"the bent side reaches {Units.Mm(up)} mm off the face (≈ {Units.Mm(moving)} mm x sin {Units.Deg(angle)}°)");
+        else checks.Add($"the bent side reaches {Units.Mm(up)} mm off the face (expected {Units.Mm(moving)} mm x sin {Units.Deg(angle)}° = " +
+                        $"{Units.Mm(want)} mm, within {Units.Mm(allow)} mm for the bend radius and thickness)");
         return problems;
     }
 }

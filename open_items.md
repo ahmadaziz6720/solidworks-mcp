@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S291.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266.**
 Sorted 2026-12-21, the second scenario test of group 7 on build `20261221-072222` (findings
 2026-12-21, its second entry): S287, S289 and S290 held and closed; S288 checked in the normal
 state only (its metre state did not appear) and kept Waiting, its proof moved to the first
@@ -1491,8 +1491,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 7 again (2): full live tests and release (build: `20261221-072222`, tag build-20261221-072222 at 29251cc, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261221-072222`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261221-040058's page saying it was superseded; S262 and S287 to S290 in Waiting name the build; release subagent Sonnet, 64k tokens, 1.5 min, 11 calls; live tests on 98eb963 started 2026-12-21 05:01 by `run-1127\group7b-launch.ps1` through `Win32_Process.Create`, pid 2168, 2.06 GB free before, every class as group 7's list, output `group7b.out.txt` with an `END` line, build `group7b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7B-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from c8b6274 on not pushed yet. **Live tests done on d504efe** (no `src` or `tests` change since 98eb963), `END 0` 2026-12-21 07:19, 2 h 18 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 61/61, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (one guard stop, the rest one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed), Drawing 71/71, Export 22/22, M0 32/33 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; reruns in `group7b.rerun.txt`; no tool description changed since build `20261221-040058`. Next: the release)
 - [x] Group 7 again (2): scenario test, on build `20261221-072222` (session id: 7107539b-31f9-4cfb-8a83-9c425bd9b757; launcher `run-1127\check7b.ps1`, output `check7b.out.txt`; 2.83 GB free, SOLIDWORKS pid 9016 started from its exe at 07.23; started 07:24 through `Win32_Process.Create`, launcher pid 6084, `EXIT 0` 07:30, 86 calls, entry 17aa225; S287, S289 and S290 held, closed; S288 checked in the normal state only, kept Waiting; S262 did not hold again (no mark matched in a top view), back to Open; S291 new, into group 7's third round; sort subagent default model 121k tokens, 3.5 min, 31 calls)
 - Added 2026-12-21 by the sort of group 7's second check: S262's second fix did not hold on build `20261221-072222` (a top view); it is fixed a third time and group 7 built and checked again before group 8. S291, a small point of this group found by the same check, goes into that round (decided by the run, not the owner)
-- [x] S262 again (3): committed (probed: `ICenterMark.GetPosition` is the hole's centre in the view's own axes from the view's centre, unscaled, so a mark stands at `IView.Position + scale × (x, y)`; equal to model coordinates only in a front view of a part centred on its origin, why round 2 held there alone; tested in front, top and right views at 1:1 and 1:2; the probe also found S239 (closed) adding second marks at 1:2, the annotation positions drifting past its tolerance, fixed here by matching on the same centres; no description changed; default model, 188k tokens, 17 min, 77 calls)
-- [ ] S291: committed
+- [x] S262 again (3): committed (probed: `ICenterMark.GetPosition` is the hole's centre in the view's own axes from the view's centre, unscaled, so a mark stands at `IView.Position + scale × (x, y)`; equal to model coordinates only in a front view of a part centred on its origin, why round 2 held there alone; tested in front, top and right views at 1:1 and 1:2; the probe also found S239 (closed) adding second marks at 1:2, the annotation positions drifting past its tolerance, fixed here by matching on the same centres; no description changed; default model, 188k tokens, 17 min, 77 calls; 98a6f79)
+- [x] S291: committed (the check already held the reach to a window of the moving side's reach x sin(angle), plus or minus r + 2t; the line now names the expected figure and the allowance; no description changed; Sonnet, 95k tokens, 5 min, 33 calls)
 - [ ] Group 7 again (3): full live tests and release (build: )
 - [ ] Group 7 again (3): scenario test (session id: ), its entry committed and sorted
 - [ ] S265: committed
@@ -4731,19 +4731,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S291 - `sheetmetal_bend`'s check line names an expected reach it does not compare - OPEN 2026-12-21
-
-**A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
-second round, build `20261221-072222`), point 6. `sheetmetal_bend` on a 50 x 30 x 2 plate, radius 1,
-its line 0.26 mm from an edge, the larger side staying (the strip beside the edge bending): `ok`,
-check "the bent side reaches 2 mm off the face (≈ 0.26 mm x sin 90°)". The reach read is about
-eight times the one the parenthesis names as expected, and the check passes: the strip is real,
-so the result is right, but the line reads as a check that compares nothing. Reported `ok`.
-Bears on S270 and S247 (closed 2026-12-21; S247's check reads the reach off the face's plane at
-the bend line).
-Of group 7's kind (`SheetMetalService.Bend.cs`). Local.
-Decided 2026-12-21 by the run, not the owner: taken into group 7's third round with S262, as a small point of this group found by its check while a build is made anyway; the expected figure computed from the side that moves (its reach from the line along the sheet times the sine of the angle, capped by what the bend radius and thickness allow) and compared, or the parenthesis left out where nothing is compared, because a check line that names an expected figure it does not compare reads as a check that holds. Test: the entry's case (fails now: the line as quoted).
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5545,4 +5532,25 @@ Decided 2026-12-21 by the run, not the owner: S239's match of the marks before a
 centres, because the probe that showed the view axes showed the annotation's position drifting past its tolerance at 1:2, a
 second mark reported `ok`, and the centre read here is the smallest change that makes that result true.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (no wording of it is wrong).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S291 - `sheetmetal_bend`'s check line names an expected reach it does not compare - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+**A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
+second round, build `20261221-072222`), point 6. `sheetmetal_bend` on a 50 x 30 x 2 plate, radius 1,
+its line 0.26 mm from an edge, the larger side staying (the strip beside the edge bending): `ok`,
+check "the bent side reaches 2 mm off the face (≈ 0.26 mm x sin 90°)". The reach read is about
+eight times the one the parenthesis names as expected, and the check passes: the strip is real,
+so the result is right, but the line reads as a check that compares nothing. Reported `ok`.
+Bears on S270 and S247 (closed 2026-12-21; S247's check reads the reach off the face's plane at
+the bend line).
+Of group 7's kind (`SheetMetalService.Bend.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: taken into group 7's third round with S262, as a small point of this group found by its check while a build is made anyway; the expected figure computed from the side that moves (its reach from the line along the sheet times the sine of the angle, capped by what the bend radius and thickness allow) and compared, or the parenthesis left out where nothing is compared, because a check line that names an expected figure it does not compare reads as a check that holds. Test: the entry's case (fails now: the line as quoted).
+Cause: `BendIntent` held the reach read off the face to a window (the moving side's reach x sin(angle), less the bend's own radius and two thicknesses, up to the moving side's reach plus those), and the `ok` line printed only "(≈ moving x sin angle)": 0.26 mm for a strip the radius and thickness make 2 mm, a figure the check never held the reach to.
+Fix: the line names what is compared, "(expected 0.26 mm x sin 90° = 0.26 mm, within 5 mm for the bend radius and thickness)", the moving side's reach, the figure it gives and the allowance (r + 2 t) the window takes in `SheetMetalService.Bend.cs` (`BendIntent`); the window itself is unchanged. S247's growth check, S270's and S290's code are untouched.
+Test before: `BodySheetMetalLiveTests.A_short_strip_bend_names_the_reach_it_expects_and_compares_it` (the 50 x 30 x 2 plate, radius 1, a line 0.26 mm from the edge, the larger side staying) failed: "Assert.DoesNotContain() Failure: Sub-string found ... String: ···"de reaches 2 mm off the face (≈ 0,26 mm x sin 90°)"; Found: "(≈"".
+Tests after: that test 1/1; the other sketched-bend tests that read the line or the call, `Sketched_bend_across_the_plate_lifts_the_moving_side`, `A_second_bend_back_toward_the_first_leg_is_checked_on_the_bent_leg`, `A_bend_line_starting_near_the_origin_stays_where_it_was_asked`, `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked`, `A_bend_line_too_near_the_sheets_edge_fails_with_a_hint_naming_the_edge_distance`, `Sketched_bends_off_the_sheet_or_at_its_edge_are_refused` 6/6; unit tests 557/557; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed; a result line costs no catalog bytes).
+Made stricter: none; the window the reach is held to is as before, the line only says it.
+Decided 2026-12-21 by the run, not the owner: the line names the expected figure and the allowance it is compared within, rather than leaving the parenthesis out, because the check does compare the reach (to that window), and a line that says so tells the reader what an `ok` held; a bare figure beside a reach eight times it read as a check that compared nothing.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (no wording of it is wrong: "reaching about length x sin(angle) off the face").
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
