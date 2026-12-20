@@ -111,25 +111,25 @@ public static class SessionNotes
         "complete and waiting does not help; every call that needs SOLIDWORKS stays BUSY behind it. Ask the user to end SOLIDWORKS " +
         "(its unsaved changes are lost) and start it from its exe, then call sw_connect.";
 
-    /// <summary>Free memory under this, or a SOLIDWORKS working set under half its private bytes, is a machine that pages (S60 e).</summary>
+    /// <summary>Free physical memory under this is a machine that pages (S60 e).</summary>
     public const long LowFreeMemoryBytes = 1L << 30;
 
     /// <summary>
-    /// The warning sw_status gives when the machine is short of memory or the SOLIDWORKS process is paged out (S60 e): free
-    /// physical memory under <see cref="LowFreeMemoryBytes"/>, or a working set under half the private bytes. Calls then take
-    /// 20 to 90 s and nothing else in the result says why; the way out is a restart of SOLIDWORKS (saving first). Null when
-    /// neither holds, or when the counters are unread.
+    /// The warning sw_status gives when the machine is short of memory (S60 e): free physical memory under
+    /// <see cref="LowFreeMemoryBytes"/>. Calls then take 20 to 90 s and nothing else in the result says why; the way out is a
+    /// restart of SOLIDWORKS (saving first). A working set under half the private bytes is named in that warning, as the
+    /// SOLIDWORKS share paged out, but never warns on its own (S275): with memory free, Windows trims an idle process's working
+    /// set to the standby list, private bytes count memory committed and never touched, and nothing pages (806 of 2362 MB with
+    /// 2.2 GB free and calls under 2.4 s). Null when memory is not low, or when free memory is unread.
     /// </summary>
     public static string? MemoryWarning(long? freeBytes, long? workingSetBytes, long? privateBytes)
     {
-        var reasons = new List<string>();
-        if (freeBytes is long free && free < LowFreeMemoryBytes)
-            reasons.Add($"only {free >> 20} MB of physical memory is free (under 1024 MB)");
-        if (workingSetBytes is long ws && privateBytes is long priv && ws * 2 < priv)
-            reasons.Add($"SOLIDWORKS keeps {ws >> 20} MB in memory of its {priv >> 20} MB (under half of it is paged out)");
-        return reasons.Count == 0 ? null
-            : "Low memory: " + string.Join(", and ", reasons) + ". Calls run slow or time out and waiting does not help; " +
-              "ask the user to save their work and restart SOLIDWORKS, with fewer or smaller documents open.";
+        if (freeBytes is not long free || free >= LowFreeMemoryBytes) return null;
+        string paged = workingSetBytes is long ws && privateBytes is long priv && ws * 2 < priv
+            ? $", and SOLIDWORKS keeps {ws >> 20} MB in memory of its {priv >> 20} MB (under half of it is paged out)" : "";
+        return $"Low memory: only {free >> 20} MB of physical memory is free (under 1024 MB){paged}. Calls run slow or time " +
+               "out and waiting does not help; ask the user to save their work and restart SOLIDWORKS, with fewer or smaller " +
+               "documents open.";
     }
 
     /// <summary>

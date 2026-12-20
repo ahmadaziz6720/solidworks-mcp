@@ -162,9 +162,10 @@ MCP client (Claude Code / Desktop / …)
   the call made) and lists every other `SLDWORKS.exe` in `otherSolidWorks` (pid, start, `window`: one with none, running
   for minutes, is a leftover of a closed SolidWorks). With none attached and several running, no pid is named.
 - **`sw_status` reports memory** (`freeMemoryMb`, `solidWorksWorkingSetMb`, `solidWorksPrivateMb`: the machine's free
-  physical memory and the attached process's own counters) and warns when free memory is under 1 GB or the working set
-  under half the private bytes (SolidWorks paged out: calls take 20 to 90 s with nothing else naming the cause), naming
-  a restart. The rule is `SessionNotes.MemoryWarning`.
+  physical memory and the attached process's own counters) and warns when free memory is under 1 GB (calls take 20 to
+  90 s with nothing else naming the cause), naming a restart, and a working set under half the private bytes in that
+  warning. That share alone never warns: with memory free, Windows trims an idle process's working set and nothing pages
+  (S275). The rule is `SessionNotes.MemoryWarning`.
 - **`sw_status` lists the server's documents and the unsaved ones** (owned, adopted, readOnly, or dirty) in full and
   counts the rest (`moreOpen`, the user's saved documents; `doc_list` lists them): with 36 to 190 documents loaded the
   whole list was 20 000 to 60 000 characters a call. `doc_list {filter: owned | dirty | owned,dirty}` keeps the same

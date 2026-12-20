@@ -383,15 +383,18 @@ public class SessionNoteTests
     private const long Mb = 1L << 20;
 
     [Theory]
-    // S60 (e): free memory under 1 GB, or a working set under half the private bytes; a restart is named.
+    // S60 (e): free memory under 1 GB warns, naming a restart; a working set under half the private bytes is named in that
+    // warning but never warns on its own (S275): with memory free, Windows trims an idle process's working set and nothing pages.
     [InlineData(850, 400, 1300, true)]       // the observed state: 850 MB free, 400 MB in memory of 1.3 GB
     [InlineData(972, 92, 1500, true)]        // free just under 1 GB and paged out
-    [InlineData(4000, 400, 1300, true)]      // plenty free, but paged out
     [InlineData(850, 1300, 1300, true)]      // short of memory only
     [InlineData(1023, 900, 1000, true)]      // one MB under the limit
     [InlineData(1024, 900, 1000, false)]     // at the limit: not low
-    [InlineData(4000, 500, 1000, false)]     // exactly half in memory: not paged
-    [InlineData(4000, 499, 1000, true)]      // one MB under half
+    [InlineData(1024, 92, 1500, false)]      // trimmed, but free memory at the limit: not paging
+    [InlineData(2200, 806, 2362, false)]     // S275's healthy SOLIDWORKS: trimmed after a STEP import, 2.2 GB free
+    [InlineData(2150, 684, 1403, false)]     // the same, no document open
+    [InlineData(2470, 559, 1141, false)]     // the same, later
+    [InlineData(4000, 499, 1000, false)]     // one MB under half, memory free
     [InlineData(4000, 1400, 1300, false)]    // working set above private bytes: normal
     public void Low_memory_or_a_paged_out_SOLIDWORKS_warns_and_names_a_restart(long freeMb, long workingSetMb, long privateMb, bool warns)
     {
@@ -406,8 +409,8 @@ public class SessionNoteTests
         string both = SessionNotes.MemoryWarning(850 * Mb, 400 * Mb, 1300 * Mb)!;
         Assert.Contains("only 850 MB of physical memory is free", both);
         Assert.Contains("SOLIDWORKS keeps 400 MB in memory of its 1300 MB", both);
-        Assert.DoesNotContain("physical memory", SessionNotes.MemoryWarning(4000 * Mb, 400 * Mb, 1300 * Mb)!);
         Assert.DoesNotContain("keeps", SessionNotes.MemoryWarning(850 * Mb, 1300 * Mb, 1300 * Mb)!);
+        Assert.DoesNotContain("keeps", SessionNotes.MemoryWarning(850 * Mb, null, 1300 * Mb)!);
     }
 
     [Fact]

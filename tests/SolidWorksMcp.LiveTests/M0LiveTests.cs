@@ -75,6 +75,9 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.InRange(st.SolidWorksPrivateMb!.Value, Math.Min(priv0, priv1) * 0.9 - 8, Math.Max(priv0, priv1) * 1.1 + 8);
         long totalMb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >> 20;
         Assert.InRange(st.FreeMemoryMb!.Value, 1, totalMb);
+        // S275: with 1 GB or more free nothing pages, however far Windows trimmed the working set: no memory warning.
+        if (st.FreeMemoryMb >= 1024)
+            Assert.DoesNotContain(st.Warnings ?? [], w => w.StartsWith("Low memory", StringComparison.Ordinal));
         string json = ResultJson.Serialize(st);
         Assert.Contains("\"freeMemoryMb\":", json);
         Assert.Contains("\"solidWorksWorkingSetMb\":", json);

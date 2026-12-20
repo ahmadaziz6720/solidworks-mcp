@@ -40,7 +40,10 @@ public sealed class StatusResult : ToolResult
     public IReadOnlyList<OtherSolidWorksRow>? OtherSolidWorks { get; init; }
     /// <summary>Free physical memory of the machine in MB (S60 e).</summary>
     public long? FreeMemoryMb { get; init; }
-    /// <summary>The attached SOLIDWORKS' working set in MB (S60 e): far under its private bytes, it is paged out.</summary>
+    /// <summary>
+    /// The attached SOLIDWORKS' working set in MB (S60 e). Far under its private bytes it is paged out only when free memory is
+    /// low too: with memory free, Windows trims an idle process's working set and nothing pages (S275).
+    /// </summary>
     public long? SolidWorksWorkingSetMb { get; init; }
     /// <summary>The attached SOLIDWORKS' private bytes in MB (S60 e).</summary>
     public long? SolidWorksPrivateMb { get; init; }
