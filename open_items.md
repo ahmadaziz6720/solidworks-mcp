@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1422,8 +1422,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S223: committed (a rib's faces are planes through the axis, so both senses tied and the line read the same; a tie now broken by the seed faces' points turned onto the result faces, and every named sense ends with the first copy's direction from the axis; no description changed; Sonnet, 137k tokens, 7 min, 53 calls; f9bc82d)
 - [x] S222: committed (`GetLineAtIndex3` and `GetArrowHeadAtIndex` give the lines and arrows in sheet metres; checked where they run against the frame only (edge, border, title block), views and annotations still against the text; a horizontal dimension for the test, the tool making no chain; no description changed; default model, 139k tokens, 13 min, 54 calls; 74c7400)
 - [x] S136: probed (found: a cut line's letters are no view's annotations; `IDrSection.GetTextInfo` gives each letter's upper left corner in sheet metres, `GetTextFormat` its height; they now join the parent view's placed annotations, warned of, not moved (no setter); a turned letter not probed; no description changed; default model, 178k tokens, 17 min, 67 calls; caa71dd)
-- [x] S239: committed (a new view brings its holes' marks and `AutoInsertCenterMarks2` marks them again, so even the first call doubled them; a new mark where one was is deleted after the call and counted `alreadyMarked`; the old center-mark test passed only by the doubling, now removes the view's own mark first; no description changed; Sonnet, 129k tokens, 7.5 min, 59 calls)
-- [ ] S262: committed
+- [x] S239: committed (a new view brings its holes' marks and `AutoInsertCenterMarks2` marks them again, so even the first call doubled them; a new mark where one was is deleted after the call and counted `alreadyMarked`; the old center-mark test passed only by the doubling, now removes the view's own mark first; no description changed; Sonnet, 129k tokens, 7.5 min, 59 calls; 58cbc7e)
+- [x] S262: committed (an interop-free `CenterMarkRule`: 0 added and more face-on circles than marks on the view warns of the long session's state and the restart, hedged; read only for views that got no mark, never for an assembly view; seen once live with the insert skipped by a switch since removed; no description changed; Sonnet, 113k tokens, 7 min, 60 calls)
 - [ ] S135: committed
 - [ ] S283: committed
 - [ ] S284: probed
@@ -4639,21 +4639,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - OPEN 2026-12-18
-
-Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
-points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
-repeats in one session the call added 0 on a plain hole seen face-on, with its hint and no
-error, and every call after it too; notes, tables and balloons went on. Not from S238's change:
-the same with the flag never set. A restart cures it. Bears on S92 and S109, states a long
-session falls into.
-
-Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
-Local, small. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S264 - The over-defining refusal names no free end point when no segment is under-defined, and a model edge only as "a model entity" - OPEN 2026-12-18
 
 Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
@@ -6045,4 +6030,50 @@ Decided 2026-12-21 by the run, not the owner: the duplicates are deleted after t
 only key to which hole has one, and a deleted mark is the one SOLIDWORKS just made, identical to the one kept.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
 byte budget and the result field and the hint name the case where it happens.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
+points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
+repeats in one session the call added 0 on a plain hole seen face-on, with its hint and no
+error, and every call after it too; notes, tables and balloons went on. Not from S238's change:
+the same with the flag never set. A restart cures it. Bears on S92 and S109, states a long
+session falls into.
+
+Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
+Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: not reproduced live, and not to be (a state a long session falls into, S92's and S109's family: it took about
+18 drawing tests and 12 repeats, ~30 drawings to reach); the call added 0 with `ok` and its generic hint. The hint
+names the long session only when the views show no holes, and a view with circles seen face-on that got no mark gave
+the same hint with nothing about the state.
+Fix: `CenterMarkRule.Judge` (`CenterMarkRule.cs`, interop-free, as S72's `MaterialDensity`): a view where the call
+added 0, with more full circles seen face-on than marks (`max(alreadyMarked, marks on it now)`), is named in a
+warning that says the circles carry no mark, that SOLIDWORKS may be in the state of a long session that stops
+adding center marks, and to save, restart SOLIDWORKS and repeat. `CenterMarksAsync` reads the face-on circles
+(`FaceOnCircles`: the view's visible edges, closed circles whose axis through the view's model-to-sheet transform
+lies along the sheet's normal) only for a view that got no mark, and calls the rule after S239's count. A view whose
+holes are all marked already (`alreadyMarked`, or the marks counted on it) gives no warning.
+Test before: unit `CenterMarkRuleTests` (new; the rule stubbed to return null, as the code had no rule) failed 2 of 4:
+"Assert.NotNull() Failure: Value is null" (`A_call_that_added_nothing_on_a_view_with_unmarked_face_on_circles_warns_and_names_the_restart`
+and `Only_the_views_left_bare_are_named_and_some_marked_holes_do_not_hide_an_unmarked_one`).
+Tests after: `CenterMarkRuleTests` 4/4; unit tests 528/528; the three `drw_center_marks` live tests 3/3, two of
+them with an added assertion that the call gives no "restart SOLIDWORKS" warning (a view of four marked holes; a view
+with no hole); `check_repo` ok. Probed live once, with the insert call skipped by a temporary switch (removed): the
+Ø20 hole's view, its own mark deleted, gave "added no mark on 'Drawing View1' (1 face-on, 0 marked) ...", so
+`FaceOnCircles` reads the circle.
+Made stricter: `A_second_call_adds_no_second_mark_...` and `Center_marks_without_holes_add_none_...` assert no
+"restart SOLIDWORKS" warning where the holes are marked or absent.
+Decided 2026-12-21 by the run, not the owner: the rule warns, never refuses or retries, and compares the face-on
+circles with the marks on the view (not with `alreadyMarked` alone), because in the broken state a view with marks
+before it reports `alreadyMarked` 0 as well, and a boss's circle (no hole) can leave a view with fewer marks than
+circles: the wording says "if those are holes" and "may be in the state".
+Decided 2026-12-21 by the run, not the owner: an assembly view is not read (its edges are asked per component), so
+it gives no warning, because a count of 0 face-on circles cannot be told from an unread view.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
+byte budget and a warning costs none of it.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

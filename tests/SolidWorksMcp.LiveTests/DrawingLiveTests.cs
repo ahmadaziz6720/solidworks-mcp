@@ -1666,6 +1666,7 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         var cm = await Drw.CenterMarksAsync([r.Views[0].Name], drw);
         Assert.Equal(0, cm.Added);
         Assert.NotNull(cm.Hint);
+        Assert.DoesNotContain(cm.Warnings ?? [], w => w.Contains("restart SOLIDWORKS")); // S262: no face-on circle, nothing to warn of
         await Fails(ErrorCodes.EntityNotFound, () => Drw.CenterMarksAsync(["No Such View"], drw));
     }
 
@@ -1698,6 +1699,8 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(4, r.Views.Single().AlreadyMarked);
             Assert.NotNull(r.Hint);
             Assert.Contains("already", r.Hint, StringComparison.OrdinalIgnoreCase);
+            // S262: four holes marked already are not "no mark there"; the call does not warn of a long session's state.
+            Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("restart SOLIDWORKS"));
         }
     }
 

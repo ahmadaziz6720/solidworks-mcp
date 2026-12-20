@@ -1802,6 +1802,7 @@ public sealed partial class DrawingService(SwSession session)
                 : views.Select((n, i) => FindView(ctx, drw, n, $"views[{i}]")).ToList();
             if (targets.Count == 0) throw SwException.InvalidArgument("The sheet has no views.", "Create them first with drw_views_standard.");
             var counts = new List<DrwViewCount>();
+            var seen = new List<CenterMarkView>();
             foreach (var t in targets)
             {
                 int before = Count(t.View).CenterMarks;
@@ -1816,7 +1817,10 @@ public sealed partial class DrawingService(SwSession session)
                 int after = already > 0 ? Count(t.View).CenterMarks : inserted;
                 if (!ok && after == before) ctx.Warn($"AutoInsertCenterMarks2 returned false for '{t.Name}'.");
                 counts.Add(new DrwViewCount { View = t.Name, Before = before, After = after, Added = after - before, AlreadyMarked = already > 0 ? already : null });
+                // S262: only a view that got no mark is looked at again for its face-on circles (the edges are read once, then).
+                if (after == before) seen.Add(new CenterMarkView(t.Name, 0, already, after, FaceOnCircles(t.View)));
             }
+            if (CenterMarkRule.Judge(seen) is { } warning) ctx.Warn(warning);
             d.ClearSelection2(true);
             d.GraphicsRedraw2();
             int added = counts.Sum(c => c.Added);
@@ -2067,6 +2071,30 @@ public sealed partial class DrawingService(SwSession session)
             n++;
         }
         return n == 0 ? null : new SheetRect(x0 * 1000, y0 * 1000, x1 * 1000, y1 * 1000);
+    }
+
+    /// <summary>
+    /// The full circles a view of a part draws seen face-on (the circle's axis along the sheet's normal): where drw_center_marks
+    /// can be expected to put a mark (S262). 0 when the view gives no edges (an assembly's are asked per component) or they
+    /// cannot be read.
+    /// </summary>
+    private static int FaceOnCircles(IView v)
+    {
+        var xf = Safe(() => v.DrwModelToSheet(), []);
+        if (xf.Length < 13) return 0;
+        var t = new Xform(xf);
+        int n = 0;
+        foreach (var e in Safe(() => ComArgs.Objects<IEdge>((object?)v.GetVisibleEntities2(null, (int)swViewEntityType_e.swViewEntityType_Edge)).ToList(), []))
+        {
+            var cp = Safe(() => e.CurveParams(), []);
+            if (cp.Length < 8 || Vec3.From(cp, 0).DistanceTo(Vec3.From(cp, 3)) >= 1e-9) continue;
+            var c = Safe(() => e.Curve(), null);
+            if (Topology.CurveKind(c) != "circle") continue;
+            var p = ComArgs.Doubles((object?)c!.CircleParams);
+            if (p.Length < 7) continue;
+            if (Math.Abs(t.ApplyVector(Vec3.From(p, 3)).Normalized().Z) > 1 - 1e-6) n++;
+        }
+        return n;
     }
 
     /// <summary>A unit vector perpendicular to <paramref name="k"/>.</summary>
