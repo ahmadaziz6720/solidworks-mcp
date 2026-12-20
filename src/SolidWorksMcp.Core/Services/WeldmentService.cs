@@ -151,6 +151,8 @@ public sealed partial class WeldmentService(SwSession session)
             guessedType: true);
         var fr = FeatureVerifier.Result(ctx, d, o, null, null, null);
         var members = Members(part, bodiesBefore, paths);
+        // S288: the cut-list folders it made, named with values SOLIDWORKS resolved in metres (a state of its process).
+        if (WeldmentSpec.CutListMetres(fr.AlsoCreated?.Select(f => f.Name) ?? []) is { } metres) ctx.Warn(metres);
         return new WeldmentResult
         {
             Doc = ctx.Title(d),

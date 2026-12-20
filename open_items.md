@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S288 to S290.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S289, S290.**
 Sorted 2026-12-21, the scenario test of group 7 on build `20261221-040058` (findings
 2026-12-21): S248, S260, S249, S247, S270, S198, S228, S223, S283, S239, S135, S136, S222, S284
 (met live in its own state), S285 and S286 (their points not probed held too) held and closed;
@@ -1468,8 +1468,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 7: scenario test, on build `20261221-040058` (session id: 00027b37-c9cb-498d-a179-20723914e7f3; launcher `run-1127\check7.ps1`, output `check7.out.txt`; 2.53 GB free, SOLIDWORKS pid 18052 started from its exe at 04.02; started 04:03 through `Win32_Process.Create`, launcher pid 11668, `EXIT 0` 04:13, 160 calls, entry 9507016; sixteen held, closed (S284 in its own state, met live); S262 did not hold (a false warning on marked countersunk holes), back to Open; S287 to S290 new, into group 7 again; the check opened a blank tab in the owner's Notepad window for S285 and left it; watcher ended once by Claude Code for low memory and started again; sort subagent default model 138k tokens, 4.5 min, 44 calls), its entry committed and sorted
 - Added 2026-12-21 by the sort of group 7's check: S262's fix did not hold on build `20261221-040058`; it is fixed again and group 7 built and checked again before group 8, as the run's rule has it. S287, S288, S289 and S290, small points of this group found by the same check, go into that round, since a build is made anyway (decided by the run, not the owner)
 - [x] S262 again (2): committed (circles grouped by centre; a mark's centre read from `ICenterMark.GetPosition`, as the annotation's position lies a radius off, which a first try's matching missed on every hole; a mark whose centre cannot be read covers a centre left; no description changed; default model, 159k tokens, 12.5 min, 72 calls; c8b6274)
-- [x] S287: committed (SOLIDWORKS moves the drawn profile into a sketch of its own when the flange is made; the lengths now read after it from the sketches under the flange, none named and a warning where their count differs from the edges'; no description changed; default model, 111k tokens, 7 min, 34 calls)
-- [ ] S288: committed
+- [x] S287: committed (SOLIDWORKS moves the drawn profile into a sketch of its own when the flange is made; the lengths now read after it from the sketches under the flange, none named and a warning where their count differs from the edges'; no description changed; default model, 111k tokens, 7 min, 34 calls; 48fd3d8)
+- [x] S288: committed (ANGLE* properties left out of `model_cut_list`'s count by name; a drawing table's cells carry no name, so a 45° angle cell may still count, written into the item; `weldment_member` warns of metre folder names through the same rule, by unit test only; no description changed; Sonnet, 100k tokens, 5 min, 46 calls)
 - [ ] S289: committed
 - [ ] S290: committed
 - [ ] Group 7 again (2): full live tests and release (build: )
@@ -4710,19 +4710,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S288 - S284's metre warning counts angle properties in radians as metres, and `weldment_member` lists cut-list folder names in metres with no word - OPEN 2026-12-21
-
-**Results worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7,
-build `20261221-040058`), point 13. In S284's own state, met live (a SOLIDWORKS process about
-7 min old): `model_cut_list`'s warning "12 name(s) or value(s) read in metres with 16 decimals
-..." counts ANGLE1 and ANGLE2 ("0,7853981633974482", 45° in radians; "0,0000000000000069") as
-metres; `weldment_member` (square tube 20 x 20 x 2, two members) listed its new cut-list folders
-"TUBE, SQUARE 0,0200000000000000 X 0,0200000000000000 X 0,0020000000000000<1>" with no word, so
-the first call that shows the state says nothing of it. Bears on S284 (closed 2026-12-21) and
-S72 (closed).
-Of group 7's kind (`MetreText.cs`, `WeldmentService.cs`). Local.
-Decided 2026-12-21 by the run, not the owner: `MetreText` leaves angle properties out of the count (ANGLE1, ANGLE2, a value SOLIDWORKS gives in radians), and `weldment_member`'s result warns when its cut-list folder names read in metres, by the same rule and with the same way out, because a count that calls radians metres and a member result that lists metre names unsaid are results worded wrong. Test: `MetreTextTests` with ANGLE1 and ANGLE2 among the values (fails now: counted), and the folder names of the entry through the rule `weldment_member` calls (fails now: no warning); the state itself is not made live, as for S284.
-
 ### S289 - `doc_activate` as the first call after a server-made part was closed and opened again outside reads it `owned`, no word - OPEN 2026-12-21
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
@@ -5483,4 +5470,46 @@ Decided 2026-12-21 by the run, not the owner: the names are matched to the edges
 because a name read from the model either exists or is left out, never guessed.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a check's
 wording only).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S288 - S284's metre warning counts angle properties in radians as metres, and `weldment_member` lists cut-list folder names in metres with no word - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+**Results worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7,
+build `20261221-040058`), point 13. In S284's own state, met live (a SOLIDWORKS process about
+7 min old): `model_cut_list`'s warning "12 name(s) or value(s) read in metres with 16 decimals
+..." counts ANGLE1 and ANGLE2 ("0,7853981633974482", 45° in radians; "0,0000000000000069") as
+metres; `weldment_member` (square tube 20 x 20 x 2, two members) listed its new cut-list folders
+"TUBE, SQUARE 0,0200000000000000 X 0,0200000000000000 X 0,0020000000000000<1>" with no word, so
+the first call that shows the state says nothing of it. Bears on S284 (closed 2026-12-21) and
+S72 (closed).
+Of group 7's kind (`MetreText.cs`, `WeldmentService.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: `MetreText` leaves angle properties out of the count (ANGLE1, ANGLE2, a value SOLIDWORKS gives in radians), and `weldment_member`'s result warns when its cut-list folder names read in metres, by the same rule and with the same way out, because a count that calls radians metres and a member result that lists metre names unsaid are results worded wrong. Test: `MetreTextTests` with ANGLE1 and ANGLE2 among the values (fails now: counted), and the folder names of the entry through the rule `weldment_member` calls (fails now: no warning); the state itself is not made live, as for S284.
+
+Cause: `MetreText` took every cut-list property value for a candidate, and an angle property
+(ANGLE1, ANGLE2) is a raw double in radians, 16 decimals ("0,7853981633974482" is 45 degrees);
+`weldment_member` ran no check of the cut-list folders it lists in `alsoCreated`, whose names carry
+the profile's dimensions and so read in metres in S284's state.
+Fix: `MetreText.PropertyValues` leaves out the properties named ANGLE... (case blind) and
+`CutListService` takes its values through it. `weldment_member` passes the names of
+`alsoCreated` through `WeldmentSpec.CutListMetres` (S284's rule, the wording of `model_cut_list`'s
+warning with "cut-list folder name(s)" and the same way out) and adds the result as a warning.
+Test before: unit `MetreTextTests.Angle_properties_in_radians_are_not_counted_as_metres` failed:
+"Assert.Null() Failure: Value is not null ... Actual: "3 name(s) or value(s) read in metres with
+16 decim"" (with the rule's entry point stubbed to take every value); unit
+`WeldmentSpecTests.Cut_list_folder_names_in_metres_are_warned_of_and_names_in_mm_are_not` failed:
+"Assert.NotNull() Failure: Value is null" (the stub returned no warning).
+Tests after: those two 2/2; unit tests 542/542; live `Square_tube_on_a_rectangle_makes_four_mitered_members_of_one_section`
+(now also asserting no "in metres" warning in the normal state) and `Cut_list_groups_the_frames_members_by_length_with_their_properties`,
+`Square_cut_members_are_as_long_as_their_segments_...`, `Each_member_gives_its_sections_extents_...` 4/4;
+`Lines_in_two_directions_...`, `Table_frame_from_a_3D_sketch_...`, `A_one_size_profile_is_read_...`,
+`Trim_cuts_the_posts_foot_back_...`, `Unknown_profiles_sizes_...` 5/5; `check_repo` ok. Not run:
+`--check-catalog` and the catalog test (no description changed). The metre state itself is not
+made live (a SOLIDWORKS process state), as for S284.
+Made stricter: `Square_tube_on_a_rectangle_...` asserts that `weldment_member` warns of no metres
+on mm names (was: no check of it).
+Decided 2026-12-21 by the run, not the owner: an angle property is told by its name starting with
+ANGLE, and `drw_table_add`'s cells, which carry no property name, are counted as before, because
+the name is the only thing that tells radians from metres and a table cell has none.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a warning
+costs no catalog bytes).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

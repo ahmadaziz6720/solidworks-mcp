@@ -13,6 +13,21 @@ namespace SolidWorksMcp.UnitTests;
 public class WeldmentSpecTests
 {
     [Fact]
+    public void Cut_list_folder_names_in_metres_are_warned_of_and_names_in_mm_are_not()
+    {
+        // S288: the folders weldment_member's result lists, as met live in a SOLIDWORKS process resolving in metres.
+        string[] metres = ["TUBE, SQUARE 0,0200000000000000 X 0,0200000000000000 X 0,0020000000000000<1>",
+                           "TUBE, SQUARE 0,0200000000000000 X 0,0200000000000000 X 0,0020000000000000<2>"];
+        var w = WeldmentSpec.CutListMetres(metres);
+        Assert.NotNull(w);
+        Assert.StartsWith("2 cut-list folder name(s) read in metres with 16 decimals ('0,0200000000000000' is 20 mm)", w);
+        Assert.Contains("model_cut_list", w);
+
+        Assert.Null(WeldmentSpec.CutListMetres(["TUBE, SQUARE 20,00 X 20,00 X 2,00<1>", "Cut-List-Item1", null]));
+        Assert.Null(WeldmentSpec.CutListMetres([]));
+    }
+
+    [Fact]
     public void Sizes_match_whatever_the_spacing_and_case()
     {
         string[] sizes = ["20 x 20 x 2", "40 x 40 x 4", "50 X 30 X 2.6"];

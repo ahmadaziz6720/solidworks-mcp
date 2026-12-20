@@ -243,6 +243,7 @@ public class WeldmentLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.All(r.Members, m => Assert.Equal(a, Area(m), 0.01));
         Assert.Equal(a * 1400, r.Verified.VolumeDeltaMm3, 1);
         Assert.Contains(r.Verified.Checks!, c => c.Contains("one solid body along each segment", StringComparison.Ordinal));
+        Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("in metres", StringComparison.Ordinal)); // S288: no false alarm on mm names
     }
 
     [Fact]

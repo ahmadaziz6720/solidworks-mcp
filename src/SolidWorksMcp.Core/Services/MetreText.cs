@@ -16,6 +16,13 @@ internal static class MetreText
 {
     private static readonly Regex Raw = new(@"(?<![\d.,])\d{1,4}[.,](\d{12,})(?![\d.,])", RegexOptions.CultureInvariant);
 
+    /// <summary>
+    /// S288: the values of cut-list properties to check for metres. An angle property (ANGLE1, ANGLE2, ...) is left out:
+    /// SOLIDWORKS gives it in radians as a raw double ("0,7853981633974482" is 45 degrees), which is no length.
+    /// </summary>
+    public static IEnumerable<string> PropertyValues(IReadOnlyDictionary<string, string> properties) =>
+        properties.Where(p => !p.Key.StartsWith("ANGLE", StringComparison.OrdinalIgnoreCase)).Select(p => p.Value);
+
     /// <summary>A warning naming the texts that hold a value in metres, its millimetres and <paramref name="fix"/>; null when none does.</summary>
     public static string? Warning(IEnumerable<string?> texts, string what, string fix)
     {

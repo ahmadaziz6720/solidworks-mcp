@@ -41,6 +41,24 @@ public class MetreTextTests
     }
 
     [Fact]
+    public void Angle_properties_in_radians_are_not_counted_as_metres()
+    {
+        // S288: ANGLE1 and ANGLE2 hold radians (45 degrees is 0,785...), with 16 decimals as a raw double.
+        var props = new Dictionary<string, string>
+        {
+            ["ANGLE1"] = "0,7853981633974482", ["ANGLE2"] = "0,0000000000000069", ["Angle3"] = "1.5707963267948966",
+            ["LENGTH"] = "210", ["DESCRIPTION"] = "TUBE, SQUARE 20,00 X 20,00 X 2,00",
+        };
+        Assert.Null(MetreText.Warning(MetreText.PropertyValues(props), "name(s) or value(s)", Fix));
+
+        // With a value in metres beside them only that one is counted.
+        props["LENGTH"] = "0,2100000000000000";
+        var w = MetreText.Warning(MetreText.PropertyValues(props), "name(s) or value(s)", Fix);
+        Assert.NotNull(w);
+        Assert.StartsWith("1 name(s) or value(s) read in metres with 16 decimals ('0,2100000000000000' is 210 mm)", w);
+    }
+
+    [Fact]
     public void Eleven_decimals_or_a_longer_integer_part_are_not_taken_for_metres()
     {
         // A value someone typed with many decimals stays below the rule; SOLIDWORKS' raw double has 16.

@@ -59,6 +59,13 @@ internal sealed record ProfilePick(string Path, string Type, string Size, string
 internal static class WeldmentSpec
 {
     /// <summary>
+    /// S288: a warning when the cut-list folders weldment_member made are named with values in metres (S284's rule, the
+    /// state of a SOLIDWORKS process, as model_cut_list words it); null when none is.
+    /// </summary>
+    public static string? CutListMetres(IEnumerable<string?> folderNames) =>
+        MetreText.Warning(folderNames, "cut-list folder name(s)", "restart SOLIDWORKS and call model_cut_list with update:true.");
+
+    /// <summary>
     /// The profile <paramref name="type"/> / <paramref name="size"/> of a standard folder, from its listing:
     /// <paramref name="files"/> the .sldlfp files directly in it, <paramref name="folders"/> its subfolders,
     /// <paramref name="filesIn"/> a subfolder's .sldlfp files, <paramref name="configurations"/> a file's configurations.
