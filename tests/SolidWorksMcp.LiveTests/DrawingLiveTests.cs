@@ -1766,6 +1766,62 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         }
     }
 
+    /// <summary>
+    /// A 120 (x) × 80 (y) × 60 (z) block (front plane, z from 0 to 60) with a countersunk M4, a counterbored M4 and a Ø6 drilled
+    /// hole, all through, along each axis: along z from the front face (at y = 25), along y from the top face (at z = 15), along
+    /// x from the right face (at y = -25). No two holes meet, and each standard view sees three of them face-on.
+    /// </summary>
+    private async Task<string> HolesThreeWaysAsync(string name)
+    {
+        string doc = await NewPartAsync(name);
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 120, HeightMm = 80 }]);
+        var r = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 60 });
+        Assert.Equal(576000, r.Verified.VolumeDeltaMm3, 1e-3);
+        var pf = new PartFeatureService(S);
+        double[][][] at =
+        [
+            [[-45, 25, 60], [-25, 25, 60], [-5, 25, 60]],  // along z
+            [[15, 40, 15], [35, 40, 15], [52, 40, 15]],    // along y
+            [[60, -25, 27], [60, -25, 40], [60, -25, 52]], // along x
+        ];
+        foreach (var p in at)
+        {
+            await pf.HoleAsync(new HoleRequest { Doc = doc, Points = [p[0]], Type = "countersink", Size = "M4", End = "through_all" });
+            await pf.HoleAsync(new HoleRequest { Doc = doc, Points = [p[1]], Type = "counterbore", Size = "M4", End = "through_all" });
+            await pf.HoleAsync(new HoleRequest { Doc = doc, Points = [p[2]], Type = "drill", DiameterMm = 6, End = "through_all" });
+        }
+        var saved = await Docs.SaveAsync(doc, "as", Path.Combine(_dir, name + ".sldprt"), false);
+        return saved.SavedTo!;
+    }
+
+    /// <summary>
+    /// S262: on a top view (up -Z), every hole marked, the call warned "6 hole centre(s) face-on, 6 with no mark" and named a
+    /// restart: a mark's ICenterMark.GetPosition was taken for model coordinates, which it is not (it is in the view's own axes,
+    /// from the view's centre), and in a front view of a part centred on its origin the two agree. And at 1:2 the S239 match of
+    /// marks before and after by their annotation positions missed (they move by up to 0.09 mm), so the call put a second
+    /// mark on the countersunk and counterbored holes. Front, top and right views, at 1:1 and 1:2, each called twice.
+    /// </summary>
+    [Fact]
+    public async Task Holes_in_front_top_and_right_views_all_marked_give_no_restart_warning_and_no_second_mark()
+    {
+        string path = await HolesThreeWaysAsync("drw_marks_3way");
+        var problems = new List<string>();
+        foreach (var scale in new[] { "1:1", "1:2" })
+        {
+            string drw = await DrawingAsync("drw_marks_3way");
+            var views = (await Drw.ViewsStandardAsync(path, ["front", "top", "right"], scale, drw)).Views.Select(v => v.Name).ToList();
+            for (int call = 1; call <= 2; call++)
+            {
+                var r = await Drw.CenterMarksAsync(views, drw);
+                foreach (var v in r.Views.Where(v => v.After != 3 || v.Added != 0))
+                    problems.Add($"{scale} call {call} '{v.View}': added {v.Added}, before {v.Before}, after {v.After}, alreadyMarked {v.AlreadyMarked?.ToString() ?? "none"}");
+                problems.AddRange((r.Warnings ?? []).Where(w => w.Contains("restart SOLIDWORKS")).Select(w => $"{scale} call {call}: {w}"));
+            }
+        }
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
     // ------------------------------------------------------------------ drw_annotation_add
 
     private Task<DrwAnnotationResult> Annotate(string drw, string view, string kind, EntityRef? at, Func<DrwAnnotationRequest, DrwAnnotationRequest>? more = null)

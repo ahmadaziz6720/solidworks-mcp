@@ -1843,41 +1843,48 @@ public sealed partial class DrawingService(SwSession session)
     /// <summary>Two center marks closer than this (m) are on the same hole.</summary>
     private const double CenterMarkTol = 5e-5;
 
-    /// <summary>The center marks of a view with their positions (IAnnotation.GetPosition, m).</summary>
-    private static List<(IAnnotation Mark, double X, double Y)> CenterMarkPositions(IView v)
+    /// <summary>
+    /// The center marks of a view with where they stand (m): the marked centre, ICenterMark.GetPosition(0) in the view's own axes
+    /// (Centre true), or, when that cannot be read, IAnnotation.GetPosition (Centre false). The annotation's position is one radius
+    /// off the centre and moves by up to 0.09 mm between two marks on one hole at 1:2 (S262), so it is only the fallback.
+    /// </summary>
+    private static List<(IAnnotation Mark, double X, double Y, bool Centre)> CenterMarkPositions(IView v)
     {
-        var l = new List<(IAnnotation, double, double)>();
+        var l = new List<(IAnnotation, double, double, bool)>();
         foreach (var a in v.DrwAnnotations())
         {
             if (Safe(() => a.GetType(), -1) != (int)swAnnotationType_e.swCenterMarkSym) continue;
+            var cm = Safe(() => a.GetSpecificAnnotation() as ICenterMark, null);
+            if (cm is not null && Safe(() => ComArgs.Doubles((object?)cm.GetPosition(0)), []) is { Length: >= 2 } c) { l.Add((a, c[0], c[1], true)); continue; }
             var p = Safe(() => a.DrwPosition(), []);
-            if (p.Length >= 2) l.Add((a, p[0], p[1]));
+            if (p.Length >= 2) l.Add((a, p[0], p[1], false));
         }
         return l;
     }
 
     /// <summary>
     /// Where a view's center marks stand on the sheet (mm), one point per mark of a group: ICenterMark.GetPosition(i) is the marked
-    /// hole's centre in model coordinates (m), mapped through the view. IAnnotation.GetPosition is not the centre: it reads one radius
-    /// of the marked circle off it (live, 2023 SP3). Marks whose centre cannot be read are counted apart.
+    /// hole's centre in the view's own axes from the view's centre, model units (m), placed by CenterMarkRule.MarkOnSheet; it is not
+    /// model coordinates. IAnnotation.GetPosition is not the centre either: it reads one radius of the marked circle off it (live,
+    /// 2023 SP3). Marks whose centre cannot be read are counted apart.
     /// </summary>
     private static (List<(double X, double Y)> Centres, int Unread) CenterMarkCentres(IView v)
     {
         var l = new List<(double, double)>();
         int unread = 0;
         var xf = Safe(() => v.DrwModelToSheet(), []);
-        Xform? t = xf.Length >= 13 ? new Xform(xf) : null;
+        var pos = Safe(() => v.DrwPosition(), []);
+        bool placed = xf.Length >= 13 && pos.Length >= 2;
         foreach (var a in v.DrwAnnotations())
         {
             if (Safe(() => a.GetType(), -1) != (int)swAnnotationType_e.swCenterMarkSym) continue;
             var cm = Safe(() => a.GetSpecificAnnotation() as ICenterMark, null);
-            int n = cm is null || t is null ? 0 : Math.Max(1, Safe(() => cm.GroupCount, 1));
+            int n = cm is null || !placed ? 0 : Math.Max(1, Safe(() => cm.GroupCount, 1));
             int got = 0;
             for (int i = 0; i < n; i++)
-                if (Safe(() => ComArgs.Doubles((object?)cm!.GetPosition(i)), []) is { Length: >= 3 } p)
+                if (Safe(() => ComArgs.Doubles((object?)cm!.GetPosition(i)), []) is { Length: >= 2 } p)
                 {
-                    var s = t!.ApplyPoint(Vec3.From(p));
-                    l.Add((s.X * 1000, s.Y * 1000));
+                    l.Add(CenterMarkRule.MarkOnSheet(xf, pos, p));
                     got++;
                 }
             if (got == 0) unread++;
@@ -1889,16 +1896,18 @@ public sealed partial class DrawingService(SwSession session)
     /// Deletes the center marks AutoInsertCenterMarks2 added on a place a mark already was (S239): the marks now there, matched one by
     /// one with those before, leave the surplus at a before place. The number deleted, that is the holes that were marked already.
     /// </summary>
-    private static int RemoveSecondMarks(SwContext ctx, IModelDoc2 d, ViewHit t, List<(IAnnotation Mark, double X, double Y)> before)
+    private static int RemoveSecondMarks(SwContext ctx, IModelDoc2 d, ViewHit t, List<(IAnnotation Mark, double X, double Y, bool Centre)> before)
     {
         if (before.Count == 0) return 0;
         var left = before.ToList();
         var surplus = new List<IAnnotation>();
+        static bool Same((IAnnotation, double X, double Y, bool Centre) b, (IAnnotation, double X, double Y, bool Centre) m) =>
+            b.Centre == m.Centre && Math.Abs(b.X - m.X) < CenterMarkTol && Math.Abs(b.Y - m.Y) < CenterMarkTol;
         foreach (var m in CenterMarkPositions(t.View))
         {
-            int i = left.FindIndex(b => Math.Abs(b.X - m.X) < CenterMarkTol && Math.Abs(b.Y - m.Y) < CenterMarkTol);
+            int i = left.FindIndex(b => Same(b, m));
             if (i >= 0) { left.RemoveAt(i); continue; }
-            if (before.Any(b => Math.Abs(b.X - m.X) < CenterMarkTol && Math.Abs(b.Y - m.Y) < CenterMarkTol)) surplus.Add(m.Mark);
+            if (before.Any(b => Same(b, m))) surplus.Add(m.Mark);
         }
         int removed = 0;
         foreach (var a in surplus)

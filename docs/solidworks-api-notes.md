@@ -773,10 +773,14 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   `Position` read stale (an outline 43 mm across for a 64 mm circle), after `EditRebuild3` too, then current with no
   further call (VERIFIED 2026-11-24, 2023 SP3). The server waits, up to 5 s, until the outline holds the circle.
 - **Center marks** (VERIFIED). `ActivateView`, then `IView.AutoInsertCenterMarks2(1 /*holes*/, 0, true, true, true, 0.0025,
-  0.0005, true, false, 0)`. Where a mark stands (VERIFIED 2026-12-21, 2023 SP3): `ICenterMark.GetPosition(i)` (the
-  annotation's `GetSpecificAnnotation`, `i` < `GroupCount`) is the hole's centre in model coordinates (m), to be mapped
-  through `ModelToViewTransform`; the annotation's `IAnnotation.GetPosition` is not the centre, it lies one radius of the
-  marked circle off it. A countersunk or counterbored hole seen face-on draws two or three concentric circles, one mark.
+  0.0005, true, false, 0)`. Where a mark stands (VERIFIED 2026-12-21, 2023 SP3, front, top and right views at 1:1
+  and 1:2, a view moved): `ICenterMark.GetPosition(i)` (the annotation's `GetSpecificAnnotation`, `i` < `GroupCount`) is
+  the hole's centre in the view's own axes (x right, y up on the sheet, z out of it) measured from the view's centre, in
+  model units (m), not scaled: on the sheet it stands at `IView.Position + scale × (x, y)`. It is **not** model
+  coordinates (an earlier note said so): in a front view of a part centred on its origin the two agree, in a top view
+  (up −Z) model (15, y, 15) of a block whose box centre is z 30 reads (15, 15, y). The annotation's `IAnnotation.GetPosition`
+  is not the centre either: it lies one radius of the marked circle off it, and two marks on one hole read up to 0.09 mm
+  apart at 1:2. A countersunk or counterbored hole seen face-on draws two or three concentric circles, one mark.
 - **Section view** (VERIFIED). Activate the parent view, set `AddToDB = true`, `CreateLine` in **sheet coordinates**,
   `Select4`, then `CreateSectionViewAt5(x, y, 0, "A", 0, null, 0)` gives `"Section View A-A"`.
 - **Detail view.** A circle in the parent view, `Select4`, then `CreateDetailViewAt4(x, y, 0, 0, s1, s2, "B", 0, true,

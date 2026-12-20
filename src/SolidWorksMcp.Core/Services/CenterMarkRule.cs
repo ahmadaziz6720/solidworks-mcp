@@ -39,6 +39,18 @@ internal static class CenterMarkRule
                "(no error): save the open documents, restart SOLIDWORKS and repeat the call.";
     }
 
+    /// <summary>
+    /// Where a mark stands on the sheet (mm), from its ICenterMark.GetPosition (m): a point in the view's own axes (x right, y up
+    /// on the sheet, z out of it), measured from the view's centre (IView.Position, m) in model units, so the view's scale
+    /// (element 12 of its model-to-sheet transform) applies. Not model coordinates: in a front view of a part centred on its
+    /// origin the two agree, in a top or right view they do not (S262, read live on 2023 SP3).
+    /// </summary>
+    public static (double X, double Y) MarkOnSheet(double[] modelToSheet, double[] viewPosition, double[] markPosition)
+    {
+        double s = modelToSheet.Length >= 13 && modelToSheet[12] != 0 ? modelToSheet[12] : 1;
+        return ((viewPosition[0] + s * markPosition[0]) * 1000, (viewPosition[1] + s * markPosition[1]) * 1000);
+    }
+
     /// <summary>The circles grouped by centre (concentric ones as one), each with its smallest radius.</summary>
     internal static List<SheetCircle> Centres(IReadOnlyList<SheetCircle> circles)
     {
