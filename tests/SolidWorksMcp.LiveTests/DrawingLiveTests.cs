@@ -525,6 +525,29 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(shift.View.CenterMm![0], sec.View.CenterMm![0], 0.5);
     }
 
+    /// <summary>
+    /// S136: a cut line's letters are drawn by SOLIDWORKS at its ends, in the parent view, and are not among its
+    /// annotations, so the overlap check after a section left them out: a vertical cut whose lower letter fell on a hole
+    /// table drawn before it read "no overlaps with other views or their annotations".
+    /// </summary>
+    [Fact]
+    public async Task A_cut_line_s_letter_on_a_table_is_warned()
+    {
+        var (drw, r) = await ViewsAsync("drw_section_letter", ["front"], hole: true);
+        var front = r.Views[0];
+        var m = front.ModelBoxMm!;
+        double cx = (m[0] + m[2]) / 2;
+        // The table under the front view, across the cut's lower end, where its letter goes.
+        var t = await Drw.TableAddAsync(new DrwTableRequest { Doc = drw, Kind = "hole", View = front.Name, AtMm = [cx - 30, m[1] - 5] });
+        var e = t.ExtentMm!;
+        var sec = await Drw.SectionAsync(front.Name, [cx, m[1] - 10], [cx, m[3] + 10], null, null, drw);
+        string seen = $"table [{string.Join(", ", e)}], front [{string.Join(", ", front.BoundsMm!)}]; checks: {string.Join(" | ", sec.Checks ?? [])}; " +
+                      $"warnings: {string.Join(" | ", sec.Warnings ?? [])}";
+        Assert.DoesNotContain(sec.Checks ?? [], c => c.StartsWith("no overlaps", StringComparison.Ordinal));
+        Assert.True((sec.Warnings ?? []).Any(w => w.Contains($"cut line letter '{sec.Label}' of '{front.Name}'", StringComparison.Ordinal) && w.Contains("overlaps table '", StringComparison.Ordinal)),
+            $"no warning of the cut line's letter on the table: {seen}");
+    }
+
     [Fact]
     public async Task A_drawing_shows_no_open_sketch_before_or_after_a_section()
     {

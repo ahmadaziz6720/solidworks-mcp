@@ -143,6 +143,30 @@ public class SheetFrameTests
         Assert.StartsWith("[", a.Out);
     }
 
+    /// <summary>
+    /// S136: a vertical cut's letters as IDrSection.GetTextInfo gave them live (sheet m), 6.35 mm high: each box hangs
+    /// from its point, 0.77 × the height a character wide; a two-letter label is twice as wide, no label or height none.
+    /// </summary>
+    [Fact]
+    public void A_cut_line_s_letters_hang_from_their_points()
+    {
+        double[] info = [0.203, 0.136717, 0, 0.203, 0.226658, 0];
+        var b = SheetFrame.CutLetterBoxes(info, 6.35, "A");
+        Assert.Equal(2, b.Count);
+        Assert.Equal(new SheetRect(203, 130.367, 203 + 0.77 * 6.35, 136.717), b[0], new RectComparer());
+        Assert.Equal(new SheetRect(203, 220.308, 203 + 0.77 * 6.35, 226.658), b[1], new RectComparer());
+        Assert.Equal(2 * 0.77 * 6.35, SheetFrame.CutLetterBoxes(info, 6.35, "AA")[0].W, 1e-9);
+        Assert.Empty(SheetFrame.CutLetterBoxes(info, 6.35, " "));
+        Assert.Empty(SheetFrame.CutLetterBoxes(info, 0, "A"));
+        Assert.Empty(SheetFrame.CutLetterBoxes([], 6.35, "A"));
+    }
+
+    private sealed class RectComparer : IEqualityComparer<SheetRect>
+    {
+        public bool Equals(SheetRect a, SheetRect b) => a.ToArray().Zip(b.ToArray()).All(p => Math.Abs(p.First - p.Second) < 1e-6);
+        public int GetHashCode(SheetRect r) => 0;
+    }
+
     [Fact]
     public void Touching_segments_join_one_block_and_apart_ones_do_not()
     {

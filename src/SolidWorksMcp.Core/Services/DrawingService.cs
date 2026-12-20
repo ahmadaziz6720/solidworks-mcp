@@ -2110,10 +2110,12 @@ public sealed partial class DrawingService(SwSession session)
                 else if (paper is SheetRect p && !n.R!.Value.Inside(p, 0.5)) clashes.Add($"'{n.Name}' extends past the sheet");
             }
             // The views' own annotations (a section's label, its dimensions) against the frame and the other views' (S14):
-            // they move with the view, and a label is the easiest thing to land on another view's annotation.
-            foreach (var mine in placed.Where(x => names.Contains(x.View)))
+            // they move with the view, and a label is the easiest thing to land on another view's annotation. A new section's
+            // cut line letters, drawn in its parent, count as its own (S136).
+            bool Mine(Placed x) => names.Contains(x.View) || (x.Of is not null && names.Contains(x.Of));
+            foreach (var mine in placed.Where(Mine))
             {
-                var found = LandsOn(frame, placed.Where(o => !names.Contains(o.View)), mine.Box);
+                var found = LandsOn(frame, placed.Where(o => !Mine(o)), mine.Box);
                 if (found.Count > 0) clashes.Add($"{mine.Kind.Replace('_', ' ')} '{mine.Name}' of '{mine.View}' {SheetFrame.Fmt(mine.Box)} {string.Join("; ", found)}");
             }
             if (clashes.Count == 0)

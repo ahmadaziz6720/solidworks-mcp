@@ -14,8 +14,11 @@ namespace SolidWorksMcp.Core.Services;
 /// </summary>
 public sealed partial class DrawingService
 {
-    /// <summary>One annotation's box on the sheet (mm), and what it is.</summary>
-    private sealed record Placed(string Name, string Kind, string View, SheetRect Box, double? Value);
+    /// <summary>
+    /// One annotation's box on the sheet (mm), and what it is; <paramref name="Of"/>, for a cut line's letter, the section
+    /// view it names (S136: it is drawn in, and moves with, <paramref name="View"/>, the parent).
+    /// </summary>
+    private sealed record Placed(string Name, string Kind, string View, SheetRect Box, double? Value, string? Of = null);
 
     /// <summary>
     /// The box an annotation covers on the sheet (mm): a note's (and a view label's) by INote.GetExtent, a dimension's
@@ -65,7 +68,32 @@ public sealed partial class DrawingService
         catch (COMException) { return null; }
     }
 
-    /// <summary>The boxes of the notes, labels, dimensions and tables on the current sheet, its own and its views', not the format's.</summary>
+    /// <summary>
+    /// The letters at the ends of a view's cut lines (S136), as annotations of that view naming their section: SOLIDWORKS
+    /// lists them among no view's annotations, but IDrSection.GetTextInfo gives their places and GetTextFormat their height.
+    /// </summary>
+    private static IEnumerable<Placed> CutLetters(ViewHit parent)
+    {
+        var list = new List<Placed>();
+        try
+        {
+            foreach (var s in ComArgs.Objects<IDrSection>((object?)parent.View.GetSectionLines()))
+            {
+                string label = Safe(() => s.GetLabel(), "") ?? "";
+                double h = Safe(() => (object?)s.GetTextFormat() is ITextFormat tf ? Units.Mm(tf.CharHeight) : 0, 0);
+                string? of = Safe(() => ((object?)s.GetSectionView() as IView)?.GetName2(), null);
+                foreach (var r in SheetFrame.CutLetterBoxes(Safe(() => ComArgs.Doubles((object?)s.GetTextInfo()), []), h, label))
+                    list.Add(new Placed(label, "cut_line_letter", parent.Name, r, null, of));
+            }
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* none read: the letters are not counted */ }
+        return list;
+    }
+
+    /// <summary>
+    /// The boxes of the notes, labels, dimensions and tables on the current sheet, its own and its views', not the format's,
+    /// and of the letters of its cut lines (S136).
+    /// </summary>
     private static List<Placed> PlacedOnSheet(SwContext ctx, IDrawingDoc drw)
     {
         var list = new List<Placed>();
@@ -77,6 +105,7 @@ public sealed partial class DrawingService
                 if (an.Item.Format == true || an.Item.Kind is not ("note" or "view_label" or "dimension" or "hole_callout" or "balloon" or "table")) continue;
                 if (BoxOf(an.A) is SheetRect r) list.Add(new Placed(an.Item.Name, an.Item.Kind, an.Item.View, r, an.Item.Value));
             }
+            foreach (var h in scope) list.AddRange(CutLetters(h));
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* informational only */ }
         return list;

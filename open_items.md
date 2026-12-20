@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1420,8 +1420,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S198: committed (warning 51 was already reported (S84 (b)); the body's Check3 faults counted before and after every edge flange, a rise warned of, a kept flange's error naming its rebuild state and faults (not made live: no input keeps a flange whose checks fail); edge flange only; no description changed; default model, 126k tokens, 8.5 min, 45 calls; 36845fa)
 - [x] S228: committed (all three points; (a) only a near miss refused, an `{at}` on a segment still takes it; (b) a bare 2D point already took the sketch point, the finding's was a model point, now the sketch point there first; (c) a hint only; no description changed; one SOLIDWORKS restart for S92's state; default model, 173k tokens, 14 min, 63 calls; 3b10e31)
 - [x] S223: committed (a rib's faces are planes through the axis, so both senses tied and the line read the same; a tie now broken by the seed faces' points turned onto the result faces, and every named sense ends with the first copy's direction from the axis; no description changed; Sonnet, 137k tokens, 7 min, 53 calls; f9bc82d)
-- [x] S222: committed (`GetLineAtIndex3` and `GetArrowHeadAtIndex` give the lines and arrows in sheet metres; checked where they run against the frame only (edge, border, title block), views and annotations still against the text; a horizontal dimension for the test, the tool making no chain; no description changed; default model, 139k tokens, 13 min, 54 calls)
-- [ ] S136: probed
+- [x] S222: committed (`GetLineAtIndex3` and `GetArrowHeadAtIndex` give the lines and arrows in sheet metres; checked where they run against the frame only (edge, border, title block), views and annotations still against the text; a horizontal dimension for the test, the tool making no chain; no description changed; default model, 139k tokens, 13 min, 54 calls; 74c7400)
+- [x] S136: probed (found: a cut line's letters are no view's annotations; `IDrSection.GetTextInfo` gives each letter's upper left corner in sheet metres, `GetTextFormat` its height; they now join the parent view's placed annotations, warned of, not moved (no setter); a turned letter not probed; no description changed; default model, 178k tokens, 17 min, 67 calls)
 - [ ] S239: committed
 - [ ] S262: committed
 - [ ] S135: committed
@@ -3196,23 +3196,6 @@ point, small and in the group's files, a later step of this run ... taken into t
 group", because it extends S128's placement to tables, in the drawing files group 6 changed,
 needing no choice of the owner's.
 Carried 2026-11-27 into the run of 2026-11-27, group 5, its decision as written: the run of 2026-11-21 closed on the owner's word (`## Run 2026-11-27`).
-
-### S136 - A section's cut line letters overlap a table and another section's label, the result saying "no overlaps", reported `ok` - OPEN 2026-11-24
-
-Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
-11; S14 again (closed: its overlap checks left a section line's letters in the parent view
-uncovered) and S106 (closed: the overlap checks count tables). The vertical cut of S130's
-proof (point 8), drawn after a hole table, put its lower letter on the table's header row
-and its upper letter on another section's label (in the PDF), while its result said "no
-overlaps with other views or their annotations". Reported `ok` while wrong.
-
-Proposed: a probe first: whether SOLIDWORKS lists a section line's letters as annotations of
-the parent view, or gives their place another way (the section line's ends), so the check
-can count them and warn, or the letters be moved. Local, in the drawing code. Not decided.
-Decided 2026-11-24 by the run, not the owner: left out of the run, by the run's rule "a new
-point needing the owner (a choice, a large change), a new Open item, not in this run",
-because it needs a probe first, as S129: for the next plan.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first, the letters then counted by the overlap check and warned of (an extra the owner chose) (`## Run 2026-11-27`).
 
 ### S137 - `doc_close` of a part an open drawing uses is `VERIFY_FAILED` with a hint of a dialog, not of the drawing - OPEN 2026-11-24
 
@@ -5982,4 +5965,59 @@ shared extension lines, a leader across a view), which a box test would warn of 
 arcs are not read (none probed).
 Decided 2026-12-20 by the run, not the owner: the test is a horizontal dimension, not a chain, because the tool
 makes no chain dimension and the fault lay in the check of any dimension's lines.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S136 - A section's cut line letters overlap a table and another section's label, the result saying "no overlaps", reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+11; S14 again (closed: its overlap checks left a section line's letters in the parent view
+uncovered) and S106 (closed: the overlap checks count tables). The vertical cut of S130's
+proof (point 8), drawn after a hole table, put its lower letter on the table's header row
+and its upper letter on another section's label (in the PDF), while its result said "no
+overlaps with other views or their annotations". Reported `ok` while wrong.
+
+Proposed: a probe first: whether SOLIDWORKS lists a section line's letters as annotations of
+the parent view, or gives their place another way (the section line's ends), so the check
+can count them and warn, or the letters be moved. Local, in the drawing code. Not decided.
+Decided 2026-11-24 by the run, not the owner: left out of the run, by the run's rule "a new
+point needing the owner (a choice, a large change), a new Open item, not in this run",
+because it needs a probe first, as S129: for the next plan.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first, the letters then counted by the overlap check and warned of (an extra the owner chose) (`## Run 2026-11-27`).
+
+Probe (2026-12-20, SOLIDWORKS 2023 SP3), the block's front view at 1:1 with vertical and horizontal cuts drawn
+both ways: a cut line and its letters are among no view's annotations (the parent lists its own, the sheet the
+table). `IView.GetSectionLines` gives one `IDrSection` per cut line: `GetLabel` "A", `GetTextInfo` 6 doubles, one
+point per letter (xyz, sheet m), `GetArrowInfo` 12 (each arrow's two ends, sheet m), `GetLineInfo` the line in the
+view's own m, `GetTextFormat` the letters' height (6.35 mm, the document's format), `GetSectionView` the section;
+`IView.GetSectionLineInfo2` gives the same in one array. Read off the exported sheet, each point is the upper left
+corner of its upright letter, whichever way the arrows point: a "B" placed to end at its arrow's tail sat 4.881 mm
+(0.77 × its height) left of it. The test's lower letter lay on the table's header row.
+Cause: the overlap check after a view (`OverlapCheck`) and the placement checks read the sheet's notes, labels,
+dimensions and tables (`PlacedOnSheet`); a cut line's letters, drawn by the parent view and not annotations, were
+not among them.
+Fix: `PlacedOnSheet` adds each cut line's letters (`CutLetters`: the boxes from `GetTextInfo` and the height of
+`GetTextFormat`, `SheetFrame.CutLetterBoxes`, a character 0.77 × the height wide) as annotations of the parent view
+that name their section (`Placed.Of`), so they move with the parent in a view move; the check after a section counts
+the new section's letters as its own. A letter that lands is warned, as the label is, in the form "cut line letter 'A' of
+'Drawing View1' [x0, y0, x1, y1] overlaps table '<name>' of '<view>' [...]". Every check that reads the
+sheet's annotations counts them: a note, a dimension, a table or another section's label placed on a letter is
+warned of too.
+Test before: live `DrawingLiveTests.A_cut_line_s_letter_on_a_table_is_warned` (the block's front view with its hole
+at 1:1, a hole table anchored at the cut's lower end, then a vertical cut through the middle from below the part to
+above it) failed on the code before: "Assert.DoesNotContain() Failure: Filter matched in collection", the checks
+holding "no overlaps with other views or their annotations, inside the border, clear of the title block".
+Tests after: that test passed, with the 23 other `DrawingLiveTests` that make a section, a detail or an auxiliary
+view, add a table, a note or a dimension, or move a view or an annotation (24/24); unit tests 524/524, with the new
+`SheetFrameTests.A_cut_line_s_letters_hang_from_their_points`; `check_repo` ok. No description changed, so no
+catalog change.
+Made stricter: a cut line's letters count in the overlap and placement checks; one on a table, a label, a note, a
+dimension or the frame is warned of.
+Decided 2026-12-20 by the run, not the owner: the letters are warned of, not moved, because `IDrSection` has no
+setter for their place (only `SetLabel`, `SetTextFormat`), and the warning keeps the result true with the smaller
+change; the caller moves the table or draws the cut elsewhere.
+Decided 2026-12-20 by the run, not the owner: a letter belongs to its parent view (it moves with it) and names its
+section, checked against annotations and the frame as a label is, not against the views' outlines, because the
+check after a view reads its own annotations that way, and a letter lies by the parent's outline by design.
+Decided 2026-12-20 by the run, not the owner: a letter is taken 0.77 × its height wide and upright, because that is
+how SOLIDWORKS spaced it in the probe; a turned letter (an ANSI drawing's options) was not probed.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

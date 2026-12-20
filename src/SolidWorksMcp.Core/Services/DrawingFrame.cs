@@ -123,6 +123,22 @@ internal sealed record SheetFrame(SheetRect Sheet, SheetRect? Border, IReadOnlyL
         return new SheetRect(xs.Min(), ys.Min(), xs.Max(), ys.Max());
     }
 
+    /// <summary>
+    /// The boxes of a cut line's letters (S136), from IDrSection.GetTextInfo: one point per letter (x, y, z in sheet m), the
+    /// upper left corner of its text, which stands upright. <paramref name="heightMm"/> is the section line's text height;
+    /// a character is taken 0.77 × that wide, as SOLIDWORKS 2023 spaced a "B" ending at its arrow's tail.
+    /// </summary>
+    public static List<SheetRect> CutLetterBoxes(double[] textInfo, double heightMm, string label)
+    {
+        var boxes = new List<SheetRect>();
+        int chars = label.Trim().Length;
+        if (chars == 0 || !(heightMm > 0)) return boxes;
+        for (int i = 0; i + 1 < textInfo.Length; i += 3)
+            if (double.IsFinite(textInfo[i]) && double.IsFinite(textInfo[i + 1]))
+                boxes.Add(TextBox(textInfo[i] * 1000, textInfo[i + 1] * 1000, chars * 0.77 * heightMm, heightMm, 0, 0));
+        return boxes;
+    }
+
     private static SheetRect? InnermostBorder(IReadOnlyList<SheetLine> lines, double w, double h)
     {
         // Axis-aligned rectangles the lines close, at least half the sheet each way; the innermost is the border.
