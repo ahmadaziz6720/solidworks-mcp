@@ -17,7 +17,15 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S275, S282 to S284.**
+Sorted 2026-12-20, the scenario test of group 6 on build `20261220-085932` (findings
+2026-12-20, its second entry): S267, S271, S272, S81, S251, S139, S276, S277, S193, S274, S281
+and S279 (on its own test) held and closed; S231, S273, S189, S280, S278, S236 and S240 checked
+and kept Waiting, each proof moved to the first session that meets its case; S275 failed (its
+paging warning a false alarm on a healthy SOLIDWORKS) and back to Open; S282 new (three wordings
+of group 6's fixes), of group 6's kind; S283 new (a feature made in another configuration comes
+in suppressed, `ok` and no word) and S284 new (a cut-list table's cells in metres), of group 7's
+kind; all four decided by the run, their steps not yet written; S176 met again.
 Sorted 2026-12-20, the scenario test of group 5 on build `20261220-020103` (findings
 2026-12-20): S134, S263, S209, S208, S268, S219, S257, S253, S229, S191, S118, S252 and S269
 held and closed; S194 checked and kept Waiting, its proof moved to the first session that
@@ -805,6 +813,12 @@ the run stands* is the order.
     two configurations, unsuppressed with `all` (fails now: `previous` only, no word).
   - **S279** (Sonnet), added 2026-12-20 from S177's step, in `StaDispatcher.cs`: a call's record
     written before its task completes, as its item's "Decided" line says. Test: the item's.
+  - **S275 again (2)** (default model), added 2026-12-20, its fix of group 6 not holding on build
+    `20261220-085932`: as its item's "Decided" line of that day says, the paging warning rests
+    on a sign of paging. Test: the item's failure case as a unit test of the rule (a trimmed
+    working set with memory free gives no warning), then the M0 status tests.
+  - **S282** (Sonnet), added 2026-12-20 from group 6's check: its three wordings, (a) to (c), as its
+    item's "Decided" line says. Tests: each message's text, live where the case is cheap.
 - **Group 7, results reported `ok` while wrong: parts, sheet metal and drawings**
   (`SheetMetalService*.cs`, `FeatureService.Fillets.cs`, `CircularPatternSense.cs`,
   `SketchEditService.cs`, `DrawingService*.cs`):
@@ -1375,7 +1389,13 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S272: committed (a `changedIn` field and a warning; each target read per configuration before and after with `all`; Sonnet, 103k tokens, 5 min, 38 calls; 5c28a59)
 - [x] S279: committed (`WorkItem.Complete()` after the record; the cleanup after the answer, out of a call's duration; S278's waits dropped where the record now comes first; Sonnet, 91k tokens, 8 min, 30 calls; d3e2c39)
 - [x] Group 6: full live tests and release (build: `20261220-085932`, tag build-20261220-085932 at 0059f68, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-085932`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 20 items of the group in Waiting name the build; release subagent Sonnet, 64k tokens, 2 min, 9 calls); live tests on d3e2c39 started 2026-12-20 06:54 by `run-1127\group6-launch.ps1` through `Win32_Process.Create`, pid 18204, 2.40 GB free before, every class as group 5's list, output `group6.out.txt` with an `END` line, build `group6.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from fed0646 on not pushed yet. **Live tests done on d3e2c39**, `END 0` 2026-12-20 08:56, 2 h: SketchEdit 103/103, PartFeature 61/61, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 08:58 and passed: a flake, as before), Drawing 66/66, Export 22/22, M0 31/32 (`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`, S276's 36-document test, stopped by the memory guard, rerun alone after a restart 08:57 and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 12/12, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in S149 (b)'s step. Next: the release
-- [ ] Group 6: scenario test, on build `20261220-085932` (session id: 9379e6e1-fd91-4735-814f-bae0ec34d82e; launcher `run-1127\check6.ps1`, output `check6.out.txt`; started 09:01, launcher pid 9088, stopped 8 s in by the 5-hour usage limit (`EXIT 1`), resumed 09:21 by `-Resume` after its reset, launcher pid 7976; 3,02 GB free, SOLIDWORKS pid 17268 started from its exe at 08.58), its entry committed and sorted
+- [x] Group 6: scenario test, on build `20261220-085932` (session id: 9379e6e1-fd91-4735-814f-bae0ec34d82e; launcher `run-1127\check6.ps1`, output `check6.out.txt`; started 09:01, launcher pid 9088, stopped 8 s in by the 5-hour usage limit (`EXIT 1`), resumed 09:21 by `-Resume` after its reset, launcher pid 7976; 3,02 GB free, SOLIDWORKS pid 17268 started from its exe at 08.58; `EXIT 0` 09:30, 123 calls, entry 82bc5e8; twelve held, closed (S279 on its own test); S231, S273, S189, S280, S278, S236 and S240 not reached, kept Waiting for the first session that meets their state; S275 did not hold (its paging warning fires on a healthy SOLIDWORKS), back to Open; S282 new, into group 6 again; S283 and S284 new, into group 7; S176 met again; sort subagent default model 163k tokens, 5 min, 36 calls), its entry committed and sorted
+- Added 2026-12-20 by the sort of group 6's check: S275's fix did not hold on build `20261220-085932`; it is fixed again and group 6 built and checked again before group 7, as the run's rule has it. S282, three wordings of this group's items found by the same check, goes into that round, since a build is made anyway (decided by the run, not the owner)
+- [ ] S275 again (2): committed
+- [ ] S282: committed
+- [ ] Group 6 again (2): full live tests and release (build: )
+- [ ] Group 6 again (2): scenario test (session id: ), its entry committed and sorted
+- Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it
 - [ ] S248: committed
 - [ ] S260: committed
 - [ ] S234: committed
@@ -1390,6 +1410,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [ ] S239: committed
 - [ ] S262: committed
 - [ ] S135: committed
+- [ ] S283: committed
+- [ ] S284: probed
 - [ ] Group 7: full live tests and release (build: )
 - [ ] Group 7: scenario test (session id: ), its entry committed and sorted
 - [ ] S265: committed
@@ -3489,6 +3511,15 @@ Decided 2026-11-30 by the run, not the owner: filed Open, out of the run of 2026
 the plan takes into a later group only new points in the checked group's own files, and
 `doc_pack` is not in group 3's (`DocumentService.cs` there for `doc_rebuild` only): for the
 next plan.
+Met again 2026-12-20 (findings 2026-12-20, the scenario test of group 6, point 3), build
+`20261220-085932`, and this time the refusal was true: an assembly of two parts opened editable,
+packed to a new folder with a `suffix`: `VERIFY_FAILED` "Some copies still reference other
+files", the three copies byte-identical to the originals (their file times too), so the copied
+assembly still pointed at the original parts. `doc_open` of that copy gave `access: owned` and no
+word that both components were loaded from the original folder (`asm_component_list` paths): an
+edit through it would have changed the originals. The hint "The copies were written; check the
+references before using them" does not say the copies are unusable. Bears on S18 (closed, its
+(1)) too. Not in the run of 2026-11-27.
 
 ### S177 - Calls sent while another runs are dropped `BUSY` after 20 s, read-only ones too - OPEN 2026-12-05
 
@@ -4851,6 +4882,115 @@ Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line d
 guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
 (`## Run 2026-11-27`).
 
+### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - OPEN 2026-12-20
+
+S60 (e), split out of S60 (which stays Open, parked, for (a)) in the run of 2026-11-27, group 6.
+Findings of 2026-12-03 and 2026-12-11, build `20261130-090728`: with about 850 MB (then 972 MB)
+of physical memory free and SOLIDWORKS' working set at 400 MB (then 92 MB) against 1.3 GB of
+private bytes (paging), `sw_status` ran 65 to 90 s, every other call came back `BUSY`,
+`doc_list` `TIMEOUT`, six tools ran past their limit; nothing the server returned named memory.
+After a restart the same calls took 1 to 5 s. Proposed by the sessions: `sw_status` reports free
+physical memory and SOLIDWORKS' working set against its private bytes.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5 (moved to group 6);
+`sw_status` reports free memory, the working set and private bytes, warning when SOLIDWORKS pages.
+Cause: no field of `sw_status` read memory.
+Fix: `StatusResult.FreeMemoryMb`, `SolidWorksWorkingSetMb` and `SolidWorksPrivateMb`, read at each
+answer (the `Partial` answers too, so a busy or blocked SOLIDWORKS still shows them) from
+`SessionNotes.FreePhysicalBytes()` (`GlobalMemoryStatusEx`) and the attached process's own
+`WorkingSet64` / `PrivateMemorySize64`, which `SwProcessLook` now carries (`PrivateBytes`) and
+`SessionNotes.Report` hands back as `Attached`. The rule is the interop-free
+`SessionNotes.MemoryWarning(free, workingSet, private)`: free memory under 1 GB (1024 MB), or a
+working set under half the private bytes, gives one entry in `warnings` ("Low memory: …; ask the
+user to save their work and restart SOLIDWORKS, with fewer or smaller documents open."); a counter
+not read never warns on its own. `docs/DESIGN.md` §3.3.
+Decided 2026-12-20 by the run, not the owner: the fields are in MB (`…Mb`, bytes >> 20) and the
+warning is in `warnings`, not the note, because the note already carries the other-process text
+and a warning is what a caller checks for.
+Decided 2026-12-20 by the run, not the owner: the plan's two thresholds as written, with no
+minimum size for the paging rule, so a SOLIDWORKS still loading (working set under half of its
+private bytes) may warn once; the smaller change, and a warning that goes with the next call.
+Decided 2026-12-20 by the run, not the owner: no tool description changed (fields of the result),
+because the catalog is at its byte budget.
+Test before: `M0LiveTests.Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes`
+(fields added first as unset) failed: "Assert.NotNull() Failure: Value of type 'Nullable<long>'
+does not have a value". The counters themselves are SOLIDWORKS' own; the test reads the process's
+`WorkingSet64` and `PrivateMemorySize64` before and after the call and holds the reading between
+them (10 % and 8 MB of slack, they move), the free memory between 1 MB and the machine's total.
+Tests after: unit tests 442/442 (`SessionNoteTests`: the rule's thresholds at each side, 9 cases
+and 3 more for the text, the unread counters, the counters read of a real process and `Report`
+carrying the attached look); live, 8/8: the new test and `M0LiveTests`
+`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`Status_names_the_commit_the_server_was_built_from`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Connect_reports_the_revision`; `check_repo` ok. Not run: `--check-catalog` and the catalog test
+(no description changed). The warning itself was not made live (it needs a machine short of
+memory); the unit test holds its rule.
+Made stricter: none; `sw_status` now says when the machine or SOLIDWORKS is short of memory, where
+it said nothing.
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
+decided.
+
+Failed 2026-12-20: the scenario test of build `20261220-085932` (findings 2026-12-20, point 2):
+the paging rule warned on a healthy SOLIDWORKS. From the first STEP import on, every `sw_status`
+warned "Low memory: SOLIDWORKS keeps 806 MB in memory of its 2362 MB (under half of it is paged
+out). Calls run slow or time out and waiting does not help; ask the user to ... restart
+SOLIDWORKS", with 2 150 to 2 470 MB of physical memory free (of 7.5 GB) and calls taking 0.01 to
+2.4 s; it kept warning with no document open (684 of 1 403 MB, then 559 of 1 141 MB). The
+process's peak working set was 1 374 MB: Windows trims an idle process's working set while
+memory is plentiful, and private bytes count memory committed and never touched, so a working
+set under half the private bytes says nothing of paging. Neither "paged out" nor "calls run
+slow" was true. The three fields read in every answer (point 1); free memory under 1 GB was not
+met. Bears on S60 too.
+Decided 2026-12-20 by the run, not the owner: the paging warning rests on a sign of paging, not on the working set against private bytes alone (Windows trims a working set with memory free): free memory under 1 GB stays a warning; the working-set rule warns only with free memory also low or with the process's page-fault rate high, whichever the fix can read honestly, else it is dropped and the fields alone stay, because a warning on a healthy SOLIDWORKS is a check that lies.
+
+### S282 - Messages of group 6's fixes that misname a document's owner or leave a flag unsaid: `NOT_OWNED` after S193's case, a read-only drawing's PDF export, `sw_status`'s `moreOpen` note - OPEN 2026-12-20
+
+**Results worded wrong.** Sorted out of the entry of 2026-12-20 (the scenario test of group 6,
+build `20261220-085932`), point 6. Three small wordings of items closed that day:
+(a) S193: after an owned part was closed and opened again outside this server, the `NOT_OWNED`
+refusal of a write said "a document this server did not create or open" of one it had created;
+the warning on `doc_activate` said it right ("was closed and opened again outside this server").
+(b) S139: `model_export` to PDF of a drawing opened read-only set its save flag with nothing in
+the export's own checks; only the lists named it (`doc_list`, the close message).
+(c) S276: `sw_status`'s note "2 more open (the user's, saved)" counted the two parts that this
+server's own read-only open of an assembly loaded.
+Of group 6's kind (`SwContext.cs`, `ExportService.cs`, `ListTrim.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: each worded as the record says it is, because a message that misnames a document's owner is a result reported wrong.
+
+### S283 - A feature made while another configuration is active comes in suppressed in one set to suppress new features: `feature_extrude` `ok` and no word - OPEN 2026-12-20
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
+of group 6, build `20261220-085932`), point 4. A part from the default template, `config_add` a
+second configuration (active), a cut extruded there: `feature_extrude` `ok` with its volume;
+`config_activate` of the first read the volume without the cut, and `feature_suppress_set` read
+it `previous: true` there. The template's first configuration suppresses new features
+(`IConfiguration.SuppressNewFeatures`), as S229 (closed 2026-12-20) found for mates in an
+assembly template; `asm_mate_add` now names such a configuration in a warning, the feature
+tools do not.
+Of group 7's kind (part features, `FeatureService*.cs`), near S229. Local.
+Decided 2026-12-20 by the run, not the owner: the feature tools name the configurations the new
+feature is suppressed in, as S229's warning does for mates; no description change unless paid
+for by trimming, because a feature missing from a configuration with no word is a result
+reported `ok` while wrong, and the catalog is at its byte budget.
+
+### S284 - A weldment cut-list table's cells read in metres with 16 decimals in a part of MMGS units, reported `ok` - OPEN 2026-12-20
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
+of group 6, build `20261220-085932`), point 5. A weldment cut-list table (`drw_table_add
+{kind:"cut_list"}`) of a part made by `doc_new` (MMGS) gave its description and length cells in
+metres with 16 decimals ("0,2100000000000000" for 210 mm, the profile "0,0200000000000000 X
+..."). Reported `ok` with its rows read back. An earlier entry saw a property linked to a
+dimension resolve in metres the same way and put it down to that SOLIDWORKS session's state
+(S72, closed); not probed here.
+Of group 7's kind (drawings, `DrawingService.Tables.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: a probe first, of which property the cells read
+and whether the part's units or the table's format gives the metres; then the cells in the
+document's units, or a warning naming the metres, because a table read back `ok` in units the
+document does not use is a result reported wrong.
+
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -4948,7 +5088,7 @@ a body hidden in its part, because no tool hides a body and the check could not 
 item's own case on (as S89's and S118's proofs were moved); the live test
 `Interference_says_which_pairs_hold_a_body_hidden_in_its_part` holds it meanwhile.
 
-### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
+### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - BUILT 2026-12-20, proof: the first session that meets SOLIDWORKS lost over COM
 
 Sorted out of the entries of 2026-12-10 ("a part copied and widened by equations", point 1 (c);
 "(evening): a printed part widened", point 1) and 2026-12-11 ("a large assembly opened
@@ -5039,8 +5179,10 @@ is one (`catch when (!ComArgs.IsDisconnect(..))`) let it through to the lost-con
 answer; "it closed or crashed" is said only of a process that is gone.
 Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state, its data in every answer, `solidWorksPid` and `solidWorksStarted` the attached SOLIDWORKS's; SOLIDWORKS lost over COM not reached (SOLIDWORKS out of the running object table not made: no outside client takes an instance out of it).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets SOLIDWORKS lost over COM, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the `Lost` and `Unreachable` cases of `0x800706B5` and of an instance reached before), hold it meanwhile.
 
-### S273 - S150 (a): a leftover `SLDWORKS.exe` of a closed SOLIDWORKS, windowless and out of the running object table, read as "may still be starting" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
+### S273 - S150 (a): a leftover `SLDWORKS.exe` of a closed SOLIDWORKS, windowless and out of the running object table, read as "may still be starting" - BUILT 2026-12-20, proof: the first session that meets a leftover SLDWORKS.exe out of the running object table
 
 S150 (a), split out of S150 (which stays Open for (b)) in the run of 2026-11-27, group 6.
 After the owner closed SOLIDWORKS (or its window, or `CloseMainWindow` was sent), the one
@@ -5101,8 +5243,10 @@ Made stricter: none; a windowless process out of the table 3 minutes or more is 
 leftover where it read "may still be starting".
 Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state, one SOLIDWORKS with its window; a leftover process out of the running object table not reached (not made).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets a leftover `SLDWORKS.exe` out of the running object table, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the leftover cases: 4 h and 30 s, 179/180/600 s, reached before, two processes, an unknown start), hold it meanwhile.
 
-### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
+### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - BUILT 2026-12-20, proof: the first session that meets a windowed SOLIDWORKS out of the running object table past its start-up
 
 Sorted out of the entries of 2026-12-02 ("reading two printed parts' joint", point 1; "a
 vendor STEP assembly imported, one part cut", point 6), build `20261130-090728`; bears on S89 (Waiting),
@@ -5204,643 +5348,10 @@ is told to be restarted where it read "may still be starting", and S231's messag
 waiting does not help.
 Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state to a SOLIDWORKS started from its exe; one out of the running object table past its start-up not reached (not made: the probe of 2026-12-20 found every start in the table within 15 s).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets a windowed SOLIDWORKS out of the running object table 3 minutes or more after its start, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the windowed cases: 8 min, 180 s, 55 min, another server running, reached before, and the guards), hold it meanwhile.
 
-### S274 - S150 (b): `sw_status` gave the start time of the first `SLDWORKS.exe` found beside the attached pid, and named no other - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-S150 (b), split out of S150 (closed with it: its last point) in the run of 2026-11-27, group 6.
-Finding of 2026-11-25, build `20261124-174916`: with two `SLDWORKS.exe` alive (a windowless
-leftover started 14:44 and the one the server was attached to, started 18:42:33), `sw_status`
-gave `solidWorksStarted` "14:44:02", the leftover's; a later one in the same session read
-18:42:33. Reported `ok`; a session asking "was it restarted" of the field could be answered by
-the wrong process. Proposed by the sessions: report the attached process's id and start time and
-list any other `SLDWORKS.exe` as leftovers.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 6 (`## Run 2026-11-27`).
-Cause: `SessionService.StatusAsync` read the start time once at its start, from
-`SwSession.ProcessId`, which is the attached pid only after an attach and otherwise the first
-`SLDWORKS.exe` found; when that very call did the attach (the first `sw_status` of a server
-process, or after a detach), the pid was read after it and the start time before, so the two
-could belong to different processes. No other `SLDWORKS.exe` was named anywhere.
-Decided 2026-12-20 by the run, not the owner: pid and start time are read again at every answer,
-after the attach the call made, from `SwSession.AttachedProcessId` (new), and sorted by
-`SessionNotes.Report` (new, interop-free) into the attached process and the others, because the
-attached one is the only one the server can speak for.
-Decided 2026-12-20 by the run, not the owner: with none attached and two or more `SLDWORKS.exe`
-running, `solidWorksPid` and `solidWorksStarted` are left out and all are listed, because naming
-the first found as "the" process is the fault; with one running and none attached it is named as
-before.
-Decided 2026-12-20 by the run, not the owner: the others are `otherSolidWorks` (pid, start,
-`window`: a visible top-level window by `EnumWindows`), not "leftovers" in the field name, because
-a second SOLIDWORKS of the owner's is as likely; the note says one with no window is a leftover of
-a closed SOLIDWORKS. S273's rule (the one `SLDWORKS.exe` out of the table) is left as it is; with
-two it still says "may still be starting".
-Decided 2026-12-20 by the run, not the owner: no tool description changed (fields of the result
-and a note), because the catalog is at its byte budget.
-Fix: `StatusResult.OtherSolidWorks` (`OtherSolidWorksRow`, new), left out when empty;
-`SessionService.StatusAsync` builds each answer from `SessionNotes.Report(SessionNotes.
-SolidWorksProcesses(), session.AttachedProcessId)` and adds `OthersNote` to the note ("1 other
-SLDWORKS.exe run (otherSolidWorks): solidWorksPid is the one attached; one with no window is a
-leftover of a closed SOLIDWORKS."). `docs/DESIGN.md` §3.3.
-Test before: `SessionNoteTests` (5 new, on `Report` first written as the code behaved: the first
-process found, no others), 4 of 55 failed, e.g. `Status_reports_the_attached_process_and_its_start_not_the_first_one_found`
-"Assert.Equal() Failure: Values differ, Expected: 9200, Actual: 4100". Live, with a harmless
-process named `SLDWORKS.exe` standing for the leftover (a copy of `ping.exe`; a second SOLIDWORKS
-needs a licence seat), `M0LiveTests.Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`
-failed: "Assert.Single() Failure: The collection was empty" (nothing listed). Its pid and start
-asserts passed on the old code: the process list came in creation order, the real SOLIDWORKS
-first, so the wrong start time needs the leftover older than the attached one, which a unit test
-holds (`[Leftover, Attached]`) and a live one could not make without restarting SOLIDWORKS.
-Tests after: `SessionNoteTests` 55/55 (5 new); unit tests 429/429; live, 9/9:
-`M0LiveTests` `Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it` (the
-attached session and a new session whose first call is `sw_status`: same pid, same start, the
-dummy listed with no window, the note, the field in the JSON), `Connect_reports_the_revision`,
-`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
-`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
-`Status_gives_a_failed_call_s_error_code_not_its_text`,
-`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`,
-`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
-`Dirty_reads_unsaved_changes_made_through_another_process` and
-`DrawingLiveTests.A_drawing_shows_no_open_sketch_before_or_after_a_section`; `check_repo` ok. Not
-run: `--check-catalog` and the catalog test (no description changed).
-Made stricter: none; `sw_status` names no process as the one when none is attached and several
-run, and lists the others, where it named the first found.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-S60 (e), split out of S60 (which stays Open, parked, for (a)) in the run of 2026-11-27, group 6.
-Findings of 2026-12-03 and 2026-12-11, build `20261130-090728`: with about 850 MB (then 972 MB)
-of physical memory free and SOLIDWORKS' working set at 400 MB (then 92 MB) against 1.3 GB of
-private bytes (paging), `sw_status` ran 65 to 90 s, every other call came back `BUSY`,
-`doc_list` `TIMEOUT`, six tools ran past their limit; nothing the server returned named memory.
-After a restart the same calls took 1 to 5 s. Proposed by the sessions: `sw_status` reports free
-physical memory and SOLIDWORKS' working set against its private bytes.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5 (moved to group 6);
-`sw_status` reports free memory, the working set and private bytes, warning when SOLIDWORKS pages.
-Cause: no field of `sw_status` read memory.
-Fix: `StatusResult.FreeMemoryMb`, `SolidWorksWorkingSetMb` and `SolidWorksPrivateMb`, read at each
-answer (the `Partial` answers too, so a busy or blocked SOLIDWORKS still shows them) from
-`SessionNotes.FreePhysicalBytes()` (`GlobalMemoryStatusEx`) and the attached process's own
-`WorkingSet64` / `PrivateMemorySize64`, which `SwProcessLook` now carries (`PrivateBytes`) and
-`SessionNotes.Report` hands back as `Attached`. The rule is the interop-free
-`SessionNotes.MemoryWarning(free, workingSet, private)`: free memory under 1 GB (1024 MB), or a
-working set under half the private bytes, gives one entry in `warnings` ("Low memory: …; ask the
-user to save their work and restart SOLIDWORKS, with fewer or smaller documents open."); a counter
-not read never warns on its own. `docs/DESIGN.md` §3.3.
-Decided 2026-12-20 by the run, not the owner: the fields are in MB (`…Mb`, bytes >> 20) and the
-warning is in `warnings`, not the note, because the note already carries the other-process text
-and a warning is what a caller checks for.
-Decided 2026-12-20 by the run, not the owner: the plan's two thresholds as written, with no
-minimum size for the paging rule, so a SOLIDWORKS still loading (working set under half of its
-private bytes) may warn once; the smaller change, and a warning that goes with the next call.
-Decided 2026-12-20 by the run, not the owner: no tool description changed (fields of the result),
-because the catalog is at its byte budget.
-Test before: `M0LiveTests.Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes`
-(fields added first as unset) failed: "Assert.NotNull() Failure: Value of type 'Nullable<long>'
-does not have a value". The counters themselves are SOLIDWORKS' own; the test reads the process's
-`WorkingSet64` and `PrivateMemorySize64` before and after the call and holds the reading between
-them (10 % and 8 MB of slack, they move), the free memory between 1 MB and the machine's total.
-Tests after: unit tests 442/442 (`SessionNoteTests`: the rule's thresholds at each side, 9 cases
-and 3 more for the text, the unread counters, the counters read of a real process and `Report`
-carrying the attached look); live, 8/8: the new test and `M0LiveTests`
-`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
-`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
-`Status_names_the_commit_the_server_was_built_from`,
-`Status_gives_a_failed_call_s_error_code_not_its_text`,
-`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
-`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
-`Connect_reports_the_revision`; `check_repo` ok. Not run: `--check-catalog` and the catalog test
-(no description changed). The warning itself was not made live (it needs a machine short of
-memory); the unit test holds its rule.
-Made stricter: none; `sw_status` now says when the machine or SOLIDWORKS is short of memory, where
-it said nothing.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S81 - "modified outside this server (by the user?)" again after the server's own changes - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-Sorted out of the entries of 2026-11-16 ("an edit of two mirrored printed parts", point 2;
-"layout sketches added to an existing part", point 4), on build `20261116-124830`, which
-has S57's fix: S57 (Closed) again. (1) `equation_set` and `doc_save` on an assembly warned
-"'...SLDASM' was modified outside this server since its last change (by the user?)" on
-every call after `doc_activate {allowEdit:true}`, when the only changes were the server's
-own: its parts edited and saved earlier in the session, and the assembly dirty from their
-rebuild when it was adopted. (2) `feature_delete {deleteEquations:true}`, which held (a
-sketch and its 9 equations removed in one call, no rebuild error), warned the same of a
-part the user had only been viewing, with no hint of what changed. The owner was not
-working in SOLIDWORKS either time. A false alarm that, read literally, stops a session from
-saving under the rule never to save while the owner works. Bears on S60 (what a session
-cannot tell about the process it runs on).
-
-Proposed: a probe of the stamp the warning compares in the two cases (an assembly adopted
-by `doc_activate allowEdit` after its parts' rebuild moved its stamp; a document only
-viewed in SOLIDWORKS); the stamp taken at adoption, or the warning saying what changed.
-Local. Not decided.
-Met again 2026-11-17 (findings 2026-11-17, "an edit to three parts and their assembly",
-point 6; "fillets and a trim cut on three parts of an assembly", point 1), build
-`20261117-012659`: `doc_save` of an assembly warned "'…' was modified outside this server
-since its last change (by the user?)" after this server had saved two (then three) of its
-parts and nothing else had touched it; the assembly was dirty only from their rebuild. As
-case (1) above, twice more.
-Met again 2026-11-18 (findings 2026-11-18, "a two-sheet A3 drawing of a 16-member weldment
-part", point 3), build `20261118-060615`: a part saved (`dirty:false`), then
-`drw_views_standard` of it warned that it "is open with unsaved changes", and a later
-`doc_save` of the part warned "was modified outside this server since its last change (by
-the user?)". New: a drawing made from the part, its views on a weldment configuration
-(`Default<As Welded>`); not known whether the user edited the part meanwhile or the views
-dirtied it. Not probed.
-Decided 2026-11-21 by the owner: taken into the run of 2026-11-21, group 3, a probe of the stamp in case (1) first (`## Run 2026-11-21`).
-Probed 2026-11-22 on 2023 SP3, case (1), not reproduced: the stamp is taken at adoption already
-(`doc_activate` sets it after `ActivateDoc3`, upstream's code), and the assembly's update stamp
-(`GetUpdateStamp`, read after every call) did not move when its parts changed or were saved, in
-six variants: two 20 mm cubes in the user's assembly (opened outside the server), with and
-without a coincident mate that moves one when the other grows; the parts in windows of their
-own (the server's) or loaded only by the assembly, adopted by `doc_open` + `doc_activate` or by
-`doc_activate {allowEdit:true}` on the listed part; the assembly adopted before or after the
-parts' `dimension_set` and `doc_save`; 0 or 3 s idle between calls. Each time the stamp stood
-still (106 or 107) until the assembly's own `equation_set` (+1 each), the assembly never read
-dirty from its parts, and no call warned. So the cause is not what the plan named: something in
-the sessions moved the assembly's stamp between calls (it read dirty "from their rebuild" there,
-never here), what is not known: in-context references, features or a configuration the probe's
-assembly lacks, a lightweight or large-assembly load, or the owner's SOLIDWORKS options. No fix;
-case (2) and the drawing of 2026-11-18 not probed, their cause not shown to be the same. Kept as
-a guard: `AssemblyLiveTests.An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
-(passes, 1/1; its message lists the stamp after each call). Next: when it is met again, the
-session runs `sw_status` and `doc_list` (dirty) before and after the call that warns, and names
-what the assembly holds (mates to changed faces, in-context parts, configurations).
-Decided 2026-11-22 by the run, not the owner: the probe's test kept, though it does not fail,
-because it guards the path case (1) names and its message gives the stamps a repro will need.
-Parked 2026-11-27 by the owner (the opening answer of the run of 2026-11-27): probed 2026-11-22 in the run of 2026-11-21 and not reproduced, its guard test kept, not met since; taken up when met again.
-Met again 2026-12-03 (findings 2026-12-03, "an envelope block placed and mated in a large
-assembly", point 3; "two mirrored printed brackets built as native parts", points 1 and 4),
-build `20261130-090728`: `doc_save` in place of an assembly adopted by `doc_activate {allowEdit:true}`
-(loaded earlier as a child of another assembly, `dirty:false`, the server's two inserts and
-six mates the only changes) warned "'….SLDASM' was modified outside this server since its
-last change (by the user?)", and again on a second save after only `dimension_set` of two
-mate distances; in the other entry the owner may have saved by hand in the hour before, not
-known. The `sw_status` and `doc_list` reads before and after that the item asks for were not
-taken.
-Met again 2026-12-08 to 12-12, eighteen times in eighteen entries (findings 2026-12-08, "an
-assembly copied to a new folder", point 5; "a second assembly copied", point 3; "copied parts
-driven by new equations", point 3; "a printed drum's hub rebuilt", point 3; "printed parts
-edited across a two-stand assembly", point 2; 2026-12-09, "two printed parts of a fixed pair",
-point 3; "a printed part's outline cut short", point 2; "a printed part's clearance changed",
-point 1; "a printed part's lane features cut", point 4; 2026-12-10, "a subassembly raised",
-point 2; 2026-12-11, "a subassembly inserted into a large assembly", point 1; "two parts
-inserted and mated", point 1; "two placeholder parts", point 1; 2026-12-12, "an edit to a
-printed part", point 1; "one part placed and mated", point 2; "two cuts added", point 4; "two
-new printed parts", point 4; "a split clamp bracket redrawn", point 4), build
-`20261130-090728`: the warning after the server's own changes only, the owner not working in
-SOLIDWORKS. New: on a `doc_save` of an assembly after `asm_insert`, `asm_mate_add`,
-`asm_interference` and `model_review` with no rebuild between, so a forced rebuild is not
-needed for it ("two placeholder parts"); `doc_open` of an assembly whose part this server had
-just saved returned `dirty:true` at once, and the save with no other change warned ("an edit to
-a printed part"); right after the server's own `doc_save` of the same part ("two cuts added");
-after the server's own `vba_run` calls (three entries of 2026-12-08); after only a turn of the
-view by the owner, the volume the last the server saw ("a printed part's clearance changed").
-Reported as a warning each time; nothing was lost.
-Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 9), build
-`20261217-164952`: `doc_save {mode:"copy"}` of an assembly opened read-only, after reads only; it
-read `dirty: true` from its opening, one referenced file missing.
-Met again 2026-12-12 to 12-18, in twelve entries (findings 2026-12-12, "a two-part subassembly
-made", point 5; "a configuration of a profile part", point 2; "a printed part of 12 features",
-point 6; 2026-12-13, "a printed part's twelve features", point 4; "(3)", point 5; "(4)", point
-3; 2026-12-15, "a welded tube frame", point 13; "a second read-only check", points 7 and 14;
-2026-12-16, "a sheet-metal console", point 13, in eight of its thirteen jobs; 2026-12-17, "a
-length configuration", point 1; "a printed bracket driven", point 2, about ten times;
-2026-12-18, "a frame's revision", points 5 and 10, about fourteen times), builds
-`20261130-090728`, `20261214-135811` and `20261217-164952`. The pattern the last two name: the
-warning comes on the write after this server's own `asm_interference`, `view_screenshot`,
-`config_activate` or `vba_run`.
-A lead 2026-12-18, read in the code by the sort, not run: the update stamp is put on record
-after a write only (`SwContext.AfterWrite` and `AfterFailedWrite` return at once when the call's
-access is not `Write`, `SwContext.cs`), and `asm_interference` and `view_screenshot` are read
-tools. A read that moves the document's stamp leaves the old one on record, so the next write
-reads the server's own change as the user's. S251 (reads that leave a document dirty) is the
-same calls. The probe of 2026-11-22 ran no read tool between its writes, which fits its not
-reproducing.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-18 and 12-19 (findings 2026-12-18, "a second configuration of a printed
-bracket", point 3, build `20261218-122110`; findings 2026-12-19, "an unattended run of four
-days", point 15, builds up to `20261218-122110`): "modified outside this server" on
-`config_activate` after the server's own `asm_interference`, `model_review` and
-`view_screenshot`, and on `doc_save` after `asm_interference`; about ten times in the second,
-after `asm_insert`, on the first `asm_component_set` after `doc_open`, on `config_activate` and
-on `doc_save`.
-Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6, the lead first: the plan's
-reads did not move the stamp here. A server-made assembly of two overlapping 20 mm cubes, saved,
-then `asm_interference`, `view_screenshot`, `config_activate` (there and back) and a forced
-`doc_rebuild`, a `doc_save` after each: stamp 106 through the reads, 107 in the second
-configuration and 106 again in the first (the stamp reads per configuration), no warning. The
-user's assembly (opened outside the server, parts loaded only by it, a mate) adopted by
-`doc_activate {allowEdit}`: `asm_interference`, `view_screenshot`, `model_review`,
-`asm_component_list`, `asm_component_set`, a `doc_save` after each, stamp 107 throughout, no
-warning (`asm_interference` left it dirty, not stamped: S251). The server's `doc_open` of it, its
-first `asm_component_set` at once, then a part changed and saved in its own window: the
-assembly's stamp stood still until `asm_interference` rebuilt it (107 to 108, put on record by
-S209's rebuild), no warning. What did move the stamp in a read is `vba_run`, which is a read
-call: a macro of the server's that set a dimension left 108 against 106 on record.
-Cause: the stamp was put on record after a write only (`SwContext.AfterWrite` and
-`AfterFailedWrite` returned at once for a read), so what a read call changed (a `vba_run`, and
-any read that moves the stamp in the sessions' cases not reproduced here) read on the next write
-as the user's.
-Fix: `SwContext.Bind` reads, for a read call too, whether the bound document's stamp is the one on
-record (`StampSeen`, a record required: a document never on record stays so) and which other
-documents' are; after the call, failed or not, those clean at the bind get the stamp they now
-have as `StampSeen` only (`SeeSelf`), `StampAfterLastOp`, `ServerWritesStamp` and doc_undo's
-count left to the writes. `RunOptions.Unrecorded` (new) keeps a read off the record: the test hook
-that changes a dimension as the user (`TestHooks.SetDimensionRawAsync {asUser}`) uses it.
-`config_activate` is a write and was on record already. `docs/DESIGN.md` §3.7.
-Decided 2026-12-20 by the run, not the owner: the record after a read takes a document only when
-its stamp was on record and unchanged at the bind, and the other open documents likewise, because
-a change made before the read is the user's and must still warn; a read leaves doc_undo's count
-as it was, as the plan says.
-Decided 2026-12-20 by the run, not the owner: `RunOptions.Unrecorded` for the user's change in the
-tests, because a test hook bound as a read would otherwise be taken in as the server's and the
-"still warns" checks would lose their meaning.
-Decided 2026-12-20 by the run, not the owner: the item moved to Waiting whole, the plan's
-`asm_interference`, `view_screenshot` and `config_activate` cases not reproduced, because the fix
-covers any read that moves the stamp, the sessions met the warning about ten times a session, and
-the scenario test of the group 6 build is where a session's assembly meets it; met again there,
-it comes back to Open with the stamps (`sw_status`, `doc_list` before and after the call).
-Test before: `FeatureManagementLiveTests.A_write_after_the_servers_own_vba_run_and_reads_does_not_read_as_the_users_change`
-failed: "'fm_s81_vba_…' was modified outside this server since its last change (by the user?).
-|| extruded: 106 (seen 106); vba_run set 30: 108 (seen 106); doc_rebuild: 108 (seen 108)".
-`AssemblyLiveTests.A_save_after_the_servers_own_reads_and_configuration_switch_does_not_read_as_the_users_change`
-(the plan's test: the four calls, a `doc_save` after each, the stamps in its message) passed
-before as after, kept as the guard.
-Tests after: live, 19/19: the two above, both ending with a change outside the server read by
-the server's reads before its next write, which still warns;
-`FeatureManagementLiveTests.The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users`,
-`AssemblyLiveTests` `A_change_through_a_document_an_assembly_loads_does_not_read_as_the_users`,
-`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
-`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
-`Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension`; the six
-`FeatureManagementLiveTests.Undo_*`; `M0LiveTests.Vba_captures_output_errors_and_syntax_failures`,
-`Foreign_documents_are_read_only`; `PropertiesLiveTests.Foreign_documents_can_be_read_but_not_changed`;
-`ExportLiveTests` `A_read_only_open_is_reported`, `A_read_only_document_that_got_dirty_closes_without_discard`;
-`FeatureManagementLiveTests.Dimension_list_gives_the_equation_of_a_dimension_it_drives_and_marks_only_a_reference_dimension_driven`;
-unit tests 442/442; `check_repo` ok. Not run: `--check-catalog` and the catalog
-test (no description changed).
-Made stricter: none; a read call's own change to a document on record is the server's, where the
-next write warned of it as the user's. The save flag is not touched (S251).
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S267 - `doc_undo` after `sketch_finish {discard}` is refused as changed "by someone else" in a part the server made - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
-point 6. `doc_undo` after `sketch_finish {discard}` in a part the server created: `NOT_OWNED`
-"... since it was opened or last changed by someone else", for a document nobody else touched.
-The refusal itself is the decided one (S207, closed: after a discard the server keeps no step of
-its own to undo); its code and text are not what happened: the discard's command moves the
-document's stamp outside the server's own writes, so the next call reads it as changed by
-another. Not reported `ok`. Bears on S207 and S81. Local.
-Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, group 6,
-directly after S81, default model, test first, because it is S81's stamp in a case S207's test
-never had: the discard records the stamp it leaves as the server's, and `doc_undo`'s refusal
-after it says the undo stack ends at the discard. Test to start from: a part the server made,
-its sketch edited and discarded, then `doc_undo` (fails now: `NOT_OWNED`, "someone else").
-Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6, by the step's test: the stamp the
-discard leaves was on record already (110, seen 110: `sketch_finish` is a write, and `AfterWrite`
-put it there); the refusal was the fault, `doc_undo`'s "no change by this server ... since it was
-opened or last changed by someone else", which it gave for any count of 0.
-Cause: the discard set `doc_undo`'s count to 0 and cleared its record (S207), the state `doc_undo`
-reads as a change by someone else; nothing said the server's own discard ended the undo stack.
-Fix: the record of the server's steps (`UndoLedger`) keeps the change that ended SOLIDWORKS' undo
-stack (`EndsAt`, set by `EndAt`, cleared with the record by a change of someone else's);
-`sketch_finish {discard}` sets it (`SwContext.UndoEndsAt`, applied in `AfterWrite`, the count 0).
-`doc_undo` then refuses `NOT_SUPPORTED`, "SOLIDWORKS' undo stack in '…' ends at this server's
-sketch_finish {discard}, its last change: it keeps no undo step for it or before it", and, with
-the server's steps after the discard, `steps` past them `INVALID_ARGUMENT` naming the discard; an
-undo of those steps works as before.
-Decided 2026-12-20 by the run, not the owner: the refusal `NOT_SUPPORTED`, because it is the code
-`doc_undo`'s description gives for a change that leaves no undo step, which the discard is, and
-`NOT_OWNED` said the document was someone else's; the description unchanged.
-Decided 2026-12-20 by the run, not the owner: the stamp part of the plan's fix needed no code (the
-test read it on record), so the step is the refusal only.
-Test before: `SketchEditLiveTests.Undo_after_a_discard_says_the_undo_stack_ends_there_and_the_discard_is_the_servers`
-(a 40 x 30 x 10 boss, its sketch edited, a circle added, `sketch_finish {discard}`, then
-`doc_undo`; after it a new sketch and boss, `doc_undo {steps:20}` refused naming the discard, and
-`doc_undo` taking the boss back) failed: "NOT_OWNED: No change by this server is on record in
-'discard_undo_…' since it was opened or last changed by someone else, so there is nothing of the
-server's to undo. … || stamp after the discard 110 (seen 110)".
-Tests after: live, 12/12: the one above;
-`SketchEditLiveTests.Finishing_with_discard_leaves_an_edited_sketch_and_the_model_as_they_were_and_removes_a_new_one`
-(its `doc_undo` after the discard now expects `NOT_SUPPORTED`); the six
-`FeatureManagementLiveTests.Undo_*`; `The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users`,
-`A_write_after_the_servers_own_vba_run_and_reads_does_not_read_as_the_users_change`;
-`AssemblyLiveTests.Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension`;
-`DrawingLiveTests.Undo_in_a_drawing_is_refused_and_takes_nothing_back`. Unit tests 443/443 (one
-new, `UndoLedgerTests.A_discard_ends_the_stack_through_later_steps_until_someone_else_changes_the_document`);
-`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
-Made stricter: none; `doc_undo` after a discard refuses as before, with `NOT_SUPPORTED` for
-`NOT_OWNED` and a text that says what happened.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S251 - Reads and inserts leave documents dirty with no edit made, so a check cannot tell its own reads from a change - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 12; "a read-only check of
-a large assembly", points 6 and 18; "a second read-only check", points 4 and 8), 2026-12-16
-("library finishes", point 6; "a second read-only check of the same subassembly", point 1)
-(build `20261214-135811`) and 2026-12-17 ("two bought-part placeholders", point 5; "a length
-configuration", point 2) (build `20261217-164952`); bears on S81, S139 and S60 (a). Documents
-read `dirty:true` after `asm_interference`, `model_measure`, `view_screenshot` or `edge_list`
-only; `doc_open` of a large assembly returned it dirty at once, and its close said "unsaved
-changes discarded"; `asm_insert` or `asm_component_set` of a part in another configuration left
-the part dirty, so each later insert warned "has unsaved changes".
-
-Proposed: a probe of which call sets the flag; then a read gives it back as it found it, or the
-result and `doc_close` say that only reads or the opening set it. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7), build
-`20261217-164952`: an assembly just saved by the server, and one opened read-only, each read
-`dirty:true` after `asm_interference` calls only.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 16), builds
-up to `20261218-122110`: documents dirty after reads alone; `doc_close` refused `DIRTY` right
-after a clean save with only reads between; `doc_rebuild {force:true}` on 420 components left
-about 190 referenced documents dirty and listed each, twice (some 25 000 characters), while the
-save wrote the top file alone (read by file times).
-Met again 2026-12-20 (findings 2026-12-20, the scenario test of group 5, point 5), build
-`20261220-020103`: the two-hinge-part assembly opened read-only read `dirty: true` at close
-after one `asm_interference` (no `rebuilt` in its result).
-Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6: the save flag and update stamp of
-each document after each call, the documents saved again between. Two 20 mm cubes and their
-assembly, the parts open in their own windows, then loaded only by the assembly with a mate:
-`asm_interference` set the assembly's flag every time, its stamp unchanged (or moved by its own
-rebuild after a part changed); `model_measure`, `view_screenshot`, `edge_list`,
-`asm_component_list`, on the assembly and on a part, set none, nor with lightweight components.
-Step by step through the interference detection manager: getting it, its options read, set to the
-same or other values and restored, `GetInterferenceCount`, `GetInterferences` left the flag clear;
-its `Done` set it, the stamp unchanged. `doc_open` (and `readOnly`) of an assembly whose component
-file is missing: dirty at once, the stamp moved by the open. Not reproduced: the open of an assembly
-waiting for a rebuild (a part changed and saved while it was closed: clean), and `asm_insert` or
-`asm_component_set` of a part in another configuration leaving the part dirty (the assembly only,
-which those writes change).
-Cause: SOLIDWORKS sets the flag when an interference check ends (`Done`, which the check needs) and
-on the opening of an assembly with a missing component file; the API clears it only by a save, and
-nothing the server returned said where it came from.
-Fix: the document's record holds what set the flag with no change (`Entry.FlagOnlyFrom`, the call
-and the stamp it left, rules in `SaveFlag`, interop-free): a read call that finds the flag clear and
-leaves it set with the stamp unchanged records itself (`SwContext.NoteFlag`), a later read keeps the
-record while it held; `doc_open` records its opening (`SwContext.FlagSetBy`, which S139 can call for
-a drawing's save as or export). A write of the server's, done or failed, drops it, as does a read
-that moved the stamp; `vba_run` never records (`RunOptions.MayEdit`, new). While the document stays
-dirty and its stamp reads so, `doc_list`, `sw_status` and every document result give
-`dirtyOnlyFrom` ("this server's asm_interference (a read)", "this server's doc_open (it read changed
-as soon as it opened)"), and `doc_close` adds "Its save flag was set only by …, with no change on
-record since." to its `DIRTY` refusal and to its message after a close without save. The flag is not
-touched. `docs/DESIGN.md` §3.7.
-Decided 2026-12-20 by the run, not the owner: the flag named, not cleared, and `doc_close`'s `DIRTY`
-refusal kept, because the plan says so (a wrong clear loses an edit) and the name with "no change on
-record since" says only what the server saw.
-Decided 2026-12-20 by the run, not the owner: a read that moved the stamp (a rebuild inside it) is not
-named, because the rebuilt model is a change a save keeps; `asm_interference`'s `checks` already say
-when its rebuild left the assembly unsaved.
-Decided 2026-12-20 by the run, not the owner: only the bound document is watched, not every open one,
-because no read here set another document's flag and a read of each document's flag on every call
-costs a COM call per open document (S238).
-Decided 2026-12-20 by the run, not the owner: the item moved to Waiting whole, the plan's other cases
-not reproduced, because the record covers any read that sets the flag with no change and the
-scenario test of the group 6 build is where a session's assembly meets them; met again there (a
-document dirty after a read with no `dirtyOnlyFrom`, or a part left dirty by an insert), it comes
-back to Open with `doc_list` before and after the call. `doc_rebuild {force:true}` listing about 190
-documents twice is S149 (c)'s.
-Test before: `AssemblyLiveTests.A_save_flag_set_only_by_asm_interference_or_by_the_opening_is_named_until_a_change`
-(two cubes loaded only by their assembly, a distance mate, saved; `asm_interference`, then `doc_list`,
-`sw_status`, `doc_close`; a second check; the server's `asm_component_set` and a change outside the
-server drop the name; the assembly opened read-only with a component file missing, then closed)
-failed: "doc_list: dirty True, dirtyOnlyFrom ''".
-Tests after: live, 18/18: the one above; `AssemblyLiveTests`
-`A_save_after_the_servers_own_reads_and_configuration_switch_does_not_read_as_the_users_change`,
-`A_change_through_a_document_an_assembly_loads_does_not_read_as_the_users`,
-`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
-`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
-`Interference_of_two_overlapping_cubes_is_4000_mm3_and_none_when_they_only_touch`,
-`Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension`;
-`FeatureManagementLiveTests.A_write_after_the_servers_own_vba_run_and_reads_does_not_read_as_the_users_change`,
-`The_servers_own_failed_kept_and_rolled_back_changes_do_not_read_as_the_users`; `ExportLiveTests`
-`A_read_only_open_is_reported`, `A_read_only_document_that_got_dirty_closes_without_discard`,
-`A_file_that_is_already_open_is_not_reopened_and_keeps_its_access`,
-`A_saved_part_reopens_as_owned_target_with_its_geometry`; `M0LiveTests`
-`Vba_captures_output_errors_and_syntax_failures`, `Foreign_documents_are_read_only`,
-`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`;
-`PropertiesLiveTests.Foreign_documents_can_be_read_but_not_changed`;
-`SketchEditLiveTests.Undo_after_a_discard_says_the_undo_stack_ends_there_and_the_discard_is_the_servers`.
-Unit tests 447/447 (four new, `SaveFlagTests`); `check_repo` ok. Not run: `--check-catalog` and the
-catalog test (no description changed).
-Made stricter: none; a result field and a sentence in `doc_close`'s text, the flag and the refusal as
-they were.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S139 - A drawing saved by `doc_save` as and exported to PDF reads `dirty: true`, and `doc_close` is refused `DIRTY` - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
-14. A drawing saved by `doc_save {mode:"as"}` and then exported to PDF read `dirty: true`,
-and `doc_close` was refused `DIRTY`, with no change made in between. Which call set the flag
-(the save as, the export) is not known. Not S60 (a), the other way round (there
-`dirty:false` over unsaved work). Small.
-
-Proposed: a probe first: which call sets a drawing's flag after a save; then the call that
-sets it says so, or leaves the flag as it found it. Local. Not decided.
-Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
-behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
-for the next plan.
-Met again 2026-11-24 (findings 2026-11-24, "a multi-body envelope part from a vendor
-drawing", point 6), build `20261124-174916`, on a part: `doc_close {save:false}` of a
-weldment part saved in place earlier was refused `DIRTY` after its drawing had been opened,
-rebuilt, saved and closed, the part not edited since its save; closed with `save: true`.
-Likely the drawing's rebuild updating the cut list. New: a part a drawing uses, not only the
-drawing, reads dirty after calls that edited nothing in it.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first of which call sets the flag (an extra the owner chose) (`## Run 2026-11-27`).
-Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6: the save flag and update stamp of
-every open document after each call. A one-sheet drawing of four standard views: `doc_save` as,
-`doc_list`, `drw_info`, `model_export` to PDF (the drawing active or not) and to PNG left it clean.
-A 1:2 front view with a section, a detail and a hole table, saved as: the PDF export set the flag,
-the stamp unchanged; the same with a second sheet, and on the drawing opened from its file. One
-drawing per element: only the detail view's. Step by step: any `SaveAs3` as a copy (PDF with or
-without export data, PDF of the current sheet, DXF) set it; `GetExportFileData`, `SetSheets`, a
-redraw and `ActivateSheet` did not; `Save3` cleared it each time. A drawing's stamp stayed as it was
-with views added (it moved with a sheet added). `doc_rebuild` of a drawing sets its flag (a write
-that reports its rebuild). The part: a weldment drawing opened from its file, rebuilt, force-rebuilt,
-saved, exported and closed left its part clean (not reproduced); `drw_table_add {kind:"cut_list"}`
-set the part's flag, its stamp unchanged.
-Cause: SOLIDWORKS marks a drawing with a detail view changed on every export, and a weldment part
-changed when a cut-list table of it is inserted, with nothing in either to save. S251's record named
-the export (`dirtyOnlyFrom` "this server's model_export (a read)"), but the drawing stayed dirty, and
-in a drawing the stamp that record holds by does not move with an edit; the part's flag had no word.
-Fix: `model_export` (and `model_export_all`, the same path) saves a drawing again in place when the
-export set its flag, if it was clean before, the server owns it and may save it (not opened
-read-only, its file on disk), with the check "saved again in place: …"; a failed save warns. Any
-other drawing keeps the flag, named by S251's record, whose text in a drawing adds "a drawing's
-edits leave its update stamp as it was, so one since is not ruled out" (`SaveFlag.Read(call,
-drawing)`). `drw_table_add` cut_list names the part's flag when the part was clean before and its
-stamp did not move (`SwContext.FlagSetBy`, `SaveFlag.CutListTable`), with a check line.
-`docs/DESIGN.md` §3.7.
-Decided 2026-12-20 by the run, not the owner: an owned drawing clean before the export is saved
-again in place, the flag left as found, because it was clean when the call began, so the save writes
-only what the server's own save wrote and what the export marked, and no edit of the user's is lost
-or taken in; the user's drawings, adopted ones and ones opened read-only are not saved (a read call
-does not write the user's file), their flag named.
-Decided 2026-12-20 by the run, not the owner: in a drawing the name says an edit since is not ruled
-out, because a drawing's edits (a view) leave its update stamp as it was, and "no change on record
-since" alone would say more than the server can see.
-Decided 2026-12-20 by the run, not the owner: `doc_rebuild` of a drawing setting its flag is left as
-it is, because it is a write that reports its rebuild; the part read dirty after its drawing's
-rebuild (met 2026-11-24) was not reproduced: met again, it comes back to Open with `doc_list`
-before and after each call.
-Test before: `DrawingLiveTests.An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named`
-(a block with a hole, a 1:2 front view and a 2:1 detail, saved as, exported to PDF, `doc_list`,
-`doc_close`; the drawing opened read-only and exported, its flag named, its file not written; a
-weldment frame's cut-list table, the part named) failed: "doc_list after the export: dirty True,
-dirtyOnlyFrom 'this server's model_export (a read)'".
-Tests after: live, 24/24: the one above; `DrawingLiveTests`
-`Standard_views_have_the_block_proportions_without_overlaps_and_export_to_pdf`,
-`Cut_list_table_lists_a_frames_members_and_weld_symbols_read_back`; `ExportLiveTests`
-`Images_pdf_and_edrawings_are_written`, `Drawing_formats_need_a_drawing`;
-`AssemblyLiveTests.Release_package_writes_a_step_per_model_the_drawing_pdf_the_flat_dxf_and_the_bom`;
-S251's 18 (its item), `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
-on a rerun after a SOLIDWORKS restart (its first run met S92's refused equation). Unit tests
-448/448 (one new, `SaveFlagTests`); `check_repo` ok. Not run: `--check-catalog` and the catalog test
-(no description changed).
-Made stricter: none; a check line in `model_export` and `drw_table_add` results, a save in place of
-an owned drawing the export marked changed, and a longer name in a drawing.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S276 - S149 (b): `sw_status` and `doc_list` gave every loaded document in full, 20 000 to 60 000 characters a call, and `sw_status` answered with a `TIMEOUT` note - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-S149 (b), split out of S149 (which stays Open for (a), group 10) in the run of 2026-11-27, group 6.
-Findings of 2026-11-25 to 2026-12-18 (S149's record, about twenty entries), builds
-`20261124-174916` to `20261217-164952`: with 36 to 190 documents loaded, nearly all the user's,
-`sw_status` and `doc_list` returned each one in full, 20 000 to 60 000 characters a call, read
-several times a job to learn that none or three were unsaved, or to find one document. Before
-S238's fix `sw_status` also ran past its 15 s limit and answered with the `TIMEOUT` error text as
-its `note`, `attached:true` and its fields beside it, so it read as both an answer and a timeout
-(2026-12-03, 2026-12-16). Proposed by the sessions: a filter on `doc_list`, a short form of
-`sw_status`, no stale `TIMEOUT` note on a call that answered.
-Decided 2026-11-27 by the owner: `doc_list` takes a filter (owned, dirty) and `sw_status` lists the
-owned and dirty documents in full and counts the rest (`## Run 2026-11-27`, group 6).
-Cause: `SessionService.StatusAsync` and `DocumentService.ListAsync` built the full row (`DocInfo`:
-title, path, type, flag, units, configuration, ...) of every open document; `sw_status`'s catch of
-its own `TIMEOUT` put that error's text in `note`.
-Fix: `DocumentService.Infos` reads each document's access and save flag and builds the full row
-only for the ones a filter keeps. `doc_list {filter}`: `owned` (not foreign: owned, adopted,
-readOnly), `dirty`, or `owned,dirty` (either), with `total` (every open document) when filtered and
-`INVALID_ARGUMENT` for another word. `sw_status` lists the owned-or-dirty ones, each with the fields
-it had (`dirtyOnlyFrom` and the rest), counts the others in `moreOpen` and says so in `note` ("31
-more open (the user's, saved): doc_list lists them."). When its read of the documents runs past
-15 s its note reads "Document details skipped: reading them ran past sw_status's limit, and this
-answer did not wait for them (recentOps shows when that read ends)." in place of the `TIMEOUT` text;
-`BUSY`, `NOT_CONNECTED` and `DIALOG_BLOCKING` keep theirs. The rules are the interop-free `ListTrim`
-(`DocFilter`, `Keeps`, `MoreOpenNote`, `StatusSkipped`). `docs/DESIGN.md` §3.3; `docs/tools.md`
-regenerated.
-Decided 2026-12-20 by the run, not the owner: `owned` keeps every document that is not the user's
-(owned, adopted, readOnly), not the `owned` access alone, because an adopted document is the one a
-session works on and a readOnly one is one it opened; the references loaded with them stay foreign
-and are counted.
-Decided 2026-12-20 by the run, not the owner: the active and the target document are not listed for
-being so when they are the user's and saved (`activeDocument` and `targetDocument` name them),
-because the plan lists the owned and dirty ones only.
-Decided 2026-12-20 by the run, not the owner: "no stale `TIMEOUT` note on a call that answered"
-read as `sw_status`'s own `TIMEOUT` caught into its answer, because the entries of 2026-12-03 and
-2026-12-16 describe an answer with its fields and that note, and no other path puts a `TIMEOUT` text
-into a result (`recentOps` keeps a failed call's code; `TIMEOUT` is never a call's own error). The
-rule has a unit test; a 15 s timeout of `sw_status` was not made live.
-Decided 2026-12-20 by the run, not the owner: no `doc_list {doc}` reading one document (proposed
-2026-12-03), because `filter: dirty` answers the case met (one document's flag) and the catalog is
-at its byte budget.
-Decided 2026-12-20 by the run, not the owner: paid for by trimming, with S277, in the tools these
-two touch or beside them: `sw_status`'s description (recentOps' clause shortened; "Never hangs" now
-"Answers while SOLIDWORKS is busy", as its 15 s limit was met), `doc_list`'s access words,
-`doc_close`'s "(discard only for documents this server created)" (its `discard` says it),
-`doc_open`'s list of load warnings, `model_review`'s "Read-only." (the annotation says it),
-`asm_component_list`'s suppression values, and the assembly tools' `doc`, "default: the target"
-(was "the target document"). `CATALOG: 165 tools, tools/list 247.6 KB`, ok (247.7 before).
-Test before: `M0LiveTests.Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`
-(two parts of the server's, one unsaved, and 34 of the user's made through the API, one marked
-changed: 36 open; `sw_status`, then `doc_list` with each filter and a wrong one), the parameter and
-fields added first with no effect, failed: "sw_status listed 36 of 36 documents: [D1, D10, ...,
-D9], the server's and the unsaved: [D1, D2, D3]". `ListTrimTests.Status_that_ran_past_its_limit_says_what_it_skipped_not_TIMEOUT`,
-on `StatusSkipped` first written as the code behaved, failed: "TIMEOUT: 'sw_status' has been
-running for 15 s and exceeded its 15 s limit. Hint: ...".
-Tests after: unit tests 474/474 (`ListTrimTests` 26, new); `ContractTests` 9/9, the catalog test
-among them; live, 18/18 with S277's: the new test, `M0LiveTests`
-`Dirty_reads_unsaved_changes_made_through_another_process`, `Foreign_documents_are_read_only`,
-`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
-`Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes`,
-`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
-`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`, `AssemblyLiveTests`
-`A_save_flag_set_only_by_asm_interference_or_by_the_opening_is_named_until_a_change`,
-`A_call_reads_each_loaded_document_a_fixed_number_of_times`, `DrawingLiveTests`
-`An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named`,
-`A_drawing_shows_no_open_sketch_before_or_after_a_section`; `--check-catalog` ok; `check_repo` ok.
-Made stricter: `doc_list` refuses a filter word it does not know (`INVALID_ARGUMENT`); none else.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S277 - S149 (c): `asm_component_list` had no filter, and `doc_rebuild`'s `leftDirtyForeign` named about 100 of the user's documents - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-S149 (c), split out of S149 (which stays Open for (a), group 10) in the run of 2026-11-27, group 6.
-Findings of 2026-12-12 to 2026-12-19 (S149's record), builds `20261130-090728` to
-`20261218-122110`: `asm_component_list {allLevels}` returned 45 000 to 60 000 characters a call, 30
-to 90 components with paths, rotations and boxes read in full up to five times a job, to learn that
-all were constrained or to read one part's box; `doc_rebuild {force:true}` named about 100 (once
-190) `leftDirtyForeign` documents in full, about 5 000 characters. Proposed by the sessions: only
-the components not fully constrained, or by name; a count.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6, with (b) and in its form:
-`asm_component_list` takes the filter of a name prefix and of components not fully constrained,
-`leftDirtyForeign` is a count with the first five names (`## Run 2026-11-27`).
-Cause: `AssemblyService.ComponentListAsync` paged every component of the levels it read;
-`FeatureManagementService.RebuildAsync`, and `asm_interference`'s rebuild (S209), named every
-foreign document the rebuild left unsaved.
-Fix: `asm_component_list {name, unconstrained}`: `name` keeps the components whose name starts with
-it (case ignored; with `allLevels`, `sub-1/` keeps a subassembly's children), `unconstrained` those
-not fully constrained (kept unless `fixed` or `constrained` "fully", both read as the row reads them,
-S77's tree mark for a flexible subassembly's child included: `AssemblyService.ConstrainedState`, now
-shared by the row). The filter runs on the name and that state before a row's box and placement are
-read; `matched` counts what it kept, `truncated` pages over it, `total` stays every component.
-`leftDirtyForeign` names the first five and `leftDirtyForeignCount` counts them all, in
-`doc_rebuild` and `asm_interference` alike; `leftDirtyOwned` stays whole (the server's to save).
-Rules in `ListTrim` (`KeepsComponent`, `First`). `docs/DESIGN.md` §3.3; `docs/tools.md` regenerated.
-Decided 2026-12-20 by the run, not the owner: `asm_interference`'s `leftDirtyForeign` trimmed too,
-because it is the same list from the same forced rebuild and costs the same.
-Decided 2026-12-20 by the run, not the owner: "not fully constrained" keeps under, over,
-no_solution, invalid, unknown and unread, and leaves out fixed and "fully", because SOLIDWORKS reads
-a fixed component "fully" and an over-defined or unsolved one is what such a check looks for.
-Decided 2026-12-20 by the run, not the owner: S149 (c)'s other proposals (`asm_interference` with
-known pairs or one component's pairs with its children, `doc_close`'s list of files closed, a box
-by child path) not taken, left in S149's record, because the plan's step names the two above and
-each would be a new option paid for by the catalog.
-Paid for by trimming: with S276 (its "Decided" line on the trims).
-Test before: `AssemblyLiveTests.Component_list_keeps_a_name_prefix_and_the_components_not_fully_constrained`
-(two cubes, each inserted twice, one of each fixed; by name prefix, case ignored, by
-`unconstrained`, both, and a page of one), the parameters and `matched` added first with no
-effect, failed: "name 's149cA_35894f': [s149cA_35894f-1, s149cA_35894f-2, s149cB_35894f-1,
-s149cB_35894f-2], matched  of 4".
-`AssemblyLiveTests.A_forced_rebuild_names_five_of_the_user_s_documents_it_left_unsaved_and_counts_them_all`
-(seven copies of a cube opened as the user's, added to an assembly, a forced rebuild) failed:
-"leftDirtyForeign 7 names [s149r0_5fcf00.sldprt (D5), ..., s149r6_5fcf00.sldprt (D11)],
-leftDirtyForeignCount ".
-Tests after: the two, and `AssemblyLiveTests`
-`A_forced_rebuild_names_the_documents_it_left_unsaved_owned_and_foreign_apart`,
-`Insert_puts_the_origin_at_originMm_not_the_box_center_and_reports_the_auto_fix`,
-`A_child_of_a_flexible_subassembly_reads_as_able_to_move`,
-`A_flexible_subassembly_s_box_covers_its_children_as_they_are_placed`,
-`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`, passed
-(18/18 live with S276's); unit tests 474/474 (`ListTrimTests`); `--check-catalog` ok; `check_repo`
-ok.
-Made stricter: none; `leftDirtyForeign` names five where it named all, the count beside it.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S278 - S177 (a) and (b): a read sent beside another call was dropped `BUSY` after 20 s, and the message's two times disagreed - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
+### S278 - S177 (a) and (b): a read sent beside another call was dropped `BUSY` after 20 s, and the message's two times disagreed - BUILT 2026-12-20, proof: the first session that sends a read beside another call
 
 S177 (a) and (b), split out of S177 (which stays Open for (c), on S151's step) in the run of
 2026-11-27, group 6. Findings of 2026-11-27 to 2026-12-19 (S177's record, about thirty entries),
@@ -5895,83 +5406,10 @@ writes), the catalog test among them; live, 5/5: `M0LiveTests`
 Made stricter: none; a read waits longer, a write as before.
 Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 7 and 8): none of the 123 calls was dropped `BUSY`; a read sent beside another call not reached (the check's client sends one call at a time).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that sends a read beside another call, because the check's client sends one call at a time (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_read_waits_for_its_turn_past_the_write_wait_and_a_write_is_dropped_at_20_s`, `BUSY_names_the_calls_queued_ahead_when_the_one_running_started_after_it`, `A_read_waits_at_least_the_write_wait` and `BUSY_behind_the_one_call_running_reads_as_before`, and `ContractTests.A_ReadOnly_tool_waits_120_s_for_its_turn_and_a_write_20_s`, hold it meanwhile.
 
-### S193 - `doc_activate` by a handle `sw_status` still lists fails `DOC_CLOSED`; by title it works - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-Sorted out of the entry of 2026-12-02 ("a printed part edited", point 1), build `20261130-090728`.
-`doc_activate {doc:"D56"}`, an assembly the session had targeted, listed by `sw_status` under
-that handle with `active:true`, failed `DOC_CLOSED: Document D56 ... is not open any more`; the
-same call by its title seconds later worked and returned D56. The owner had used the document
-in SOLIDWORKS in between (`doc_rebuild` warned "modified outside this server"). Reported as a
-failure; the hint (`doc_list`) points away from the cause.
-
-Proposed: the handle resolved again by path or title before `DOC_CLOSED`, or the hint naming
-activation by title. Local, small. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5. Decided 2026-12-05 in the plan, not the owner: the handle resolved again by path or title before `DOC_CLOSED`, because the document was open all along and a hint would still cost a call (`## Run 2026-11-27`).
-Probed 2026-12-20 on 2023 SP3 in the run of 2026-11-27, group 6: an owned part saved, closed with
-`CloseDoc` and opened again with `OpenDoc6` through the API, no call of the server's between. The
-registry's object for it read its title and path while open; once closed, and still once the file
-was open again, every read of it threw `RPC_E_DISCONNECTED`; the new object was another one, with
-the same path. `doc_activate` by the handle: `DOC_CLOSED`. How the object went stale in the case
-met is not known (`sw_status` before it rebinds by path); a close and an opening again after the
-last call that pruned is the case made live.
-Cause: `doc_activate` prunes nothing, and `DocLocator.Find` took a handle only to the object on
-record, compared by reference or by the path read through that object, which a closed document no
-longer answers. Every other call rebinds the entry by its path first (`DocumentRegistry.Prune`), and
-kept its class: an owned document closed and opened again by the user came back owned.
-Fix: `DocLocator.Find`, a handle whose object is not open: the registry pruned, then the handle
-looked up again, so it is found by its path, or an unsaved document's title, and kept.
-`DocumentRegistry.Prune`: an entry not held by reference whose own object is disconnected
-(`ComArgs.IsDisconnect`) and whose path is open again keeps its handle, the rest rebuilt as `Track`
-builds one for a document first seen (`Seen`, shared): foreign, unless S62 (d) claims it (a part
-an owned assembly loaded, invisible, from a file the server owned); `ReopenedFrom` keeps the access
-it had when that differs, and `doc_activate` warns once ("D1 ('…') was closed and opened again
-outside this server, so it is foreign now, no longer owned."), or a write's `NOT_OWNED` says it
-(nothing when `doc_activate {allowEdit}` adopts it back to what it was). An object found by path
-but not disconnected is the same document: its entry stays as it was.
-`docs/DESIGN.md` §3.7.
-Decided 2026-12-20 by the run, not the owner: a document found again by its path keeps its handle
-and has its record rebuilt as for a document first seen (foreign; owned only by S62 (d)'s rule,
-whose record says why), adopted ones too, because a document closed and opened again outside the
-server is the user's opening: the server neither made it nor was let edit it, and its undo, sketch
-and stamp records belong to the closed one.
-Decided 2026-12-20 by the run, not the owner: the rule sits in `Prune`, which every call that binds
-a document runs, as well as in the handle lookup, because otherwise the same reopened document would
-come back owned or foreign by whether a `doc_list` came before the `doc_activate`.
-Test before: `M0LiveTests.A_handle_whose_document_was_closed_and_opened_again_outside_is_found_by_its_path_as_the_user_s`
-(an owned block saved, closed and opened again through the API, `doc_activate` by the handle, a
-write, by title; then adopted, closed and opened again, `doc_list`, `doc_activate`) failed:
-"Document D1 ('reopen.SLDPRT') is not open any more." (`DOC_CLOSED` in `doc_activate`).
-Tests after: live, 22/22: the one above; `M0LiveTests` `Foreign_documents_are_read_only`,
-`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`,
-`Dirty_reads_unsaved_changes_made_through_another_process`,
-`Dirty_owned_documents_need_save_or_discard`,
-`Save_copy_writes_a_fresh_file_and_refuses_overwrites`; `AssemblyLiveTests`
-`A_part_the_server_owned_comes_back_owned_when_its_owned_assembly_loads_it`,
-`Activating_a_part_an_assembly_loaded_leaves_the_rebuild_preference_as_it_was`,
-`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
-`A_call_reads_each_loaded_document_a_fixed_number_of_times`,
-`A_save_flag_set_only_by_asm_interference_or_by_the_opening_is_named_until_a_change`,
-`A_forced_rebuild_names_the_documents_it_left_unsaved_owned_and_foreign_apart`,
-`A_forced_rebuild_names_five_of_the_user_s_documents_it_left_unsaved_and_counts_them_all`,
-`Interference_after_a_part_grew_in_its_own_document_rebuilds_first_or_says_it_did_not`,
-`A_step_inserted_after_a_part_is_written_by_the_assemblys_save_and_resolves_on_reopen`;
-`ExportLiveTests` `A_saved_part_reopens_as_owned_target_with_its_geometry`,
-`A_file_that_is_already_open_is_not_reopened_and_keeps_its_access`;
-`ReferenceLiveTests.Body_list_of_a_closed_document_is_DOC_CLOSED`;
-`DrawingLiveTests.Closing_a_drawing_names_what_solidworks_closed_with_it`;
-`ConfigurationLiveTests.A_table_read_after_reopening_gives_each_configuration_its_own_length`;
-`WeldmentLiveTests.A_library_feature_part_adopted_and_redrawn_keeps_its_profile_sketch_when_saved`;
-`SimulationLiveTests.Simulation_refuses_to_change_the_users_documents`; after the note's last
-change the first, `Foreign_documents_are_read_only` and S62 (d)'s again, 3/3. Unit tests 478/478;
-`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
-Made stricter: an owned or adopted document closed and opened again outside the server between two
-calls is foreign now (was: kept its class), so a write to it is refused `NOT_OWNED` until
-`doc_activate {allowEdit:true}`.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
+### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - BUILT 2026-12-20, proof: the first session that meets a call past its limit
 
 
 Sorted out of the entry of 2026-12-11 ("a large assembly opened read-only to read component
@@ -6044,8 +5482,10 @@ Made stricter: none; nothing is refused that was taken. `runningOperation` reads
 `<tool> (<s> s, started HH:mm:ss…)` where it read `<tool> (<s> s)`.
 Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 7 and 8): no call ran past its limit, and `sw_status` never ran beside another call (the check's client sends one call at a time), so `runningOperation` and the hung rule were not seen; the read by a component's path not in the check, its guard `AssemblyLiveTests.A_read_on_a_part_loaded_only_as_a_component_answers_by_its_path` passed in the group's live tests.
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets a call past its limit with a `sw_status` beside it, because the check's client sends one call at a time (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_past_its_limit_has_SOLIDWORKS_CPU_read_at_the_limit_and_its_time_from_the_clock`, `A_call_within_its_limit_has_no_CPU_read` and the five `SessionNoteTests` on the hung rule, and the live `M0LiveTests.Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`, hold it meanwhile.
 
-### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
+### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - BUILT 2026-12-20, proof: the first session that meets a window with no title and no button
 
 Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 8, build
 `20261217-164952`. A `face_list` past its 50 s limit answered `TIMEOUT` with "Dialogs seen: '':
@@ -6094,8 +5534,10 @@ as the plan says offline; the window itself was not made live, so `SwSession.Lis
 Made stricter: none; a `TIMEOUT` names fewer windows, never one that has a title or a button.
 Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): `dialog_list` empty with nothing up; the untitled window not reached (it did not come up).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets a window with no title and no button, because the window cannot be brought up at will (as S89's and S194's proofs were moved); its unit tests in the build, `SeenDialogsTests` (5, with the two guards), hold it meanwhile.
 
-### S280 - S188 (a): a cancelled `sw_connect {launch:true}` still started SOLIDWORKS, `recentOps` "completed (after the caller gave up)" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
+### S280 - S188 (a): a cancelled `sw_connect {launch:true}` still started SOLIDWORKS, `recentOps` "completed (after the caller gave up)" - BUILT 2026-12-20, proof: the first session that cancels a call before its work runs
 
 S188 (a), split out of S188 (which stays Open for (b), on its step) in the run of 2026-11-27,
 group 6. Sorted out of the entry of 2026-12-01 ("a vendor STEP assembly imported, one nested
@@ -6146,218 +5588,5 @@ Made stricter: a call whose caller cancelled while it waited for the lock is not
 with no one waiting for it).
 Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
-
-### S281 - S188 (b): `doc_open` of an AP242 STEP stopped on the reader's "not a STEP AP203 or AP214 file" question, and completed after its caller gave up with no document named - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-S188 (b), split out of S188 (which stays Open for the owner's point, a cancel during
-`sw_connect`'s wait for SOLIDWORKS' startup) in the run of 2026-11-27, group 6. Sorted out of the
-entry of 2026-12-03 ("an envelope block placed and mated in a large assembly", point 1), build
-`20261130-090728`: `doc_open` of a 4.3 MB AP242 STEP written by another CAD system went to the
-background after 120 s and failed `DIALOG_BLOCKING` on "The file being read in is not a STEP AP203
-or AP214 file. Do you want to continue ?" [Yes, No]; `dialog_respond {handle, button:"Yes"}` a
-moment later `ENTITY_NOT_FOUND`, only "Progress..." left, the import going on. `sw_status` then
-read `doc_open` completed after the caller gave up, 308 s, `succeeded: true`, while `doc_list`
-showed no imported document and a 7.5 MB `.err` file was left beside the STEP.
-Decided 2026-12-05 in the plan, not the owner: the AP242 question answered Yes by `doc_open`'s own
-dialog rule and a late completion naming its document, because the call asked for that import and
-the question has one answer that continues it (`## Run 2026-11-27`).
-Probe 2026-12-20, 2023 SP3: `model_export {stepAp:242}` is refused (SOLIDWORKS wrote AP203); an
-AP214 export given AP242's schema name (`AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF`) makes
-`LoadFile4` show the question, title "SOLIDWORKS", beside "Progress..." ("Parsing file, pass 1");
-Yes imports one solid of the right volume (an untitled "Creating model" window meanwhile), No ends
-the import with no document. The late `doc_open` read only "completed (after the caller gave up)".
-Cause: no dialog rule of `doc_open` covered the question, so the dispatcher answered the caller
-`DIALOG_BLOCKING` after 2.5 s and left the import waiting; and a call's record kept its status and
-error only, so a late completion could not say what it left.
-Fix: `DialogRules.StepSchemaContinueYes` (title `^SOLIDWORKS$`, text "not a STEP AP203 or AP214
-file", Yes), in `doc_open`'s rules for a STEP only, as S207's `DiscardSketchYes` is for
-`sketch_finish {discard}` only; the result's `dialogsHandled` names it. `OperationContext.Outcome`,
-set by a tool's work, goes into `recentOps` and `lateCompletions` (`outcome`) for a call its caller
-gave up on; `doc_open` sets it from `OpenOutcome.Describe` (interop-free): "opened D4 'x' (part); it
-is the target", "no document is open from it: D4 'x' was no longer open when it ended" (read from
-SOLIDWORKS' open documents as the call ends), or for a failed call "no document is open from it" or
-the documents it left open. `docs/DESIGN.md` (timeouts), `docs/solidworks-api-notes.md` (STEP
-import). No tool description changed.
-Decided 2026-12-20 by the run, not the owner: the test's AP242 file is an AP214 export given
-AP242's schema name, because SOLIDWORKS 2023 here writes AP203 when AP242 is asked and the reader
-asks of the schema name it reads.
-Decided 2026-12-20 by the run, not the owner: the outcome is recorded for a call its caller gave up
-on only, and set by `doc_open` only, because a caller that read the result has it, `recentOps`
-keeps its ten rows short, and the other tools' late completions were not part of the step.
-Decided 2026-12-20 by the run, not the owner: no rule for the import's progress windows, because
-the test's import passed with them up; a large import whose progress window keeps SOLIDWORKS'
-window disabled past 2.5 s after the question was not probed, and would still answer
-`DIALOG_BLOCKING` naming "Progress...".
-Test before: live `ExportLiveTests.A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes`
-failed: "DIALOG_BLOCKING: 'doc_open' is waiting on a SOLIDWORKS dialog: … 'SOLIDWORKS': "Warning:
-The file being read in is not a STEP AP203 or AP214 file. Do you want to continue ?" [buttons: Yes,
-No]; … 'Progress...': "Parsing file, pass 1" [buttons: ]".
-Tests after: it (one solid, 120000 mm³, `dialogsHandled` naming the rule); new unit
-`DispatcherTests.A_call_its_caller_gave_up_on_names_what_it_left_and_one_read_in_time_does_not`,
-`DispatcherTests.Doc_open_s_outcome_names_the_document_or_says_none_is_open`,
-`DialogRuleTests.The_step_reader_s_question_of_an_ap242_file_is_answered_yes_and_nothing_else_is`;
-unit tests 497/497, `DispatcherTests` 17/17 four times; live 11/11: `ExportLiveTests`
-`An_exported_step_imports_back_as_one_solid_of_the_same_volume`,
-`A_saved_part_reopens_as_owned_target_with_its_geometry`,
-`A_file_that_is_already_open_is_not_reopened_and_keeps_its_access`,
-`An_exported_stl_imports_back_with_a_body`,
-`Open_refuses_missing_files_unknown_types_and_unknown_configurations`, `A_read_only_open_is_reported`,
-`M0LiveTests` `A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
-`Status_gives_a_failed_call_s_error_code_not_its_text`,
-`Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`,
-`Connect_reports_the_revision`; `check_repo` ok. Not run: `--check-catalog` and the catalog test
-(no description changed).
-Made stricter: `doc_open` of a STEP continues past the reader's AP242 question (was: held on it,
-`DIALOG_BLOCKING`); a `doc_open` its caller gave up on names what it left (was: "completed" only).
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S271 - `equation_set` of a global is `ok` while SOLIDWORKS refuses the value another equation then gives a dimension: the model unchanged - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
-of group 5, build `20261220-020103`), point 2. In a part of two configurations, `"L" = 0mm` with
-`configs:"this"` while the global `"O"` was 0 made the depth row `"L" + "O"` read 0: `ok`,
-`volumeDeltaMm3` 0, the extrude still 18 deep (`dimension_list` 18 beside the equation),
-`doc_rebuild {force}` `errors: []`, `model_review` clean; the same with `configs:"all"` (`"L" =
--2mm`, the depth row 0, the extrude still 27). In a part of one configuration too: `"g" = 0mm`
-under `"half" = "g" / 2` and the depth `= "half"`: `ok`, the volume unchanged, every row over it
-read 0 while the dimension stayed 25 (and `"u" = <depth> + 1mm` read 26). The same 0 set on the
-dimension's row itself was `VERIFY_FAILED` and rolled back, as it should be. The equations and
-the model disagree, and nothing says so.
-
-Of group 5's kind (`equation_set`, S252's and S118's code), taken into group 6 of the run of
-2026-11-27. Near S175 (equations rebound by name to a remade pattern do not drive it,
-`equation_set` `ok`), and apart from it: there the equations no longer drive their dimensions;
-here they drive, and SOLIDWORKS refuses in silence the value they give a dimension. Local.
-Decided 2026-12-20 by the run, not the owner: after a write, the dimensions the written rows
-drive are read back, and one whose value differs from its row's is an error with the write
-rolled back, as a refused write is, because a result `ok` over a model that did not change is
-what the group fixes.
-Cause: `equation_set`'s tier B (`VerifyEquation`) read back the rows it wrote, and a dimension
-only on a row it wrote. A global's value reached a dimension through another row, which
-SOLIDWORKS evaluated to the refused value while the dimension kept its old one, and no check
-looked there.
-Fix: `PropertiesService.CheckDriven`, run in `SetEquations`' `Verify` for each written row: the
-rows that use it, directly or through further rows (by their quoted names), are followed; each
-dimension row among them that the call did not write itself, with a value and a dimension found
-(in a part also by its name without the document's suffix), is read against its dimension in
-the document's units as `VerifyEquation` does. One that differs is a problem of the written
-row: "<row> evaluates to 0, but <dimension> is 18 mm after the rebuild: SOLIDWORKS did not take
-the value it gives (one the dimension can't have, such as 0?)", so the forced-rebuild retry,
-the rollback (`RestoreEquations`, configs `this` and `all` alike) and `VERIFY_FAILED` follow as
-for a row of its own. Rows that agree add the check "<n> dimension(s) it drives through other
-equations read back". No tool description changed.
-Not covered: a row that no longer evaluates after the write is not judged (as before); only
-the active configuration is read. Bears on S175: there the pattern's spacings read 90 and 50
-under rows of 110 and 60, which this check would now name and roll back; not tested here, so
-S175 stays Open.
-Test before: live `ConfigurationLiveTests.Equation_set_of_a_global_that_gives_a_dimension_a_value_SOLIDWORKS_refuses_fails_and_is_rolled_back`
-(the item's case: two configurations, the second active, `"O"` 0, `"L"` 18, the depth
-`"L" + "O"`, `"L" = 0mm` with `this`) and
-`PropertiesLiveTests.A_global_that_gives_a_dimension_through_another_equation_a_value_it_refuses_fails_and_is_rolled_back`
-(one configuration, `"g" = 0mm` under `"half"` and the depth, `"u"` over the depth; and a batch)
-both failed: "Assert.Throws() Failure: No exception was thrown, Expected:
-typeof(SolidWorksMcp.Core.SwException)". (A first run met S92's state, every equation refused;
-SOLIDWORKS restarted.)
-Tests after: both pass (`VERIFY_FAILED` naming the depth, rolled back, `"L"` 18 in both
-configurations, the volume and every row as before; a value the depth takes still goes
-through); live 24/24 of the tests that call `equation_set`: `ConfigurationLiveTests` 3 (S252's
-two and S263's), `PropertiesLiveTests` 11, `FeatureManagementLiveTests` 6, `PartFeatureLiveTests`
-`An_equal_chamfer_names_its_two_legs_and_an_equation_on_one_warns_of_the_other`,
-`AssemblyLiveTests` `Dimension_set_on_a_mate_angle_an_equation_drives_names_the_equation_and_its_variable`
-and `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`,
-`SketchEditLiveTests` `Finishing_an_edited_sketch_whose_rebuild_adds_a_body_gives_the_change`;
-unit tests 497/497; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
-description changed).
-Made stricter: `equation_set` fails `VERIFY_FAILED` and rolls back when a dimension its rows
-drive through other equations does not take the value they give (was: `ok`, the model
-unchanged); a dimension that already disagreed with its row before the call fails it too.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-
-### S272 - `feature_suppress_set {configs:"all"}` gives the active configuration's `previous` only, and no word of the other configurations it changed - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-
-**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-20 (the scenario
-test of group 5, build `20261220-020103`), point 4. `feature_suppress_set {features:[<mate>],
-suppressed:false, configs:"all"}`, the way out S229's warning names, gave only `previous: false`
-(the active configuration's state) and no word that it unsuppressed the mate in the other
-configuration, which it did (read active there after `config_activate`). The result reads as if
-nothing changed.
-
-Of group 5's kind: the configurations work of S253 (`asm_component_set {configuration}` names the
-configurations it changed besides the active one) and S229 (a mate's configurations), both closed
-2026-12-20. Local.
-Decided 2026-12-20 by the run, not the owner: its result names, as S253's does, the
-configurations whose state it changed besides the active one, a field or a warning in the
-result, no description changed unless paid for by trimming, because a change made in other
-configurations that reads as none is what group 5 fixed for components and mates.
-Test to start from: a mate suppressed in one of two configurations and active in the other,
-`feature_suppress_set {suppressed:false, configs:"all"}` from the configuration where it is
-active (fails now: `previous: false` only, the other configuration not named).
-Cause: with `configs:"all"`, `SuppressAsync` set the state through `IFeature.SetSuppression2` for every
-configuration and verified each (`InState`), but its result's `features` read the active configuration
-only (`previous`, `suppressed`), and nothing compared the other configurations before and after.
-Fix: with `all` in a document of more than one configuration, the state of each target in each
-configuration is read before and after (`IsSuppressed2`, one name at a time), and the configurations
-besides the active one where a target differs are named in the new `changedIn` field and in a warning
-("Also unsuppressed in 'Second' (configs 'all'); 'previous' is the active configuration's state
-only."). Nothing named when no other configuration changed, with `this`, or in one configuration. No
-tool description changed (the field is in the result only; the catalog is unchanged).
-Test before: `AssemblyLiveTests.Suppress_with_configs_all_names_the_other_configurations_it_changed`
-(two cubes, a coincident mate added with `this`: active in the first configuration, suppressed in
-'Second'; `feature_suppress_set {suppressed:false, configs:"all"}` from the first), run with the
-new read disabled, failed: "Assert.Equal() Failure: Collections differ, Expected: ["Second"],
-Actual: null".
-Tests after: that test (`all` unsuppress: `previous` false, `changedIn` ['Second'] and the warning; the
-same again: none; `all` suppress: 'Second' named; `this`: none) 1/1;
-`FeatureManagementLiveTests` `Suppress_and_unsuppress_round_trip_with_previous_states` and
-`Suppress_refuses_system_features_and_unknown_configs` 2/2;
-`AssemblyLiveTests.A_mate_added_in_one_of_two_configurations_is_suppressed_in_the_other_and_named` (calls
-`all`) 1/1; unit tests 497/497; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no
-description changed).
-Made stricter: `feature_suppress_set` with `configs:"all"` names the configurations besides the active
-one whose state it changed, where it read `previous` of the active one only with no word of the rest.
-Decided 2026-12-20 by the run, not the owner: both a field (`changedIn`) and a warning, because the
-warning is what a caller reads, and it says `previous` is the active configuration's alone; the field is
-the same names for a program. A configuration where the state did not change is not named.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet decided.
-
-### S279 - The dispatcher hands back a call's result before it records the call as done, so `recentOps` may read a finished call as running - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
-
-**A result reported wrong for a moment.** Met by the run of 2026-11-27 on 2026-12-20, in S177's
-step (S278): with new dispatcher tests run first, `DispatcherTests.Exceptions_propagate_and_are_recorded`
-read the last operation's status "running" for a call that had already failed. `StaDispatcher`
-completed the caller's task before it wrote the operation's record (`Last`), so a caller that
-reads the record at once (the next call's `sw_status`, `recentOps`) could see a finished call as
-still running. Of group 6's kind (`Com/StaDispatcher.cs`). Local.
-Decided 2026-12-20 by the run, not the owner: the record of a call is written before its task is
-completed, so what the caller reads afterwards is always settled, because a status that lags the
-result is a status reported wrong.
-Cause: `WorkItem<T>.Execute` and `Fail` completed the caller's `TaskCompletionSource` at once, and the
-STA thread wrote `_last` and `_recent` afterwards, after the GC pass, `OperationEnded` and the release
-of the cross-process lock.
-Fix: `Execute` and `Fail` keep the outcome and mark the item finished (so a timed-out caller still
-finds it finished, and the late-completion callback runs as before); the new `WorkItem.Complete()`
-gives it to the caller's task. The dispatcher writes `_last` and `_recent`, then calls `Complete()`
-(in a `finally`), and only then does the cleanup (GC, `OperationEnded`, the lock's release), so the
-caller does not wait for the cleanup, as it did not before. A call's recorded duration no longer
-includes that cleanup. New `internal Action? BeforeRecord` on `StaDispatcher`, a test hook run just
-before the record is written. No tool description changed.
-Test before: `DispatcherTests.A_call_s_record_is_written_before_its_caller_gets_the_answer` (a call
-that fails, `BeforeRecord` delaying the write 300 ms, `Last` and `Recent` read in the `finally` of the
-caller's await, no wait), with the order as it was, failed: "Assert.Equal() Failure: Strings differ,
-Expected: "failed", Actual: "running"".
-Tests after: that test 1/1; `DispatcherTests` 18/18, five runs in a row; unit tests 498/498;
-`check_repo` ok; live, M0: `Status_gives_a_failed_call_s_error_code_not_its_text`,
-`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
-`Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`,
-`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`, `Connect_reports_the_revision` 5/5. The
-S278, S236, S280 and S281 dispatcher tests pass in the same runs. Not run: `--check-catalog` and
-the catalog test (no description changed).
-Made stricter: `DispatcherTests.Runs_work_on_an_sta_thread_and_returns_the_result`,
-`Exceptions_propagate_and_are_recorded` and `A_call_its_caller_gave_up_on_names_what_it_left_and_one_read_in_time_does_not`
-no longer wait for the record (`Settled`, up to 2 s): they read `Last` and `Recent` at once, as a
-caller does. `Settled` stays for the two checks of a call whose caller gave up (cancelled or timed
-out), whose exception does not wait for the record.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code; a cancelled call not reached (the check's client cannot cancel a call).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session whose client cancels a call waiting for its turn, or a `sw_connect {launch:true}`, because the check's client cannot cancel (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs` and `A_running_call_reads_that_its_caller_gave_up`, hold it meanwhile.
