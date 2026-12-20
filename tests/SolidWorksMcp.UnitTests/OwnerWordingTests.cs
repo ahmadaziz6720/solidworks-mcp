@@ -23,6 +23,29 @@ public class OwnerWordingTests
             OwnerWording.NotOwned("a.SLDPRT", "D3", null));
     }
 
+    [Fact]
+    public void The_note_and_the_close_refusal_of_a_document_opened_again_outside_say_so_too()
+    {
+        // S286: doc_activate's note and doc_close's refusal worded as the refusal of a write is.
+        string note = OwnerWording.ActivatedForeign("owned");
+        Assert.Equal("Active and targeted for reading. It was closed and opened again outside this server, so it is foreign now, " +
+                     "no longer owned: pass allowEdit=true (only if the user asked) to modify it.", note);
+        Assert.DoesNotContain("the user's document", note);
+        string refusal = OwnerWording.CloseRefused("a.SLDPRT", "owned");
+        Assert.Equal("'a.SLDPRT' was closed and opened again outside this server, so it is foreign now, no longer owned: " +
+                     "this server won't close it.", refusal);
+        Assert.Contains("allowEdit=true", OwnerWording.CloseHint("owned"));
+    }
+
+    [Fact]
+    public void The_note_and_the_close_refusal_of_the_user_s_own_document_keep_their_words()
+    {
+        Assert.Equal("Active and targeted for reading. It is the user's document: pass allowEdit=true (only if the user asked) to modify it.",
+            OwnerWording.ActivatedForeign(null));
+        Assert.Equal("'a.SLDPRT' is the user's document; the server doesn't close it.", OwnerWording.CloseRefused("a.SLDPRT", null));
+        Assert.Equal("Leave it open, or ask the user to close it.", OwnerWording.CloseHint(null));
+    }
+
     [Theory]
     // access, readOnly, file on disk, the reason's start (null: it may be saved again)
     [InlineData("owned", true, true, "it was opened read-only")]

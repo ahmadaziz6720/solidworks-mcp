@@ -12,8 +12,33 @@ public static class OwnerWording
     /// </summary>
     public static string NotOwned(string title, string handle, string? reopenedFrom) => reopenedFrom is null
         ? $"'{title}' ({handle}) is a document this server did not create or open, so it won't modify it."
-        : $"'{title}' ({handle}) was closed and opened again outside this server, so it is foreign now, no longer {reopenedFrom}: " +
-          "this server won't modify it.";
+        : $"'{title}' ({handle}) {ReopenedClause(reopenedFrom)}: this server won't modify it.";
+
+    /// <summary>
+    /// S286: the sentence "closed and opened again outside this server, so it is foreign now, no longer X", shared by the
+    /// messages that say whose a reopened document is (NotOwned, doc_activate's note, doc_close's refusal).
+    /// </summary>
+    private static string ReopenedClause(string reopenedFrom) =>
+        $"was closed and opened again outside this server, so it is foreign now, no longer {reopenedFrom}";
+
+    /// <summary>
+    /// S286: doc_activate's note for a foreign document: "the user's document" unless the record says it was closed and
+    /// opened again outside (<paramref name="reopenedFrom"/>), when it says that, as <see cref="NotOwned"/> does.
+    /// </summary>
+    public static string ActivatedForeign(string? reopenedFrom) => reopenedFrom is null
+        ? "Active and targeted for reading. It is the user's document: pass allowEdit=true (only if the user asked) to modify it."
+        : $"Active and targeted for reading. It {ReopenedClause(reopenedFrom)}: pass allowEdit=true (only if the user asked) to modify it.";
+
+    /// <summary>S286: doc_close's NOT_OWNED text for a foreign document, worded as <see cref="NotOwned"/> for a reopened one.</summary>
+    public static string CloseRefused(string title, string? reopenedFrom) => reopenedFrom is null
+        ? $"'{title}' is the user's document; the server doesn't close it."
+        : $"'{title}' {ReopenedClause(reopenedFrom)}: this server won't close it.";
+
+    /// <summary>S286: doc_close's hint; for a reopened document it names how a server's own part is closed.</summary>
+    public static string CloseHint(string? reopenedFrom) => reopenedFrom is null
+        ? "Leave it open, or ask the user to close it."
+        : "If it is the server's own part, doc_activate with allowEdit=true adopts it (a backup copy is made), then doc_close closes it. " +
+          "Otherwise leave it open, or ask the user to close it.";
 
     /// <summary>
     /// Why a drawing that an export marked changed (S139) is not saved again in place, or null when it may be: the user's and

@@ -193,9 +193,7 @@ public sealed class DocumentService(SwSession session)
                 Doc = ctx.Title(now),
                 Document = info,
                 BackupPath = backup,
-                Message = info.Access == "foreign"
-                    ? "Active and targeted for reading. It is the user's document: pass allowEdit=true (only if the user asked) to modify it."
-                    : "Active and targeted.",
+                Message = info.Access == "foreign" ? OwnerWording.ActivatedForeign(entry.ReopenedOutsideFrom) : "Active and targeted.",
             };
         }, null, ct);
 
@@ -425,8 +423,8 @@ public sealed class DocumentService(SwSession session)
             var info = Info(ctx, target);
             bool dirty = target.GetSaveFlag();
             if (entry.Class == DocClass.Foreign)
-                throw new SwException(ErrorCodes.NotOwned, $"'{info.Title}' is the user's document; the server doesn't close it.",
-                    "Leave it open, or ask the user to close it.");
+                throw new SwException(ErrorCodes.NotOwned, OwnerWording.CloseRefused(info.Title, entry.ReopenedOutsideFrom),
+                    OwnerWording.CloseHint(entry.ReopenedOutsideFrom));
             // S251: a flag set only by a read of the server's or by the opening is named.
             string only = dirty && info.DirtyOnlyFrom is { } by ? $"Its save flag was set only by {by}, with no change on record since." : "";
             bool readOnlyDiscard = dirty && !save && !discard && entry.Class == DocClass.Owned && OpenService.SafeReadOnly(target);

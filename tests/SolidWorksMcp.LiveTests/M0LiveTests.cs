@@ -607,7 +607,19 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(doc, r.Document.Handle);
             Assert.Equal("foreign", r.Document.Access);
             Assert.Contains(r.Warnings ?? [], w => w.Contains("opened again outside this server") && w.Contains("no longer owned"));
-            var write = await Assert.ThrowsAsync<SwException>(() => new SketchService(S).StartAsync(doc, new EntityRef { Name = "top" }, false));
+            // S286: the note of doc_activate says it too, instead of calling a part the server made "the user's document".
+            Assert.Contains("closed and opened again outside this server", r.Message);
+            Assert.Contains("no longer owned", r.Message);
+            Assert.DoesNotContain("the user's document", r.Message);
+            Assert.Contains("allowEdit=true", r.Message);
+            // S286: doc_close's refusal, on the same handle, says why and names the way to close it.
+            var close = await Assert.ThrowsAsync<SwException>(() => docs.CloseAsync(doc, false, false));
+            Assert.Equal(ErrorCodes.NotOwned, close.Code);
+            Assert.Contains("closed and opened again outside this server", close.Message);
+            Assert.Contains("no longer owned", close.Message);
+            Assert.DoesNotContain("the user's document", close.Message);
+            Assert.Contains("allowEdit=true", close.Hint);
+            var write =await Assert.ThrowsAsync<SwException>(() => new SketchService(S).StartAsync(doc, new EntityRef { Name = "top" }, false));
             Assert.Equal(ErrorCodes.NotOwned, write.Code);
             // S282: the refusal says why it is foreign, after doc_activate said so already, not "did not create or open".
             Assert.Contains("closed and opened again outside this server", write.Message);
@@ -621,6 +633,7 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal("foreign", (await docs.ListAsync()).Documents.Single(x => x.Handle == doc).Access);
             var again = await docs.ActivateAsync(doc, false);
             Assert.Contains(again.Warnings ?? [], w => w.Contains("no longer adopted"));
+            Assert.Contains("no longer adopted", again.Message);
         }
         finally
         {
