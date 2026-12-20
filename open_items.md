@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S247, S249, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S270, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S247, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S270, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1412,8 +1412,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it. Stopped 2026-12-20 12:30 with group 6 done: its second build `20261220-121503` checked, S275 and S282 closed; next step S248
 - [x] S248: committed (the blank measured along its largest face's longest edge and across it by `GetExtremePoint`, the DXF along its longest solid line, as SOLIDWORKS writes a tilted blank turned; a thickness not the sheet's now a warning; sheetmetal_flatten's description changed, shorter, `docs/tools.md` regenerated; default model, 191k tokens, 11 min, 79 calls; a702291)
 - [x] S260: committed (an edge asked for still in place after the fillet fails the call and rolls it back, naming each edge left and its body, warning 13 alone too; a face bounded by the edge alone measured across its rim; no description changed; default model, 171k tokens, 9.5 min, 74 calls; b83683c)
-- [x] S234: probed (not reproduced: three builds of the finding's cove boss each rounded the 5 mm stretch alone, -1.073 mm³ exact; parked until met again, decided by the run; no code changed; default model, 133k tokens, 4 min, 60 calls)
-- [ ] S249: probed
+- [x] S234: probed (not reproduced: three builds of the finding's cove boss each rounded the 5 mm stretch alone, -1.073 mm³ exact; parked until met again, decided by the run; no code changed; default model, 133k tokens, 4 min, 60 calls; d71a15a)
+- [x] S249: probed (found: the profile was four lines with no relations; its base line's ends now coincident with the edge's vertices, the sides perpendicular, the far side parallel, its length dimensioned, and the result says the flange follows the edge, or warns where the sketch is not fully defined or SOLIDWORKS draws the profile; no description changed; default model, 179k tokens, 8.5 min, 88 calls)
 - [ ] S247: committed
 - [ ] S270: committed
 - [ ] S198: committed
@@ -4668,26 +4668,6 @@ U's second flange answered `VERIFY_FAILED` ("the model grew 0 mm", "reaches 0 mm
 face, expected about 17.06"), each kept by `keepOnFailure:true` and checked against a hand
 figure; once "Rollback incomplete: 1 new feature(s) remain" with none in the tree.
 
-### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - OPEN 2026-12-18
-
-**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a read-only
-check of a large assembly", point 16) and 2026-12-16 ("a turned and drilled tube", point 8;
-"fixes to sheet-metal parts", point 2), build `20261214-135811`. `sheetmetal_edge_flange`'s
-profile sketches carry no relations: a base made wider per configuration left the flanges at
-their old length, the rebuild clean, the volume 73 514.7 against about 92 242; another width
-change failed them (error 51). Workaround: a dimension on each flange sketch's end, set per
-configuration. A base's segments deleted and drawn again broke the flanges on them, and no tool
-re-points one.
-
-Proposed: a probe of relating the profile's ends to the edge's as the flange is made, so it
-follows; else the result says it does not follow. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
-to `20261218-122110`: a flange's profile not tied to its edge, so a sheet part could not take a
-second set of sizes.
-
 ### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - OPEN 2026-12-18
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 10; "a read-only check of
@@ -5686,5 +5666,70 @@ Tests after: both passed; live 20/20 with them: `ModellingLiveTests`
 515/515 (new: `FilletJointsTests` 2); `check_repo` ok. No tool description changed.
 Made stricter: a constant fillet that leaves an edge asked for unrounded, or carries warning 13,
 fails and rolls back (was `ok` with the warning).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a read-only
+check of a large assembly", point 16) and 2026-12-16 ("a turned and drilled tube", point 8;
+"fixes to sheet-metal parts", point 2), build `20261214-135811`. `sheetmetal_edge_flange`'s
+profile sketches carry no relations: a base made wider per configuration left the flanges at
+their old length, the rebuild clean, the volume 73 514.7 against about 92 242; another width
+change failed them (error 51). Workaround: a dimension on each flange sketch's end, set per
+configuration. A base's segments deleted and drawn again broke the flanges on them, and no tool
+re-points one.
+
+Proposed: a probe of relating the profile's ends to the edge's as the flange is made, so it
+follows; else the result says it does not follow. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
+to `20261218-122110`: a flange's profile not tied to its edge, so a sheet part could not take a
+second set of sizes.
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: a 100 x 40 x 2 sheet from a dimensioned
+rectangle, an edge flange of 20 on the 100 edge (made from `InsertSketchForEdgeFlange`'s sketch),
+then the base's width set to 140: the volume grew 3184 mm³, the base's 40 x 40 x 2 alone; the
+flange stayed 100. Its profile sketch held 4 lines and no relation (under defined). The same flange
+with its base line's two ends made coincident with the edge's end vertices, the sides
+perpendicular to it, the far side parallel and one side dimensioned 20 (fully defined): the base
+made 140 grew 4731.3 = 3200 + 0.4 x the flange's 3828.3, and made 60 read 4800 + 0.6 x 3828.3.
+The way is found.
+Cause: `sheetmetal_edge_flange` drew its profile with `AddToDB` on, four lines at exact
+coordinates and no relation to the edge, so nothing tied the flange's width to the edge's.
+Fix: `SheetMetalService.TieProfile` (new), run on each profile `DrawProfile` draws, in both
+sketch variants: the base line's ends coincident with the edge's end vertices (matched by
+position), the two sides perpendicular to it, the far side parallel, and the flange length as a
+dimension on one side (`InputDimValOnCreate` off for the call). Tied when the sketch reads fully
+defined with that dimension; the result then has the check "profile tied to the edge's end
+vertices, fully defined, so it follows the edge when the base changes size; its length:
+D1@Sketch9" (its sketch's name). Not tied (a relation not taken, or the variant without a
+profile sketch, whose profile SOLIDWORKS draws): a warning that the profile keeps its length
+along the edge when the base changes size, naming the edge and why.
+Decided 2026-12-20 by the run, not the owner: the profile is made fully defined (sides
+perpendicular, far side parallel, its length dimensioned), not only its two ends related, because
+the fully defined status is what the tool reads back as the proof, and the length dimension is
+the handle a configuration sets (the workaround's); ends alone leave the far corners to the
+solver.
+Decided 2026-12-20 by the run, not the owner: the variant without profile sketches warns that its
+profile is not tied, because this tool neither draws nor checks that profile, so a check would
+not be true.
+Decided 2026-12-20 by the run, not the owner: no tool description changed, because the check and
+the warning are in the result, which costs nothing of the catalog's budget.
+Test before: live `BodySheetMetalLiveTests.Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`
+(the probe's sheet, the flange's volume read, the base's width set to 140, the volume change
+expected 3200 + 0.4 x the flange's) failed on the code before: "Assert.Equal() Failure: Values
+are not within tolerance 0,5, Expected: 4731,3276000000005, Actual: 3184".
+Tests after: that test passed (with the check "follows the edge"); live 6/6 with it:
+`BodySheetMetalLiveTests` `Edge_flange_20mm_on_the_30mm_edge_adds_about_length_x_edge_x_thickness`,
+`Edge_flange_rejects_a_thickness_edge_a_plain_part_and_a_zero_length`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`,
+`Flatten_and_export_measure_a_tilted_flat_in_its_own_plane`,
+`Flatten_and_fold_switch_the_flat_pattern_and_report_the_blank`; unit tests 515/515;
+`check_repo` ok. No tool description changed.
+Made stricter: an edge flange whose profile is not tied to its edge warns that it keeps its length
+(was `ok` with nothing said); its profile sketch is fully defined, with a length dimension.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

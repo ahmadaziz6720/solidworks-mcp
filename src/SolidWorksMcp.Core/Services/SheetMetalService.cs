@@ -337,8 +337,10 @@ public sealed partial class SheetMetalService(SwSession session)
 
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
+            prefs.Toggle(SystemPrefIds.InputDimValOnCreate, false); // the profile's length dimension (S249): no modal Modify box
             var before = Snapshot.Take(d);
             var fm = d.FeatureManager;
+            var ties = new List<Tie>();
             // The old call (options 129, π/2, r, 1, 0, 1, 0.5, 0, 0, 1, null) returned null without profile sketches.
             int options = (int)swInsertEdgeFlangeOptions_e.swInsertEdgeFlangeUseDefaultRelief |
                           (q.BendRadiusMm is null ? (int)swInsertEdgeFlangeOptions_e.swInsertEdgeFlangeUseDefaultRadius : 0);
@@ -350,24 +352,29 @@ public sealed partial class SheetMetalService(SwSession session)
             {
                 ("InsertSketchForEdgeFlange profiles + InsertSheetMetalEdgeFlange2", () =>
                 {
-                    var sketches = FlangeSketches(d, plans, len, angle);
+                    ties.Clear();
+                    var sketches = FlangeSketches(d, plans, len, angle, ties);
                     return Made(fm.InsertSheetMetalEdgeFlange2(Edges(), ComArgs.DispatchArray(sketches), options, angle, r, position, 0, relief, 0.5, 0, 0, sharp, null));
                 }),
             };
             if (plans.Count == 1)
                 attempts.Add(("InsertSketchForEdgeFlange profile + InsertSheetMetalEdgeFlange", () =>
                 {
-                    var sketch = FlangeSketches(d, plans, len, angle)[0];
+                    ties.Clear();
+                    var sketch = FlangeSketches(d, plans, len, angle, ties)[0];
                     return Made(fm.InsertSheetMetalEdgeFlange((Edge)plans[0].Edge, (Feature)sketch, options, angle, r, position, 0, relief, 0.5, 0, 0, sharp, null));
                 }));
             if (Math.Abs(q.AngleDeg - 90) < 1e-9)
                 attempts.Add(("profile sketches on the edges' side faces + InsertSheetMetalEdgeFlange2", () =>
                 {
-                    var sketches = SideFaceSketches(d, plans, len);
+                    ties.Clear();
+                    var sketches = SideFaceSketches(d, plans, len, ties);
                     return Made(fm.InsertSheetMetalEdgeFlange2(Edges(), ComArgs.DispatchArray(sketches), options, angle, r, position, 0, relief, 0.5, 0, 0, sharp, null));
                 }));
             attempts.Add(("InsertSheetMetalEdgeFlange2 without profile sketches, then the length dimension set", () =>
             {
+                ties.Clear();
+                ties.AddRange(plans.Select(p => new Tie(p.Ref.Label, null, "SOLIDWORKS drew the profile, which this tool does not relate to the edge")));
                 var f = fm.InsertSheetMetalEdgeFlange2(Edges(), ComArgs.Empty, options, angle, r, position, 0, relief, 0.5, 0, 0, sharp, null);
                 if (f is not null) SetFlangeLength(ctx, d, before, len);
                 return f;
@@ -402,6 +409,7 @@ public sealed partial class SheetMetalService(SwSession session)
                         (_, after, checks) => EdgeFlangeIntent(before, after, plans, len, angle, t, r, checks), q.KeepOnFailure, api,
                         "Pick straight edges along the sheet's top or bottom face (not the thickness edges).", guessedType: true);
                     if (tried.Count > 0) o = o with { Checks = [.. o.Checks, $"earlier variants: {BodyKit.Tried(tried)}"] };
+                    o = Followed(ctx, o, ties);
                     return Result(ctx, d, o, ReadSheet(SheetMetalFeature(d)), null, edgeRefs.Select(e => e.Info("edges")).ToList(), label, experimental: true);
                 }
                 catch (SwException ex) when (!q.KeepOnFailure && ex.Code is ErrorCodes.FeatureFailed or ErrorCodes.RebuildError or ErrorCodes.VerifyFailed &&
@@ -444,9 +452,10 @@ public sealed partial class SheetMetalService(SwSession session)
     /// <summary>
     /// One profile sketch per edge from IModelDoc2.InsertSketchForEdgeFlange (the flange's plane through the edge at the
     /// bend angle), holding a rectangle on the edge that reaches lengthMm into the flange (best guess of what
-    /// InsertSheetMetalEdgeFlange2's SketchFeats expects; whatever SOLIDWORKS drew in it is replaced).
+    /// InsertSheetMetalEdgeFlange2's SketchFeats expects; whatever SOLIDWORKS drew in it is replaced; it drew nothing related
+    /// to the edge, S249), tied to the edge by <see cref="TieProfile"/>.
     /// </summary>
-    private static List<IFeature> FlangeSketches(IModelDoc2 d, List<EdgePlan> plans, double len, double angle)
+    private static List<IFeature> FlangeSketches(IModelDoc2 d, List<EdgePlan> plans, double len, double angle, List<Tie> ties)
     {
         var list = new List<IFeature>();
         var sm = d.SketchManager;
@@ -465,7 +474,7 @@ public sealed partial class SheetMetalService(SwSession session)
             }
             try
             {
-                DrawProfile(d, sm.ActiveSketch!, p, len, $"the flange sketch '{feat.Name}'");
+                DrawProfile(d, sm.ActiveSketch!, p, len, $"the flange sketch '{feat.Name}'", ties);
             }
             finally
             {
@@ -482,7 +491,7 @@ public sealed partial class SheetMetalService(SwSession session)
     /// sketch-plane direction perpendicular to the edge that points away from the sheet face (+Up, else +Out). Existing
     /// entities are deleted first. The edge must lie in the sketch plane.
     /// </summary>
-    private static void DrawProfile(IModelDoc2 d, ISketch sketch, EdgePlan p, double len, string what)
+    private static void DrawProfile(IModelDoc2 d, ISketch sketch, EdgePlan p, double len, string what, List<Tie> ties)
     {
         var sm = d.SketchManager;
         var s2m = SketchService.SketchToModel(sketch);
@@ -505,26 +514,100 @@ public sealed partial class SheetMetalService(SwSession session)
                 throw new SwException(ErrorCodes.FeatureFailed, $"Could not clear the {old.Count} entities SOLIDWORKS drew in {what}.");
         }
         bool addToDb = sm.AddToDB;
+        var lines = new ISketchSegment[4];
+        var c = new[] { p.S, p.E, p.E + w * len, p.S + w * len };
         try
         {
             sm.AddToDB = true; // exact coordinates, no inferred relations
-            var c = new[] { p.S, p.E, p.E + w * len, p.S + w * len }.Select(m2s.ApplyPoint).ToArray();
+            var cs = c.Select(m2s.ApplyPoint).ToArray();
             for (int i = 0; i < 4; i++)
             {
-                var a = c[i];
-                var b = c[(i + 1) % 4];
-                if (sm.CreateLine(a.X, a.Y, 0, b.X, b.Y, 0) is null)
-                    throw new SwException(ErrorCodes.FeatureFailed, $"Could not draw the flange profile in {what}.");
+                var a = cs[i];
+                var b = cs[(i + 1) % 4];
+                lines[i] = sm.CreateLine(a.X, a.Y, 0, b.X, b.Y, 0)
+                           ?? throw new SwException(ErrorCodes.FeatureFailed, $"Could not draw the flange profile in {what}.");
             }
         }
         finally
         {
             sm.AddToDB = addToDb;
         }
+        ties.Add(TieProfile(d, sketch, p, lines, c, len));
+    }
+
+    /// <summary>
+    /// S249: ties the profile drawn by <see cref="DrawProfile"/> to its edge, so the flange follows the edge when the base
+    /// changes size: the base line's ends coincident with the edge's end vertices, the sides perpendicular to it, the far
+    /// side parallel, and the sides' length dimensioned (VERIFIED by a probe: so tied, a base made 140 from 100 took the
+    /// flange to 140). Returns the tie (the sketch fully defined, its length dimension's name) or why it is not tied.
+    /// </summary>
+    private static Tie TieProfile(IModelDoc2 d, ISketch sketch, EdgePlan p, ISketchSegment[] lines, Vec3[] corners, double len)
+    {
+        var name = ((IFeature)sketch).Name;
+        Tie No(string why) => new(p.Ref.Label, null, why);
+        var ends = new[] { p.Edge.StartVertex(), p.Edge.EndVertex() };
+        if (ends.Any(v => v is null)) return No("the edge has no end vertices");
+        var va = ends.MinBy(v => (V(v!) - p.S).Length)!;
+        var vb = ends.MinBy(v => (V(v!) - p.E).Length)!;
+        if (ReferenceEquals(va, vb) || (V(va) - p.S).Length > BodyKit.PosTol || (V(vb) - p.E).Length > BodyKit.PosTol)
+            return No("its end vertices are not at the profile's ends");
+        if (lines[0] is not ISketchLine bl || bl.SkStart() is not ISketchPoint a || bl.SkEnd() is not ISketchPoint b)
+            return No("the profile's base line has no end points");
+        void Relate(string id, params object[] items)
+        {
+            d.ClearSelection2(true);
+            foreach (var x in items)
+                _ = x switch
+                {
+                    ISketchPoint sp => sp.Select4(true, null),
+                    ISketchSegment ss => ss.Select4(true, null),
+                    IEntity e => e.Select4(true, null),
+                    _ => false,
+                };
+            d.SketchAddConstraints(id);
+            d.ClearSelection2(true);
+        }
+        Relate("sgCOINCIDENT", a, va);
+        Relate("sgCOINCIDENT", b, vb);
+        Relate("sgPERPENDICULAR", lines[0], lines[1]);
+        Relate("sgPERPENDICULAR", lines[0], lines[3]);
+        Relate("sgPARALLEL", lines[0], lines[2]);
+        // The flange length as a dimension on one side, its text beside that side (outside the profile).
+        var mid = (corners[1] + corners[2]) * 0.5 + (corners[1] - corners[0]).Normalized() * (0.1 * len + 0.002);
+        d.ClearSelection2(true);
+        lines[1].Select4(false, null);
+        var disp = (object?)d.AddDimension2(mid.X, mid.Y, mid.Z) as IDisplayDimension;
+        d.ClearSelection2(true);
+        string? dim = disp?.GetDimension2(0) is IDimension dd && Math.Abs(dd.SystemValue - len) <= 1e-9 ? $"{dd.Name}@{name}" : null;
+        int status = sketch.GetConstrainedStatus();
+        if (status != (int)swConstrainedStatus_e.swFullyConstrained)
+            return No($"its sketch '{name}' is {AsmParse.ConstrainedName(status)} defined after the relations{(dim is null ? " (no length dimension)" : "")}");
+        return dim is null ? No($"no length dimension was added in '{name}'") : new(p.Ref.Label, dim, null);
+
+        static Vec3 V(IVertex v) => Vec3.From(v.Point());
+    }
+
+    /// <summary>S249: how a flange's profile was tied to its edge: <see cref="Dimension"/> its length, or <see cref="Why"/> not.</summary>
+    private sealed record Tie(string Edge, string? Dimension, string? Why);
+
+    /// <summary>S249: says whether the flange follows its edge: a check when every profile is tied, else a warning.</summary>
+    private static FeatureOutcome Followed(SwContext ctx, FeatureOutcome o, List<Tie> ties)
+    {
+        var loose = ties.Where(x => x.Why is not null).ToList();
+        if (ties.Count > 0 && loose.Count == 0)
+            return o with
+            {
+                Checks = [.. o.Checks, $"profile tied to the edge's end vertices, fully defined, so it follows the edge when the base changes " +
+                                       $"size; its length: {string.Join(", ", ties.Select(x => x.Dimension))}"],
+            };
+        string which = loose.Count == 0 ? "its edge" : string.Join("; ", loose.Select(x => $"{x.Edge} ({x.Why})"));
+        ctx.Warn($"The flange profile is not tied to {which}: it keeps its length along the edge when the base changes size; " +
+                 "relate its sketch's ends to the edge's vertices by hand.");
+        return o;
     }
 
     /// <summary>One plain profile sketch per edge on its side face (the plane of a 90° flange), drawn like <see cref="DrawProfile"/>.</summary>
-    private static List<IFeature> SideFaceSketches(IModelDoc2 d, List<EdgePlan> plans, double len)
+    private static List<IFeature> SideFaceSketches(IModelDoc2 d, List<EdgePlan> plans, double len, List<Tie> ties)
     {
         var list = new List<IFeature>();
         var sm = d.SketchManager;
@@ -538,7 +621,7 @@ public sealed partial class SheetMetalService(SwSession session)
             var feat = (IFeature)sketch;
             try
             {
-                DrawProfile(d, sketch, p, len, $"the sketch on {side.Label}");
+                DrawProfile(d, sketch, p, len, $"the sketch on {side.Label}", ties);
             }
             finally
             {

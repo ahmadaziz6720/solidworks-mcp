@@ -28,6 +28,8 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
     private SketchService Sk => new(S);
     private FeatureService Fs => new(S);
     private InspectService Ins => new(S);
+    private SketchEditService Ed => new(S);
+    private FeatureManagementService Fm => new(S);
 
     public override async ValueTask InitializeAsync()
     {
@@ -660,6 +662,26 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.NotNull(r.Method);
         Assert.InRange(r.Model.Box!.Max[1], 14, 22); // the flange stands up from the top face (y = 0)
         Assert.Equal(1, r.Model.Bodies);
+    }
+
+    [Fact]
+    public async Task Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140()
+    {
+        // S249: the profile's base ends are related to the edge's end vertices, so a wider base takes the flange with it
+        // (it stayed 100 long before, reported ok).
+        string doc = await NewPartAsync("edge_flange_follows");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        var add = await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 40 }]);
+        var width = await Ed.DimensionAddAsync(doc, [new EntityRef { Name = add.Entities[0].Sides!["bottom"] }], "linear", valueMm: 100);
+        await Sk.FinishAsync(doc);
+        var b = await Sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 2, BendRadiusMm = 1 });
+        Assert.Equal(8000, b.Verified.VolumeDeltaMm3, V);
+        var f = await Sm.EdgeFlangeAsync(new EdgeFlangeRequest { Doc = doc, Edges = [new EntityRef { Type = "edge", At = [0, 0, 20] }], LengthMm = 20 });
+        double flange = f.Verified.VolumeDeltaMm3;
+        var set = await Fm.DimensionSetAsync(doc, [new DimensionValue { Name = width.Dimension.Name, Value = 140 }]);
+        // The base grows by 40 x 40 x 2; the flange, spanning the whole edge, by 40 %.
+        Assert.Equal(3200 + 0.4 * flange, set.VolumeDeltaMm3!.Value, 0.5);
+        Assert.Contains(f.Verified.Checks ?? [], c => c.Contains("follows the edge"));
     }
 
     [Fact]
