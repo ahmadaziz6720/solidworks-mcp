@@ -339,6 +339,7 @@ public sealed partial class SheetMetalService(SwSession session)
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
             prefs.Toggle(SystemPrefIds.InputDimValOnCreate, false); // the profile's length dimension (S249): no modal Modify box
             var before = Snapshot.Take(d);
+            int faultsBefore = SolidFaults(part);
             var shape = Surfaces(before.BodyList);
             var fm = d.FeatureManager;
             var ties = new List<Tie>();
@@ -413,9 +414,19 @@ public sealed partial class SheetMetalService(SwSession session)
                 }
                 try
                 {
-                    var o = BodyKit.Verify(ctx, d, before, EdgeFlangeSpec,
-                        (main, after, checks) => EdgeFlangeIntent(main, shape, before, after, plans, len, angle, t, r, checks), q.KeepOnFailure, api,
-                        "Pick straight edges along the sheet's top or bottom face (not the thickness edges).", guessedType: true);
+                    FeatureOutcome o;
+                    try
+                    {
+                        o = BodyKit.Verify(ctx, d, before, EdgeFlangeSpec,
+                            (main, after, checks) => EdgeFlangeIntent(main, shape, before, after, plans, len, angle, t, r, checks), q.KeepOnFailure, api,
+                            "Pick straight edges along the sheet's top or bottom face (not the thickness edges).", guessedType: true);
+                    }
+                    catch (SwException ex) when (q.KeepOnFailure && !BodyKit.NothingNew(d, before))
+                    {
+                        // S198: a kept flange's error drops the call's warnings, so its rebuild state and the body check go in it.
+                        throw new SwException(ex.Code, ex.Message + KeptState(d, before, ex.Message, part, faultsBefore), ex.Hint, ex);
+                    }
+                    if (SolidFaults(part) is var faults && faults > faultsBefore) ctx.Warn(FaultLine(faults, faultsBefore));
                     if (tried.Count > 0) o = o with { Checks = [.. o.Checks, $"earlier variants: {BodyKit.Tried(tried)}"] };
                     o = Followed(ctx, o, ties);
                     return Result(ctx, d, o, ReadSheet(SheetMetalFeature(d)), null, edgeRefs.Select(e => e.Info("edges")).ToList(), label, experimental: true);
@@ -1072,6 +1083,38 @@ public sealed partial class SheetMetalService(SwSession session)
                 _ => $"type {type}",
             },
         };
+    }
+
+    /// <summary>
+    /// S198: the IBody2.Check3 faults of the part's solid bodies. Edge flanges on edges that meet at a corner, in one call,
+    /// carry rebuild warning 51 and leave the body 6 faults (VERIFIED live 2026-12-20, SOLIDWORKS 2023: four edges of a
+    /// plate), which the volume and the flange's own checks do not see.
+    /// </summary>
+    private static int SolidFaults(IPartDoc part)
+    {
+        int n = 0;
+        foreach (var b in part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false))
+            try { n += b.FaultList().Count; }
+            catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* not checkable */ }
+        return n;
+    }
+
+    private static string FaultLine(int after, int before) =>
+        $"The solid body has {after} geometry fault(s) after this flange ({before} before; model_check lists them). Edges meeting " +
+        "at a corner in one call leave them: undo, then one call per edge or per pair of opposite edges, or sheetmetal_miter_flange.";
+
+    /// <summary>S198: what a kept flange's error adds: the new features' rebuild state its message lacks, and the body check.</summary>
+    private static string KeptState(IModelDoc2 d, Snapshot before, string message, IPartDoc part, int faultsBefore)
+    {
+        var lines = new List<string>();
+        foreach (var f in BodyKit.NewFeatures(d, before))
+        {
+            int err = f.GetErrorCode2(out bool warn);
+            if (err != 0 && !message.Contains($"'{f.Name}' has rebuild", StringComparison.Ordinal))
+                lines.Add($"'{f.Name}' has rebuild {(warn ? "warning" : "error")} {err} ({FeatureVerifier.ErrorName(err)}).");
+        }
+        if (SolidFaults(part) is var faults && faults > faultsBefore) lines.Add(FaultLine(faults, faultsBefore));
+        return lines.Count == 0 ? "" : " " + string.Join(" ", lines);
     }
 
     private static SheetMetalResult Result(SwContext ctx, IModelDoc2 d, FeatureOutcome o, SheetMetalParams? sheet, string? consumedSketch,

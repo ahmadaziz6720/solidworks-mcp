@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1416,8 +1416,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S249: probed (found: the profile was four lines with no relations; its base line's ends now coincident with the edge's vertices, the sides perpendicular, the far side parallel, its length dimensioned, and the result says the flange follows the edge, or warns where the sketch is not fully defined or SOLIDWORKS draws the profile; no description changed; default model, 179k tokens, 8.5 min, 88 calls; 0297ce1)
 - [x] S247: committed (the three growth checks read the faces on surfaces the part lacked before (`SurfaceKey`), the smallest reach off the sheet face per edge, the bend's off the face's plane at the bend line; the edge flange's edges resolved again per API variant (`ENTITY_STALE` after a rollback); the bend's hint names `flip:true` and `fixedAtMm`; a rollback leaves folders and system nodes out of "Rollback incomplete"; sheetmetal_edge_flange's and sheetmetal_miter_flange's descriptions reworded, shorter, `docs/tools.md` regenerated; one SOLIDWORKS restart for S92's state; default model, 241k tokens, 17.5 min, 123 calls; 468a3d8)
 - Added 2026-12-20 on the owner's word ("pindah sesi pas subagent yang sekarang beres"): this session stops after S247; the next session goes on from S270. Group 7's commits from a702291 on not pushed yet (pushed at its release)
-- [x] S270: committed (drawn with `AddToDB` on, its ends read back after the bend, a warning per end moved; the snap reach follows the zoom (0.5 mm snapped on a 500 x 300 plate, not on 50 x 30); it folds out of the line's face, away from the material; sheetmetal_bend's description changed, 5 bytes shorter, `docs/tools.md` regenerated; default model, 152k tokens, 11 min, 94 calls)
-- [ ] S198: committed
+- [x] S270: committed (drawn with `AddToDB` on, its ends read back after the bend, a warning per end moved; the snap reach follows the zoom (0.5 mm snapped on a 500 x 300 plate, not on 50 x 30); it folds out of the line's face, away from the material; sheetmetal_bend's description changed, 5 bytes shorter, `docs/tools.md` regenerated; default model, 152k tokens, 11 min, 94 calls; 311b5d6)
+- [x] S198: committed (warning 51 was already reported (S84 (b)); the body's Check3 faults counted before and after every edge flange, a rise warned of, a kept flange's error naming its rebuild state and faults (not made live: no input keeps a flange whose checks fail); edge flange only; no description changed; default model, 126k tokens, 8.5 min, 45 calls)
 - [ ] S228: committed
 - [ ] S223: committed
 - [ ] S222: committed
@@ -3977,28 +3977,6 @@ builds `20261130-090728`, `20261214-135811` and `20261217-164952`: (a) parallel 
 distance; in one case `normalDistanceMm` was given beside the nearest points' distance, the
 useful pair. (b) no least distance between two components.
 
-### S198 - `sheetmetal_edge_flange` on edges that meet at a corner, kept by `keepOnFailure`, reports only the volume while the feature carries error 51 and the body six faults - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-03 ("a check before an export", point 9), build `20261130-090728`.
-A four-edge `sheetmetal_edge_flange` kept with `keepOnFailure` carried rebuild warning 51
-(`swSketchErrorExtRefFail`), and `model_review` found 6 geometry faults in the body; the call had
-reported only the volume. Remade as two flanges of two opposite edges each: no warning, no fault
-(+544 085 mm³ against 2 × 455.2 × 498.8 × 1.2 = 544 920).
-
-Proposed by the session: the tool reads the feature's rebuild state and the body check before it
-reports, and refuses edges meeting at a corner until it handles them. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-05 in the plan, not the owner: the feature's rebuild state and the body check read and warned of, no refusal of corner edges, because a warning keeps a case SOLIDWORKS may build and a refusal would need its own proof (`## Run 2026-11-27`).
-Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 8; "a second
-read-only check", point 9; 2026-12-16, "a turned and drilled tube", point 8), build
-`20261214-135811`, once reported `ok` without `keepOnFailure`: flanges on adjacent edges in one
-call (corners at 90 and 105 deg) gave warning 51 and 6 geometry faults that only `model_check`
-or `model_review` found; one edge a call, or opposite edges, built clean, and
-`sheetmetal_miter_flange` on the same chain was clean.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 3), builds up
-to `20261218-122110`: `sheetmetal_edge_flange` on three or four edges in one call returned `ok`
-with warning 51 only and left 6 geometry faults; the parallel pair in one call and the rest in
-another came out clean.
-
 ### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - OPEN 2026-12-11
 
 Split out of S174 (its "Met again" paragraph, findings 2026-12-03, "a printed sloped cover edited",
@@ -5843,5 +5821,56 @@ Tests after: the two passed; live 9/9 with them: `BodySheetMetalLiveTests`
 description and the stamp).
 Made stricter: the bend line's ends are read back after every bend, and one not where it was
 asked is named.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S198 - `sheetmetal_edge_flange` on edges that meet at a corner, kept by `keepOnFailure`, reports only the volume while the feature carries error 51 and the body six faults - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+Sorted out of the entry of 2026-12-03 ("a check before an export", point 9), build `20261130-090728`.
+A four-edge `sheetmetal_edge_flange` kept with `keepOnFailure` carried rebuild warning 51
+(`swSketchErrorExtRefFail`), and `model_review` found 6 geometry faults in the body; the call had
+reported only the volume. Remade as two flanges of two opposite edges each: no warning, no fault
+(+544 085 mm³ against 2 × 455.2 × 498.8 × 1.2 = 544 920).
+
+Proposed by the session: the tool reads the feature's rebuild state and the body check before it
+reports, and refuses edges meeting at a corner until it handles them. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-05 in the plan, not the owner: the feature's rebuild state and the body check read and warned of, no refusal of corner edges, because a warning keeps a case SOLIDWORKS may build and a refusal would need its own proof (`## Run 2026-11-27`).
+Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 8; "a second
+read-only check", point 9; 2026-12-16, "a turned and drilled tube", point 8), build
+`20261214-135811`, once reported `ok` without `keepOnFailure`: flanges on adjacent edges in one
+call (corners at 90 and 105 deg) gave warning 51 and 6 geometry faults that only `model_check`
+or `model_review` found; one edge a call, or opposite edges, built clean, and
+`sheetmetal_miter_flange` on the same chain was clean.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 3), builds up
+to `20261218-122110`: `sheetmetal_edge_flange` on three or four edges in one call returned `ok`
+with warning 51 only and left 6 geometry faults; the parallel pair in one call and the rest in
+another came out clean.
+
+Cause: the edge flange's checks read the volume, the flange's reach and its rebuild state, which
+S84 (b) already warns of (the test before read "'Edge-Flange1' has rebuild warning 51"); nothing
+read the body check (IBody2.Check3), and a kept flange's error dropped the call's warnings.
+Fix: `sheetmetal_edge_flange` counts the solid bodies' Check3 faults before and after the flange,
+kept or not, and warns when there are more after: "The solid body has 6 geometry fault(s) after
+this flange (0 before; model_check lists them)", with the way out (one call per edge or per pair
+of opposite edges, or `sheetmetal_miter_flange`). A flange kept by `keepOnFailure` whose checks
+failed adds to its error the new features' rebuild state its message lacks and the same line.
+Decided 2026-12-20 by the run, not the owner: faults already in the body before the call are not
+warned of again (only a rise), because the call should name what it made, and `model_review`
+names the rest.
+Decided 2026-12-20 by the run, not the owner: the body check on `sheetmetal_edge_flange` only,
+not the other sheet-metal tools, because only it was met leaving faults and the miter flange on
+the same chain was clean.
+Test before: live `BodySheetMetalLiveTests.Edge_flanges_on_four_edges_meeting_at_corners_warn_of_the_rebuild_state_and_the_body_faults`
+(a 50 x 30 x 2 plate, its four edges in one call) failed on the code before: "error 51, warning
+True; 6 fault(s); warnings: 'Edge-Flange1' has rebuild warning 51 (swSketchErrorExtRefFail)."
+Tests after: it passed; live 7/7 with it: `BodySheetMetalLiveTests`
+`Edge_flange_20mm_on_the_30mm_edge_adds_about_length_x_edge_x_thickness`,
+`Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`,
+`Edge_flanges_of_a_pan_s_second_pair_are_checked_on_their_own_faces` (now also: no fault
+warning, one pair a call), `Edge_flange_rejects_a_thickness_edge_a_plain_part_and_a_zero_length`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`,
+`Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`; unit tests 521/521;
+`check_repo` ok. No description changed.
+Made stricter: every edge flange call checks the body, and faults it added are named.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

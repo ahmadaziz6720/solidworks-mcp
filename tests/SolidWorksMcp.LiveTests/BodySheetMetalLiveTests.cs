@@ -703,6 +703,29 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains(second.Verified.Checks!, c => c.StartsWith("the flange reaches", StringComparison.Ordinal));
         Assert.Equal(first.Model.Box.Max[1], second.Model.Box!.Max[1], 0.01); // the box did not grow
         Assert.Equal(1, second.Model.Bodies);
+        Assert.DoesNotContain(second.Warnings ?? [], w => w.Contains("geometry fault", StringComparison.Ordinal)); // S198: one pair a call is clean
+    }
+
+    [Fact]
+    public async Task Edge_flanges_on_four_edges_meeting_at_corners_warn_of_the_rebuild_state_and_the_body_faults()
+    {
+        // S198: four edges in one call carried rebuild warning 51 and left the body with geometry faults (IBody2.Check3)
+        // that only model_check found; the call reported ok with the volume alone.
+        string doc = await SheetAsync("edge_flange_corners");
+        var r = await Sm.EdgeFlangeAsync(new EdgeFlangeRequest
+        {
+            Doc = doc, LengthMm = 20,
+            Edges = [new EntityRef { Type = "edge", At = [0, 0, 15] }, new EntityRef { Type = "edge", At = [25, 0, 0] },
+                new EntityRef { Type = "edge", At = [0, 0, -15] }, new EntityRef { Type = "edge", At = [-25, 0, 0] }],
+        });
+        var check = await new MeasureService(S).CheckAsync(doc, null);
+        var warnings = r.Warnings ?? [];
+        string state = $"error {r.Feature.Error}, warning {r.Feature.Warning}; {check.FaultCount} fault(s); warnings: {string.Join(" | ", warnings)}";
+        Assert.True(check.FaultCount > 0, "the case no longer leaves faults: " + state); // the case this test is about
+        Assert.True(warnings.Any(w => w.Contains($"{check.FaultCount} geometry fault", StringComparison.Ordinal)), state);
+        if (r.Feature.Error is int e)
+            Assert.True(warnings.Any(w => w.Contains($"rebuild warning {e}", StringComparison.Ordinal) ||
+                                          w.Contains($"rebuild error {e}", StringComparison.Ordinal)), state);
     }
 
     [Fact]
