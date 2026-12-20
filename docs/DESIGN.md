@@ -246,6 +246,8 @@ call. They come back in `warnings[]`.
 | `Microsoft Visual Basic` run-time error | `vba_run`, `macro_run` | Capture the text, press **End**, return `VBA_ERROR`. |
 | `Modify` (dimension) | dimension tools (fallback; toggle 10 is off during them) | **OK** |
 | `Simulation` + "save" | `doc_close` of an owned document | **No**, or **Yes** with `save:true` |
+| `SOLIDWORKS` + "not a STEP AP203 or AP214 file" | `doc_open` of a STEP | **Yes** (S188 b) |
+| `Progress...` + "Parsing file" | `doc_open` of a STEP whose schema is neither AP203's nor AP214's | Presses nothing: brings SOLIDWORKS to the front (at most once a second) until a dialog of the call is answered, as the reader shows its question only then (S285). |
 
 - **Prevention beats answering.** Each operation's PreferenceScope pins the options that would open a dialog: 10
   (input dimension value), 230 (rebuild on activation), 291 and 690 (import diagnostics), 691 (3D Interconnect), 353

@@ -100,6 +100,9 @@ public sealed class OpenService(SwSession session)
         DialogRule[]? rules = kind.Neutral switch
         {
             null => null,
+            // S285: the reader asks of a schema other than AP203/AP214 only while SOLIDWORKS is in front.
+            "step" when StepSchema.ReaderAsksOfFile(full) =>
+                [DialogRules.ImportDiagnosticsNo, DialogRules.ImportFeatureRecognitionNo, DialogRules.StepSchemaContinueYes, DialogRules.StepReaderToFront],
             "step" => [DialogRules.ImportDiagnosticsNo, DialogRules.ImportFeatureRecognitionNo, DialogRules.StepSchemaContinueYes],
             _ => [DialogRules.ImportDiagnosticsNo, DialogRules.ImportFeatureRecognitionNo],
         };

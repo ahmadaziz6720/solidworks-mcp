@@ -28,6 +28,14 @@ public sealed record DialogInfo(IntPtr Handle, string Title, string ClassName, s
 /// </summary>
 public sealed record DialogRule(string TitlePattern, string? TextPattern, string Button, string Reason, bool IsError = false)
 {
+    /// <summary>
+    /// The <see cref="Button"/> that presses nothing: the watchdog brings SOLIDWORKS to the front while the dialog is up and
+    /// no other rule of the call has answered a dialog yet (S285).
+    /// </summary>
+    public const string Front = "front";
+
+    public bool BringsToFront => Button == Front;
+
     public bool Matches(DialogInfo dialog) =>
         Regex.IsMatch(dialog.Title, TitlePattern, RegexOptions.IgnoreCase) &&
         (TextPattern is null || Regex.IsMatch(dialog.Text, TextPattern, RegexOptions.IgnoreCase | RegexOptions.Singleline));
@@ -113,6 +121,29 @@ public static class Dialogs
         // wParam: BN_CLICKED (0) in the high word, control id in the low word; lParam: the button window (or zero).
         if (!NativeMethods.PostMessage(dialog, NativeMethods.WM_COMMAND, (IntPtr)(controlId & 0xFFFF), buttonHandle))
             throw new SwException(ErrorCodes.Internal, "PostMessage to the dialog failed (it may have just closed).");
+    }
+
+    /// <summary>True when the foreground window belongs to process <paramref name="processId"/>.</summary>
+    public static bool ProcessInFront(int processId)
+    {
+        IntPtr front = NativeMethods.GetForegroundWindow();
+        if (front == IntPtr.Zero) return false;
+        NativeMethods.GetWindowThreadProcessId(front, out uint pid);
+        return pid == (uint)processId;
+    }
+
+    /// <summary>
+    /// S285: restores (when minimized) and activates the window that owns <paramref name="dialog"/> (SOLIDWORKS' main
+    /// window), or the dialog itself when it has no owner. True when process <paramref name="processId"/> is in front after.
+    /// </summary>
+    public static bool BringOwnerToFront(DialogInfo dialog, int processId)
+    {
+        const uint GW_OWNER = 4;
+        IntPtr owner = NativeMethods.GetWindow(dialog.Handle, GW_OWNER);
+        IntPtr target = owner != IntPtr.Zero ? owner : dialog.Handle;
+        if (NativeMethods.IsIconic(target)) NativeMethods.ShowWindow(target, NativeMethods.SW_RESTORE);
+        NativeMethods.SetForegroundWindow(target);
+        return ProcessInFront(processId);
     }
 
     /// <summary>True when the window still exists and is visible.</summary>

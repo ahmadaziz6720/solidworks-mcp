@@ -89,9 +89,9 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
             StlBinary = stlBinary, StlQuality = stlQuality, StlDeviationMm = stlDeviationMm, StlAngleDeg = stlAngleDeg, Overwrite = overwrite,
         });
 
-    private async Task<OpenResult> Open(string file, bool readOnly = false, string? configuration = null)
+    private async Task<OpenResult> Open(string file, bool readOnly = false, string? configuration = null, CancellationToken ct = default)
     {
-        var r = await new OpenService(S).OpenAsync(file, readOnly, configuration);
+        var r = await new OpenService(S).OpenAsync(file, readOnly, configuration, ct);
         if (r.AlreadyOpen != true) _opened.Add(r.Document.Handle);
         return r;
     }
@@ -441,6 +441,8 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
     /// continue ?" (Yes/No) of an AP242 file; doc_open asked for that import, so it answers Yes and the import ends with no
     /// dialog left to the caller. SOLIDWORKS 2023 writes no AP242 here (an AP203 file instead), so the AP214 export is
     /// given AP242's schema name, which is what the reader asks about.
+    /// S285: the reader shows that question only while SOLIDWORKS is the foreground window, and till then waits with no
+    /// dialog at all; so the test first puts SOLIDWORKS behind another window, and doc_open brings it to the front.
     /// </summary>
     [Fact]
     public async Task A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes()
@@ -453,11 +455,29 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains("AP242_MANAGED_MODEL_BASED", text);
         File.WriteAllText(ap242, text);
 
-        var r = await Open(ap242);
+        // Minimizing activates the next window; restoring without activation leaves SOLIDWORKS shown but behind it.
+        int pid = S.ProcessId!.Value;
+        IntPtr main = System.Diagnostics.Process.GetProcessById(pid).MainWindowHandle;
+        Core.Win32.NativeMethods.ShowWindow(main, Core.Win32.NativeMethods.SW_MINIMIZE);
+        Core.Win32.NativeMethods.ShowWindow(main, Core.Win32.NativeMethods.SW_SHOWNOACTIVATE);
+        await Task.Delay(500);
+        Core.Win32.NativeMethods.GetWindowThreadProcessId(Core.Win32.NativeMethods.GetForegroundWindow(), out uint front);
+        Assert.True(front != (uint)pid, "SOLIDWORKS is still the foreground window, so the test cannot show the reader waiting.");
+
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        OpenResult r;
+        try { r = await Open(ap242, ct: limit.Token); }
+        catch (OperationCanceledException)
+        {
+            Assert.Fail("doc_open of the AP242 file did not end in 60 s with SOLIDWORKS behind another window. Dialogs: " +
+                        string.Join("; ", S.ListDialogs().Select(d => d.Describe())));
+            throw;
+        }
         Assert.Equal("step", r.Imported!.Format);
         Assert.Equal(1, r.Imported.SolidBodies);
         Assert.Equal(120000, r.Imported.VolumeMm3!.Value, 0.01);
         Assert.Contains(r.DialogsHandled!, h => h.Contains("→ Yes", StringComparison.Ordinal) && h.Contains("AP242", StringComparison.Ordinal));
+        Assert.Contains(r.DialogsHandled!, h => h.Contains("→ front", StringComparison.Ordinal));
     }
 
     [Fact]

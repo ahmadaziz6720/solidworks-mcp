@@ -62,6 +62,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     Yes/No) beside its "Progress..." window ("Parsing file, pass 1"), inside `LoadFile4`; Yes imports it (an AP214
     file given that schema name: one solid, its volume), No ends the import.
     2023 SP3 writes no AP242 here (`SaveAs` with integer 75 = 242 writes AP203). VERIFIED on 2023 SP3 (S188 b).
+    **The question shows only while SOLIDWORKS is the foreground window**: behind another window (minimized or not)
+    the reader waits in a sleep loop, "Progress..." up, no dialog at all, the main window enabled, the CPU idle,
+    for good; posted `WM_ACTIVATEAPP`/`WM_ACTIVATE` do not wake it, `SetForegroundWindow` on the main window does
+    (the question within a second). doc_open's watchdog brings SOLIDWORKS to the front while "Progress..." reads
+    "Parsing file" for a file whose `FILE_SCHEMA` is neither `AUTOMOTIVE_DESIGN` nor `CONFIG_CONTROL_DESIGN`,
+    until a question is answered. VERIFIED on 2023 SP3 (S285).
   - A STEP with an assembly level in its product structure (one written from an assembly, even of one part) comes in as
     an **assembly**, with 3D Interconnect off too (VERIFIED 2026-11-13 on 2023 SP3). Its components point to
     `<step name>_1.sldprt` next to the STEP, not written until saved; the bodies are read through the components

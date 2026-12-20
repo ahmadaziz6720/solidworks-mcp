@@ -152,6 +152,46 @@ public class DialogRuleTests
     }
 
     [Fact]
+    public void The_step_reader_s_progress_window_brings_solidworks_to_the_front_until_a_question_is_answered()
+    {
+        // S285: the reader holds its question back while SOLIDWORKS is behind another window, "Progress..." up meanwhile.
+        var rule = DialogRules.StepReaderToFront;
+        Assert.True(rule.Matches(D("Progress...", "Parsing file, pass 1")));
+        Assert.True(rule.BringsToFront);
+        Assert.False(DialogRules.StepSchemaContinueYes.BringsToFront);
+        Assert.False(rule.Matches(D("SOLIDWORKS", "Warning: The file being read in is not a STEP AP203 or AP214 file. Do you want to continue ?", "Yes", "No")));
+        Assert.False(rule.Matches(D("Progress...", "Rebuilding")));
+
+        var now = new DateTime(2026, 12, 21, 1, 0, 0, DateTimeKind.Utc);
+        Assert.True(DialogWatchdog.ShouldBringToFront(answeredOne: false, solidWorksInFront: false, lastTryUtc: null, now));
+        Assert.False(DialogWatchdog.ShouldBringToFront(answeredOne: true, solidWorksInFront: false, lastTryUtc: null, now));
+        Assert.False(DialogWatchdog.ShouldBringToFront(answeredOne: false, solidWorksInFront: true, lastTryUtc: null, now));
+        Assert.False(DialogWatchdog.ShouldBringToFront(false, false, now.AddMilliseconds(-500), now));
+        Assert.True(DialogWatchdog.ShouldBringToFront(false, false, now - DialogWatchdog.FrontRetry, now));
+    }
+
+    [Fact]
+    public void The_step_reader_asks_of_every_schema_but_ap203_s_and_ap214_s()
+    {
+        static string H(string schema) => $"ISO-10303-21;\nHEADER;\nFILE_NAME('a.step','2026-12-21',(''),(''),'','','');\nFILE_SCHEMA (('{schema}'));\nENDSEC;\n";
+        Assert.False(Core.Services.StepSchema.ReaderAsks(H("AUTOMOTIVE_DESIGN { 1 0 10303 214 3 1 1 }")));
+        Assert.False(Core.Services.StepSchema.ReaderAsks(H("CONFIG_CONTROL_DESIGN")));
+        Assert.True(Core.Services.StepSchema.ReaderAsks(H("AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF { 1 0 10303 442 1 1 4 }")));
+        Assert.True(Core.Services.StepSchema.ReaderAsks(H("AP203_CONFIGURATION_CONTROLLED_3D_DESIGN_OF_MECHANICAL_PARTS_AND_ASSEMBLIES_MIM_LF")));
+        Assert.Equal("CONFIG_CONTROL_DESIGN", Core.Services.StepSchema.Name("FILE_SCHEMA(( 'CONFIG_CONTROL_DESIGN' ));"));
+        Assert.False(Core.Services.StepSchema.ReaderAsks("ISO-10303-21;\nHEADER;\nENDSEC;\n")); // names none
+        Assert.False(Core.Services.StepSchema.ReaderAsksOfFile(Path.Combine(Path.GetTempPath(), $"swmcp-{Guid.NewGuid():N}.step")));
+
+        string file = Path.Combine(Path.GetTempPath(), $"swmcp-{Guid.NewGuid():N}.step");
+        try
+        {
+            File.WriteAllText(file, H("AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF") + "DATA;\n" + new string('x', 100_000));
+            Assert.True(Core.Services.StepSchema.ReaderAsksOfFile(file));
+        }
+        finally { File.Delete(file); }
+    }
+
+    [Fact]
     public void Describe_is_compact()
     {
         var d = D("SOLIDWORKS", new string('x', 400), "OK");

@@ -47,6 +47,15 @@ public static class DialogRules
         new("^SOLIDWORKS$", @"not a STEP AP203 or AP214 file", "Yes", "STEP reader's question of an AP242 file (continued)");
 
     /// <summary>
+    /// The STEP reader's "Progress..." window ("Parsing file, pass 1") while it holds that question back: the reader shows
+    /// it only while SOLIDWORKS is the foreground window, and till then waits with no dialog and the main window enabled,
+    /// so the call ran to its 300 s limit. The watchdog brings SOLIDWORKS to the front until a question of the call is
+    /// answered. doc_open of a STEP whose schema the reader asks about only. VERIFIED on 2023 SP3 (S285).
+    /// </summary>
+    public static readonly DialogRule StepReaderToFront =
+        new("^Progress", "Parsing file", DialogRule.Front, "STEP reader holds its schema question until SOLIDWORKS is in front (brought to the front)");
+
+    /// <summary>
     /// "Run Import Diagnostics?" after an import, normally prevented by options 291/690 being off during doc_open: decline.
     /// The text is not verified live yet.
     /// </summary>

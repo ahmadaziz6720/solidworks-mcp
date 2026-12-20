@@ -48,6 +48,9 @@ internal sealed class OperationContext
     /// </summary>
     public string? Outcome { get; set; }
 
+    /// <summary>When a <see cref="DialogRule.Front"/> rule last tried to bring SOLIDWORKS to the front (S285); watchdog only.</summary>
+    public DateTime? LastFrontTryUtc { get; set; }
+
     /// <summary>Dialogs the watchdog answered automatically during this operation (in order).</summary>
     public IReadOnlyList<HandledDialog> HandledDialogs => _handled.ToArray();
 
