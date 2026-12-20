@@ -347,6 +347,7 @@ public sealed partial class FeatureService(SwSession session)
             // S64 (c): read before the call, as a rollback disconnects the edges.
             string? jointHint = propagate ? null : TangentJointHint(ctx, d, targets);
             var blends = Blends(d, targets, r); // S124: read before the call, which changes the faces beside its edges
+            var asked = AskedEdges(d, targets); // S260: read before the call too
             var before = Snapshot.Take(d);
             d.ClearSelection2(true);
             foreach (var t in targets)
@@ -361,7 +362,8 @@ public sealed partial class FeatureService(SwSession session)
             FeatureOutcome o;
             try
             {
-                o = FeatureVerifier.Check(ctx, d, before, FilletSpec, (main, after, checks) => FilletIntent(main, r, checks), keepOnFailure, api);
+                o = FeatureVerifier.Check(ctx, d, before, FilletSpec,
+                    (main, after, checks) => FilletIntent(main, r, checks).Concat(Unrounded(d, main, asked)), keepOnFailure, api);
             }
             catch (SwException ex) when (jointHint is not null)
             {
@@ -408,19 +410,75 @@ public sealed partial class FeatureService(SwSession session)
         return list;
     }
 
-    /// <summary>How far a face reaches from an edge of it: the farthest of five points on each edge of its boundary (m).</summary>
+    /// <summary>
+    /// How far a face reaches from an edge of it: the farthest of five points on each edge of its boundary (m). A face
+    /// bounded by that edge alone (a disc's flat face beside its rim, S260 b) is read across: half the farthest distance
+    /// between those points.
+    /// </summary>
     private static double Width(IFace2 face, IEdge edge)
     {
         double w = 0;
+        var points = new List<Vec3>();
         foreach (var b in face.Edges())
         {
             var cp = b.CurveParams();
             if (cp.Length < 8) continue;
             for (int k = 0; k <= 4; k++)
                 if (b.EvalAt(cp[6] + (cp[7] - cp[6]) * k / 4) is { Length: >= 3 } p)
-                    w = Math.Max(w, Topology.DistanceToEdge(edge, Vec3.From(p)));
+                {
+                    points.Add(Vec3.From(p));
+                    w = Math.Max(w, Topology.DistanceToEdge(edge, points[^1]));
+                }
         }
-        return w;
+        return w > 1e-9 ? w : FilletOverflow.Across(points);
+    }
+
+    /// <summary>S260: an edge of a constant fillet's call, read before the fillet: its label, persistent reference, middle and body.</summary>
+    private sealed record AskedEdge(string Label, byte[] Edge, Vec3 Mid, string Body);
+
+    private static List<AskedEdge> AskedEdges(IModelDoc2 d, IReadOnlyList<Resolved> targets)
+    {
+        var list = new List<AskedEdge>();
+        foreach (var t in targets)
+            try
+            {
+                if (t.Obj is not IEdge e || ComArgs.Bytes((object?)d.Extension.GetPersistReference3(e)) is not { } p) continue;
+                list.Add(new AskedEdge(t.Label, p, Topology.Describe(e).Mid, (object?)e.GetBody() is IBody2 b ? b.Name : "?"));
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidCastException or SwException)
+            {
+                // an edge not read is not checked
+            }
+        return list;
+    }
+
+    /// <summary>
+    /// S260: an edge of the call still in place after the fillet got no round (SOLIDWORKS rounds one body's edges and
+    /// leaves the rest with its warning 13, swFeatureErrorFilletNoEdge); the warning alone fails too.
+    /// </summary>
+    private static IEnumerable<string> Unrounded(IModelDoc2 d, IFeature main, List<AskedEdge> asked)
+    {
+        var left = asked.Where(a => StillThere(d, a)).ToList();
+        bool noEdge = main.GetErrorCode2(out _) == (int)swFeatureError_e.swFeatureErrorFilletNoEdge;
+        if (left.Count == 0)
+        {
+            if (noEdge) yield return "SOLIDWORKS' warning 13 (swFeatureErrorFilletNoEdge): an edge asked for got no round";
+            yield break;
+        }
+        yield return FilletOverflow.NoRound(left.Select(a => (a.Label, a.Body)), asked.Except(left).Select(a => a.Body));
+    }
+
+    private static bool StillThere(IModelDoc2 d, AskedEdge a)
+    {
+        try
+        {
+            var obj = (object?)d.Extension.GetObjectByPersistReference3(a.Edge, out int status);
+            return status == 0 && obj is IEdge e && Topology.Describe(e).Mid.DistanceTo(a.Mid) < 1e-9;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidCastException or SwException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

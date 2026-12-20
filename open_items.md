@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S247, S249, S250, S254 to S256, S258 to S262, S264 to S266, S270, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S247, S249, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S270, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1410,8 +1410,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 6 again (2): full live tests and release (build: `20261220-121503`, tag build-20261220-121503 at 7ce400b, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-121503`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; S275 and S282 in Waiting name the build; release subagent Sonnet); live tests on 404017c started 2026-12-20 09:53 by `run-1127\group6b-launch.ps1` through `Win32_Process.Create`, pid 4244, 3.22 GB free before, every class as group 6's list, output `group6b.out.txt` with an `END` line, build `group6b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, started again each time). **Live tests done on 404017c**, `END 0` 2026-12-20 12:09, 2 h 16 min: every class as in the run on d3e2c39 (FaceEdit 5/6 for S5, Properties 28/29 for the custom material library, Assembly 88/89 the flake, rerun alone after a restart 12:13 and passed; M0 31/32, S276's 36-document test stopped by the memory guard, rerun alone 12:12 and passed), but Export 2/22: S281's AP242 import hung `doc_open` 300 s on "Parsing file, pass 1" and the 19 tests after it failed behind the call; the class rerun alone after a restart 12:10 to 12:12 passed 22/22; filed as S285, a probe in group 7. Next: the release
 - [x] Group 6 again (2): scenario test, on build `20261220-121503` (session id: 38acc7e9-212a-46ff-912d-ae2e3eace1cb; launcher `run-1127\check6b.ps1`, output `check6b.out.txt`; 2,84 GB free, SOLIDWORKS pid 14956 started from its exe at 12.13; started 12:16, launcher pid 3156, `EXIT 0` 12:21, 42 calls, entry 18cc427; S275 and S282 held, closed; S286 new (two more messages calling a reopened part the user's), into group 7; sort subagent default model), its entry committed and sorted
 - Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it. Stopped 2026-12-20 12:30 with group 6 done: its second build `20261220-121503` checked, S275 and S282 closed; next step S248
-- [x] S248: committed (the blank measured along its largest face's longest edge and across it by `GetExtremePoint`, the DXF along its longest solid line, as SOLIDWORKS writes a tilted blank turned; a thickness not the sheet's now a warning; sheetmetal_flatten's description changed, shorter, `docs/tools.md` regenerated; default model, 191k tokens, 11 min, 79 calls)
-- [ ] S260: committed
+- [x] S248: committed (the blank measured along its largest face's longest edge and across it by `GetExtremePoint`, the DXF along its longest solid line, as SOLIDWORKS writes a tilted blank turned; a thickness not the sheet's now a warning; sheetmetal_flatten's description changed, shorter, `docs/tools.md` regenerated; default model, 191k tokens, 11 min, 79 calls; a702291)
+- [x] S260: committed (an edge asked for still in place after the fillet fails the call and rolls it back, naming each edge left and its body, warning 13 alone too; a face bounded by the edge alone measured across its rim; no description changed; default model, 171k tokens, 9.5 min, 74 calls)
 - [ ] S234: committed
 - [ ] S249: probed
 - [ ] S247: committed
@@ -4770,20 +4770,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S260 - `feature_fillet` on edges of several bodies rounds one body and reports success - OPEN 2026-12-18
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("a sheet-metal
-console", point 4), build `20261214-135811`. One body rounded, `error 13
-(swFeatureErrorFilletNoEdge)` among the warnings and a third of the volume; `feature_chamfer` in
-the same case is refused and rolled back. One feature a body holds. (b) On every rim of a plain
-disc it warns "0 mm wide ... the round reaching 6 mm into it", wrongly (S124's warning, closed).
-
-Proposed: refused as the chamfer is, naming the bodies, when an edge asked for has no round; (b)
-the width of a disc's face read across it. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S261 - `model_info` gives a mass with no material set and does not say so - OPEN 2026-12-18
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-16 ("a
@@ -5617,5 +5603,73 @@ unit tests 513/513 (new: `FlatFrameTests` 3,
 Made stricter: a flat whose thickness across its plane is not the sheet's is a warning (was a
 check line); a DXF whose longest line lies skew is measured along it (was: on the file's axes,
 a warning for a tilted blank).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S260 - `feature_fillet` on edges of several bodies rounds one body and reports success - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("a sheet-metal
+console", point 4), build `20261214-135811`. One body rounded, `error 13
+(swFeatureErrorFilletNoEdge)` among the warnings and a third of the volume; `feature_chamfer` in
+the same case is refused and rolled back. One feature a body holds. (b) On every rim of a plain
+disc it warns "0 mm wide ... the round reaching 6 mm into it", wrongly (S124's warning, closed).
+
+Proposed: refused as the chamfer is, naming the bodies, when an edge asked for has no round; (b)
+the width of a disc's face read across it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: two 40 x 40 x 10 blocks as two bodies,
+R2 on one top edge of each in one call: `ok`, `Fillet1` with warning 13, the volume down by one
+edge's round (34.336 mm³); the rounded body renamed `Fillet1`, the other kept its name and the
+edge asked for on it, same id, in place.
+Cause: (a) SOLIDWORKS rounds the edges of one body and leaves the rest with warning 13, which
+`FeatureVerifier` reports as a warning only, and the fillet's own check (a round face of the
+radius) holds on the body rounded. (b) S124's width of a face beside the edge is the farthest
+point of its boundary from the edge; a disc's flat face is bounded by the rim alone, so it read 0.
+Fix: (a) `feature_fillet` (constant) reads each edge asked for before the call (persistent
+reference, middle, body name); after it, an edge whose reference still resolves to an edge with
+the same middle got no round, and the call fails `VERIFY_FAILED` and rolls back, naming each such
+edge with its body and, when another body's edges were rounded, that body and the way: "edge E2
+(body 'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: one fillet
+rounds the edges of one body here, so round 'Boss-Extrude2', 'Boss-Extrude1' in a call each".
+Warning 13 with every edge rounded fails too, naming the warning. The message is
+`FilletOverflow.NoRound` (interop-free). (b) A face whose boundary lies on the edge alone is read
+across: half the farthest distance between its boundary points (`FilletOverflow.Across`), 40 for
+a disc of R40.
+Decided 2026-12-20 by the run, not the owner: an edge is unrounded when its persistent reference
+still resolves to an edge with the same middle (within 1e-9 m), not by a new face beside it,
+because the probe showed the edge left in place and a rounded edge cannot keep its middle; the
+warning 13 alone fails too, as the step says, because it names an edge left unrounded.
+Decided 2026-12-20 by the run, not the owner: the face bounded by the edge alone is read across
+its boundary points (half the farthest distance), not by sampling its inside, because it is the
+smaller change and exact for a disc; for another such face it can read wider, so warn less.
+Test before: live `ModellingLiveTests.A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded`
+(the probe's two blocks, then each body rounded in a call of its own) failed on the code before:
+"Assert.Throws() Failure: No exception was thrown"; live
+`ModellingLiveTests.A_fillet_on_the_rim_of_a_plain_disc_does_not_warn_of_a_face_0_mm_wide` (R6 on
+the rim of a disc R40, 10 high) failed: "Assert.DoesNotContain() Failure: Filter matched in
+collection".
+Tests after: both passed; live 20/20 with them: `ModellingLiveTests`
+`A_fillet_whose_round_reaches_past_the_faces_it_blends_warns_naming_them_and_an_ordinary_one_does_not`,
+`A_fillet_that_stops_where_its_edge_ends_tangent_to_one_not_in_the_call_names_that_joint`;
+`M0LiveTests` `Convex_fillet_removes_the_analytic_volume`,
+`Concave_fillet_adds_the_analytic_volume`,
+`Point_on_a_corner_is_ambiguous_and_listing_pick_points_resolve_back`,
+`An_edge_id_listed_before_a_cut_split_it_is_refused_stale`, `Queries_with_expect_guard_the_count`;
+`FeatureManagementLiveTests` `Feature_info_reads_the_extrude_and_fillet_definitions`,
+`Sketch_finish_names_a_feature_the_redrawn_sketch_left_with_a_rebuild_warning`,
+`Feature_delete_of_a_fillet_restores_the_volume`,
+`Feature_delete_refuses_a_parent_with_children_and_the_dry_run_matches_the_delete`,
+`Feature_delete_of_a_feature_with_its_child_in_the_same_list_removes_both`,
+`Suppress_and_unsuppress_round_trip_with_previous_states`,
+`Rollback_to_the_extrude_hides_the_fillet_and_end_restores_it`, `Undo_after_a_fillet_removes_it`;
+`PartFeatureLiveTests` `The_model_box_after_round_faces_is_the_body_s_extremes`,
+`Body_list_gives_the_same_box_as_the_model`; `ReferenceLiveTests`
+`Compare_with_a_saved_copy_finds_nothing_then_the_deeper_block_and_the_new_fillet`; unit tests
+515/515 (new: `FilletJointsTests` 2); `check_repo` ok. No tool description changed.
+Made stricter: a constant fillet that leaves an edge asked for unrounded, or carries warning 13,
+fails and rolls back (was `ok` with the warning).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

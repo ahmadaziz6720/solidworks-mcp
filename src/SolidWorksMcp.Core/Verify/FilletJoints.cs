@@ -56,6 +56,35 @@ internal static class FilletOverflow
         return r * Math.Tan(Math.Min(a, Math.PI - 1e-6) / 2);
     }
 
+    /// <summary>
+    /// S260 (b): the width of a face bounded by the fillet's edge alone (a disc's flat face beside its rim), read across
+    /// it: half the farthest distance between points of its boundary (m).
+    /// </summary>
+    public static double Across(IReadOnlyList<Vec3> boundary)
+    {
+        double w = 0;
+        for (int i = 0; i < boundary.Count; i++)
+            for (int j = i + 1; j < boundary.Count; j++)
+                w = Math.Max(w, boundary[i].DistanceTo(boundary[j]));
+        return w / 2;
+    }
+
+    /// <summary>
+    /// S260: the failure of a constant fillet that left edges asked for unrounded, each with its body (named before the
+    /// fillet), and the bodies whose edges it rounded.
+    /// </summary>
+    public static string NoRound(IEnumerable<(string Edge, string Body)> left, IEnumerable<string> roundedBodies)
+    {
+        var l = left.ToList();
+        var bodies = l.Select(x => x.Body).Distinct().ToList();
+        var others = roundedBodies.Distinct().Except(bodies).ToList();
+        static string Names(IEnumerable<string> b) => string.Join(", ", b.Select(x => $"'{x}'"));
+        string s = $"{string.Join(", ", l.Select(x => $"{x.Edge} (body '{x.Body}')"))} got no round";
+        return others.Count == 0 ? s
+            : $"{s}, while the edges of {(others.Count == 1 ? "body" : "bodies")} {Names(others)} did: one fillet rounds the edges of one body here, " +
+              $"so round {Names(bodies.Concat(others))} in a call each";
+    }
+
     /// <summary>Whether the round reaches past the face (beyond a relative 1e-6 of its width), or the face is gone.</summary>
     public static bool Overflows(BlendedFace f) => f.Gone || f.ReachM > f.WidthM * (1 + 1e-6) + 1e-9;
 

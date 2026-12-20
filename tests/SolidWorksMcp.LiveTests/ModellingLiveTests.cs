@@ -271,4 +271,45 @@ public class ModellingLiveTests(LiveFixture fx) : LiveTest(fx)
         var planes = (await inspect.FaceListAsync(doc, new EntityFilter { Surface = "plane" }, 50, 0)).Faces;
         Assert.DoesNotContain(planes, f => f.Normal is [0, 0, 1] or [0, -1, 0]);
     }
+
+    [Fact]
+    public async Task A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded()
+    {
+        // S260: one edge on each of two bodies in one call rounded one body only, reported `ok` (SOLIDWORKS' warning 13,
+        // swFeatureErrorFilletNoEdge, among the warnings). Two 40 x 40 x 10 blocks, x -50..-10 and 10..50, y 0..10, z ±20.
+        string doc = await NewPartAsync("fillet_two_bodies");
+        foreach (double x in new[] { -30.0, 30.0 })
+        {
+            await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [x, 0], WidthMm = 40, HeightMm = 40 }]);
+            await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10, Merge = false });
+        }
+        var ins = new InspectService(S);
+        int features = (await ins.FeatureListAsync(doc, false, 500, 0)).Total;
+        var ex = await Fails(ErrorCodes.VerifyFailed, () => Fs.FilletAsync(doc,
+            [new EntityRef { At = [-30, 10, 20] }, new EntityRef { At = [30, 10, 20] }], null, 2, true, null, false));
+        // Which body SOLIDWORKS rounds is its own choice: one of the two edges is named, with its body and the other.
+        Assert.Matches(@"edge E\d+ \(body 'Boss-Extrude([12])'\) got no round, while the edges of body 'Boss-Extrude(?!\1)[12]' did: " +
+                       "one fillet rounds the edges of one body here, so round 'Boss-Extrude[12]', 'Boss-Extrude[12]' in a call each", ex.Message);
+        Assert.Contains("Rolled back", ex.Message);
+        Assert.Equal(features, (await ins.FeatureListAsync(doc, false, 500, 0)).Total);
+        Assert.Equal(2 * 40 * 40 * 10, (await ins.ModelInfoAsync(doc)).VolumeMm3 ?? 0, V);
+        // The way the hint names: one call per body.
+        foreach (double x in new[] { -30.0, 30.0 })
+            Assert.Equal(-Corner * 4 * 40, (await Fs.FilletAsync(doc, [new EntityRef { At = [x, 10, 20] }], null, 2, true, null, false)).Verified.VolumeDeltaMm3, V);
+    }
+
+    [Fact]
+    public async Task A_fillet_on_the_rim_of_a_plain_disc_does_not_warn_of_a_face_0_mm_wide()
+    {
+        // S260 (b): the rim's flat face, bounded by the rim alone, was read 0 mm wide (S124's warning, wrongly). A disc R40,
+        // 10 high: that face is 40 mm wide across.
+        string disc = await NewPartAsync("fillet_disc_rim");
+        await Sk.StartAsync(disc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(disc, [new SketchEntity { Kind = "circle", Center = [0, 0], RadiusMm = 40 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = disc, DepthMm = 10 });
+        var rim = await Fs.FilletAsync(disc, [new EntityRef { At = [40, 10, 0] }], null, 6, false, null, false);
+        Assert.Contains("round face r 6 mm", rim.Verified.Checks!);
+        Assert.DoesNotContain(rim.Warnings ?? [], w => w.Contains("reaches past", StringComparison.Ordinal));
+    }
 }

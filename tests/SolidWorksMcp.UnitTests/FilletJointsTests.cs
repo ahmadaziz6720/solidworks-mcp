@@ -85,4 +85,28 @@ public class FilletJointsTests
             FilletOverflow.Warning(0.02, [F("F3", 10, 20, true), F("F1", 10, 20, false), F("F5", 30, 20, false)]));
         Assert.Contains("F4 (plane, normal [0, 0, 1]) is gone after the fillet.", FilletOverflow.Warning(0.002, [F("F4", 10, 2, true)]));
     }
+
+    // S260: a face bounded by the fillet's edge alone is read across; edges left unrounded fail, naming their bodies.
+
+    [Fact]
+    public void A_disc_face_bounded_by_its_rim_alone_is_half_its_diameter_wide()
+    {
+        // Five points on a circle of r 40 mm at 0, 90, 180, 270 and 360°, as Width samples it.
+        var rim = Enumerable.Range(0, 5).Select(k => new Vec3(0.04 * Math.Cos(k * Math.PI / 2), 0.01, 0.04 * Math.Sin(k * Math.PI / 2))).ToList();
+        Assert.Equal(0.04, FilletOverflow.Across(rim), 12);
+        Assert.Equal(0, FilletOverflow.Across([]));
+    }
+
+    [Fact]
+    public void Edges_left_unrounded_are_named_with_their_bodies_and_the_way_when_another_body_was_rounded()
+    {
+        Assert.Equal("edge E2 (body 'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: one fillet rounds the edges " +
+                     "of one body here, so round 'Boss-Extrude2', 'Boss-Extrude1' in a call each",
+            FilletOverflow.NoRound([("edge E2", "Boss-Extrude2")], ["Boss-Extrude1"]));
+        Assert.Equal("edge E2 (body 'A'), edge E5 (body 'B') got no round, while the edges of bodies 'C', 'D' did: one fillet rounds the " +
+                     "edges of one body here, so round 'A', 'B', 'C', 'D' in a call each",
+            FilletOverflow.NoRound([("edge E2", "A"), ("edge E5", "B")], ["C", "D", "C"]));
+        // Edges of the same body rounded and not: no body to name as the way.
+        Assert.Equal("edge E2 (body 'A') got no round", FilletOverflow.NoRound([("edge E2", "A")], ["A"]));
+    }
 }
