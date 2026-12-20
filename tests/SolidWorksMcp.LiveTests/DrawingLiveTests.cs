@@ -1113,6 +1113,7 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal("cut_list", t.Kind);
         Assert.Equal(2, t.Rows);
         Assert.Contains(t.Checks!, c => c.StartsWith("2 row(s), one per cut-list item", StringComparison.Ordinal));
+        Assert.DoesNotContain(t.Warnings ?? [], w => w.Contains("in metres", StringComparison.Ordinal)); // S284: no false alarm on mm cells
         // S106: its extent, anchored by its top-right corner (the default 10 mm in from the sheet's top-right).
         Assert.Equal(t.AtMm![0], t.ExtentMm![2], 0.5);
         Assert.Equal(t.AtMm[1], t.ExtentMm[3], 0.5);

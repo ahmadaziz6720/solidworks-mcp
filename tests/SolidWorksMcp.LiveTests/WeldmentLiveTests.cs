@@ -219,6 +219,7 @@ public class WeldmentLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(340, lengths[0], 0.01);
         Assert.Equal(440, lengths[1], 0.01);
         Assert.Contains(r.Checks, c => c.StartsWith("every solid body of the part (4)", StringComparison.Ordinal));
+        Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("in metres", StringComparison.Ordinal)); // S284: no false alarm on mm values
         string block = await NewPartAsync("wm_cutlist_none");
         await Sk.StartAsync(block, new EntityRef { Name = "top" }, false);
         await Sk.AddAsync(block, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 40, HeightMm = 20 }]);

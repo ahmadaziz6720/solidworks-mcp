@@ -420,6 +420,10 @@ public sealed partial class DrawingService
         }
         checks.Add($"{rows.Count} row(s), one per cut-list item of '{Path.GetFileName(DocumentRegistry_SafePath(model))}'" +
                    (string.IsNullOrEmpty(used) ? "" : $" (configuration {used})"));
+        // S284: cells SOLIDWORKS resolved in metres (a state of its process), read back as they are, named.
+        if (MetreText.Warning(rows.SelectMany(r => r), "cell(s)",
+                "restart SOLIDWORKS, update the part's cut list (model_cut_list update:true) and add the table again.") is { } metres)
+            ctx.Warn(metres);
         // S139: SOLIDWORKS marks the part changed for the table, its update stamp unchanged: named on the part (S251).
         if (!partBefore.Dirty && Safe(() => model.GetSaveFlag() && model.GetUpdateStamp() == partBefore.Stamp, false))
         {

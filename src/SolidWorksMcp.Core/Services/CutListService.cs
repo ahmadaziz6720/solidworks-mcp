@@ -83,6 +83,10 @@ public sealed class CutListService(SwSession session)
             if (listed == solids) checks.Add($"every solid body of the part ({solids}) is in the cut list once");
             else ctx.Warn($"The cut list holds {listed} bodies but the part has {solids} solid bodies: it may be out of date (pass update:true).");
             if (automatic == false && !update) ctx.Warn("The cut list does not update automatically; pass update:true to refresh it first.");
+            // S284: values SOLIDWORKS resolved in metres (a state of its process), named.
+            if (MetreText.Warning(items.SelectMany(i => i.Properties.Values.Prepend(i.Name)), "name(s) or value(s)",
+                    "restart SOLIDWORKS and call model_cut_list with update:true.") is { } metres)
+                ctx.Warn(metres);
             return new CutListResult
             {
                 Doc = ctx.Title(d),
