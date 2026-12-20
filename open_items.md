@@ -1374,8 +1374,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S271: committed (`CheckDriven` follows the rows that use a written row; made stricter: a driven dimension that already disagreed before the call fails the write too; S175's case not tested, S175 stays Open; one SOLIDWORKS restart for S92's state; default model, 167k tokens, 10.5 min, 58 calls; 5e0ad68)
 - [x] S272: committed (a `changedIn` field and a warning; each target read per configuration before and after with `all`; Sonnet, 103k tokens, 5 min, 38 calls; 5c28a59)
 - [x] S279: committed (`WorkItem.Complete()` after the record; the cleanup after the answer, out of a call's duration; S278's waits dropped where the record now comes first; Sonnet, 91k tokens, 8 min, 30 calls; d3e2c39)
-- [ ] Group 6: full live tests and release (build: ); live tests on d3e2c39 started 2026-12-20 06:54 by `run-1127\group6-launch.ps1` through `Win32_Process.Create`, pid 18204, 2.40 GB free before, every class as group 5's list, output `group6.out.txt` with an `END` line, build `group6.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from fed0646 on not pushed yet. **Live tests done on d3e2c39**, `END 0` 2026-12-20 08:56, 2 h: SketchEdit 103/103, PartFeature 61/61, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 08:58 and passed: a flake, as before), Drawing 66/66, Export 22/22, M0 31/32 (`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`, S276's 36-document test, stopped by the memory guard, rerun alone after a restart 08:57 and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 12/12, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in S149 (b)'s step. Next: the release
-- [ ] Group 6: scenario test (session id: ), its entry committed and sorted
+- [x] Group 6: full live tests and release (build: `20261220-085932`, tag build-20261220-085932 at 0059f68, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-085932`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 20 items of the group in Waiting name the build; release subagent Sonnet, 64k tokens, 2 min, 9 calls); live tests on d3e2c39 started 2026-12-20 06:54 by `run-1127\group6-launch.ps1` through `Win32_Process.Create`, pid 18204, 2.40 GB free before, every class as group 5's list, output `group6.out.txt` with an `END` line, build `group6.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from fed0646 on not pushed yet. **Live tests done on d3e2c39**, `END 0` 2026-12-20 08:56, 2 h: SketchEdit 103/103, PartFeature 61/61, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 08:58 and passed: a flake, as before), Drawing 66/66, Export 22/22, M0 31/32 (`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`, S276's 36-document test, stopped by the memory guard, rerun alone after a restart 08:57 and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 12/12, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in S149 (b)'s step. Next: the release
+- [ ] Group 6: scenario test, on build `20261220-085932` (session id: 9379e6e1-fd91-4735-814f-bae0ec34d82e; launcher `run-1127\check6.ps1`, output `check6.out.txt`; 3,02 GB free, SOLIDWORKS pid 17268 started from its exe at 08.58), its entry committed and sorted
 - [ ] S248: committed
 - [ ] S260: committed
 - [ ] S234: committed
@@ -4948,7 +4948,7 @@ a body hidden in its part, because no tool hides a body and the check could not 
 item's own case on (as S89's and S118's proofs were moved); the live test
 `Interference_says_which_pairs_hold_a_body_hidden_in_its_part` holds it meanwhile.
 
-### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entries of 2026-12-10 ("a part copied and widened by equations", point 1 (c);
 "(evening): a printed part widened", point 1) and 2026-12-11 ("a large assembly opened
@@ -5037,10 +5037,10 @@ the killed instance's marker deleted, the new one's written) and
 Made stricter: `0x800706B5` is a disconnect, so the places that swallow a COM error unless it
 is one (`catch when (!ComArgs.IsDisconnect(..))`) let it through to the lost-connection
 answer; "it closed or crashed" is said only of a process that is gone.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S273 - S150 (a): a leftover `SLDWORKS.exe` of a closed SOLIDWORKS, windowless and out of the running object table, read as "may still be starting" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S273 - S150 (a): a leftover `SLDWORKS.exe` of a closed SOLIDWORKS, windowless and out of the running object table, read as "may still be starting" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S150 (a), split out of S150 (which stays Open for (b)) in the run of 2026-11-27, group 6.
 After the owner closed SOLIDWORKS (or its window, or `CloseMainWindow` was sent), the one
@@ -5099,10 +5099,10 @@ of a shell with a hidden console false. Not run: `--check-catalog` and the catal
 description changed).
 Made stricter: none; a windowless process out of the table 3 minutes or more is named a
 leftover where it read "may still be starting".
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entries of 2026-12-02 ("reading two printed parts' joint", point 1; "a
 vendor STEP assembly imported, one part cut", point 6), build `20261130-090728`; bears on S89 (Waiting),
@@ -5202,10 +5202,10 @@ Not run: `--check-catalog` and the catalog test (no description changed).
 Made stricter: none; a windowed SOLIDWORKS out of the table 3 minutes or more after its start
 is told to be restarted where it read "may still be starting", and S231's message adds that
 waiting does not help.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S274 - S150 (b): `sw_status` gave the start time of the first `SLDWORKS.exe` found beside the attached pid, and named no other - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S274 - S150 (b): `sw_status` gave the start time of the first `SLDWORKS.exe` found beside the attached pid, and named no other - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S150 (b), split out of S150 (closed with it: its last point) in the run of 2026-11-27, group 6.
 Finding of 2026-11-25, build `20261124-174916`: with two `SLDWORKS.exe` alive (a windowless
@@ -5263,10 +5263,10 @@ dummy listed with no window, the note, the field in the JSON), `Connect_reports_
 run: `--check-catalog` and the catalog test (no description changed).
 Made stricter: none; `sw_status` names no process as the one when none is attached and several
 run, and lists the others, where it named the first found.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S60 (e), split out of S60 (which stays Open, parked, for (a)) in the run of 2026-11-27, group 6.
 Findings of 2026-12-03 and 2026-12-11, build `20261130-090728`: with about 850 MB (then 972 MB)
@@ -5314,10 +5314,10 @@ carrying the attached look); live, 8/8: the new test and `M0LiveTests`
 memory); the unit test holds its rule.
 Made stricter: none; `sw_status` now says when the machine or SOLIDWORKS is short of memory, where
 it said nothing.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S81 - "modified outside this server (by the user?)" again after the server's own changes - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S81 - "modified outside this server (by the user?)" again after the server's own changes - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entries of 2026-11-16 ("an edit of two mirrored printed parts", point 2;
 "layout sketches added to an existing part", point 4), on build `20261116-124830`, which
@@ -5486,10 +5486,10 @@ unit tests 442/442; `check_repo` ok. Not run: `--check-catalog` and the catalog
 test (no description changed).
 Made stricter: none; a read call's own change to a document on record is the server's, where the
 next write warned of it as the user's. The save flag is not touched (S251).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S267 - `doc_undo` after `sketch_finish {discard}` is refused as changed "by someone else" in a part the server made - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S267 - `doc_undo` after `sketch_finish {discard}` is refused as changed "by someone else" in a part the server made - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
 point 6. `doc_undo` after `sketch_finish {discard}` in a part the server created: `NOT_OWNED`
@@ -5538,10 +5538,10 @@ new, `UndoLedgerTests.A_discard_ends_the_stack_through_later_steps_until_someone
 `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
 Made stricter: none; `doc_undo` after a discard refuses as before, with `NOT_SUPPORTED` for
 `NOT_OWNED` and a text that says what happened.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S251 - Reads and inserts leave documents dirty with no edit made, so a check cannot tell its own reads from a change - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S251 - Reads and inserts leave documents dirty with no edit made, so a check cannot tell its own reads from a change - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 12; "a read-only check of
 a large assembly", points 6 and 18; "a second read-only check", points 4 and 8), 2026-12-16
@@ -5636,10 +5636,10 @@ Unit tests 447/447 (four new, `SaveFlagTests`); `check_repo` ok. Not run: `--che
 catalog test (no description changed).
 Made stricter: none; a result field and a sentence in `doc_close`'s text, the flag and the refusal as
 they were.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S139 - A drawing saved by `doc_save` as and exported to PDF reads `dirty: true`, and `doc_close` is refused `DIRTY` - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S139 - A drawing saved by `doc_save` as and exported to PDF reads `dirty: true`, and `doc_close` is refused `DIRTY` - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
 14. A drawing saved by `doc_save {mode:"as"}` and then exported to PDF read `dirty: true`,
@@ -5711,10 +5711,10 @@ on a rerun after a SOLIDWORKS restart (its first run met S92's refused equation)
 (no description changed).
 Made stricter: none; a check line in `model_export` and `drw_table_add` results, a save in place of
 an owned drawing the export marked changed, and a longer name in a drawing.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S276 - S149 (b): `sw_status` and `doc_list` gave every loaded document in full, 20 000 to 60 000 characters a call, and `sw_status` answered with a `TIMEOUT` note - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S276 - S149 (b): `sw_status` and `doc_list` gave every loaded document in full, 20 000 to 60 000 characters a call, and `sw_status` answered with a `TIMEOUT` note - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S149 (b), split out of S149 (which stays Open for (a), group 10) in the run of 2026-11-27, group 6.
 Findings of 2026-11-25 to 2026-12-18 (S149's record, about twenty entries), builds
@@ -5782,10 +5782,10 @@ among them; live, 18/18 with S277's: the new test, `M0LiveTests`
 `An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named`,
 `A_drawing_shows_no_open_sketch_before_or_after_a_section`; `--check-catalog` ok; `check_repo` ok.
 Made stricter: `doc_list` refuses a filter word it does not know (`INVALID_ARGUMENT`); none else.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S277 - S149 (c): `asm_component_list` had no filter, and `doc_rebuild`'s `leftDirtyForeign` named about 100 of the user's documents - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S277 - S149 (c): `asm_component_list` had no filter, and `doc_rebuild`'s `leftDirtyForeign` named about 100 of the user's documents - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S149 (c), split out of S149 (which stays Open for (a), group 10) in the run of 2026-11-27, group 6.
 Findings of 2026-12-12 to 2026-12-19 (S149's record), builds `20261130-090728` to
@@ -5837,10 +5837,10 @@ Tests after: the two, and `AssemblyLiveTests`
 (18/18 live with S276's); unit tests 474/474 (`ListTrimTests`); `--check-catalog` ok; `check_repo`
 ok.
 Made stricter: none; `leftDirtyForeign` names five where it named all, the count beside it.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S278 - S177 (a) and (b): a read sent beside another call was dropped `BUSY` after 20 s, and the message's two times disagreed - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S278 - S177 (a) and (b): a read sent beside another call was dropped `BUSY` after 20 s, and the message's two times disagreed - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S177 (a) and (b), split out of S177 (which stays Open for (c), on S151's step) in the run of
 2026-11-27, group 6. Findings of 2026-11-27 to 2026-12-19 (S177's record, about thirty entries),
@@ -5893,10 +5893,10 @@ writes), the catalog test among them; live, 5/5: `M0LiveTests`
 (the first, third and fifth again, 3/3, after dropped calls were left out of the calls ahead);
 `check_repo` ok.
 Made stricter: none; a read waits longer, a write as before.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S193 - `doc_activate` by a handle `sw_status` still lists fails `DOC_CLOSED`; by title it works - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S193 - `doc_activate` by a handle `sw_status` still lists fails `DOC_CLOSED`; by title it works - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entry of 2026-12-02 ("a printed part edited", point 1), build `20261130-090728`.
 `doc_activate {doc:"D56"}`, an assembly the session had targeted, listed by `sw_status` under
@@ -5968,10 +5968,10 @@ change the first, `Foreign_documents_are_read_only` and S62 (d)'s again, 3/3. Un
 Made stricter: an owned or adopted document closed and opened again outside the server between two
 calls is foreign now (was: kept its class), so a write to it is refused `NOT_OWNED` until
 `doc_activate {allowEdit:true}`.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 
 Sorted out of the entry of 2026-12-11 ("a large assembly opened read-only to read component
@@ -6042,10 +6042,10 @@ past it, a 40 s loop reads its CPU and no hung; 83.5 s), the guard above, and `M
 `Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (reads only `dialog_list`'s dialogs).
 Made stricter: none; nothing is refused that was taken. `runningOperation` reads
 `<tool> (<s> s, started HH:mm:ss…)` where it read `<tool> (<s> s)`.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S240 - A `TIMEOUT` names a window that is no dialog: no title, texts "Title / Description / Button1 / Button2" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 8, build
 `20261217-164952`. A `face_list` past its 50 s limit answered `TIMEOUT` with "Dialogs seen: '':
@@ -6092,10 +6092,10 @@ no title are still named); unit tests 492/492 (`SessionNoteTests` and `Dispatche
 them); `check_repo` ok; Core builds. Not run: live tests (the rule is in an interop-free function,
 as the plan says offline; the window itself was not made live, so `SwSession.ListDialogs`'s use of it is read, not run), `--check-catalog` (no description changed).
 Made stricter: none; a `TIMEOUT` names fewer windows, never one that has a title or a button.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S280 - S188 (a): a cancelled `sw_connect {launch:true}` still started SOLIDWORKS, `recentOps` "completed (after the caller gave up)" - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S280 - S188 (a): a cancelled `sw_connect {launch:true}` still started SOLIDWORKS, `recentOps` "completed (after the caller gave up)" - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S188 (a), split out of S188 (which stays Open for (b), on its step) in the run of 2026-11-27,
 group 6. Sorted out of the entry of 2026-12-01 ("a vendor STEP assembly imported, one nested
@@ -6144,10 +6144,10 @@ run: `Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (it ends SOLIDW
 it by `sw_connect`), `--check-catalog` and the catalog test (no description changed).
 Made stricter: a call whose caller cancelled while it waited for the lock is not run (was: run
 with no one waiting for it).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S281 - S188 (b): `doc_open` of an AP242 STEP stopped on the reader's "not a STEP AP203 or AP214 file" question, and completed after its caller gave up with no document named - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S281 - S188 (b): `doc_open` of an AP242 STEP stopped on the reader's "not a STEP AP203 or AP214 file" question, and completed after its caller gave up with no document named - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 S188 (b), split out of S188 (which stays Open for the owner's point, a cancel during
 `sw_connect`'s wait for SOLIDWORKS' startup) in the run of 2026-11-27, group 6. Sorted out of the
@@ -6209,10 +6209,10 @@ unit tests 497/497, `DispatcherTests` 17/17 four times; live 11/11: `ExportLiveT
 (no description changed).
 Made stricter: `doc_open` of a STEP continues past the reader's AP242 question (was: held on it,
 `DIALOG_BLOCKING`); a `doc_open` its caller gave up on names what it left (was: "completed" only).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S271 - `equation_set` of a global is `ok` while SOLIDWORKS refuses the value another equation then gives a dimension: the model unchanged - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S271 - `equation_set` of a global is `ok` while SOLIDWORKS refuses the value another equation then gives a dimension: the model unchanged - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
 of group 5, build `20261220-020103`), point 2. In a part of two configurations, `"L" = 0mm` with
@@ -6272,10 +6272,10 @@ description changed).
 Made stricter: `equation_set` fails `VERIFY_FAILED` and rolls back when a dimension its rows
 drive through other equations does not take the value they give (was: `ok`, the model
 unchanged); a dimension that already disagreed with its row before the call fails it too.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 
-### S272 - `feature_suppress_set {configs:"all"}` gives the active configuration's `previous` only, and no word of the other configurations it changed - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S272 - `feature_suppress_set {configs:"all"}` gives the active configuration's `previous` only, and no word of the other configurations it changed - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-20 (the scenario
@@ -6321,9 +6321,9 @@ one whose state it changed, where it read `previous` of the active one only with
 Decided 2026-12-20 by the run, not the owner: both a field (`changedIn`) and a warning, because the
 warning is what a caller reads, and it says `previous` is the active configuration's alone; the field is
 the same names for a program. A configuration where the state did not change is not named.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet decided.
 
-### S279 - The dispatcher hands back a call's result before it records the call as done, so `recentOps` may read a finished call as running - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S279 - The dispatcher hands back a call's result before it records the call as done, so `recentOps` may read a finished call as running - BUILT 2026-12-20, proof: the scenario test of build 20261220-085932
 
 **A result reported wrong for a moment.** Met by the run of 2026-11-27 on 2026-12-20, in S177's
 step (S278): with new dispatcher tests run first, `DispatcherTests.Exceptions_propagate_and_are_recorded`
@@ -6360,4 +6360,4 @@ Made stricter: `DispatcherTests.Runs_work_on_an_sta_thread_and_returns_the_resul
 no longer wait for the record (`Settled`, up to 2 s): they read `Last` and `Recent` at once, as a
 caller does. `Settled` stays for the two checks of a call whose caller gave up (cancelled or timed
 out), whose exception does not wait for the record.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet decided.
