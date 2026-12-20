@@ -9265,6 +9265,168 @@ Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet decided.
 
 Held 2026-12-20: the scenario test of build `20261220-085932` (findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code, none `running`. The race itself could not be forced from the check's client (point 7), so the proof is the item's own test, in the build: `DispatcherTests.A_call_s_record_is_written_before_its_caller_gets_the_answer` (`DispatcherTests` 18/18, five runs in a row), as `format.md` takes an item whose proof is its own test, in the build.
 
+### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - CLOSED 2026-12-20
+
+S60 (e), split out of S60 (which stays Open, parked, for (a)) in the run of 2026-11-27, group 6.
+Findings of 2026-12-03 and 2026-12-11, build `20261130-090728`: with about 850 MB (then 972 MB)
+of physical memory free and SOLIDWORKS' working set at 400 MB (then 92 MB) against 1.3 GB of
+private bytes (paging), `sw_status` ran 65 to 90 s, every other call came back `BUSY`,
+`doc_list` `TIMEOUT`, six tools ran past their limit; nothing the server returned named memory.
+After a restart the same calls took 1 to 5 s. Proposed by the sessions: `sw_status` reports free
+physical memory and SOLIDWORKS' working set against its private bytes.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5 (moved to group 6);
+`sw_status` reports free memory, the working set and private bytes, warning when SOLIDWORKS pages.
+Cause: no field of `sw_status` read memory.
+Fix: `StatusResult.FreeMemoryMb`, `SolidWorksWorkingSetMb` and `SolidWorksPrivateMb`, read at each
+answer (the `Partial` answers too, so a busy or blocked SOLIDWORKS still shows them) from
+`SessionNotes.FreePhysicalBytes()` (`GlobalMemoryStatusEx`) and the attached process's own
+`WorkingSet64` / `PrivateMemorySize64`, which `SwProcessLook` now carries (`PrivateBytes`) and
+`SessionNotes.Report` hands back as `Attached`. The rule is the interop-free
+`SessionNotes.MemoryWarning(free, workingSet, private)`: free memory under 1 GB (1024 MB), or a
+working set under half the private bytes, gives one entry in `warnings` ("Low memory: …; ask the
+user to save their work and restart SOLIDWORKS, with fewer or smaller documents open."); a counter
+not read never warns on its own. `docs/DESIGN.md` §3.3.
+Decided 2026-12-20 by the run, not the owner: the fields are in MB (`…Mb`, bytes >> 20) and the
+warning is in `warnings`, not the note, because the note already carries the other-process text
+and a warning is what a caller checks for.
+Decided 2026-12-20 by the run, not the owner: the plan's two thresholds as written, with no
+minimum size for the paging rule, so a SOLIDWORKS still loading (working set under half of its
+private bytes) may warn once; the smaller change, and a warning that goes with the next call.
+Decided 2026-12-20 by the run, not the owner: no tool description changed (fields of the result),
+because the catalog is at its byte budget.
+Test before: `M0LiveTests.Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes`
+(fields added first as unset) failed: "Assert.NotNull() Failure: Value of type 'Nullable<long>'
+does not have a value". The counters themselves are SOLIDWORKS' own; the test reads the process's
+`WorkingSet64` and `PrivateMemorySize64` before and after the call and holds the reading between
+them (10 % and 8 MB of slack, they move), the free memory between 1 MB and the machine's total.
+Tests after: unit tests 442/442 (`SessionNoteTests`: the rule's thresholds at each side, 9 cases
+and 3 more for the text, the unread counters, the counters read of a real process and `Report`
+carrying the attached look); live, 8/8: the new test and `M0LiveTests`
+`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`Status_names_the_commit_the_server_was_built_from`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Connect_reports_the_revision`; `check_repo` ok. Not run: `--check-catalog` and the catalog test
+(no description changed). The warning itself was not made live (it needs a machine short of
+memory); the unit test holds its rule.
+Made stricter: none; `sw_status` now says when the machine or SOLIDWORKS is short of memory, where
+it said nothing.
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
+decided.
+
+Failed 2026-12-20: the scenario test of build `20261220-085932` (findings 2026-12-20, point 2):
+the paging rule warned on a healthy SOLIDWORKS. From the first STEP import on, every `sw_status`
+warned "Low memory: SOLIDWORKS keeps 806 MB in memory of its 2362 MB (under half of it is paged
+out). Calls run slow or time out and waiting does not help; ask the user to ... restart
+SOLIDWORKS", with 2 150 to 2 470 MB of physical memory free (of 7.5 GB) and calls taking 0.01 to
+2.4 s; it kept warning with no document open (684 of 1 403 MB, then 559 of 1 141 MB). The
+process's peak working set was 1 374 MB: Windows trims an idle process's working set while
+memory is plentiful, and private bytes count memory committed and never touched, so a working
+set under half the private bytes says nothing of paging. Neither "paged out" nor "calls run
+slow" was true. The three fields read in every answer (point 1); free memory under 1 GB was not
+met. Bears on S60 too.
+Decided 2026-12-20 by the run, not the owner: the paging warning rests on a sign of paging, not on the working set against private bytes alone (Windows trims a working set with memory free): free memory under 1 GB stays a warning; the working-set rule warns only with free memory also low or with the process's page-fault rate high, whichever the fix can read honestly, else it is dropped and the fields alone stay, because a warning on a healthy SOLIDWORKS is a check that lies.
+Cause (again): the paging rule read a working set under half the private bytes as paging, alone.
+With memory free, Windows trims an idle process's working set to the standby list, and private
+bytes count memory committed and never touched: the share says nothing of paging then. Live
+before this fix, an idle SOLIDWORKS with no document read 237 MB of 1 246 MB with 2 829 MB free.
+Fix: `SessionNotes.MemoryWarning` warns only when free memory is under 1 GB; the working set
+under half the private bytes is named in that warning ("…, and SOLIDWORKS keeps … MB in memory
+of its … MB (under half of it is paged out)") and never warns on its own. The three fields
+stay in every answer. `StatusResult.SolidWorksWorkingSetMb`'s summary and `docs/DESIGN.md`
+§3.3 say so. No description changed.
+Decided 2026-12-20 by the run, not the owner: free memory low is the sign of paging, not the
+process's page-fault rate, because the per-process count Windows gives (`PageFaultCount`, the
+counter "Page Faults/sec") counts soft faults too (pages taken back from the standby list, the
+zeroed pages of an import), the hard faults of one process need ETW, and a rate needs a sample
+kept between calls; so the working-set rule rides on the 1 GB rule, at the same threshold, as
+the item's two failures (850 and 972 MB free) were both under it.
+Test before: unit `SessionNoteTests.Low_memory_or_a_paged_out_SOLIDWORKS_warns_and_names_a_restart`
+with the item's cases added (806 of 2 362 MB with 2 200 MB free; 684 of 1 403 MB with 2 150;
+559 of 1 141 MB with 2 470; 92 of 1 500 MB with 1 024; 499 of 1 000 MB with 4 000: no warning)
+failed 5 of 11: "Assert.Equal() Failure: Values differ Expected: False Actual: True"; live,
+`M0LiveTests.Status_gives_free_memory_and_the_SOLIDWORKS_working_set_and_private_bytes` with a
+new assert (1 GB or more free: no "Low memory" warning), on the old rule: "Assert.DoesNotContain()
+Failure: Filter matched in collection Collection: ["Low memory: SOLIDWORKS keeps 238 MB in memory
+of i"···]".
+Tests after: that unit test 11/11 (the under-1-GB cases still warn, the working-set share named
+only beside low free memory); unit tests 500/500; live 9/9, `M0LiveTests`: the memory test,
+`Status_gives_the_attached_process_and_lists_another_SLDWORKS_exe_beside_it`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`Status_names_the_commit_the_server_was_built_from`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Connect_reports_the_revision`,
+`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`; `check_repo` ok. Not
+run: `--check-catalog` and the catalog test (no description changed). The warning itself was
+still not made live (it needs a machine short of memory); the unit test holds its rule.
+Made stricter: none; a warning that said SOLIDWORKS was paged out on a healthy one is gone.
+Local: on `sw2023`, in build `20261220-121503`. Upstream: not yet
+decided.
+
+Held 2026-12-20: the scenario test of build `20261220-121503` (findings 2026-12-20, point 1): `freeMemoryMb`, `solidWorksWorkingSetMb` and `solidWorksPrivateMb` in every `sw_status` (with documents, with none, after a STEP import), and no "Low memory" warning in any of them, free memory 2 105 to 3 131 MB throughout, the state that warned before included: after a STEP import, the SOLIDWORKS working set trimmed once from outside (`EmptyWorkingSet`) to 13 MB of 1 369 MB private with 2 875 MB free, and later, untouched, 589 of 1 245 MB with 2 613 MB free and no document open; the call after the trim took 0.15 s. The warning under 1 GB free could not be made (the machine was not short of memory); it is held by its unit test in the build, `SessionNoteTests.Low_memory_or_a_paged_out_SOLIDWORKS_warns_and_names_a_restart` (11/11, the under-1-GB cases warning).
+
+### S282 - Messages of group 6's fixes that misname a document's owner or leave a flag unsaid: `NOT_OWNED` after S193's case, a read-only drawing's PDF export, `sw_status`'s `moreOpen` note - CLOSED 2026-12-20
+
+**Results worded wrong.** Sorted out of the entry of 2026-12-20 (the scenario test of group 6,
+build `20261220-085932`), point 6. Three small wordings of items closed that day:
+(a) S193: after an owned part was closed and opened again outside this server, the `NOT_OWNED`
+refusal of a write said "a document this server did not create or open" of one it had created;
+the warning on `doc_activate` said it right ("was closed and opened again outside this server").
+(b) S139: `model_export` to PDF of a drawing opened read-only set its save flag with nothing in
+the export's own checks; only the lists named it (`doc_list`, the close message).
+(c) S276: `sw_status`'s note "2 more open (the user's, saved)" counted the two parts that this
+server's own read-only open of an assembly loaded.
+Of group 6's kind (`SwContext.cs`, `ExportService.cs`, `ListTrim.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: each worded as the record says it is, because a message that misnames a document's owner is a result reported wrong.
+Cause: (a) `SwContext.Bind` worded the `NOT_OWNED` refusal as "a document this server did not create or open"
+whatever the document's history, and appended the "closed and opened again outside" note only while it was
+unsaid (`TakeReopenedNote` clears it once `doc_activate` has said it), so after `doc_activate` the refusal of an
+owned document read as the opposite of the record. (b) `ExportService.SaveAgain` returned nothing for a drawing it
+may not save again (opened read-only, the user's, adopted), so the export's checks were silent about the flag it had
+set. (c) `ListTrim.MoreOpenNote` called every counted document "the user's", though the references that a document
+opened by the server loaded are counted there too (`LoadedBy`).
+Fix: new interop-free `OwnerWording` (`NotOwned`, `WhyNotSavedAgain`, `FlagLeftByExport`). (a) `DocumentRegistry.Entry`
+gets `ReopenedOutsideFrom`, set with `ReopenedFrom` but never cleared; the refusal reads "'x' (D1) was closed and
+opened again outside this server, so it is foreign now, no longer owned: this server won't modify it." (adopted:
+"no longer adopted"), every time; a foreign document with no such history keeps its old words. (b) `SaveAgain` returns
+the check "left unsaved: SOLIDWORKS marked the drawing changed during the export (it does so for a detail view), with
+no change in it, and it was opened read-only, so this server cannot save it again, so it reads dirty" (other reasons:
+"it is the user's document, which an export does not save", "it has no file on disk to save to"). (c) `sw_status`
+counts the foreign saved documents that have a `LoadedBy` apart: "2 more open (loaded by this server with the
+documents it opened, saved): doc_list lists them.", or "5 more open (3 the user's, 2 loaded by this server with the
+documents it opened, saved): ..." beside the user's; the note with none loaded is as before. `docs/DESIGN.md` §3.3
+and §3.7.
+Decided 2026-12-20 by the run, not the owner: (a) keeps the reopened state beyond the first call that says it (a new
+entry field), because the refusal that follows `doc_activate`'s own warning is the case met, and the one-time note
+could not word it; (b) names the flag for every drawing the export leaves marked and the server may not save (the
+user's, adopted, no file), not only the read-only one, because the same silence misses them and the wording function
+takes the reason, for the same price; (c) counts as "loaded by this server" the foreign documents that carry a
+`LoadedBy` (set only by the server's own opening of a document that brought them in), because that is what the
+record says of them, and `moreOpen` stays the number of both.
+Test before: `M0LiveTests.A_handle_whose_document_was_closed_and_opened_again_outside_is_found_by_its_path_as_the_user_s`
+with the refusal's text asserted failed: "Assert.Contains() Failure: Sub-string not found. String: "'reopen.SLDPRT'
+(D1) is a document this server did"··· Not found: "closed and opened again outside this server"";
+`DrawingLiveTests.An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named` with the read-only
+export's checks asserted failed: "Assert.Contains() Failure: Filter not matched in collection Collection: ["new file
+written by this call (36077 bytes)", "%PDF-1.4 header", "%%EOF trailer"]";
+`DrawingLiveTests.Closing_a_drawing_names_what_solidworks_closed_with_it` with `sw_status`'s note asserted failed:
+"Assert.Contains() Failure: Sub-string not found. String: "1 more open (the user's, saved): doc_list lists th"···
+Not found: "loaded by this server"".
+Tests after: those three live tests 3/3, and live beside them 6/6 (`M0LiveTests`
+`Foreign_documents_are_read_only`, `Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`,
+`Dirty_reads_unsaved_changes_made_through_another_process`; `ExportLiveTests` `A_read_only_open_is_reported`,
+`A_read_only_document_that_got_dirty_closes_without_discard`, `Images_pdf_and_edrawings_are_written`); unit tests
+509/509 (new: `OwnerWordingTests`, `ListTrimTests.The_documents_this_server_loaded_are_not_called_the_user_s`);
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; three messages say what the record says.
+Local: on `sw2023`, in build `20261220-121503`. Upstream: not yet decided.
+
+Held 2026-12-20: the scenario test of build `20261220-121503` (findings 2026-12-20, points 2 to 4): (a) a part made by `doc_new`, saved, then closed and opened again by another COM client: `prop_set` `NOT_OWNED` "'…' (D3) was closed and opened again outside this server, so it is foreign now, no longer owned: this server won't modify it.", the same words on two more `prop_set` after `doc_activate`; (b) a drawing with a detail view opened read-only, `model_export` to PDF: its checks hold "left unsaved: SOLIDWORKS marked the drawing changed during the export (it does so for a detail view), with no change in it, and it was opened read-only, so this server cannot save it again, so it reads dirty", `doc_list`'s `dirtyOnlyFrom` and the close message agreeing; (c) the same drawing just opened read-only, its part loaded with it: `sw_status` `moreOpen` 1, note "1 more open (loaded by this server with the documents it opened, saved): doc_list lists them.", and `doc_list` giving the part `loadedBy` the drawing. Two more messages in (a)'s case still call the document the user's (`doc_activate` without `allowEdit`, `doc_close`'s refusal): S286 (point 5).
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,
