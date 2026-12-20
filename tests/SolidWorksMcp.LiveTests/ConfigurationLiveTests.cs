@@ -257,6 +257,38 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(0.0, same.VolumeChangeMm3!.Value, V);
     }
 
+    [Fact]
+    public async Task A_feature_made_in_a_second_configuration_names_the_ones_it_comes_in_suppressed_in()
+    {
+        // S283: a cut made with a second configuration active came in suppressed in the first (the default template's
+        // configuration suppresses new features, IConfiguration.SuppressNewFeatures): feature_extrude ok, no word.
+        string doc = await NewPartAsync("cfg_newfeat");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        string first = (await P.ConfigListAsync(doc)).Active;
+        await P.ConfigAddAsync(doc, "Second"); // and active
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [0, 0], DiameterMm = 10 }]);
+        var cut = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" });
+        string name = cut.Feature.Name;
+
+        var inFirst = await P.ConfigActivateAsync(doc, first); // the oracle: the volume there, by arithmetic
+        bool suppressed = Math.Abs(inFirst.VolumeMm3!.Value - Block(20, false)) < 1e-2;
+        if (!suppressed)
+        {
+            Assert.Equal(Block(20, true), inFirst.VolumeMm3!.Value, 1e-2);
+            Assert.DoesNotContain(cut.Warnings ?? [], w => w.StartsWith("Suppressed in", StringComparison.Ordinal));
+            return;
+        }
+        Assert.Contains(cut.Warnings ?? [], w => w.StartsWith($"Suppressed in '{first}': set to suppress new features.", StringComparison.Ordinal));
+        Assert.DoesNotContain(cut.Warnings ?? [], w => w.Contains("'Second'"));
+
+        // The warning's way: unsuppressed in every configuration, the hole is in the first too.
+        await new FeatureManagementService(S).SuppressAsync(doc, [name], false, "all");
+        Assert.Equal(Block(20, true), (await new MeasureService(S).MassAsync(doc, null)).VolumeMm3, 1e-2);
+    }
+
     /// <summary>The value of the global <paramref name="name"/> with <paramref name="cfg"/> active (mm).</summary>
     private async Task<double?> GlobalInAsync(string doc, string cfg, string name)
     {

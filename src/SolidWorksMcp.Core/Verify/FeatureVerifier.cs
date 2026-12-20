@@ -197,6 +197,7 @@ internal static class FeatureVerifier
         bool alsoFaces = false)
     {
         ReportWarnings(ctx); // after the call's rename: the feature is named as the caller asked
+        WarnSuppressedElsewhere(ctx, doc, o.Main);
         double dv = o.After.Volume - o.Before.Volume;
         var alsoFeats = o.Created.Where(f => !ReferenceEquals(f, o.Main) && !IsSubFeatureOf(f, o.Main)).ToList();
         var faces = Describe.FeatureFaces(ctx, doc, o.Main, 12, out int faceTotal);
@@ -260,6 +261,29 @@ internal static class FeatureVerifier
                 ErrorName(kv.Value.Code, kv.Value.Type)));
             foreach (var line in RebuildWarnings.Lines(ids, states)) ctx.Warn(line);
         }
+    }
+
+    /// <summary>
+    /// S283: a new feature comes in suppressed in the configurations set to suppress new features
+    /// (IConfiguration.SuppressNewFeatures; the default part template's first configuration is, VERIFIED 2026-12-21), the
+    /// result reading ok with no word. Each other configuration's state is read (IsSuppressed2, one name at a time, as
+    /// S229 does for mates) and the ones it is suppressed in are named in a warning.
+    /// </summary>
+    private static void WarnSuppressedElsewhere(SwContext ctx, IModelDoc2 doc, IFeature main)
+    {
+        try
+        {
+            string current = doc.ConfigurationManager?.ActiveConfiguration?.Name ?? "";
+            var others = doc.ConfigNames().Where(n => !string.Equals(n, current, StringComparison.Ordinal)).ToList();
+            if (others.Count == 0) return;
+            const int Specify = (int)swInConfigurationOpts_e.swSpecifyConfiguration;
+            var off = others.Where(n => SwExt.Bools((object?)main.IsSuppressed2(Specify, new[] { n })) is [true]).ToList();
+            if (off.Count == 0) return;
+            bool set = off.All(n => (object?)doc.GetConfigurationByName(n) is IConfiguration c && c.SuppressNewFeatures);
+            ctx.Warn($"Suppressed in {string.Join(", ", off.Select(n => $"'{n}'"))}{(set ? ": set to suppress new features" : "")}. " +
+                     "feature_suppress_set {configs:'all'} unsuppresses it there.");
+        }
+        catch (System.Runtime.InteropServices.COMException ex) when (!ComArgs.IsDisconnect(ex)) { /* not read: no word, not a wrong one */ }
     }
 
     private static bool IsSubFeatureOf(IFeature f, IFeature parent)
