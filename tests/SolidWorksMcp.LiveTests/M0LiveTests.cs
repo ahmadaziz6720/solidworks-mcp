@@ -643,6 +643,40 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_part_closed_and_opened_again_outside_reads_foreign_when_doc_activate_by_title_comes_first()
+    {
+        // S289: after a part made by doc_new was closed and opened again outside the server, doc_activate by its title as
+        // the first call read it owned, under its old handle, with no word; doc_close then closed it as owned. The title
+        // resolves to the new document, whose entry was found by its path and took it over before any check of the old
+        // one. The reopen reads the same whatever the first call: foreign, and said.
+        var docs = new DocumentService(S);
+        string dir = Path.Combine(Path.GetTempPath(), $"swmcp_reopen_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        string doc = await BlockAsync("reopen-title");
+        string file = Path.Combine(dir, "reopen-title.sldprt");
+        await docs.SaveAsync(doc, "as", file, false);
+        string title = (await docs.ListAsync()).Documents.Single(x => x.Handle == doc).Title;
+        await TestHooks.CloseRawAsync(S, title);
+        string raw = await TestHooks.OpenRawAsync(S, file);
+        try
+        {
+            var r = await docs.ActivateAsync(raw, false);
+            Assert.Equal(doc, r.Document.Handle);
+            Assert.Equal("foreign", r.Document.Access);
+            Assert.Contains(r.Warnings ?? [], w => w.Contains("opened again outside this server") && w.Contains("no longer owned"));
+            Assert.Contains("closed and opened again outside this server", r.Message);
+            var close = await Assert.ThrowsAsync<SwException>(() => docs.CloseAsync(raw, false, false));
+            Assert.Equal(ErrorCodes.NotOwned, close.Code);
+            Assert.Contains("closed and opened again outside this server", close.Message);
+        }
+        finally
+        {
+            await TestHooks.CloseRawAsync(S, raw);
+            try { Directory.Delete(dir, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* the sweep removes it */ }
+        }
+    }
+
+    [Fact]
     public async Task Dirty_reads_unsaved_changes_made_through_another_process()
     {
         // S60 (a), probe kept as a test: a part holding unsaved work read dirty:false in a session with a second server

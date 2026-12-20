@@ -116,10 +116,21 @@ internal sealed class DocumentRegistry
 
     public IReadOnlyList<Entry> Entries => _entries;
 
-    /// <summary>Returns (creating if needed) the entry for <paramref name="doc"/>; new entries are Foreign.</summary>
+    /// <summary>
+    /// Returns (creating if needed) the entry for <paramref name="doc"/>; new entries are Foreign. S289: an entry found by
+    /// path or title whose own object is disconnected was closed and opened again outside the server, as in
+    /// <see cref="Prune"/>: rebuilt here too, before the live object replaces the old one, whatever call met it first.
+    /// </summary>
     public Entry Track(IModelDoc2 doc)
     {
         var e = Find(doc);
+        if (e is not null && !ReferenceEquals(e.Doc, doc) && Disconnected(e.Doc))
+        {
+            Remember(e);
+            e = Reopened(e, doc, SafePath(doc));
+            Persist();
+            return e;
+        }
         if (e is not null)
         {
             Remember(e);
@@ -255,14 +266,18 @@ internal sealed class DocumentRegistry
             return false;
         });
         // After the pass, so that S62 (d)'s search for an owned loader reads every entry's live document.
-        foreach (var old in reopened)
-        {
-            var e = Seen(old.Doc, old.Handle, old.Path);
-            if (e.Access != old.Access) e.ReopenedFrom = e.ReopenedOutsideFrom = old.Access;
-            _entries[_entries.IndexOf(old)] = e;
-        }
+        foreach (var old in reopened) Reopened(old, old.Doc, old.Path);
         if (Target is not null && !open.Holds(Target)) Target = null;
         if (_entries.Count != before || reopened.Count > 0) Persist();
+    }
+
+    /// <summary>S193: <paramref name="old"/>'s handle kept for <paramref name="live"/>, the rest as for a document first seen.</summary>
+    private Entry Reopened(Entry old, IModelDoc2 live, string path)
+    {
+        var e = Seen(live, old.Handle, path);
+        if (e.Access != old.Access) e.ReopenedFrom = e.ReopenedOutsideFrom = old.Access;
+        _entries[_entries.IndexOf(old)] = e;
+        return e;
     }
 
     /// <summary>The COM object no longer reaches a document: SOLIDWORKS closed it (RPC_E_DISCONNECTED, S193 probe).</summary>

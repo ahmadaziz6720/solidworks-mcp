@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S289, S290.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S290.**
 Sorted 2026-12-21, the scenario test of group 7 on build `20261221-040058` (findings
 2026-12-21): S248, S260, S249, S247, S270, S198, S228, S223, S283, S239, S135, S136, S222, S284
 (met live in its own state), S285 and S286 (their points not probed held too) held and closed;
@@ -1469,8 +1469,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-21 by the sort of group 7's check: S262's fix did not hold on build `20261221-040058`; it is fixed again and group 7 built and checked again before group 8, as the run's rule has it. S287, S288, S289 and S290, small points of this group found by the same check, go into that round, since a build is made anyway (decided by the run, not the owner)
 - [x] S262 again (2): committed (circles grouped by centre; a mark's centre read from `ICenterMark.GetPosition`, as the annotation's position lies a radius off, which a first try's matching missed on every hole; a mark whose centre cannot be read covers a centre left; no description changed; default model, 159k tokens, 12.5 min, 72 calls; c8b6274)
 - [x] S287: committed (SOLIDWORKS moves the drawn profile into a sketch of its own when the flange is made; the lengths now read after it from the sketches under the flange, none named and a warning where their count differs from the edges'; no description changed; default model, 111k tokens, 7 min, 34 calls; 48fd3d8)
-- [x] S288: committed (ANGLE* properties left out of `model_cut_list`'s count by name; a drawing table's cells carry no name, so a 45° angle cell may still count, written into the item; `weldment_member` warns of metre folder names through the same rule, by unit test only; no description changed; Sonnet, 100k tokens, 5 min, 46 calls)
-- [ ] S289: committed
+- [x] S288: committed (ANGLE* properties left out of `model_cut_list`'s count by name; a drawing table's cells carry no name, so a 45° angle cell may still count, written into the item; `weldment_member` warns of metre folder names through the same rule, by unit test only; no description changed; Sonnet, 100k tokens, 5 min, 46 calls; 7b503da)
+- [x] S289: committed (`doc_activate` binds nothing, so no `Prune` ran, and `Track` gave the old owned entry the live object found by title; `Track` now rebuilds an entry whose own object is disconnected, as `Prune` does; no description changed; default model, 100k tokens, 6.5 min, 31 calls)
 - [ ] S290: committed
 - [ ] Group 7 again (2): full live tests and release (build: )
 - [ ] Group 7 again (2): scenario test (session id: ), its entry committed and sorted
@@ -4710,21 +4710,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S289 - `doc_activate` as the first call after a server-made part was closed and opened again outside reads it `owned`, no word - OPEN 2026-12-21
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
-of group 7, build `20261221-040058`), point 16. A part made by `doc_new` and saved, closed and
-opened again by another COM client, then `doc_activate {doc:"<title>"}` as the first call:
-`access: "owned"`, the same handle, "Active and targeted.", no warning that it was reopened;
-`doc_close` then closed it as owned. In point 15's case the same part read reopened (a write's
-`NOT_OWNED`, then `doc_activate`'s note); it differed only in the part being opened by `doc_open`
-before the reopen and a write coming first. The document is the server's own, so nothing was
-lost, but its class depends on the call order, which S193's fix (its rule in
-`DocumentRegistry.Prune`, which every call that binds a document runs) meant to rule out. Bears
-on S193 (closed) and S286 (closed 2026-12-21).
-Of group 7's kind (group 6's files: `DocumentRegistry.cs`, `DocLocator.cs`). Local.
-Decided 2026-12-21 by the run, not the owner: the reopen is detected the same whatever the first call (`doc_activate` by title or by handle, a read, a write), for a part made by `doc_new` as for one opened by `doc_open`, because a document's class that depends on the call order is a result reported `ok` while wrong. Test: the entry's case live, `doc_activate` by title as the first call after the outside reopen of a part made by `doc_new` (fails now: `access: "owned"`, no warning).
-
 ### S290 - Two failure hints that miss their cause: `feature_fillet`'s refusal of an edge left unrounded, `sheetmetal_bend` with its line too near the sheet's edge - OPEN 2026-12-21
 
 **Hints that miss.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7, build
@@ -5512,4 +5497,48 @@ ANGLE, and `drw_table_add`'s cells, which carry no property name, are counted as
 the name is the only thing that tells radians from metres and a table cell has none.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a warning
 costs no catalog bytes).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S289 - `doc_activate` as the first call after a server-made part was closed and opened again outside reads it `owned`, no word - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
+of group 7, build `20261221-040058`), point 16. A part made by `doc_new` and saved, closed and
+opened again by another COM client, then `doc_activate {doc:"<title>"}` as the first call:
+`access: "owned"`, the same handle, "Active and targeted.", no warning that it was reopened;
+`doc_close` then closed it as owned. In point 15's case the same part read reopened (a write's
+`NOT_OWNED`, then `doc_activate`'s note); it differed only in the part being opened by `doc_open`
+before the reopen and a write coming first. The document is the server's own, so nothing was
+lost, but its class depends on the call order, which S193's fix (its rule in
+`DocumentRegistry.Prune`, which every call that binds a document runs) meant to rule out. Bears
+on S193 (closed) and S286 (closed 2026-12-21).
+Of group 7's kind (group 6's files: `DocumentRegistry.cs`, `DocLocator.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: the reopen is detected the same whatever the first call (`doc_activate` by title or by handle, a read, a write), for a part made by `doc_new` as for one opened by `doc_open`, because a document's class that depends on the call order is a result reported `ok` while wrong. Test: the entry's case live, `doc_activate` by title as the first call after the outside reopen of a part made by `doc_new` (fails now: `access: "owned"`, no warning).
+
+Cause: `doc_activate` binds no document, so it runs no `DocumentRegistry.Prune`. By title (or
+path) `DocLocator` returned the document open now, and `Track` found the old entry by its path
+and put the live object in place of the disconnected one, its class kept: the reopen was lost for
+good, as no later `Prune` met a disconnected object, so `doc_close` closed it as owned. By handle
+`DocLocator` prunes when the handle's object is gone (S193), and a call that binds a document
+prunes first; only `Track` before any prune missed it.
+Fix: `DocumentRegistry.Track` rebuilds an entry found by path or title whose own object is
+disconnected, as `Prune` does (handle kept, the rest as for a document first seen, S62 (d)'s claim
+included, `ReopenedFrom`/`ReopenedOutsideFrom` set), through one `Reopened` helper both use, and
+persists it; so the reopen reads the same whatever call meets it first.
+Test before: live `M0LiveTests.A_part_closed_and_opened_again_outside_reads_foreign_when_doc_activate_by_title_comes_first`
+(a part made by `doc_new`, saved, closed and opened again through the API outside the server,
+then `doc_activate` by its title) failed: "Assert.Equal() Failure: Strings differ, Expected:
+"foreign", Actual: "owned"".
+Tests after: that test (same handle, foreign, the warning and note, `doc_close` refused
+`NOT_OWNED` saying why) and `A_handle_whose_document_was_closed_and_opened_again_outside_...`,
+`Foreign_documents_are_read_only`, `Status_lists_the_server_s_and_the_unsaved_documents_...`,
+`Dirty_owned_documents_need_save_or_discard` 5/5; `A_part_the_server_owned_comes_back_owned_when_its_owned_assembly_loads_it`,
+`Closing_a_drawing_names_what_solidworks_closed_with_it`,
+`Dirty_reads_unsaved_changes_made_through_another_process`,
+`Save_copy_writes_a_fresh_file_and_refuses_overwrites` 4/4; unit tests 542/542; `check_repo` ok.
+Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; the new test is added.
+Decided 2026-12-21 by the run, not the owner: the check sits in `Track`, which every path that
+meets a document runs, rather than a `Prune` added to `doc_activate`, because a later caller of
+`Track` before any prune would lose the reopen the same way; it costs one COM read only when an
+entry is found by path or title under another object.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
