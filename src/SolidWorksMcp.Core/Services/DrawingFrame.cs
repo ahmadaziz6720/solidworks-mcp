@@ -9,6 +9,22 @@ internal readonly record struct SheetLine(double X0, double Y0, double X1, doubl
     public SheetRect Box => new(Math.Min(X0, X1), Math.Min(Y0, Y1), Math.Max(X0, X1), Math.Max(Y0, Y1));
 
     public bool Horizontal(double tol) => Math.Abs(Y1 - Y0) <= tol;
+
+    /// <summary>Whether a stretch of the segment lies inside the rectangle, its edges not counted (S222).</summary>
+    public bool Enters(SheetRect r)
+    {
+        double t0 = 0, t1 = 1;
+        bool Clip(double p, double q)
+        {
+            if (p == 0) return q > 0;
+            double t = q / p;
+            if (p < 0) { if (t >= t1) return false; t0 = Math.Max(t0, t); }
+            else { if (t <= t0) return false; t1 = Math.Min(t1, t); }
+            return true;
+        }
+        double dx = X1 - X0, dy = Y1 - Y0;
+        return Clip(-dx, X0 - r.X0) && Clip(dx, r.X1 - X0) && Clip(-dy, Y0 - r.Y0) && Clip(dy, r.Y1 - Y0) && t1 > t0;
+    }
     public bool Vertical(double tol) => Math.Abs(X1 - X0) <= tol;
 
     /// <summary>The shortest distance between two segments (0 when they cross or touch).</summary>
@@ -71,13 +87,18 @@ internal sealed record SheetFrame(SheetRect Sheet, SheetRect? Border, IReadOnlyL
     /// Where a rectangle (sheet mm) lies against the frame: off the sheet, across the border, on the title block or another
     /// block of the format. Empty when it lies free.
     /// </summary>
-    public List<string> Clashes(SheetRect r)
+    public List<string> Clashes(SheetRect r) => Clashes(r, b => r.Overlaps(b));
+
+    /// <summary>The same for a straight line of an annotation (a dimension's line or arrow, S222): the blocks it runs into.</summary>
+    public List<string> Clashes(SheetLine l) => Clashes(l.Box, l.Enters);
+
+    private List<string> Clashes(SheetRect extent, Func<SheetRect, bool> enters)
     {
         var found = new List<string>();
-        if (!r.Inside(Sheet, Tol)) found.Add(Inv($"runs off the sheet ({Sheet.W:0.#} x {Sheet.H:0.#} mm)"));
-        else if (Border is SheetRect b && !r.Inside(b, Tol)) found.Add($"crosses the format's border (drawable area {Fmt(b)})");
+        if (!extent.Inside(Sheet, Tol)) found.Add(Inv($"runs off the sheet ({Sheet.W:0.#} x {Sheet.H:0.#} mm)"));
+        else if (Border is SheetRect b && !extent.Inside(b, Tol)) found.Add($"crosses the format's border (drawable area {Fmt(b)})");
         for (int i = 0; i < Blocks.Count; i++)
-            if (r.Overlaps(Blocks[i].Inflate(-Tol)))
+            if (enters(Blocks[i].Inflate(-Tol)))
                 found.Add(TitleBlock is not null && i == 0 ? $"overlaps the title block {Fmt(Blocks[i])}" : $"overlaps a block of the format {Fmt(Blocks[i])}");
         return found;
     }

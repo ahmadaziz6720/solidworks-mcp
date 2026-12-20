@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220 to S222, S224 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1419,8 +1419,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S270: committed (drawn with `AddToDB` on, its ends read back after the bend, a warning per end moved; the snap reach follows the zoom (0.5 mm snapped on a 500 x 300 plate, not on 50 x 30); it folds out of the line's face, away from the material; sheetmetal_bend's description changed, 5 bytes shorter, `docs/tools.md` regenerated; default model, 152k tokens, 11 min, 94 calls; 311b5d6)
 - [x] S198: committed (warning 51 was already reported (S84 (b)); the body's Check3 faults counted before and after every edge flange, a rise warned of, a kept flange's error naming its rebuild state and faults (not made live: no input keeps a flange whose checks fail); edge flange only; no description changed; default model, 126k tokens, 8.5 min, 45 calls; 36845fa)
 - [x] S228: committed (all three points; (a) only a near miss refused, an `{at}` on a segment still takes it; (b) a bare 2D point already took the sketch point, the finding's was a model point, now the sketch point there first; (c) a hint only; no description changed; one SOLIDWORKS restart for S92's state; default model, 173k tokens, 14 min, 63 calls; 3b10e31)
-- [x] S223: committed (a rib's faces are planes through the axis, so both senses tied and the line read the same; a tie now broken by the seed faces' points turned onto the result faces, and every named sense ends with the first copy's direction from the axis; no description changed; Sonnet, 137k tokens, 7 min, 53 calls)
-- [ ] S222: committed
+- [x] S223: committed (a rib's faces are planes through the axis, so both senses tied and the line read the same; a tie now broken by the seed faces' points turned onto the result faces, and every named sense ends with the first copy's direction from the axis; no description changed; Sonnet, 137k tokens, 7 min, 53 calls; f9bc82d)
+- [x] S222: committed (`GetLineAtIndex3` and `GetArrowHeadAtIndex` give the lines and arrows in sheet metres; checked where they run against the frame only (edge, border, title block), views and annotations still against the text; a horizontal dimension for the test, the tool making no chain; no description changed; default model, 139k tokens, 13 min, 54 calls)
 - [ ] S136: probed
 - [ ] S239: committed
 - [ ] S262: committed
@@ -4258,22 +4258,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S222 - A dimension's clearance check reads its text box only: a dimension line into the title block passes as clear - OPEN 2026-12-12
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("a small
-machined bracket (six features) and its A3 drawing", point 6), build `20261130-090728`; bears
-on S136 (a "no overlaps" result that missed an overlap). A horizontal chain dimension placed 8
-mm below the title block's top edge, its text left of the block, had its dimension line and
-arrow end inside the block's left edge; `drw_dimension_add` and `drw_annotation_edit move` both
-reported it "clear of ... the title block". Found by the owner on the sheet; the PDF the
-session read had passed it. Fixed by moving the view up 8 and the text above the block.
-
-Proposed by the session: the clearance check takes the extent of the dimension's lines and
-arrows, not only its text. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S224 - `asm_replace` takes no placement: a replacing part whose origin or axes differ costs three calls an instance - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("two printed parts from a written plan", point 3; "a
@@ -5947,4 +5931,55 @@ the axis, turned by one step, not a signed angle about the world axis, because t
 sense words already give the angles, and a model direction reads without turning the axis in the head.
 Decided 2026-12-20 by the run, not the owner: the tie is broken by points on the seed faces landing on result faces,
 the signature scoring left as it is, because only a tie needed it and the counts of every other pattern stay the same.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S222 - A dimension's clearance check reads its text box only: a dimension line into the title block passes as clear - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("a small
+machined bracket (six features) and its A3 drawing", point 6), build `20261130-090728`; bears
+on S136 (a "no overlaps" result that missed an overlap). A horizontal chain dimension placed 8
+mm below the title block's top edge, its text left of the block, had its dimension line and
+arrow end inside the block's left edge; `drw_dimension_add` and `drw_annotation_edit move` both
+reported it "clear of ... the title block". Found by the owner on the sheet; the PDF the
+session read had passed it. Fixed by moving the view up 8 and the text above the block.
+
+Proposed by the session: the clearance check takes the extent of the dimension's lines and
+arrows, not only its text. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probe (2026-12-20, SOLIDWORKS 2023 SP3), a horizontal drawing dimension: `IDisplayData.GetLineCount` 3
+(two extension lines and the dimension line), `GetLineAtIndex3` 10 doubles each (colour, type, style, weight, then
+start and end xyz in sheet m, as the text positions are), `GetArrowHeadCount` 2, `GetArrowHeadAtIndex` 9 doubles
+(tip xyz, the direction from the tip into the arrow, its length 3.556 mm and width 0.762 mm, style); no arcs,
+polylines or polygons. The right extension line, the dimension line's right end and its arrow lay inside the title
+block, the text left of it.
+Cause: `BoxOf` gave a dimension the box of its text alone (S14), and `PlacementCheck`, which both
+`drw_dimension_add` and `drw_annotation_edit move` call, checked only that box against the frame.
+Fix: `PlacementCheck` reads a dimension's lines and arrows too (`LinesOf`: the lines by `GetLineAtIndex3`, each
+arrow as the segment from its tip along its length) and checks each against the frame where it runs
+(`SheetFrame.Clashes(SheetLine)`, by `SheetLine.Enters`, a clip of the segment by the block: a line along the block's
+edge or past its corner is not on it). A clash is warned, each named with the first line in it: "A line or arrow of
+'RD1@Drawing View1' from [150, 57] to [250, 57] overlaps the title block [230, 10, 410, 65.25]. Move its text
+(drw_annotation_edit) or its view."; clear, the check reads "its lines and arrows clear of the border and the title
+block", and the text's own line, for a dimension whose lines were read, starts "its text clear of ...".
+Test before: live `DrawingLiveTests.A_dimension_whose_line_runs_into_the_title_block_is_warned_though_its_text_lies_clear`
+(the front view of the block moved so its model box ends at x 250, y 90 on the ISO A3 sheet; a horizontal
+dimension of its bottom edge with its text at y 57, left of the block; then moved above the view and back) failed on
+the code before: "Assert.DoesNotContain() Failure: Filter matched in collection", the checks holding "clear of the
+border, the title block, the other views and the other annotations".
+Tests after: that test passed, with the 22 other `DrawingLiveTests` that add a dimension or a note or move an
+annotation (23/23); unit tests 523/523, with the new
+`SheetFrameTests.A_dimension_s_lines_are_checked_where_they_run_not_by_their_box`; `check_repo` ok. No description
+changed, so no catalog change.
+Made stricter: a dimension whose lines or arrows run into the title block, a block of the format, across the border
+or off the sheet is warned, its text clear or not.
+Decided 2026-12-20 by the run, not the owner: the lines and arrows are checked against the frame only (the sheet's
+edge, the border, the title block and the format's blocks), the other views and annotations against the text as
+before, because that is where the fault was met and a dimension's lines meet its neighbours by design (a chain's
+shared extension lines, a leader across a view), which a box test would warn of as faults; an angular dimension's
+arcs are not read (none probed).
+Decided 2026-12-20 by the run, not the owner: the test is a horizontal dimension, not a chain, because the tool
+makes no chain dimension and the fault lay in the check of any dimension's lines.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

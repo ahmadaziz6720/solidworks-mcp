@@ -185,22 +185,62 @@ public sealed partial class DrawingService
     }
 
     /// <summary>
+    /// A dimension's lines and arrows on the sheet (mm, S222), from its display data in sheet m:
+    /// IDisplayData.GetLineAtIndex3 (colour, type, style, weight, then start and end xyz) and GetArrowHeadAtIndex (tip xyz,
+    /// the direction from the tip into the arrow, its length and width, style), an arrow taken as the segment from its tip
+    /// along its length. Empty for other annotations, or when they cannot be read.
+    /// </summary>
+    private static List<SheetLine> LinesOf(IAnnotation a)
+    {
+        var lines = new List<SheetLine>();
+        try
+        {
+            if ((object?)a.GetSpecificAnnotation() is not IDisplayDimension || (object?)a.GetDisplayData() is not IDisplayData dd) return lines;
+            static bool Finite(double[] v, int n) => v.Length >= n && v.Take(n).All(double.IsFinite);
+            for (int i = 0, n = dd.GetLineCount(); i < n; i++)
+            {
+                var v = ComArgs.Doubles((object?)dd.GetLineAtIndex3(i));
+                if (Finite(v, 10)) lines.Add(new SheetLine(Units.Mm(v[4]), Units.Mm(v[5]), Units.Mm(v[7]), Units.Mm(v[8])));
+            }
+            for (int i = 0, n = dd.GetArrowHeadCount(); i < n; i++)
+            {
+                var v = ComArgs.Doubles((object?)dd.GetArrowHeadAtIndex(i));
+                if (Finite(v, 7)) lines.Add(new SheetLine(Units.Mm(v[0]), Units.Mm(v[1]), Units.Mm(v[0] + v[3] * v[6]), Units.Mm(v[1] + v[4] * v[6])));
+            }
+        }
+        catch (COMException) { /* none read: the text alone is checked */ }
+        return lines;
+    }
+
+    /// <summary>
     /// After a note, a dimension or a move: a check when the annotation lies free, else a warning that names what it
     /// lands on (S14), the tables and the other views' outlines included (S106; its own view's is where it belongs).
-    /// <paramref name="what"/> starts the sentence ("The note"), <paramref name="self"/> is left out.
+    /// A dimension's lines and arrows are checked against the frame too (S222), where they run, each clash named with the
+    /// first line in it. <paramref name="what"/> starts the sentence ("The note"), <paramref name="self"/> is left out.
     /// </summary>
     private static void PlacementCheck(SwContext ctx, IDrawingDoc drw, IAnnotation a, string self, string what, List<string> checks, out SheetRect? box,
         double? value = null)
     {
         box = BoxOf(a);
         if (box is not SheetRect b) return;
+        var frame = CurrentFrame(drw);
+        var lines = LinesOf(a);
         var placed = PlacedOnSheet(ctx, drw);
         string? own = placed.FirstOrDefault(o => string.Equals(o.Name, self, StringComparison.OrdinalIgnoreCase))?.View;
         var others = placed.Where(o => !string.Equals(o.Name, self, StringComparison.OrdinalIgnoreCase))
             .Concat(ViewBoxes(drw).Where(v => !string.Equals(v.Name, own, StringComparison.OrdinalIgnoreCase))).ToList();
-        var found = LandsOn(CurrentFrame(drw), others, b, value);
-        if (found.Count == 0) checks.Add("clear of the border, the title block, the other views and the other annotations");
+        var found = LandsOn(frame, others, b, value);
+        if (found.Count == 0) checks.Add((lines.Count > 0 ? "its text " : "") + "clear of the border, the title block, the other views and the other annotations");
         else ctx.Warn($"{what} {SheetFrame.Fmt(b)} {string.Join("; ", found)}.");
+        if (lines.Count == 0 || frame is null) return;
+        var hits = new Dictionary<string, SheetLine>();
+        foreach (var l in lines)
+            foreach (var c in frame.Clashes(l))
+                hits.TryAdd(c, l);
+        if (hits.Count == 0) checks.Add("its lines and arrows clear of the border and the title block");
+        else ctx.Warn($"A line or arrow of '{self}' " + string.Join("; ", hits.Select(h =>
+                          $"from [{Fmt([h.Value.X0, h.Value.Y0])}] to [{Fmt([h.Value.X1, h.Value.Y1])}] {h.Key}")) +
+                      ". Move its text (drw_annotation_edit) or its view.");
     }
 
     /// <summary>

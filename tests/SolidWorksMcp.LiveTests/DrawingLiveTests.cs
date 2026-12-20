@@ -1271,6 +1271,40 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_dimension_whose_line_runs_into_the_title_block_is_warned_though_its_text_lies_clear()
+    {
+        // S222: the check read the dimension's text box only. A dimension line 8 mm below the title block's top edge
+        // (y 65.25), its text left of the block (x 230) and its right extension line and arrow inside it, passed as
+        // "clear of ... the title block", added and moved alike.
+        var (drw, r) = await ViewsAsync("drw_dim_lines", ["front"]);
+        var front = r.Views[0];
+        var b0 = front.ModelBoxMm!;
+        // The view's model box ends 20 mm right of the block's left edge, 25 mm above its top.
+        double dx = 250 - b0[2], dy = 90 - b0[1];
+        var moved = await Drw.ViewEditAsync(new DrwViewEditRequest
+        {
+            Doc = drw, Kind = "move", View = front.Name, AtMm = [front.CenterMm![0] + dx, front.CenterMm[1] + dy],
+        });
+        var b = moved.View.ModelBoxMm!;
+        Assert.Equal(250, b[2], 0.5);
+        double tx = b[0] + 15;
+
+        var width = await Drw.DimensionAddAsync(front.Name, new EntityRef { Type = "edge", At = [0, -30, 20] }, null, "horizontal", [tx, 57], drw);
+        Assert.True(width.TextBoxMm![2] < 229, $"text box [{string.Join(", ", width.TextBoxMm)}]");
+        Assert.DoesNotContain(width.Checks!, c => c.StartsWith("clear of the border, the title block") || c.Contains("lines and arrows clear"));
+        Assert.Contains(width.Warnings ?? [], w => w.Contains("overlaps the title block"));
+
+        // Above the view, all of it clear: said so, lines and arrows named.
+        var up = await Drw.AnnotationEditAsync(width.Dimension, "move", [tx, b[3] + 10], null, null, drw);
+        Assert.DoesNotContain(up.Warnings ?? [], w => w.Contains("title block"));
+        Assert.Contains(up.Checks!, c => c.Contains("lines and arrows clear of"));
+
+        // Back down: the move is warned too.
+        var down = await Drw.AnnotationEditAsync(width.Dimension, "move", [tx, 57], null, null, drw);
+        Assert.Contains(down.Warnings ?? [], w => w.Contains("overlaps the title block"));
+    }
+
+    [Fact]
     public async Task Moving_an_annotation_or_a_view_s_label_onto_another_text_is_warned()
     {
         var (drw, r) = await ViewsAsync("drw_move_clash", ["front"]);

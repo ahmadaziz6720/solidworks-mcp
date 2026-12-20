@@ -68,6 +68,25 @@ public class SheetFrameTests
     }
 
     [Fact]
+    public void A_dimension_s_lines_are_checked_where_they_run_not_by_their_box()
+    {
+        // S222: the finding's lines, the text left of the block: the dimension line and the right extension line run into it.
+        var f = SheetFrame.From(420, 297, true, IsoA3, IsoMargins);
+        Assert.Contains(f.Clashes(new SheetLine(150, 57, 250, 57)), c => c.Contains("overlaps the title block"));
+        Assert.Contains(f.Clashes(new SheetLine(250, 89, 250, 56)), c => c.Contains("overlaps the title block"));
+        Assert.Empty(f.Clashes(new SheetLine(150, 89, 150, 56)));
+        // A slanted leader past the block's corner, though its box overlaps the block: clear.
+        Assert.Empty(f.Clashes(new SheetLine(200, 50, 240, 90)));
+        Assert.Contains(f.Clashes(new SheetLine(200, 50, 240, 60)), c => c.Contains("overlaps the title block"));
+        // Along the block's top edge is not on it; past the border and the sheet, named so.
+        Assert.Empty(f.Clashes(new SheetLine(240, 65.25, 300, 65.25)));
+        Assert.Contains(f.Clashes(new SheetLine(100, 280, 100, 290)), c => c.Contains("crosses the format's border"));
+        Assert.Contains(f.Clashes(new SheetLine(100, 280, 100, 300)), c => c.Contains("runs off the sheet"));
+        // A point (an arrow of no length) inside the block.
+        Assert.NotEmpty(f.Clashes(new SheetLine(300, 40, 300, 40)));
+    }
+
+    [Fact]
     public void A_second_block_inside_the_border_is_kept_out_too()
     {
         var revision = new SheetLine[] { new(330, 270, 410, 270), new(330, 270, 330, 287), new(370, 270, 370, 287) };
