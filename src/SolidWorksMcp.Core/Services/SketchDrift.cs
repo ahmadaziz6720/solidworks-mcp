@@ -88,6 +88,16 @@ internal static class SketchDrift
               "Delete the bend (feature_delete) and draw it again, or fix the line in its sketch (sketch_edit).";
     }
 
+    /// <summary>
+    /// S290: the hint of a sketched bend that failed with the sheet reaching less than the bend radius plus twice its
+    /// thickness from the line on the side that stays (a line too near the sheet's edge fails: seen 0.26 to 2 mm from the
+    /// edge with a radius of 1 and a thickness of 2, not at 4), or null when the sheet reaches farther.
+    /// </summary>
+    public static string? BendEdgeHint(double stayReachM, double radiusM, double thicknessM) =>
+        stayReachM >= radiusM + 2 * thicknessM ? null
+            : $"The line is too near the sheet's edge: the side that stays reaches only {Mm(stayReachM)} mm from it, against the bend radius {Mm(radiusM)} mm " +
+              "(thickness " + Mm(thicknessM) + " mm). Move the line farther from that edge, or put fixedAtMm on the other side so the larger part stays.";
+
     /// <summary>What a listed relation relates: "midpoint: Line3 end, a model edge" → ["Line3 end", "a model edge"].</summary>
     internal static List<string> Tokens(string relation)
     {

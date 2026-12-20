@@ -85,6 +85,19 @@ internal static class FilletOverflow
               $"so round {Names(bodies.Concat(others))} in a call each";
     }
 
+    /// <summary>
+    /// S290: the hint of that failure when it names its cause (edges of other bodies were rounded): a call per body, not
+    /// the radius hint of a failed fillet. Null when it does not (the edges left share a body with rounded ones).
+    /// </summary>
+    public static string? NoRoundHint(IEnumerable<(string Edge, string Body)> left, IEnumerable<string> roundedBodies)
+    {
+        var l = left.ToList();
+        var bodies = l.Select(x => x.Body).Distinct().ToList();
+        var others = roundedBodies.Distinct().Except(bodies).ToList();
+        return others.Count == 0 ? null
+            : $"Call feature_fillet once for each body's edges: {string.Join(", ", bodies.Concat(others).Select(x => $"'{x}'"))}.";
+    }
+
     /// <summary>Whether the round reaches past the face (beyond a relative 1e-6 of its width), or the face is gone.</summary>
     public static bool Overflows(BlendedFace f) => f.Gone || f.ReachM > f.WidthM * (1 + 1e-6) + 1e-9;
 

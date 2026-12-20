@@ -109,4 +109,15 @@ public class FilletJointsTests
         // Edges of the same body rounded and not: no body to name as the way.
         Assert.Equal("edge E2 (body 'A') got no round", FilletOverflow.NoRound([("edge E2", "A")], ["A"]));
     }
+
+    [Fact]
+    public void The_hint_of_edges_left_unrounded_is_a_call_per_body_only_where_the_message_names_that()
+    {
+        // S290: not the radius hint of any failed fillet.
+        Assert.Equal("Call feature_fillet once for each body's edges: 'Boss-Extrude2', 'Boss-Extrude1'.",
+            FilletOverflow.NoRoundHint([("edge E2", "Boss-Extrude2")], ["Boss-Extrude1"]));
+        Assert.Equal("Call feature_fillet once for each body's edges: 'A', 'B', 'C', 'D'.",
+            FilletOverflow.NoRoundHint([("edge E2", "A"), ("edge E5", "B")], ["C", "D", "C"]));
+        Assert.Null(FilletOverflow.NoRoundHint([("edge E2", "A")], ["A"]));
+    }
 }

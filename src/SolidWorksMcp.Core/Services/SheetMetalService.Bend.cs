@@ -142,6 +142,7 @@ public sealed partial class SheetMetalService
         }
         bool useDefault = q.RadiusMm is null;
         double r = q.RadiusMm is double rr ? Units.M(rr) : Units.M(sheet.BendRadiusMm);
+        double stays = (fix - mid).Dot(side) > 0 ? reachPlus : reachMinus;
         object? api = d.FeatureManager.InsertSheetMetal3dBend(Units.Rad(q.AngleDeg), useDefault, useDefault ? 0 : r, q.Flip, (short)position, null);
         d.ClearSelection2(true);
 
@@ -151,6 +152,7 @@ public sealed partial class SheetMetalService
                 BendLineChecked(ctx, d, sketchName, a, b, checks);
                 return BendIntent(main, shape, before, after, mid, n, moving, Units.Rad(q.AngleDeg), t, r, checks);
             }, q.KeepOnFailure, api,
+            (SketchDrift.BendEdgeHint(stays, r, t) is { } near ? near + " " : "") +
             "The line must cross the sheet's face from edge to edge (or end on its edges), away from other bends. A side that folds into " +
             "the part: flip:true folds it to the other side of the sheet; fixedAtMm on the other side keeps that side instead.", guessedType: true);
         return Result(ctx, d, o, ReadSheet(SheetMetalFeature(d)), sketchName, [rf.Info("face")]);

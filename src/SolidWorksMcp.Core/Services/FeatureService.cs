@@ -360,14 +360,19 @@ public sealed partial class FeatureService(SwSession session)
                 ComArgs.Empty, ComArgs.Empty, ComArgs.Empty, ComArgs.Empty, ComArgs.Empty, ComArgs.Empty, ComArgs.Empty);
             d.ClearSelection2(true);
             FeatureOutcome o;
+            string? noRoundHint = null; // S290: read in the check, before a rollback disconnects the edges
             try
             {
                 o = FeatureVerifier.Check(ctx, d, before, FilletSpec,
-                    (main, after, checks) => FilletIntent(main, r, checks).Concat(Unrounded(d, main, asked)), keepOnFailure, api);
+                    (main, after, checks) =>
+                    {
+                        noRoundHint = UnroundedHint(d, asked);
+                        return FilletIntent(main, r, checks).Concat(Unrounded(d, main, asked));
+                    }, keepOnFailure, api);
             }
-            catch (SwException ex) when (jointHint is not null)
+            catch (SwException ex) when (noRoundHint is not null || jointHint is not null)
             {
-                throw new SwException(ex.Code, ex.Message, jointHint, ex);
+                throw new SwException(ex.Code, ex.Message, noRoundHint ?? jointHint, ex);
             }
             WarnOverflow(ctx, d, blends, r);
             Rename(ctx, o.Main, name);
@@ -466,6 +471,14 @@ public sealed partial class FeatureService(SwSession session)
             yield break;
         }
         yield return FilletOverflow.NoRound(left.Select(a => (a.Label, a.Body)), asked.Except(left).Select(a => a.Body));
+    }
+
+    /// <summary>S290: the hint of a failure <see cref="Unrounded"/> named a cause of, else null.</summary>
+    private static string? UnroundedHint(IModelDoc2 d, List<AskedEdge> asked)
+    {
+        var left = asked.Where(a => StillThere(d, a)).ToList();
+        return left.Count == 0 ? null
+            : FilletOverflow.NoRoundHint(left.Select(a => (a.Label, a.Body)), asked.Except(left).Select(a => a.Body));
     }
 
     private static bool StillThere(IModelDoc2 d, AskedEdge a)

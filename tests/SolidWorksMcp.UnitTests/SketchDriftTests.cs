@@ -103,4 +103,17 @@ public class SketchDriftTests
         Vec3 a = new(0.08, 0, -0.15), b = new(0.2495, 0, 0.15); // an end 0.5 mm from the corner, snapped onto it
         Assert.Contains("moved toMm [249.5, 0, 150] to [250, 0, 150] (0.5 mm), and", SketchDrift.BendLine(a, b, a, new Vec3(0.25, 0, 0.15), Tol));
     }
+
+    [Fact]
+    public void A_bend_with_the_staying_side_too_near_the_sheets_edge_names_the_distance_and_the_radius()
+    {
+        // S290: radius 1 mm, thickness 2 mm; failed live at 0.26 to 2 mm, held at 4 mm (3 mm: the volume check).
+        string? h = SketchDrift.BendEdgeHint(0.26e-3, 1e-3, 2e-3);
+        Assert.StartsWith("The line is too near the sheet's edge: the side that stays reaches only 0.26 mm from it, against the bend radius 1 mm " +
+                          "(thickness 2 mm).", h);
+        Assert.Contains("fixedAtMm on the other side", h);
+        Assert.NotNull(SketchDrift.BendEdgeHint(4.9e-3, 1e-3, 2e-3));
+        Assert.Null(SketchDrift.BendEdgeHint(5e-3, 1e-3, 2e-3));
+        Assert.Null(SketchDrift.BendEdgeHint(0.25, 1e-3, 2e-3));
+    }
 }

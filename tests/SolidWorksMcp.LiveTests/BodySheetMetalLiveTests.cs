@@ -896,6 +896,23 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_bend_line_too_near_the_sheets_edge_fails_with_a_hint_naming_the_edge_distance()
+    {
+        // S290: the 50 x 30 x 2 plate (bend radius 1), a line 0.26 mm from the edge x = 25, the strip beside the edge staying (fixedAtMm): the bend fails with "expected a
+        // SM3dBend/SketchBend feature but got Sketch.. (ProfileFeature)"; the hint named no cause near the edge.
+        string doc = await SheetAsync("bend_near_edge");
+        int features = await FeatureCountAsync(doc);
+        var ex = await Assert.ThrowsAsync<SwException>(() =>
+            Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [24.74, 0, -15], ToMm = [24.74, 0, 15], FixedAtMm = [24.9, 0, 0] }));
+        Assert.Equal(ErrorCodes.FeatureFailed, ex.Code);
+        Assert.NotNull(ex.Hint);
+        Assert.Contains("too near the sheet's edge", ex.Hint, StringComparison.Ordinal);
+        Assert.Contains("0.26 mm", ex.Hint, StringComparison.Ordinal);
+        Assert.Contains("bend radius 1 mm", ex.Hint, StringComparison.Ordinal);
+        Assert.Equal(features, await FeatureCountAsync(doc));
+    }
+
+    [Fact]
     public async Task Sketched_bends_off_the_sheet_or_at_its_edge_are_refused()
     {
         string doc = await SheetAsync("bend_bad");

@@ -292,6 +292,10 @@ public class ModellingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Matches(@"edge E\d+ \(body 'Boss-Extrude([12])'\) got no round, while the edges of body 'Boss-Extrude(?!\1)[12]' did: " +
                        "one fillet rounds the edges of one body here, so round 'Boss-Extrude[12]', 'Boss-Extrude[12]' in a call each", ex.Message);
         Assert.Contains("Rolled back", ex.Message);
+        // S290: the hint is the way the message names (a call per body), not the radius hint of any failed fillet.
+        Assert.NotNull(ex.Hint);
+        Assert.DoesNotContain("radius", ex.Hint, StringComparison.OrdinalIgnoreCase);
+        Assert.Matches(@"^Call feature_fillet once for each body's edges: 'Boss-Extrude[12]', 'Boss-Extrude[12]'\.", ex.Hint);
         Assert.Equal(features, (await ins.FeatureListAsync(doc, false, 500, 0)).Total);
         Assert.Equal(2 * 40 * 40 * 10, (await ins.ModelInfoAsync(doc)).VolumeMm3 ?? 0, V);
         // The way the hint names: one call per body.

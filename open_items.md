@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S290.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266.**
 Sorted 2026-12-21, the scenario test of group 7 on build `20261221-040058` (findings
 2026-12-21): S248, S260, S249, S247, S270, S198, S228, S223, S283, S239, S135, S136, S222, S284
 (met live in its own state), S285 and S286 (their points not probed held too) held and closed;
@@ -1470,8 +1470,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S262 again (2): committed (circles grouped by centre; a mark's centre read from `ICenterMark.GetPosition`, as the annotation's position lies a radius off, which a first try's matching missed on every hole; a mark whose centre cannot be read covers a centre left; no description changed; default model, 159k tokens, 12.5 min, 72 calls; c8b6274)
 - [x] S287: committed (SOLIDWORKS moves the drawn profile into a sketch of its own when the flange is made; the lengths now read after it from the sketches under the flange, none named and a warning where their count differs from the edges'; no description changed; default model, 111k tokens, 7 min, 34 calls; 48fd3d8)
 - [x] S288: committed (ANGLE* properties left out of `model_cut_list`'s count by name; a drawing table's cells carry no name, so a 45° angle cell may still count, written into the item; `weldment_member` warns of metre folder names through the same rule, by unit test only; no description changed; Sonnet, 100k tokens, 5 min, 46 calls; 7b503da)
-- [x] S289: committed (`doc_activate` binds nothing, so no `Prune` ran, and `Track` gave the old owned entry the live object found by title; `Track` now rebuilds an entry whose own object is disconnected, as `Prune` does; no description changed; default model, 100k tokens, 6.5 min, 31 calls)
-- [ ] S290: committed
+- [x] S289: committed (`doc_activate` binds nothing, so no `Prune` ran, and `Track` gave the old owned entry the live object found by title; `Track` now rebuilds an entry whose own object is disconnected, as `Prune` does; no description changed; default model, 100k tokens, 6.5 min, 31 calls; ac77c67)
+- [x] S290: committed (the fillet's refusal now says to round each body's edges in a call of its own; probed: a bend fails when the side that stays is the thin strip (0.26 to 2 mm on a 2 mm sheet of radius 1), not the moving one, so the hint names the stay side's reach under radius plus twice the thickness and points to `fixedAtMm`; no description changed; Sonnet, 125k tokens, 8.5 min, 62 calls)
 - [ ] Group 7 again (2): full live tests and release (build: )
 - [ ] Group 7 again (2): scenario test (session id: ), its entry committed and sorted
 - [ ] S265: committed
@@ -4710,21 +4710,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S290 - Two failure hints that miss their cause: `feature_fillet`'s refusal of an edge left unrounded, `sheetmetal_bend` with its line too near the sheet's edge - OPEN 2026-12-21
-
-**Hints that miss.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7, build
-`20261221-040058`), points 2 and 17. (a) `feature_fillet`'s S260 refusal ("edge E8 (body
-'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: ... round
-'Boss-Extrude2', 'Boss-Extrude1' in a call each") ends with the generic hint "A radius too large
-for the adjacent faces fails; try a smaller radius or fewer edges.", which is not the cause it
-just named. (b) `sheetmetal_bend` with its line 0.26 mm from the sheet's edge: `FEATURE_FAILED`
-"expected a SM3dBend/SketchBend feature but got Sketch6 (ProfileFeature)", rolled back, hint
-"The line must cross the sheet's face from edge to edge ..., away from other bends": it does not
-name a line too near the sheet's edge for the bend radius, the likely cause. Bears on S260 and
-S270 (closed 2026-12-21) and S64 (hints that miss).
-Of group 7's kind (`FeatureService.Fillets.cs`, `SheetMetalService.Bend.cs`). Local.
-Decided 2026-12-21 by the run, not the owner: (a) the S260 refusal carries its own hint (a call per body) without the generic radius one; (b) the bend's failure hint names a line nearer the sheet's edge than the bend radius as a cause, with the line's distance from the edge where the call can read it, because a hint that names another cause than the one met sends the caller the wrong way. Test: S260's two-body fillet (fails now: the generic radius hint) and a bend line 0.26 mm from the sheet's edge (fails now: the hint names no edge distance).
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5541,4 +5526,27 @@ Decided 2026-12-21 by the run, not the owner: the check sits in `Track`, which e
 meets a document runs, rather than a `Prune` added to `doc_activate`, because a later caller of
 `Track` before any prune would lose the reopen the same way; it costs one COM read only when an
 entry is found by path or title under another object.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S290 - Two failure hints that miss their cause: `feature_fillet`'s refusal of an edge left unrounded, `sheetmetal_bend` with its line too near the sheet's edge - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+**Hints that miss.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7, build
+`20261221-040058`), points 2 and 17. (a) `feature_fillet`'s S260 refusal ("edge E8 (body
+'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: ... round
+'Boss-Extrude2', 'Boss-Extrude1' in a call each") ends with the generic hint "A radius too large
+for the adjacent faces fails; try a smaller radius or fewer edges.", which is not the cause it
+just named. (b) `sheetmetal_bend` with its line 0.26 mm from the sheet's edge: `FEATURE_FAILED`
+"expected a SM3dBend/SketchBend feature but got Sketch6 (ProfileFeature)", rolled back, hint
+"The line must cross the sheet's face from edge to edge ..., away from other bends": it does not
+name a line too near the sheet's edge for the bend radius, the likely cause. Bears on S260 and
+S270 (closed 2026-12-21) and S64 (hints that miss).
+Of group 7's kind (`FeatureService.Fillets.cs`, `SheetMetalService.Bend.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: (a) the S260 refusal carries its own hint (a call per body) without the generic radius one; (b) the bend's failure hint names a line nearer the sheet's edge than the bend radius as a cause, with the line's distance from the edge where the call can read it, because a hint that names another cause than the one met sends the caller the wrong way. Test: S260's two-body fillet (fails now: the generic radius hint) and a bend line 0.26 mm from the sheet's edge (fails now: the hint names no edge distance).
+
+Cause: (a) `FeatureVerifier.Hint` gives every failed `feature_fillet` the radius hint, the S260 refusal included, whose message already names the cause. (b) `BodyKit.Verify` gives a sketched bend's failure one hint for every cause; SOLIDWORKS builds no bend when the sheet reaches only a little from the line on the side that stays (probed live on a 50 x 30 x 2 plate, radius 1: `FEATURE_FAILED` "expected a SM3dBend/SketchBend feature but got Sketch6 (ProfileFeature)" with the stay side 0.26, 0.5, 1 and 2 mm wide, `VERIFY_FAILED` at 3 mm, `ok` from 4 mm; a thin strip that moves, the larger side staying, bends `ok`).
+Fix: (a) `FilletOverflow.NoRoundHint` (new): when edges of other bodies were rounded, "Call feature_fillet once for each body's edges: 'A', 'B'."; `feature_fillet` reads it in the check, before the rollback, and gives it in place of the radius hint (and of the tangent-joint one). Edges left on a body that was rounded too keep the generic hint. (b) `SketchDrift.BendEdgeHint` (new): when the sheet reaches less than the bend radius plus twice its thickness from the line on the side that stays, "The line is too near the sheet's edge: the side that stays reaches only 0.26 mm from it, against the bend radius 1 mm (thickness 2 mm). Move the line farther from that edge, or put fixedAtMm on the other side so the larger part stays.", ahead of the existing hint in `SheetMetalService.Bend`; S270's code is as it was.
+Test before: live `ModellingLiveTests.A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded` (its new hint assertions) failed: "Assert.DoesNotContain() Failure: Sub-string found" (the radius hint); live `BodySheetMetalLiveTests.A_bend_line_too_near_the_sheets_edge_fails_with_a_hint_naming_the_edge_distance` (a line 0.26 mm from the edge of a 50 x 30 x 2 plate, the strip beside the edge staying) failed: "Assert.Contains() Failure: Sub-string not found, Not found: "too near the sheet's edge"" (with the new hint disabled; the case itself fails `FEATURE_FAILED` on the current code).
+Tests after: those two 2/2; `Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`, `A_bend_line_starting_near_the_origin_stays_where_it_was_asked`, `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked` 3/3; `A_fillet_that_stops_where_its_edge_ends_tangent_...`, `A_fillet_whose_round_reaches_past_the_faces_...`, `A_fillet_on_the_rim_of_a_plain_disc_...`, `A_face_fillet_between_the_top_and_front_faces_...` 4/4; unit tests 544/544 (two new); `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed; `docs/tools.md` unchanged).
+Made stricter: none; the two hints are the only change in what a failed call says.
+Decided 2026-12-21 by the run, not the owner: the bend hint's threshold is the bend radius plus twice the thickness on the side that stays, because the live probe failed up to 2 mm (radius 1, thickness 2) and held from 4 mm, and the hint is read only on a failure; it names the side that stays, not the line's distance to the nearest edge, because a strip that moves bends `ok` at 0.26 mm.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
