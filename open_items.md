@@ -1401,8 +1401,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-20 by the sort of group 6's check: S275's fix did not hold on build `20261220-085932`; it is fixed again and group 6 built and checked again before group 7, as the run's rule has it. S282, three wordings of this group's items found by the same check, goes into that round, since a build is made anyway (decided by the run, not the owner)
 - [x] S275 again (2): committed (the warning only under 1 GB free, the trimmed share named inside it; the page-fault rate not read honestly (soft faults counted, hard ones need ETW); default model, 106k tokens, 6 min, 50 calls; 33e34ac)
 - [x] S282: committed (a `ReopenedOutsideFrom` field never cleared, so the refusal says why each time; the export's reason for any drawing it may not save; documents the server loaded counted apart in `moreOpen`'s note; Sonnet, 155k tokens, 9 min, 85 calls; 404017c)
-- [ ] Group 6 again (2): full live tests and release (build: ); live tests on 404017c started 2026-12-20 09:53 by `run-1127\group6b-launch.ps1` through `Win32_Process.Create`, pid 4244, 3.22 GB free before, every class as group 6's list, output `group6b.out.txt` with an `END` line, build `group6b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, started again each time). **Live tests done on 404017c**, `END 0` 2026-12-20 12:09, 2 h 16 min: every class as in the run on d3e2c39 (FaceEdit 5/6 for S5, Properties 28/29 for the custom material library, Assembly 88/89 the flake, rerun alone after a restart 12:13 and passed; M0 31/32, S276's 36-document test stopped by the memory guard, rerun alone 12:12 and passed), but Export 2/22: S281's AP242 import hung `doc_open` 300 s on "Parsing file, pass 1" and the 19 tests after it failed behind the call; the class rerun alone after a restart 12:10 to 12:12 passed 22/22; filed as S285, a probe in group 7. Next: the release
-- [ ] Group 6 again (2): scenario test (session id: ), its entry committed and sorted
+- [x] Group 6 again (2): full live tests and release (build: `20261220-121503`, tag build-20261220-121503 at 7ce400b, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-121503`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; S275 and S282 in Waiting name the build; release subagent Sonnet); live tests on 404017c started 2026-12-20 09:53 by `run-1127\group6b-launch.ps1` through `Win32_Process.Create`, pid 4244, 3.22 GB free before, every class as group 6's list, output `group6b.out.txt` with an `END` line, build `group6b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, started again each time). **Live tests done on 404017c**, `END 0` 2026-12-20 12:09, 2 h 16 min: every class as in the run on d3e2c39 (FaceEdit 5/6 for S5, Properties 28/29 for the custom material library, Assembly 88/89 the flake, rerun alone after a restart 12:13 and passed; M0 31/32, S276's 36-document test stopped by the memory guard, rerun alone 12:12 and passed), but Export 2/22: S281's AP242 import hung `doc_open` 300 s on "Parsing file, pass 1" and the 19 tests after it failed behind the call; the class rerun alone after a restart 12:10 to 12:12 passed 22/22; filed as S285, a probe in group 7. Next: the release
+- [ ] Group 6 again (2): scenario test, on build `20261220-121503` (session id: 38acc7e9-212a-46ff-912d-ae2e3eace1cb; launcher `run-1127\check6b.ps1`, output `check6b.out.txt`; 2,84 GB free, SOLIDWORKS pid 14956 started from its exe at 12.13), its entry committed and sorted
 - Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it
 - [ ] S248: committed
 - [ ] S260: committed
@@ -5540,7 +5540,7 @@ decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code; a cancelled call not reached (the check's client cannot cancel a call).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session whose client cancels a call waiting for its turn, or a `sw_connect {launch:true}`, because the check's client cannot cancel (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs` and `A_running_call_reads_that_its_caller_gave_up`, hold it meanwhile.
 
-### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S275 - S60 (e): `sw_status` named nothing of memory while a paged-out SOLIDWORKS made every call take 20 to 90 s - BUILT 2026-12-20, proof: the scenario test of build 20261220-121503
 
 S60 (e), split out of S60 (which stays Open, parked, for (a)) in the run of 2026-11-27, group 6.
 Findings of 2026-12-03 and 2026-12-11, build `20261130-090728`: with about 850 MB (then 972 MB)
@@ -5639,10 +5639,10 @@ only beside low free memory); unit tests 500/500; live 9/9, `M0LiveTests`: the m
 run: `--check-catalog` and the catalog test (no description changed). The warning itself was
 still not made live (it needs a machine short of memory); the unit test holds its rule.
 Made stricter: none; a warning that said SOLIDWORKS was paged out on a healthy one is gone.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in build `20261220-121503`. Upstream: not yet
 decided.
 
-### S282 - Messages of group 6's fixes that misname a document's owner or leave a flag unsaid: `NOT_OWNED` after S193's case, a read-only drawing's PDF export, `sw_status`'s `moreOpen` note - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+### S282 - Messages of group 6's fixes that misname a document's owner or leave a flag unsaid: `NOT_OWNED` after S193's case, a read-only drawing's PDF export, `sw_status`'s `moreOpen` note - BUILT 2026-12-20, proof: the scenario test of build 20261220-121503
 
 **Results worded wrong.** Sorted out of the entry of 2026-12-20 (the scenario test of group 6,
 build `20261220-085932`), point 6. Three small wordings of items closed that day:
@@ -5696,4 +5696,4 @@ Tests after: those three live tests 3/3, and live beside them 6/6 (`M0LiveTests`
 509/509 (new: `OwnerWordingTests`, `ListTrimTests.The_documents_this_server_loaded_are_not_called_the_user_s`);
 `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
 Made stricter: none; three messages say what the record says.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in build `20261220-121503`. Upstream: not yet decided.
