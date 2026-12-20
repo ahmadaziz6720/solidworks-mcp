@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220 to S222, S224 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1418,8 +1418,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-20 on the owner's word ("pindah sesi pas subagent yang sekarang beres"): this session stops after S247; the next session goes on from S270. Group 7's commits from a702291 on not pushed yet (pushed at its release)
 - [x] S270: committed (drawn with `AddToDB` on, its ends read back after the bend, a warning per end moved; the snap reach follows the zoom (0.5 mm snapped on a 500 x 300 plate, not on 50 x 30); it folds out of the line's face, away from the material; sheetmetal_bend's description changed, 5 bytes shorter, `docs/tools.md` regenerated; default model, 152k tokens, 11 min, 94 calls; 311b5d6)
 - [x] S198: committed (warning 51 was already reported (S84 (b)); the body's Check3 faults counted before and after every edge flange, a rise warned of, a kept flange's error naming its rebuild state and faults (not made live: no input keeps a flange whose checks fail); edge flange only; no description changed; default model, 126k tokens, 8.5 min, 45 calls; 36845fa)
-- [x] S228: committed (all three points; (a) only a near miss refused, an `{at}` on a segment still takes it; (b) a bare 2D point already took the sketch point, the finding's was a model point, now the sketch point there first; (c) a hint only; no description changed; one SOLIDWORKS restart for S92's state; default model, 173k tokens, 14 min, 63 calls)
-- [ ] S223: committed
+- [x] S228: committed (all three points; (a) only a near miss refused, an `{at}` on a segment still takes it; (b) a bare 2D point already took the sketch point, the finding's was a model point, now the sketch point there first; (c) a hint only; no description changed; one SOLIDWORKS restart for S92's state; default model, 173k tokens, 14 min, 63 calls; 3b10e31)
+- [x] S223: committed (a rib's faces are planes through the axis, so both senses tied and the line read the same; a tie now broken by the seed faces' points turned onto the result faces, and every named sense ends with the first copy's direction from the axis; no description changed; Sonnet, 137k tokens, 7 min, 53 calls)
 - [ ] S222: committed
 - [ ] S136: probed
 - [ ] S239: committed
@@ -4274,25 +4274,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S223 - `feature_pattern_circular`'s check reads the same for both senses - OPEN 2026-12-12
-
-**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-08 ("two
-printed parts from a written plan", point 1), build `20261130-090728`. A rib seeded at 12
-o'clock, `count:3`, `equalSpacing:false`, `totalAngleDeg:60`, about a cylindrical face along Y:
-the copies went to the +X side, where the plan wanted -X, and the check read "instance faces at
-the expected positions: 6/6 (3 x 60° about [0, 1, 0])". Made again with `reverse:true`, the
-copies went to -X and the check read the same words. Only `face_list {near}` on the wanted side
-told them apart. In another entry of the same day ("a printed disc part edited", point 3) the
-line read "counter-clockwise: the instances at +114° from the seed" without `reverse`, so the
-sense is named in some forms and not in this one.
-
-Proposed by the session: the check names the side of the first copy in model terms (its
-centroid's direction from the axis, or the signed angle about the axis's world direction).
-Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S224 - `asm_replace` takes no placement: a replacing part whose origin or axes differ costs three calls an instance - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("two printed parts from a written plan", point 3; "a
@@ -5921,3 +5902,49 @@ Made stricter: a horizontal or vertical dimension between two entities no longer
 segment its `{at}` only passes near.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
+
+### S223 - `feature_pattern_circular`'s check reads the same for both senses - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-08 ("two
+printed parts from a written plan", point 1), build `20261130-090728`. A rib seeded at 12
+o'clock, `count:3`, `equalSpacing:false`, `totalAngleDeg:60`, about a cylindrical face along Y:
+the copies went to the +X side, where the plan wanted -X, and the check read "instance faces at
+the expected positions: 6/6 (3 x 60° about [0, 1, 0])". Made again with `reverse:true`, the
+copies went to -X and the check read the same words. Only `face_list {near}` on the wanted side
+told them apart. In another entry of the same day ("a printed disc part edited", point 3) the
+line read "counter-clockwise: the instances at +114° from the seed" without `reverse`, so the
+sense is named in some forms and not in this one.
+
+Proposed by the session: the check names the side of the first copy in model terms (its
+centroid's direction from the axis, or the signed angle about the axis's world direction).
+Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: the check scored the two senses by faces as infinite planes and cylinders, so a thin wall whose faces are
+planes through the axis (a rib) fits both: the instances at +60° and +120° lie in the same planes as
+those at -60° and -120°. The tie left the sense unnamed (`sense` 0) and the line ended at "3 x 60° about
+[0, 1, 0]", the same for both ways. (The line already named the sense in forms where the signatures differ, as the
+disc part's did.)
+Fix: a tie in a partial pattern is broken by the faces themselves: an interior point of each seed face is turned
+by the instances' angles in each sense and counted where it lands on a result face (`SenseByPoints`), so the sense is
+named. Every named sense now ends with the side of the first copy in model terms: the direction, from the axis, of
+the seed faces' area-weighted centre (their tessellation) turned by one step: "...; the first copy toward [-0.866, 0,
+-0.5] from the axis" (`CircularPatternSense.Describe`, its new `firstCopyToward`). A full circle names no sense, as before.
+Test before: live `PartFeatureLiveTests.Circular_pattern_of_a_rib_names_the_side_of_its_first_copy` (a Ø40 x 10
+cylinder on the top plane, a 2 x 20 rib at z -35 to -15 patterned count 3, 60° apart, without `reverse` and with it, the
+side read from the model's box) failed on the code before: "Assert.Contains() Failure: Sub-string not found ... Not
+found: "first copy toward [0.866, 0, -0.5] from the axis"", the line reading "instance faces at the expected
+positions: 10/10 (3 x 60° about [0, 1, 0])".
+Tests after: that test passed (both ways; the two lines differ and each side matches the box); the four other circular
+pattern tests of `PartFeatureLiveTests` passed (5/5 with it); unit tests 522/522, with the new
+`CircularPatternSenseTests.The_first_copy_is_named_by_its_direction_from_the_axis_and_a_tie_names_none`;
+`check_repo` ok. No description changed, so no catalog change.
+Made stricter: none; a result line only, the checks themselves as before.
+Decided 2026-12-20 by the run, not the owner: the side is the direction of the seed faces' tessellated centre from
+the axis, turned by one step, not a signed angle about the world axis, because the finding offered either, the
+sense words already give the angles, and a model direction reads without turning the axis in the head.
+Decided 2026-12-20 by the run, not the owner: the tie is broken by points on the seed faces landing on result faces,
+the signature scoring left as it is, because only a tie needed it and the counts of every other pattern stay the same.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

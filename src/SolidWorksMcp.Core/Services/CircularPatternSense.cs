@@ -15,15 +15,20 @@ internal static class CircularPatternSense
     /// <param name="count">Instances, the seed included.</param>
     /// <param name="stepDeg">Degrees between instances.</param>
     /// <param name="sense">+1 counter-clockwise about <paramref name="axis"/> (right hand), -1 clockwise, 0 not told apart.</param>
-    public static string Describe(Vec3 axis, int count, double stepDeg, int sense)
+    /// <param name="firstCopyToward">S223: the direction, from the axis, of the first copy's centre in model terms (radial to the
+    /// axis); named last so the line tells the senses apart without the axis' own reading.</param>
+    public static string Describe(Vec3 axis, int count, double stepDeg, int sense, Vec3? firstCopyToward = null)
     {
         var u = axis.Normalized();
         string head = $"{count} x {Num(stepDeg)}° about [{Dir(u)}]";
         if (sense == 0) return head;
         string text = $"{head} (the axis as read), {Turn(sense)}: the instances at {Angles(count, stepDeg, sense)} from the seed";
-        if (!PointsNegative(u)) return text;
-        string other = Name(-u);
-        return $"{text}; the axis as read points the other way from {other}: about {other}, {Turn(-sense)}, at {Angles(count, stepDeg, -sense)}";
+        if (PointsNegative(u))
+        {
+            string other = Name(-u);
+            text += $"; the axis as read points the other way from {other}: about {other}, {Turn(-sense)}, at {Angles(count, stepDeg, -sense)}";
+        }
+        return firstCopyToward is { Length: > 1e-9 } t ? $"{text}; the first copy toward [{Dir(t.Normalized())}] from the axis" : text;
     }
 
     private static string Turn(int sense) => sense > 0 ? "counter-clockwise" : "clockwise";

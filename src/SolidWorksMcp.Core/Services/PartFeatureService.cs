@@ -1710,7 +1710,12 @@ public sealed partial class PartFeatureService(SwSession session)
             var seeds = Seeds(d, q.Features, "features");
             var axisRef = EntityResolver.Resolve(ctx, d, q.Axis, "axis", EntityKind.Axis, EntityKind.Face, EntityKind.Edge);
             var (ap, au) = AxisLine(ctx, d, axisRef, null, "axis", allowCircle: true, allowFace: true);
-            var seedSigs = Signatures(seeds.SelectMany(FeatureFaces), out double seedArea);
+            var seedFaces = seeds.SelectMany(FeatureFaces).ToList();
+            var seedSigs = Signatures(seedFaces, out double seedArea);
+            // S223: where the seed lies, to name the side of the first copy, and a point in each seed face to tell the senses apart
+            // when the signatures cannot (a rib's planes through the axis).
+            var seedCentre = FacesCentre(seedFaces);
+            var seedPoints = seedFaces.Take(8).Select(Topology.InteriorPoint).ToList();
 
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
@@ -1748,7 +1753,11 @@ public sealed partial class PartFeatureService(SwSession session)
                             return [$"no instance faces at the expected rotations ({q.Count - 1} x {Units.Deg(step)}° about [{Dir(au)}] through [{Pt(ap)}])"];
                         AreaCheck(ctx, seedArea, resArea, q.Count - 1);
                         int sense = hyps[0].Matched == hyps[1].Matched ? 0 : best.S1;
-                        PositionsCheck(ctx, best, checks, CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense));
+                        if (sense == 0 && partial) sense = SenseByPoints(seedPoints, faces, ap, au, step, q.Count);
+                        Vec3? toward = null;
+                        if (sense != 0 && seedCentre is Vec3 c && Radial(c - ap, au.Normalized()) is { Length: > PosTol } radial)
+                            toward = Rigid.Rotate(Vec3.Zero, au, sense * step).Dir(radial);
+                        PositionsCheck(ctx, best, checks, CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense, toward));
                         return [];
                     }, q.KeepOnFailure, api, "Instances must land on the body; check the axis, the count and the angle" +
                        (q.Reverse ? ", or drop reverse." : "."));
@@ -1853,6 +1862,39 @@ public sealed partial class PartFeatureService(SwSession session)
     {
         var p = f.ClosestPoint(Vec3.Zero);
         return p.Length >= 3 ? Vec3.From(p) : null;
+    }
+
+    /// <summary>The area-weighted centre of the faces' tessellation (S223), null when none could be read.</summary>
+    private static Vec3? FacesCentre(IEnumerable<IFace2> faces)
+    {
+        var sum = Vec3.Zero;
+        double weight = 0;
+        foreach (var f in faces)
+        {
+            var tess = ComArgs.Doubles((object?)f.GetTessTriangles(true));
+            for (int i = 0; i + 8 < tess.Length; i += 9)
+            {
+                Vec3 a = Vec3.From(tess, i), b = Vec3.From(tess, i + 3), c = Vec3.From(tess, i + 6);
+                double area = (b - a).Cross(c - a).Length / 2;
+                sum += (a + b + c) / 3 * area;
+                weight += area;
+            }
+        }
+        return weight > 0 ? sum / weight : null;
+    }
+
+    /// <summary>
+    /// The sense of a circular pattern told by the faces themselves (S223): a thin wall's planes through the axis fit both
+    /// senses as infinite planes, so each seed face's interior point is turned by the instances' angles and counted where it
+    /// lands on a result face. +1 or -1 when one sense lands more points, else 0.
+    /// </summary>
+    private static int SenseByPoints(List<Vec3> seedPoints, List<IFace2> resultFaces, Vec3 ap, Vec3 au, double step, int count)
+    {
+        int Hits(int s) =>
+            Sample(count).Where(k => k > 0).Select(k => Rigid.Rotate(ap, au, s * k * step))
+                .Sum(x => seedPoints.Count(p => { var q = x.Pt(p); return resultFaces.Any(f => Topology.DistanceToFace(f, q) < PosTol); }));
+        int plus = Hits(1), minus = Hits(-1);
+        return plus > minus ? 1 : minus > plus ? -1 : 0;
     }
 
     /// <summary>The component of <paramref name="v"/> perpendicular to the unit vector <paramref name="u"/>.</summary>

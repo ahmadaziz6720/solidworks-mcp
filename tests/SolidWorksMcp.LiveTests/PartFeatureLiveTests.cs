@@ -1395,6 +1395,47 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.DoesNotContain(rev.Verified.Checks!, c => c.Contains("flipped"));
     }
 
+    /// <summary>S223: a rib at 12 o'clock (a thin wall, its faces planes through the axis, so an infinite plane fits both
+    /// senses) patterned 60° apart, with and without reverse: the check names the side of the first copy in model terms,
+    /// and the two lines differ.</summary>
+    [Fact]
+    public async Task Circular_pattern_of_a_rib_names_the_side_of_its_first_copy()
+    {
+        async Task<string> RibPatternAsync(bool reverse)
+        {
+            string doc = await NewPartAsync("cpat_rib");
+            await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [0, 0], RadiusMm = 20 }]);
+            await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+            // The rib: 2 thick (x), z from -35 to -15 (sketch y is -z on the top plane), 10 high, merged with the cylinder.
+            await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 25], WidthMm = 2, HeightMm = 20 }]);
+            var seed = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+            Assert.Equal(-35, seed.Model.Box!.Min[2], 3);
+
+            var r = await Pf.CircularPatternAsync(new CircularPatternRequest
+            {
+                Doc = doc, Features = [seed.Feature.Name], Axis = new EntityRef { Type = "face", At = [20, 5, 0] }, Count = 3,
+                TotalAngleDeg = 60, EqualSpacing = false, Reverse = reverse,
+            });
+            string check = Assert.Single(r.Verified.Checks!, c => c.Contains("expected positions"));
+
+            // The oracle, from the model: the copies at 60° and 120° from -z are on the -x side or the +x side.
+            var box = r.Model.Box!;
+            bool minusX = box.Min[0] < -30 && box.Max[0] < 30, plusX = box.Max[0] > 30 && box.Min[0] > -30;
+            Assert.True(minusX ^ plusX, $"box {string.Join(",", box.Min)} to {string.Join(",", box.Max)}");
+            string side = minusX ? "first copy toward [-0.866, 0, -0.5] from the axis" : "first copy toward [0.866, 0, -0.5] from the axis";
+            Assert.True(check.Contains(side), $"reverse {reverse}: wanted '{side}' in: {check}");
+            // The sense is told too: a rib's infinite planes fit both senses.
+            Assert.True(check.Contains("the instances at"), $"reverse {reverse}: no sense in: {check}");
+            return check;
+        }
+
+        string plain = await RibPatternAsync(false);
+        string reversed = await RibPatternAsync(true);
+        Assert.NotEqual(plain, reversed);
+    }
+
     [Fact]
     public async Task Circular_pattern_rejects_a_planar_axis_one_instance_and_overlapping_angles()
     {

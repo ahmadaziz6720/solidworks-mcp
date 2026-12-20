@@ -228,6 +228,17 @@ public class CircularPatternSenseTests
         Assert.Equal("8 x 12.5° about [0.6, -0.8, 0] (the axis as read), counter-clockwise: the instances at +12.5°, +25°, …, +87.5° " +
                      "from the seed; the axis as read points the other way from [-0.6, 0.8, 0]: about [-0.6, 0.8, 0], clockwise, at -12.5°, -25°, …, -87.5°", s);
     }
+
+    [Fact]
+    public void The_first_copy_is_named_by_its_direction_from_the_axis_and_a_tie_names_none()
+    {
+        Assert.Equal("3 x 60° about [0, 1, 0] (the axis as read), counter-clockwise: the instances at +60°, +120° from the seed; " +
+                     "the first copy toward [-0.866, 0, -0.5] from the axis",
+            SolidWorksMcp.Core.Services.CircularPatternSense.Describe(Vec3.UnitY, 3, 60, 1, new Vec3(-2, 0, -1.154700538)));
+        Assert.Equal("6 x 60° about [0, 1, 0]", SolidWorksMcp.Core.Services.CircularPatternSense.Describe(Vec3.UnitY, 6, 60, 0, Vec3.UnitX));
+        Assert.EndsWith("the first copy toward [1, 0, 0] from the axis",
+            SolidWorksMcp.Core.Services.CircularPatternSense.Describe(-Vec3.UnitY, 3, 60, -1, Vec3.UnitX));
+    }
 }
 
 /// <summary>view_screenshot's warning of a shown sketch far past the bodies in the fit (S88).</summary>
