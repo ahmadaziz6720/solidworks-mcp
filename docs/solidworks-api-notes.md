@@ -773,7 +773,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   `Position` read stale (an outline 43 mm across for a 64 mm circle), after `EditRebuild3` too, then current with no
   further call (VERIFIED 2026-11-24, 2023 SP3). The server waits, up to 5 s, until the outline holds the circle.
 - **Center marks** (VERIFIED). `ActivateView`, then `IView.AutoInsertCenterMarks2(1 /*holes*/, 0, true, true, true, 0.0025,
-  0.0005, true, false, 0)`.
+  0.0005, true, false, 0)`. Where a mark stands (VERIFIED 2026-12-21, 2023 SP3): `ICenterMark.GetPosition(i)` (the
+  annotation's `GetSpecificAnnotation`, `i` < `GroupCount`) is the hole's centre in model coordinates (m), to be mapped
+  through `ModelToViewTransform`; the annotation's `IAnnotation.GetPosition` is not the centre, it lies one radius of the
+  marked circle off it. A countersunk or counterbored hole seen face-on draws two or three concentric circles, one mark.
 - **Section view** (VERIFIED). Activate the parent view, set `AddToDB = true`, `CreateLine` in **sheet coordinates**,
   `Select4`, then `CreateSectionViewAt5(x, y, 0, "A", 0, null, 0)` gives `"Section View A-A"`.
 - **Detail view.** A circle in the parent view, `Select4`, then `CreateDetailViewAt4(x, y, 0, 0, s1, s2, "B", 0, true,

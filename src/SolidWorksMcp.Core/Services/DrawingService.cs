@@ -1817,8 +1817,13 @@ public sealed partial class DrawingService(SwSession session)
                 int after = already > 0 ? Count(t.View).CenterMarks : inserted;
                 if (!ok && after == before) ctx.Warn($"AutoInsertCenterMarks2 returned false for '{t.Name}'.");
                 counts.Add(new DrwViewCount { View = t.Name, Before = before, After = after, Added = after - before, AlreadyMarked = already > 0 ? already : null });
-                // S262: only a view that got no mark is looked at again for its face-on circles (the edges are read once, then).
-                if (after == before) seen.Add(new CenterMarkView(t.Name, 0, already, after, FaceOnCircles(t.View)));
+                // S262: only a view that got no mark is looked at again for its face-on circles and where its marks stand (the edges are
+                // read once, then).
+                if (after == before)
+                {
+                    var (marks, unread) = CenterMarkCentres(t.View);
+                    seen.Add(new CenterMarkView(t.Name, 0, FaceOnCircles(t.View), marks, unread));
+                }
             }
             if (CenterMarkRule.Judge(seen) is { } warning) ctx.Warn(warning);
             d.ClearSelection2(true);
@@ -1849,6 +1854,35 @@ public sealed partial class DrawingService(SwSession session)
             if (p.Length >= 2) l.Add((a, p[0], p[1]));
         }
         return l;
+    }
+
+    /// <summary>
+    /// Where a view's center marks stand on the sheet (mm), one point per mark of a group: ICenterMark.GetPosition(i) is the marked
+    /// hole's centre in model coordinates (m), mapped through the view. IAnnotation.GetPosition is not the centre: it reads one radius
+    /// of the marked circle off it (live, 2023 SP3). Marks whose centre cannot be read are counted apart.
+    /// </summary>
+    private static (List<(double X, double Y)> Centres, int Unread) CenterMarkCentres(IView v)
+    {
+        var l = new List<(double, double)>();
+        int unread = 0;
+        var xf = Safe(() => v.DrwModelToSheet(), []);
+        Xform? t = xf.Length >= 13 ? new Xform(xf) : null;
+        foreach (var a in v.DrwAnnotations())
+        {
+            if (Safe(() => a.GetType(), -1) != (int)swAnnotationType_e.swCenterMarkSym) continue;
+            var cm = Safe(() => a.GetSpecificAnnotation() as ICenterMark, null);
+            int n = cm is null || t is null ? 0 : Math.Max(1, Safe(() => cm.GroupCount, 1));
+            int got = 0;
+            for (int i = 0; i < n; i++)
+                if (Safe(() => ComArgs.Doubles((object?)cm!.GetPosition(i)), []) is { Length: >= 3 } p)
+                {
+                    var s = t!.ApplyPoint(Vec3.From(p));
+                    l.Add((s.X * 1000, s.Y * 1000));
+                    got++;
+                }
+            if (got == 0) unread++;
+        }
+        return (l, unread);
     }
 
     /// <summary>
@@ -2074,16 +2108,17 @@ public sealed partial class DrawingService(SwSession session)
     }
 
     /// <summary>
-    /// The full circles a view of a part draws seen face-on (the circle's axis along the sheet's normal): where drw_center_marks
-    /// can be expected to put a mark (S262). 0 when the view gives no edges (an assembly's are asked per component) or they
-    /// cannot be read.
+    /// The full circles a view of a part draws seen face-on (the circle's axis along the sheet's normal), their centres and radii
+    /// on the sheet (mm): where drw_center_marks can be expected to put a mark (S262). None when the view gives no edges (an
+    /// assembly's are asked per component) or they cannot be read.
     /// </summary>
-    private static int FaceOnCircles(IView v)
+    private static List<SheetCircle> FaceOnCircles(IView v)
     {
+        var n = new List<SheetCircle>();
         var xf = Safe(() => v.DrwModelToSheet(), []);
-        if (xf.Length < 13) return 0;
+        if (xf.Length < 13) return n;
         var t = new Xform(xf);
-        int n = 0;
+        var o = t.ApplyPoint(Vec3.Zero);
         foreach (var e in Safe(() => ComArgs.Objects<IEdge>((object?)v.GetVisibleEntities2(null, (int)swViewEntityType_e.swViewEntityType_Edge)).ToList(), []))
         {
             var cp = Safe(() => e.CurveParams(), []);
@@ -2092,7 +2127,11 @@ public sealed partial class DrawingService(SwSession session)
             if (Topology.CurveKind(c) != "circle") continue;
             var p = ComArgs.Doubles((object?)c!.CircleParams);
             if (p.Length < 7) continue;
-            if (Math.Abs(t.ApplyVector(Vec3.From(p, 3)).Normalized().Z) > 1 - 1e-6) n++;
+            var k = Vec3.From(p, 3);
+            if (Math.Abs(t.ApplyVector(k).Normalized().Z) <= 1 - 1e-6) continue;
+            var c0 = t.ApplyPoint(Vec3.From(p));
+            var rim = t.ApplyPoint(Perp(k.Normalized()) * p[6]) - o;
+            n.Add(new SheetCircle(c0.X * 1000, c0.Y * 1000, Math.Sqrt(rim.X * rim.X + rim.Y * rim.Y) * 1000));
         }
         return n;
     }

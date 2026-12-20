@@ -1739,6 +1739,33 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         }
     }
 
+    /// <summary>
+    /// S262: the warning of a long session's state fired on a view whose every hole was marked, every call, when some holes were
+    /// countersunk: the countersink's rim and the bore seen through it were counted as two circles against one mark.
+    /// </summary>
+    [Fact]
+    public async Task Countersunk_and_counterbored_holes_all_marked_give_no_restart_warning()
+    {
+        var (doc, path) = await BlockAsync("drw_marks_csk");
+        var pf = new PartFeatureService(S);
+        await pf.HoleAsync(new HoleRequest { Doc = doc, Points = [[-30, -15, 20], [-30, 15, 20]], Type = "countersink", Size = "M4", End = "through_all" });
+        await pf.HoleAsync(new HoleRequest { Doc = doc, Points = [[0, 0, 20]], Type = "counterbore", Size = "M4", End = "through_all" });
+        await pf.HoleAsync(new HoleRequest { Doc = doc, Points = [[30, 0, 20]], Type = "drill", DiameterMm = 6, End = "through_all" });
+        await Docs.SaveAsync(doc, "inPlace", null, false);
+        string drw = await DrawingAsync("drw_marks_csk");
+        var front = (await Drw.ViewsStandardAsync(path, ["front"], null, drw)).Views.Single().Name;
+
+        for (int call = 1; call <= 2; call++)
+        {
+            var r = await Drw.CenterMarksAsync([front], drw);
+            var v = r.Views.Single();
+            string seen = $"call {call}: added {r.Added}, before {v.Before}, after {v.After}, alreadyMarked {r.AlreadyMarked?.ToString() ?? "none"}; " +
+                          $"warnings [{string.Join(" | ", r.Warnings ?? [])}]";
+            Assert.True(v.After == 4, seen); // one mark per hole
+            Assert.False((r.Warnings ?? []).Any(w => w.Contains("restart SOLIDWORKS")), seen);
+        }
+    }
+
     // ------------------------------------------------------------------ drw_annotation_add
 
     private Task<DrwAnnotationResult> Annotate(string drw, string view, string kind, EntityRef? at, Func<DrwAnnotationRequest, DrwAnnotationRequest>? more = null)

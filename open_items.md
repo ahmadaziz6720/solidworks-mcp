@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S287 to S290.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S287 to S290.**
 Sorted 2026-12-21, the scenario test of group 7 on build `20261221-040058` (findings
 2026-12-21): S248, S260, S249, S247, S270, S198, S228, S223, S283, S239, S135, S136, S222, S284
 (met live in its own state), S285 and S286 (their points not probed held too) held and closed;
@@ -1467,7 +1467,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 7: full live tests and release (build: `20261221-040058`, tag build-20261221-040058 at 0645af3, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261221-040058`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 17 items of the group in Waiting name the build; release subagent Sonnet, 64k tokens, 1.5 min, 10 calls; live tests on 6348a0f started 2026-12-21 01:24 by `run-1127\group7-launch.ps1` through `Win32_Process.Create`, pid 15632, 1.86 GB free before, every class as group 6's list, output `group7.out.txt` with an `END` line, build `group7.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from a702291 on not pushed yet. **Live tests done on 6348a0f**, `END 0` 2026-12-21 03:53, 2 h 29 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 60/60, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed: the flake, as before), Drawing 70/70, Export 22/22 (S285's AP242 import held), M0 31/32 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 1/3 (two guard-stopped at about 0.4 GB free, each rerun alone after a restart and passed, the nonlinear one in 3 min), Template skipped 1; reruns in `group7.rerun.txt`; `docs/tools.md` regenerated in S270's and S135's steps. Next: the release)
 - [x] Group 7: scenario test, on build `20261221-040058` (session id: 00027b37-c9cb-498d-a179-20723914e7f3; launcher `run-1127\check7.ps1`, output `check7.out.txt`; 2.53 GB free, SOLIDWORKS pid 18052 started from its exe at 04.02; started 04:03 through `Win32_Process.Create`, launcher pid 11668, `EXIT 0` 04:13, 160 calls, entry 9507016; sixteen held, closed (S284 in its own state, met live); S262 did not hold (a false warning on marked countersunk holes), back to Open; S287 to S290 new, into group 7 again; the check opened a blank tab in the owner's Notepad window for S285 and left it; watcher ended once by Claude Code for low memory and started again; sort subagent default model 138k tokens, 4.5 min, 44 calls), its entry committed and sorted
 - Added 2026-12-21 by the sort of group 7's check: S262's fix did not hold on build `20261221-040058`; it is fixed again and group 7 built and checked again before group 8, as the run's rule has it. S287, S288, S289 and S290, small points of this group found by the same check, go into that round, since a build is made anyway (decided by the run, not the owner)
-- [ ] S262 again (2): committed
+- [x] S262 again (2): committed (circles grouped by centre; a mark's centre read from `ICenterMark.GetPosition`, as the annotation's position lies a radius off, which a first try's matching missed on every hole; a mark whose centre cannot be read covers a centre left; no description changed; default model, 159k tokens, 12.5 min, 72 calls)
 - [ ] S287: committed
 - [ ] S288: committed
 - [ ] S289: committed
@@ -4710,64 +4710,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - OPEN 2026-12-21
-
-Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
-points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
-repeats in one session the call added 0 on a plain hole seen face-on, with its hint and no
-error, and every call after it too; notes, tables and balloons went on. Not from S238's change:
-the same with the flag never set. A restart cures it. Bears on S92 and S109, states a long
-session falls into.
-
-Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
-Local, small. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Cause: not reproduced live, and not to be (a state a long session falls into, S92's and S109's family: it took about
-18 drawing tests and 12 repeats, ~30 drawings to reach); the call added 0 with `ok` and its generic hint. The hint
-names the long session only when the views show no holes, and a view with circles seen face-on that got no mark gave
-the same hint with nothing about the state.
-Fix: `CenterMarkRule.Judge` (`CenterMarkRule.cs`, interop-free, as S72's `MaterialDensity`): a view where the call
-added 0, with more full circles seen face-on than marks (`max(alreadyMarked, marks on it now)`), is named in a
-warning that says the circles carry no mark, that SOLIDWORKS may be in the state of a long session that stops
-adding center marks, and to save, restart SOLIDWORKS and repeat. `CenterMarksAsync` reads the face-on circles
-(`FaceOnCircles`: the view's visible edges, closed circles whose axis through the view's model-to-sheet transform
-lies along the sheet's normal) only for a view that got no mark, and calls the rule after S239's count. A view whose
-holes are all marked already (`alreadyMarked`, or the marks counted on it) gives no warning.
-Test before: unit `CenterMarkRuleTests` (new; the rule stubbed to return null, as the code had no rule) failed 2 of 4:
-"Assert.NotNull() Failure: Value is null" (`A_call_that_added_nothing_on_a_view_with_unmarked_face_on_circles_warns_and_names_the_restart`
-and `Only_the_views_left_bare_are_named_and_some_marked_holes_do_not_hide_an_unmarked_one`).
-Tests after: `CenterMarkRuleTests` 4/4; unit tests 528/528; the three `drw_center_marks` live tests 3/3, two of
-them with an added assertion that the call gives no "restart SOLIDWORKS" warning (a view of four marked holes; a view
-with no hole); `check_repo` ok. Probed live once, with the insert call skipped by a temporary switch (removed): the
-Ø20 hole's view, its own mark deleted, gave "added no mark on 'Drawing View1' (1 face-on, 0 marked) ...", so
-`FaceOnCircles` reads the circle.
-Made stricter: `A_second_call_adds_no_second_mark_...` and `Center_marks_without_holes_add_none_...` assert no
-"restart SOLIDWORKS" warning where the holes are marked or absent.
-Decided 2026-12-21 by the run, not the owner: the rule warns, never refuses or retries, and compares the face-on
-circles with the marks on the view (not with `alreadyMarked` alone), because in the broken state a view with marks
-before it reports `alreadyMarked` 0 as well, and a boss's circle (no hole) can leave a view with fewer marks than
-circles: the wording says "if those are holes" and "may be in the state".
-Decided 2026-12-21 by the run, not the owner: an assembly view is not read (its edges are asked per component), so
-it gives no warning, because a count of 0 face-on circles cannot be told from an unread view.
-Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
-byte budget and a warning costs none of it.
-Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
-
-Failed 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 12):
-the warning fired falsely in a normal state, every call, on a 1:2 top view of a tray part with ten
-through holes (four plain, six countersunk) whose every hole had its mark (`before` 10, `after` 10,
-`alreadyMarked` 10; S239 held there): "drw_center_marks added no mark on 'Drawing View1' (16
-face-on, 10 marked), which show circular edges face-on that carry no mark. If those are holes,
-SOLIDWORKS may be in the state of a long session ...: save the open documents, restart SOLIDWORKS
-and repeat the call." The 16 are the four plain holes' top circles and the six countersunk holes'
-two concentric circles each (the countersink's rim and the bore seen through it): `FaceOnCircles`
-counts circles per edge, not per centre, so any countersunk or counterbored hole, or a through
-hole whose far circle shows, gives the warning, and the restart it names is wrong there.
-Decided 2026-12-21 by the run, not the owner: the face-on circles counted per centre (the concentric circles of one hole as one), and the warning only where a centre carries no mark, because a warning that names a restart on a view whose every hole is marked is a check that lies.
-
 ### S287 - `sheetmetal_edge_flange`'s profile check names its length dimension in a sketch that does not exist, reported `ok` - OPEN 2026-12-21
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
@@ -5424,3 +5366,93 @@ Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code; a cancelled call not reached (the check's client cannot cancel a call).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session whose client cancels a call waiting for its turn, or a `sw_connect {launch:true}`, because the check's client cannot cancel (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs` and `A_running_call_reads_that_its_caller_gave_up`, hold it meanwhile.
+
+### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
+points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
+repeats in one session the call added 0 on a plain hole seen face-on, with its hint and no
+error, and every call after it too; notes, tables and balloons went on. Not from S238's change:
+the same with the flag never set. A restart cures it. Bears on S92 and S109, states a long
+session falls into.
+
+Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
+Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: not reproduced live, and not to be (a state a long session falls into, S92's and S109's family: it took about
+18 drawing tests and 12 repeats, ~30 drawings to reach); the call added 0 with `ok` and its generic hint. The hint
+names the long session only when the views show no holes, and a view with circles seen face-on that got no mark gave
+the same hint with nothing about the state.
+Fix: `CenterMarkRule.Judge` (`CenterMarkRule.cs`, interop-free, as S72's `MaterialDensity`): a view where the call
+added 0, with more full circles seen face-on than marks (`max(alreadyMarked, marks on it now)`), is named in a
+warning that says the circles carry no mark, that SOLIDWORKS may be in the state of a long session that stops
+adding center marks, and to save, restart SOLIDWORKS and repeat. `CenterMarksAsync` reads the face-on circles
+(`FaceOnCircles`: the view's visible edges, closed circles whose axis through the view's model-to-sheet transform
+lies along the sheet's normal) only for a view that got no mark, and calls the rule after S239's count. A view whose
+holes are all marked already (`alreadyMarked`, or the marks counted on it) gives no warning.
+Test before: unit `CenterMarkRuleTests` (new; the rule stubbed to return null, as the code had no rule) failed 2 of 4:
+"Assert.NotNull() Failure: Value is null" (`A_call_that_added_nothing_on_a_view_with_unmarked_face_on_circles_warns_and_names_the_restart`
+and `Only_the_views_left_bare_are_named_and_some_marked_holes_do_not_hide_an_unmarked_one`).
+Tests after: `CenterMarkRuleTests` 4/4; unit tests 528/528; the three `drw_center_marks` live tests 3/3, two of
+them with an added assertion that the call gives no "restart SOLIDWORKS" warning (a view of four marked holes; a view
+with no hole); `check_repo` ok. Probed live once, with the insert call skipped by a temporary switch (removed): the
+Ø20 hole's view, its own mark deleted, gave "added no mark on 'Drawing View1' (1 face-on, 0 marked) ...", so
+`FaceOnCircles` reads the circle.
+Made stricter: `A_second_call_adds_no_second_mark_...` and `Center_marks_without_holes_add_none_...` assert no
+"restart SOLIDWORKS" warning where the holes are marked or absent.
+Decided 2026-12-21 by the run, not the owner: the rule warns, never refuses or retries, and compares the face-on
+circles with the marks on the view (not with `alreadyMarked` alone), because in the broken state a view with marks
+before it reports `alreadyMarked` 0 as well, and a boss's circle (no hole) can leave a view with fewer marks than
+circles: the wording says "if those are holes" and "may be in the state".
+Decided 2026-12-21 by the run, not the owner: an assembly view is not read (its edges are asked per component), so
+it gives no warning, because a count of 0 face-on circles cannot be told from an unread view.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
+byte budget and a warning costs none of it.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Failed 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 12):
+the warning fired falsely in a normal state, every call, on a 1:2 top view of a tray part with ten
+through holes (four plain, six countersunk) whose every hole had its mark (`before` 10, `after` 10,
+`alreadyMarked` 10; S239 held there): "drw_center_marks added no mark on 'Drawing View1' (16
+face-on, 10 marked), which show circular edges face-on that carry no mark. If those are holes,
+SOLIDWORKS may be in the state of a long session ...: save the open documents, restart SOLIDWORKS
+and repeat the call." The 16 are the four plain holes' top circles and the six countersunk holes'
+two concentric circles each (the countersink's rim and the bore seen through it): `FaceOnCircles`
+counts circles per edge, not per centre, so any countersunk or counterbored hole, or a through
+hole whose far circle shows, gives the warning, and the restart it names is wrong there.
+Decided 2026-12-21 by the run, not the owner: the face-on circles counted per centre (the concentric circles of one hole as one), and the warning only where a centre carries no mark, because a warning that names a restart on a view whose every hole is marked is a check that lies.
+Cause of the failure: `FaceOnCircles` counted a view's face-on circles per edge and the rule compared that count with the
+number of marks, so a countersunk hole (the countersink's rim and the bore), a counterbored one (two or three circles) or
+a through hole whose far circle shows counted two or more against its one mark. Comparing positions instead met a second
+fault, found by probe: a center mark's `IAnnotation.GetPosition` is not its centre but one radius of the marked circle off
+it (2.25, 4.0 and 3.0 mm for a Ø4.5 bore, a Ø8 counterbore and a Ø6 drill, all one way); `ICenterMark.GetPosition(0)` is
+the hole's centre in model coordinates, which mapped through the view meets the circles' centres on the sheet exactly
+(`docs/solidworks-api-notes.md`, *Center marks*).
+Fix: `CenterMarkRule` takes each face-on circle's centre and radius on the sheet (`SheetCircle`, from `FaceOnCircles`)
+and where the view's marks stand (`CenterMarkCentres`: `ICenterMark.GetPosition(i)` for each mark of a group, through
+the model-to-sheet transform); it groups concentric circles (centres within 0.05 mm on the sheet) as one hole, counts a
+centre marked when a mark lies within half its smallest circle of it, and warns only for a view that got no mark and has
+a centre with no mark on it, as "'Drawing View1' (4 hole centre(s) face-on, 1 with no mark)". A mark whose position cannot
+be read covers one centre left, so it never makes the warning. S239's `alreadyMarked` is unchanged (its own positions).
+Test before: unit `CenterMarkRuleTests`, on the rule as built ported to the new record (circles per edge against the marks'
+count), failed 4 of 7: `Countersunk_holes_two_circles_on_one_centre_each_with_their_marks_give_no_warning` and
+`A_through_hole_whose_far_circle_shows_and_a_counterbore_count_as_one_centre_each` "Assert.Null() Failure: Value is not
+null"; `A_mark_off_every_hole_does_not_cover_an_unmarked_one` "Assert.NotNull() Failure: Value is null";
+`Only_the_views_left_bare_are_named_...` "Assert.Contains() Failure: Sub-string not found". Live
+`DrawingLiveTests.Countersunk_and_counterbored_holes_all_marked_give_no_restart_warning` (new: a block with two M4
+countersunk, one M4 counterbored and one Ø6 drilled hole, all through, its front view, `drw_center_marks` called twice)
+failed: "call 1: added 0, before 4, after 4, alreadyMarked 4; warnings [drw_center_marks added no mark on 'Drawing View1'
+(7 face-on, 4 marked), ... restart SOLIDWORKS and repeat the call.]".
+Tests after: `CenterMarkRuleTests` 8/8 (one more: an unread mark); unit tests 540/540; the four `drw_center_marks` live
+tests 4/4 (the new one, `Center_marks_mark_the_hole_in_the_front_view`, `Center_marks_without_holes_add_none_...`,
+`A_second_call_adds_no_second_mark_...`); `check_repo` ok. Probed live with the insert call skipped by a temporary switch
+(removed): one of the four marks deleted gave "(4 hole centre(s) face-on, 1 with no mark)", all four marked gave no warning.
+Made stricter: a mark that stands where no hole is no longer covers a hole with none (was: counts compared).
+Decided 2026-12-21 by the run, not the owner: a mark's centre is read from `ICenterMark.GetPosition`, not the annotation's
+position, because the annotation's lies a radius off the centre and matched nothing; a mark whose centre cannot be read
+covers a centre left, because an unread mark is not a missing one and the warning must not fire on a reading gap.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (the warning's wording only).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
