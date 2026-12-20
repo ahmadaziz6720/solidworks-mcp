@@ -1411,8 +1411,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 6 again (2): scenario test, on build `20261220-121503` (session id: 38acc7e9-212a-46ff-912d-ae2e3eace1cb; launcher `run-1127\check6b.ps1`, output `check6b.out.txt`; 2,84 GB free, SOLIDWORKS pid 14956 started from its exe at 12.13; started 12:16, launcher pid 3156, `EXIT 0` 12:21, 42 calls, entry 18cc427; S275 and S282 held, closed; S286 new (two more messages calling a reopened part the user's), into group 7; sort subagent default model), its entry committed and sorted
 - Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it. Stopped 2026-12-20 12:30 with group 6 done: its second build `20261220-121503` checked, S275 and S282 closed; next step S248
 - [x] S248: committed (the blank measured along its largest face's longest edge and across it by `GetExtremePoint`, the DXF along its longest solid line, as SOLIDWORKS writes a tilted blank turned; a thickness not the sheet's now a warning; sheetmetal_flatten's description changed, shorter, `docs/tools.md` regenerated; default model, 191k tokens, 11 min, 79 calls; a702291)
-- [x] S260: committed (an edge asked for still in place after the fillet fails the call and rolls it back, naming each edge left and its body, warning 13 alone too; a face bounded by the edge alone measured across its rim; no description changed; default model, 171k tokens, 9.5 min, 74 calls)
-- [ ] S234: committed
+- [x] S260: committed (an edge asked for still in place after the fillet fails the call and rolls it back, naming each edge left and its body, warning 13 alone too; a face bounded by the edge alone measured across its rim; no description changed; default model, 171k tokens, 9.5 min, 74 calls; b83683c)
+- [x] S234: probed (not reproduced: three builds of the finding's cove boss each rounded the 5 mm stretch alone, -1.073 mm³ exact; parked until met again, decided by the run; no code changed; default model, 133k tokens, 4 min, 60 calls)
 - [ ] S249: probed
 - [ ] S247: committed
 - [ ] S270: committed
@@ -4486,7 +4486,7 @@ Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", poi
 up to `20261218-122110`: `asm_interference` called a subassembly stale after a save and a forced
 rebuild; only a close and reopen cleared it.
 
-### S234 - `feature_fillet` with `propagate:false` rounds a longer edge than the one picked - OPEN 2026-12-12
+### S234 - `feature_fillet` with `propagate:false` rounds a longer edge than the one picked - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-11 ("edge breaks on
 a printed bracket", point 2), build `20261130-090728`. A concave round made as an extruded boss
@@ -4506,6 +4506,21 @@ zero-width strip a fillet cannot roll on). Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`, three builds of the case as described,
+each a concave cove boss R (= the plate's thickness) whose arc meets the plate's flat top
+exactly on its outer edge, the cove/front edge collinear with a plain 5 mm stretch: (1) a plate
+3 thick under a wall, cove R3 over 25 of its 30 mm; (2) the same 2 thick, cove R2; (3) a plate 35
+long, wall and cove R3 in one profile over 30 mm, the plain stretch beyond the wall. In each, R1
+with `propagate:false` on the 5 mm stretch alone came back -1.073 mm³, exactly (1 - π/4)·5: the
+stretch picked and no more. The cove stretch alone rounded too (-4.157 over 25 mm, -4.858 over
+30), where the finding's failed with the tangent-joint hint. Not reproduced: the finding's
+part differs in a way its description does not give; no fix made. The step's warning (the new
+face's extent along the edge against the edge picked) has no case that fails to test it on.
+Decided 2026-12-20 by the run, not the owner: parked until met again, not closed, because the
+finding's part rounded wrong and a session that meets it again can keep the part for a test;
+the run's rule that a test not failing closes its point would drop a fault seen once, as S109
+was parked for the same reason.
 
 ### S235 - No tool reads what the user has selected in SOLIDWORKS - OPEN 2026-12-12
 
