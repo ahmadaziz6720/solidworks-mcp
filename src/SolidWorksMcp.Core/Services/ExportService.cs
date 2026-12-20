@@ -880,7 +880,7 @@ public sealed class ExportService(SwSession session)
     /// copy (PDF, DXF; with or without export data), its update stamp unchanged; a save clears it. A drawing that was clean
     /// before the export, that the server owns and may save in place, is saved again so it reads as it was: its file then
     /// holds what the server's own save wrote, nothing more. Any other (the user's, opened read-only) keeps the flag, which
-    /// the read call names (S251). Null when nothing was saved.
+    /// the read call names (S251) and this result's check says (S282). Null when the flag is not set or the save failed.
     /// </summary>
     private static string? SaveAgain(SwContext ctx, IModelDoc2 d)
     {
@@ -888,9 +888,11 @@ public sealed class ExportService(SwSession session)
         {
             if (!d.GetSaveFlag()) return null;
             string path = DocumentRegistry.SafePath(d);
-            if (ctx.Documents.Find(d) is not { Class: DocClass.Owned, ReadOnly: false } || OpenService.SafeReadOnly(d) ||
-                path.Length == 0 || !File.Exists(path))
-                return null;
+            var entry = ctx.Documents.Find(d);
+            // S282: a flag the export set and this server may not clear is said in the result, with why.
+            if (OwnerWording.WhyNotSavedAgain(entry?.Class.ToString().ToLowerInvariant() ?? "foreign",
+                    entry is { ReadOnly: true } || OpenService.SafeReadOnly(d), path.Length > 0 && File.Exists(path)) is { } why)
+                return OwnerWording.FlagLeftByExport(why);
             int e = 0, w = 0;
             if (!d.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref e, ref w) || e != 0 || d.GetSaveFlag())
             {

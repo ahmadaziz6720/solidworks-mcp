@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S282 to S284.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S283, S284.**
 Sorted 2026-12-20, the scenario test of group 6 on build `20261220-085932` (findings
 2026-12-20, its second entry): S267, S271, S272, S81, S251, S139, S276, S277, S193, S274, S281
 and S279 (on its own test) held and closed; S231, S273, S189, S280, S278, S236 and S240 checked
@@ -1391,8 +1391,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 6: full live tests and release (build: `20261220-085932`, tag build-20261220-085932 at 0059f68, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-085932`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 20 items of the group in Waiting name the build; release subagent Sonnet, 64k tokens, 2 min, 9 calls); live tests on d3e2c39 started 2026-12-20 06:54 by `run-1127\group6-launch.ps1` through `Win32_Process.Create`, pid 18204, 2.40 GB free before, every class as group 5's list, output `group6.out.txt` with an `END` line, build `group6.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from fed0646 on not pushed yet. **Live tests done on d3e2c39**, `END 0` 2026-12-20 08:56, 2 h: SketchEdit 103/103, PartFeature 61/61, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 52/52, Reference 52/52, Modelling 11/11, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart 08:58 and passed: a flake, as before), Drawing 66/66, Export 22/22, M0 31/32 (`Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`, S276's 36-document test, stopped by the memory guard, rerun alone after a restart 08:57 and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 12/12, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; `docs/tools.md` regenerated in S149 (b)'s step. Next: the release
 - [x] Group 6: scenario test, on build `20261220-085932` (session id: 9379e6e1-fd91-4735-814f-bae0ec34d82e; launcher `run-1127\check6.ps1`, output `check6.out.txt`; started 09:01, launcher pid 9088, stopped 8 s in by the 5-hour usage limit (`EXIT 1`), resumed 09:21 by `-Resume` after its reset, launcher pid 7976; 3,02 GB free, SOLIDWORKS pid 17268 started from its exe at 08.58; `EXIT 0` 09:30, 123 calls, entry 82bc5e8; twelve held, closed (S279 on its own test); S231, S273, S189, S280, S278, S236 and S240 not reached, kept Waiting for the first session that meets their state; S275 did not hold (its paging warning fires on a healthy SOLIDWORKS), back to Open; S282 new, into group 6 again; S283 and S284 new, into group 7; S176 met again; sort subagent default model 163k tokens, 5 min, 36 calls), its entry committed and sorted
 - Added 2026-12-20 by the sort of group 6's check: S275's fix did not hold on build `20261220-085932`; it is fixed again and group 6 built and checked again before group 7, as the run's rule has it. S282, three wordings of this group's items found by the same check, goes into that round, since a build is made anyway (decided by the run, not the owner)
-- [x] S275 again (2): committed (the warning only under 1 GB free, the trimmed share named inside it; the page-fault rate not read honestly (soft faults counted, hard ones need ETW); default model, 106k tokens, 6 min, 50 calls)
-- [ ] S282: committed
+- [x] S275 again (2): committed (the warning only under 1 GB free, the trimmed share named inside it; the page-fault rate not read honestly (soft faults counted, hard ones need ETW); default model, 106k tokens, 6 min, 50 calls; 33e34ac)
+- [x] S282: committed (a `ReopenedOutsideFrom` field never cleared, so the refusal says why each time; the export's reason for any drawing it may not save; documents the server loaded counted apart in `moreOpen`'s note; Sonnet, 155k tokens, 9 min, 85 calls)
 - [ ] Group 6 again (2): full live tests and release (build: )
 - [ ] Group 6 again (2): scenario test (session id: ), its entry committed and sorted
 - Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it
@@ -4882,20 +4882,6 @@ Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line d
 guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
 (`## Run 2026-11-27`).
 
-### S282 - Messages of group 6's fixes that misname a document's owner or leave a flag unsaid: `NOT_OWNED` after S193's case, a read-only drawing's PDF export, `sw_status`'s `moreOpen` note - OPEN 2026-12-20
-
-**Results worded wrong.** Sorted out of the entry of 2026-12-20 (the scenario test of group 6,
-build `20261220-085932`), point 6. Three small wordings of items closed that day:
-(a) S193: after an owned part was closed and opened again outside this server, the `NOT_OWNED`
-refusal of a write said "a document this server did not create or open" of one it had created;
-the warning on `doc_activate` said it right ("was closed and opened again outside this server").
-(b) S139: `model_export` to PDF of a drawing opened read-only set its save flag with nothing in
-the export's own checks; only the lists named it (`doc_list`, the close message).
-(c) S276: `sw_status`'s note "2 more open (the user's, saved)" counted the two parts that this
-server's own read-only open of an assembly loaded.
-Of group 6's kind (`SwContext.cs`, `ExportService.cs`, `ListTrim.cs`). Local.
-Decided 2026-12-20 by the run, not the owner: each worded as the record says it is, because a message that misnames a document's owner is a result reported wrong.
-
 ### S283 - A feature made while another configuration is active comes in suppressed in one set to suppress new features: `feature_extrude` `ok` and no word - OPEN 2026-12-20
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
@@ -5628,3 +5614,59 @@ still not made live (it needs a machine short of memory); the unit test holds it
 Made stricter: none; a warning that said SOLIDWORKS was paged out on a healthy one is gone.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
+
+### S282 - Messages of group 6's fixes that misname a document's owner or leave a flag unsaid: `NOT_OWNED` after S193's case, a read-only drawing's PDF export, `sw_status`'s `moreOpen` note - BUILT 2026-12-20, proof: the scenario test of the group 6 build
+
+**Results worded wrong.** Sorted out of the entry of 2026-12-20 (the scenario test of group 6,
+build `20261220-085932`), point 6. Three small wordings of items closed that day:
+(a) S193: after an owned part was closed and opened again outside this server, the `NOT_OWNED`
+refusal of a write said "a document this server did not create or open" of one it had created;
+the warning on `doc_activate` said it right ("was closed and opened again outside this server").
+(b) S139: `model_export` to PDF of a drawing opened read-only set its save flag with nothing in
+the export's own checks; only the lists named it (`doc_list`, the close message).
+(c) S276: `sw_status`'s note "2 more open (the user's, saved)" counted the two parts that this
+server's own read-only open of an assembly loaded.
+Of group 6's kind (`SwContext.cs`, `ExportService.cs`, `ListTrim.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: each worded as the record says it is, because a message that misnames a document's owner is a result reported wrong.
+Cause: (a) `SwContext.Bind` worded the `NOT_OWNED` refusal as "a document this server did not create or open"
+whatever the document's history, and appended the "closed and opened again outside" note only while it was
+unsaid (`TakeReopenedNote` clears it once `doc_activate` has said it), so after `doc_activate` the refusal of an
+owned document read as the opposite of the record. (b) `ExportService.SaveAgain` returned nothing for a drawing it
+may not save again (opened read-only, the user's, adopted), so the export's checks were silent about the flag it had
+set. (c) `ListTrim.MoreOpenNote` called every counted document "the user's", though the references that a document
+opened by the server loaded are counted there too (`LoadedBy`).
+Fix: new interop-free `OwnerWording` (`NotOwned`, `WhyNotSavedAgain`, `FlagLeftByExport`). (a) `DocumentRegistry.Entry`
+gets `ReopenedOutsideFrom`, set with `ReopenedFrom` but never cleared; the refusal reads "'x' (D1) was closed and
+opened again outside this server, so it is foreign now, no longer owned: this server won't modify it." (adopted:
+"no longer adopted"), every time; a foreign document with no such history keeps its old words. (b) `SaveAgain` returns
+the check "left unsaved: SOLIDWORKS marked the drawing changed during the export (it does so for a detail view), with
+no change in it, and it was opened read-only, so this server cannot save it again, so it reads dirty" (other reasons:
+"it is the user's document, which an export does not save", "it has no file on disk to save to"). (c) `sw_status`
+counts the foreign saved documents that have a `LoadedBy` apart: "2 more open (loaded by this server with the
+documents it opened, saved): doc_list lists them.", or "5 more open (3 the user's, 2 loaded by this server with the
+documents it opened, saved): ..." beside the user's; the note with none loaded is as before. `docs/DESIGN.md` §3.3
+and §3.7.
+Decided 2026-12-20 by the run, not the owner: (a) keeps the reopened state beyond the first call that says it (a new
+entry field), because the refusal that follows `doc_activate`'s own warning is the case met, and the one-time note
+could not word it; (b) names the flag for every drawing the export leaves marked and the server may not save (the
+user's, adopted, no file), not only the read-only one, because the same silence misses them and the wording function
+takes the reason, for the same price; (c) counts as "loaded by this server" the foreign documents that carry a
+`LoadedBy` (set only by the server's own opening of a document that brought them in), because that is what the
+record says of them, and `moreOpen` stays the number of both.
+Test before: `M0LiveTests.A_handle_whose_document_was_closed_and_opened_again_outside_is_found_by_its_path_as_the_user_s`
+with the refusal's text asserted failed: "Assert.Contains() Failure: Sub-string not found. String: "'reopen.SLDPRT'
+(D1) is a document this server did"··· Not found: "closed and opened again outside this server"";
+`DrawingLiveTests.An_export_leaves_a_saved_drawing_clean_and_a_flag_it_cannot_clear_is_named` with the read-only
+export's checks asserted failed: "Assert.Contains() Failure: Filter not matched in collection Collection: ["new file
+written by this call (36077 bytes)", "%PDF-1.4 header", "%%EOF trailer"]";
+`DrawingLiveTests.Closing_a_drawing_names_what_solidworks_closed_with_it` with `sw_status`'s note asserted failed:
+"Assert.Contains() Failure: Sub-string not found. String: "1 more open (the user's, saved): doc_list lists th"···
+Not found: "loaded by this server"".
+Tests after: those three live tests 3/3, and live beside them 6/6 (`M0LiveTests`
+`Foreign_documents_are_read_only`, `Status_lists_the_server_s_and_the_unsaved_documents_and_counts_the_rest`,
+`Dirty_reads_unsaved_changes_made_through_another_process`; `ExportLiveTests` `A_read_only_open_is_reported`,
+`A_read_only_document_that_got_dirty_closes_without_discard`, `Images_pdf_and_edrawings_are_written`); unit tests
+509/509 (new: `OwnerWordingTests`, `ListTrimTests.The_documents_this_server_loaded_are_not_called_the_user_s`);
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; three messages say what the record says.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

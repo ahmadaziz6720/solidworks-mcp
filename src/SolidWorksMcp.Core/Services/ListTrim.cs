@@ -37,9 +37,20 @@ public static class ListTrim
     public static bool Keeps((bool Owned, bool Dirty)? filter, bool foreign, bool dirty) =>
         filter is not { } f || (f.Owned && !foreign) || (f.Dirty && dirty);
 
-    /// <summary>sw_status's line for the documents it counts and does not list (null when it lists them all).</summary>
-    public static string? MoreOpenNote(int more) =>
-        more <= 0 ? null : $"{more} more open (the user's, saved): doc_list lists them.";
+    /// <summary>
+    /// sw_status's line for the documents it counts and does not list (null when it lists them all). <paramref name="loaded"/>
+    /// of the <paramref name="more"/> were loaded by this server (the components of an assembly it opened, a drawing's model),
+    /// the rest are the user's: S282, the note does not call the server's loads the user's.
+    /// </summary>
+    public static string? MoreOpenNote(int more, int loaded = 0)
+    {
+        if (more <= 0) return null;
+        loaded = Math.Clamp(loaded, 0, more);
+        string whose = loaded == 0 ? "the user's"
+            : loaded == more ? "loaded by this server with the documents it opened"
+            : $"{more - loaded} the user's, {loaded} loaded by this server with the documents it opened";
+        return $"{more} more open ({whose}, saved): doc_list lists them.";
+    }
 
     /// <summary>The first <see cref="FirstNames"/> of <paramref name="names"/>; null for none.</summary>
     public static IReadOnlyList<string>? First(IReadOnlyList<string> names) =>

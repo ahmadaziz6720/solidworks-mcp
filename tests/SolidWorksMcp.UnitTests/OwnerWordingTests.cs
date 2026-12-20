@@ -1,0 +1,48 @@
+using SolidWorksMcp.Core.Services;
+using Xunit;
+
+namespace SolidWorksMcp.UnitTests;
+
+/// <summary>S282: messages that say whose a document is, or why a save flag stays, say what the record says.</summary>
+public class OwnerWordingTests
+{
+    [Fact]
+    public void A_refusal_of_a_document_opened_again_outside_says_so_not_that_the_server_did_not_open_it()
+    {
+        string text = OwnerWording.NotOwned("part1.SLDPRT", "D1", "owned");
+        Assert.Equal("'part1.SLDPRT' (D1) was closed and opened again outside this server, so it is foreign now, no longer owned: " +
+                     "this server won't modify it.", text);
+        Assert.DoesNotContain("did not create or open", text);
+        Assert.Contains("no longer adopted", OwnerWording.NotOwned("a", "D2", "adopted"));
+    }
+
+    [Fact]
+    public void A_refusal_of_the_user_s_own_document_keeps_its_words()
+    {
+        Assert.Equal("'a.SLDPRT' (D3) is a document this server did not create or open, so it won't modify it.",
+            OwnerWording.NotOwned("a.SLDPRT", "D3", null));
+    }
+
+    [Theory]
+    // access, readOnly, file on disk, the reason's start (null: it may be saved again)
+    [InlineData("owned", true, true, "it was opened read-only")]
+    [InlineData("foreign", false, true, "it is the user's document")]
+    [InlineData("adopted", false, true, "it is the user's document")]
+    [InlineData("owned", false, false, "it has no file on disk")]
+    [InlineData("owned", false, true, null)]
+    public void Why_an_export_s_flag_stays(string access, bool readOnly, bool file, string? why)
+    {
+        string? got = OwnerWording.WhyNotSavedAgain(access, readOnly, file);
+        if (why is null) Assert.Null(got);
+        else Assert.StartsWith(why, got);
+    }
+
+    [Fact]
+    public void The_export_names_the_flag_it_left_and_why()
+    {
+        string text = OwnerWording.FlagLeftByExport(OwnerWording.WhyNotSavedAgain("owned", true, true)!);
+        Assert.StartsWith("left unsaved: SOLIDWORKS marked the drawing changed during the export", text);
+        Assert.Contains("opened read-only, so this server cannot save it again", text);
+        Assert.EndsWith("so it reads dirty", text);
+    }
+}

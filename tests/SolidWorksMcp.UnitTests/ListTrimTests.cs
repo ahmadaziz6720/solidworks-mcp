@@ -46,6 +46,17 @@ public class ListTrimTests
     }
 
     [Fact]
+    public void The_documents_this_server_loaded_are_not_called_the_user_s()
+    {
+        // S282: two parts that the server's own read-only open of an assembly loaded read "the user's".
+        Assert.Equal("2 more open (loaded by this server with the documents it opened, saved): doc_list lists them.",
+            ListTrim.MoreOpenNote(2, loaded: 2));
+        Assert.Equal("5 more open (3 the user's, 2 loaded by this server with the documents it opened, saved): doc_list lists them.",
+            ListTrim.MoreOpenNote(5, loaded: 2));
+        Assert.Equal("4 more open (the user's, saved): doc_list lists them.", ListTrim.MoreOpenNote(4, loaded: 0));
+    }
+
+    [Fact]
     public void Five_names_are_kept_of_a_long_list_and_a_short_one_whole()
     {
         Assert.Null(ListTrim.First([]));

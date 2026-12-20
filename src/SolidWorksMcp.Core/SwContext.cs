@@ -3,6 +3,7 @@ using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
 using SolidWorksMcp.Core.Documents;
 using SolidWorksMcp.Core.Prefs;
+using SolidWorksMcp.Core.Services;
 
 namespace SolidWorksMcp.Core;
 
@@ -111,9 +112,12 @@ internal sealed class SwContext
         if (Access == DocAccess.Write)
         {
             if (entry.Class == DocClass.Foreign)
+            {
+                entry.TakeReopenedNote(); // S282: the refusal says it, whether or not doc_activate did before
                 throw new SwException(ErrorCodes.NotOwned,
-                    $"'{entry.Title}' ({entry.Handle}) is a document this server did not create or open, so it won't modify it.{(entry.TakeReopenedNote() is string n ? " " + n : "")}",
+                    OwnerWording.NotOwned(entry.Title, entry.Handle, entry.ReopenedOutsideFrom),
                     "If the user asked you to edit it, call doc_activate with allowEdit=true first (a backup copy is made). Otherwise create your own with doc_new.");
+            }
             if (entry.ReadOnly && !options.ReadOnlyOk)
                 throw new SwException(ErrorCodes.NotOwned,
                     $"'{entry.Title}' ({entry.Handle}) was opened with readOnly, so this server won't modify it.",

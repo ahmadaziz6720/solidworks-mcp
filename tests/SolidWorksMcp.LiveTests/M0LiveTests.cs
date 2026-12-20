@@ -609,6 +609,10 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Contains(r.Warnings ?? [], w => w.Contains("opened again outside this server") && w.Contains("no longer owned"));
             var write = await Assert.ThrowsAsync<SwException>(() => new SketchService(S).StartAsync(doc, new EntityRef { Name = "top" }, false));
             Assert.Equal(ErrorCodes.NotOwned, write.Code);
+            // S282: the refusal says why it is foreign, after doc_activate said so already, not "did not create or open".
+            Assert.Contains("closed and opened again outside this server", write.Message);
+            Assert.Contains("no longer owned", write.Message);
+            Assert.DoesNotContain("did not create or open", write.Message);
             Assert.Equal(doc, (await docs.ActivateAsync(raw, false)).Document.Handle);
 
             Assert.Equal("adopted", (await docs.ActivateAsync(doc, allowEdit: true)).Document.Access);

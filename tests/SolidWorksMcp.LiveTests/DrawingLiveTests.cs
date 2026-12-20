@@ -233,6 +233,9 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal("foreign", part.Access);
         Assert.Equal(opened.Document.Handle, part.LoadedBy);
         Assert.Null(opened.Document.LoadedBy);
+        // S282: sw_status counts that part among the documents it does not list, and does not call it the user's.
+        var status = await new SessionService(S).StatusAsync();
+        Assert.Contains("loaded by this server", status.Note ?? "");
         var closed = await Docs.CloseAsync(opened.Document.Handle, save: false, discard: true);
         var empty = await Docs.CloseAsync((await Docs.NewAsync("drawing", "mmgs", null, $"drw_close_new_{Guid.NewGuid().ToString("N")[..6]}")).Document.Handle,
             save: false, discard: true);
@@ -1106,6 +1109,9 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         var written = File.GetLastWriteTimeUtc(file);
         var pdf2 = await new ExportService(S).ExportAsync(new ExportRequest { Doc = o.Document.Handle, Path = Path.Combine(_dir, "drw_s139_ro.pdf") });
         Assert.DoesNotContain(pdf2.Details.Checks!, c => c.Contains("saved again", StringComparison.Ordinal));
+        // S282: the export's own result says it left the flag, and why.
+        Assert.Contains(pdf2.Details.Checks!, c => c.StartsWith("left unsaved", StringComparison.Ordinal) &&
+            c.Contains("opened read-only, so this server cannot save it again", StringComparison.Ordinal));
         l = await Listed(o.Document.Handle);
         Assert.True(l.Dirty);
         Assert.Contains("model_export", l.DirtyOnlyFrom ?? "");

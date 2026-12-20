@@ -96,6 +96,8 @@ internal sealed class DocumentRegistry
         /// rebuilt entry's differs (null otherwise); cleared once a call has said so.
         /// </summary>
         public string? ReopenedFrom { get; set; }
+        /// <summary>S282: as <see cref="ReopenedFrom"/>, but never cleared: why a write is refused (NOT_OWNED) says it for good.</summary>
+        public string? ReopenedOutsideFrom { get; set; }
         /// <summary>What doc_list and sw_status report: owned | adopted | foreign, or readOnly.</summary>
         public string Access => ReadOnly ? "readOnly" : Class.ToString().ToLowerInvariant();
 
@@ -256,7 +258,7 @@ internal sealed class DocumentRegistry
         foreach (var old in reopened)
         {
             var e = Seen(old.Doc, old.Handle, old.Path);
-            if (e.Access != old.Access) e.ReopenedFrom = old.Access;
+            if (e.Access != old.Access) e.ReopenedFrom = e.ReopenedOutsideFrom = old.Access;
             _entries[_entries.IndexOf(old)] = e;
         }
         if (Target is not null && !open.Holds(Target)) Target = null;

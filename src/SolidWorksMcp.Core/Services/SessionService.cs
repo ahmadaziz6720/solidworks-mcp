@@ -56,7 +56,7 @@ public sealed class StatusResult : ToolResult
     public string? TargetDocument { get; init; }
     /// <summary>The server's documents and the unsaved ones, in full (S149 b); the rest are counted in <see cref="MoreOpen"/>.</summary>
     public IReadOnlyList<DocInfo>? Documents { get; init; }
-    /// <summary>Open documents not in <see cref="Documents"/>: the user's, saved (S149 b). doc_list lists them.</summary>
+    /// <summary>Open documents not in <see cref="Documents"/>: saved, the user's or loaded by this server with a document it opened (S149 b, S282). doc_list lists them.</summary>
     public int? MoreOpen { get; init; }
     public string? OpenSketch { get; init; }
     public IReadOnlyList<JournalRow>? PendingPreferenceRestores { get; init; }
@@ -176,7 +176,10 @@ public sealed class SessionService(SwSession session)
                 var active = ctx.ActiveDocOrNull;
                 // S149 (b): the server's documents and the unsaved ones in full, the rest (the user's, saved) counted.
                 var infos = DocumentService.Infos(ctx, docs, active, (Owned: true, Dirty: true));
-                string? more = ListTrim.MoreOpenNote(docs.Count - infos.Count);
+                // S282: of the ones counted, those this server loaded (references of a document it opened) are not the user's.
+                var listedHandles = infos.Select(i => i.Handle).ToHashSet();
+                int loaded = docs.Count(d => ctx.Documents.Track(d) is { LoadedBy: not null } e && !listedHandles.Contains(e.Handle));
+                string? more = ListTrim.MoreOpenNote(docs.Count - infos.Count, loaded);
                 var target = ctx.Documents.Target;
                 string? sketch = null;
                 if (active?.SketchInEdit() is ISketch s) sketch = ((IFeature)s).Name;

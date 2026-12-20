@@ -167,7 +167,8 @@ MCP client (Claude Code / Desktop / …)
   warning. That share alone never warns: with memory free, Windows trims an idle process's working set and nothing pages
   (S275). The rule is `SessionNotes.MemoryWarning`.
 - **`sw_status` lists the server's documents and the unsaved ones** (owned, adopted, readOnly, or dirty) in full and
-  counts the rest (`moreOpen`, the user's saved documents; `doc_list` lists them): with 36 to 190 documents loaded the
+  counts the rest (`moreOpen`, saved documents: the user's, and the ones this server loaded with a document it opened,
+  which the note counts apart, S282; `doc_list` lists them): with 36 to 190 documents loaded the
   whole list was 20 000 to 60 000 characters a call. `doc_list {filter: owned | dirty | owned,dirty}` keeps the same
   ones and gives `total`; `asm_component_list {name, unconstrained}` keeps a name prefix and the components not fully
   constrained (`matched`); `leftDirtyForeign` (`doc_rebuild`, `asm_interference`) names the first five and
@@ -281,7 +282,7 @@ call. They come back in `warnings[]`.
   `dirtyOnlyFrom` (`doc_list`, `sw_status`, a document result) and in `doc_close`'s text, while the document stays dirty
   and its stamp reads so; a write of the server's drops the name, and `vba_run` never gives it. A drawing with a detail
   view is marked changed by every export (S139): `model_export` saves an owned drawing that was clean before it again in
-  place, and names the flag on any other (in a drawing the name says an edit since is not ruled out, as a drawing's edits
+  place, and names the flag on any other, in the export's own checks too with why it stays (S282; in a drawing the name says an edit since is not ruled out, as a drawing's edits
   leave its stamp as it was); a cut-list table names the flag it sets on its weldment part.
 - **Persistence.** The registry is persisted per SolidWorks session (`registry-<swPid>-<swStartTicks>.json`), so a
   restarted server re-claims what it created.
@@ -289,7 +290,7 @@ call. They come back in `warnings[]`.
   its path (or, unsaved, its title) is open is found again by that, `doc_activate` and a `doc` handle included, and keeps
   its handle (S193). The rest of its entry is rebuilt as for a document first seen: the user's opening is foreign, unless
   it is a part an owned assembly loaded from a file the server owned; `doc_activate`, or a write refused `NOT_OWNED`,
-  says once what it was.
+  says what it was (the refusal each time, S282: "closed and opened again outside this server", not "did not create or open").
 - **Undo.** `doc_undo` is allowed only when the document's update stamp still equals the one recorded after the server's
   last write, and only up to the number of server operations since then. Each mutating tool is wrapped in a named undo
   object (to verify live). Refused in drawings (`NOT_SUPPORTED`): there most changes leave the update stamp as it was,
