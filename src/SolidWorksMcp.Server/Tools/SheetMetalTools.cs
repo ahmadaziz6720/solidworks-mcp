@@ -106,18 +106,18 @@ public sealed class SheetMetalTools(SwSession session)
         }, cancellationToken), progress, "sheetmetal_hem", faceDetail);
 
     [McpServerTool(Name = "sheetmetal_bend", Title = "Sheet-metal sketched bend", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Sketched bend: bends the sheet along a line across its face (model mm; the tool sketches it), the fixedAt side " +
-                 "staying put (default: the larger side). Verified: the volume kept and the bent side reaching about length x " +
-                 "sin(angle) off the face; else rolled back.")]
+    [Description("Sketched bend: bends the sheet along a line across its face (model mm; the tool sketches it), folding out of " +
+                 "that face, away from the material; the fixedAt side stays (default: the larger). Verified: volume kept, the " +
+                 "bent side reaching about length x sin(angle) off the face; else rolled back.")]
     public Task<string> SheetMetalBend(
         IProgress<ProgressNotificationValue> progress,
         [Description("Bend line start on the sheet's face, [x,y,z] mm.")] double[] fromMm,
         [Description("Bend line end, [x,y,z] mm.")] double[] toMm,
-        [Description("A point on the face on the side that stays put; default: the larger side.")] double[]? fixedAtMm = null,
+        [Description("A point on the side that stays (default: the larger).")] double[]? fixedAtMm = null,
         [Description("Bend angle in degrees (0 to 180).")] double angleDeg = 90,
         [Description("Bend radius in mm (default: the sheet's).")] double? radiusMm = null,
         [Description("centerline | material_inside (default) | material_outside | bend_outside")] string? position = null,
-        [Description("Bend to the other side of the sheet.")] bool flip = false,
+        [Description("Fold the other way.")] bool flip = false,
         [Description(KeepDesc)] bool keepOnFailure = false,
         [Description("true: newFaces in full.")] bool faceDetail = false,
         [Description(DocDesc)] string? doc = null,

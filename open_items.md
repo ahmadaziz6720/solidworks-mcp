@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S270, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1414,9 +1414,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S260: committed (an edge asked for still in place after the fillet fails the call and rolls it back, naming each edge left and its body, warning 13 alone too; a face bounded by the edge alone measured across its rim; no description changed; default model, 171k tokens, 9.5 min, 74 calls; b83683c)
 - [x] S234: probed (not reproduced: three builds of the finding's cove boss each rounded the 5 mm stretch alone, -1.073 mm³ exact; parked until met again, decided by the run; no code changed; default model, 133k tokens, 4 min, 60 calls; d71a15a)
 - [x] S249: probed (found: the profile was four lines with no relations; its base line's ends now coincident with the edge's vertices, the sides perpendicular, the far side parallel, its length dimensioned, and the result says the flange follows the edge, or warns where the sketch is not fully defined or SOLIDWORKS draws the profile; no description changed; default model, 179k tokens, 8.5 min, 88 calls; 0297ce1)
-- [x] S247: committed (the three growth checks read the faces on surfaces the part lacked before (`SurfaceKey`), the smallest reach off the sheet face per edge, the bend's off the face's plane at the bend line; the edge flange's edges resolved again per API variant (`ENTITY_STALE` after a rollback); the bend's hint names `flip:true` and `fixedAtMm`; a rollback leaves folders and system nodes out of "Rollback incomplete"; sheetmetal_edge_flange's and sheetmetal_miter_flange's descriptions reworded, shorter, `docs/tools.md` regenerated; one SOLIDWORKS restart for S92's state; default model, 241k tokens, 17.5 min, 123 calls)
+- [x] S247: committed (the three growth checks read the faces on surfaces the part lacked before (`SurfaceKey`), the smallest reach off the sheet face per edge, the bend's off the face's plane at the bend line; the edge flange's edges resolved again per API variant (`ENTITY_STALE` after a rollback); the bend's hint names `flip:true` and `fixedAtMm`; a rollback leaves folders and system nodes out of "Rollback incomplete"; sheetmetal_edge_flange's and sheetmetal_miter_flange's descriptions reworded, shorter, `docs/tools.md` regenerated; one SOLIDWORKS restart for S92's state; default model, 241k tokens, 17.5 min, 123 calls; 468a3d8)
 - Added 2026-12-20 on the owner's word ("pindah sesi pas subagent yang sekarang beres"): this session stops after S247; the next session goes on from S270. Group 7's commits from a702291 on not pushed yet (pushed at its release)
-- [ ] S270: committed
+- [x] S270: committed (drawn with `AddToDB` on, its ends read back after the bend, a warning per end moved; the snap reach follows the zoom (0.5 mm snapped on a 500 x 300 plate, not on 50 x 30); it folds out of the line's face, away from the material; sheetmetal_bend's description changed, 5 bytes shorter, `docs/tools.md` regenerated; default model, 152k tokens, 11 min, 94 calls)
 - [ ] S198: committed
 - [ ] S228: committed
 - [ ] S223: committed
@@ -4817,27 +4817,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - OPEN 2026-12-19
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-19 ("an unattended
-run of four days", point 2), builds up to `20261218-122110`; S140's fault (closed: `sketch_add`
-warns of a point the solve moved) through another tool, and S80 (b)'s merge. `sheetmetal_bend`
-moved its line's start onto the part's origin, 0.26 mm away, with a coincident relation, and
-reported `ok`: three bends 0.26 mm off. It also snapped to a vertex 0.4 to 0.6 mm away, the fold
-then up to 1 mm off under a generic `VERIFY_FAILED`. Workaround: a blank vertex exactly on the
-bend line, or the line redrawn in the bend's sketch with its ends fixed. The side it folds to
-follows the material, not the sketch normal, which the description does not say.
-
-Proposed: the bend line's ends compared with where the solved sketch has them and a warning
-naming the relation when one moved (S140's check), or no relation to an origin or vertex the
-line was not on; a clause in the description on the side it folds to. Local. Not decided.
-Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
-plan's, as items added to a run in progress (`backlog:plan`), not yet written.
-Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line drawn with
-`AddToDB` on so nothing snaps, and its ends read back with a warning (S140's check) as a
-guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
-(`## Run 2026-11-27`).
-
 ### S283 - A feature made while another configuration is active comes in suppressed in one set to suppress new features: `feature_extrude` `ok` and no word - OPEN 2026-12-20
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
@@ -5801,5 +5780,68 @@ before it, the cut list read metres and equations were refused, S92's state),
 `docs/tools.md` regenerated (the two descriptions and the stamp).
 Made stricter: the reach is read on the flange's or leg's own faces, so a wall or leg that does
 not reach is refused even where the box grew for another reason; a rollback names what it left.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-19 ("an unattended
+run of four days", point 2), builds up to `20261218-122110`; S140's fault (closed: `sketch_add`
+warns of a point the solve moved) through another tool, and S80 (b)'s merge. `sheetmetal_bend`
+moved its line's start onto the part's origin, 0.26 mm away, with a coincident relation, and
+reported `ok`: three bends 0.26 mm off. It also snapped to a vertex 0.4 to 0.6 mm away, the fold
+then up to 1 mm off under a generic `VERIFY_FAILED`. Workaround: a blank vertex exactly on the
+bend line, or the line redrawn in the bend's sketch with its ends fixed. The side it folds to
+follows the material, not the sketch normal, which the description does not say.
+
+Proposed: the bend line's ends compared with where the solved sketch has them and a warning
+naming the relation when one moved (S140's check), or no relation to an origin or vertex the
+line was not on; a clause in the description on the side it folds to. Local. Not decided.
+Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
+plan's, as items added to a run in progress (`backlog:plan`), not yet written.
+Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line drawn with
+`AddToDB` on so nothing snaps, and its ends read back with a warning (S140's check) as a
+guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
+(`## Run 2026-11-27`).
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: a 50 x 30 x 2 plate whose edge z = 0 runs
+through the origin, bent along x = 0.26: `ok`, the line read back on x = 0, its start coincident
+with the origin and its end at the edge's midpoint (a midpoint relation), vertical. On the 50 x 30
+plate a line ending 0.26 mm from a corner was snapped onto it; 0.5 mm from a corner did not snap
+there, but did on a 500 x 300 plate: SOLIDWORKS' snap reach follows the view's zoom. The fold
+side: a line on the top face (sheet below it) folded up, one on the bottom face folded down, and
+on a plate thickened along the base sketch's normal (sheet above the top plane) a line on its
+bottom face folded down, against that normal: the bend folds out of the face the line is on, away
+from the material (the bend sketch's own normal), whatever the base sketch's normal.
+Cause: the line was drawn with inference on (`CreateLine` with `AddToDB` off), so an end near the
+origin or a vertex was snapped onto it with a relation; nothing read the line back.
+Fix: the line is drawn with `AddToDB` on, as `drw_view_section` draws its line, and its ends are
+read back from the bend sketch after the bend against `fromMm` and `toMm` (`SketchDrift.BendLine`,
+interop-free, to sketch_add's merge tolerance, S140's check): a check "the bend line's ends where
+asked", else a warning naming each end moved, where to and how far. The description says the
+bend folds out of that face, away from the material (`flip` "Fold the other way."); paid for by
+trimming `fixedAtMm`'s and `flip`'s lines and its own wording, within the catalog's budget.
+Decided 2026-12-20 by the run, not the owner: the read-back is a warning, not a failure, as the
+owner's answer gives it, because with inference off nothing moved in the tests, and S140's check
+is a warning too; it is read inside the verify, so its check is listed with the others.
+Decided 2026-12-20 by the run, not the owner: the vertex test uses a 500 x 300 plate, because the
+snap reach follows the zoom and 0.5 mm did not snap on the 50 x 30 plate.
+Test before: live `BodySheetMetalLiveTests.A_bend_line_starting_near_the_origin_stays_where_it_was_asked`
+failed on the code before: "no end of the bend line at [0,26, 0, 0]: nearest 0,26 mm off (ends
+[0, 0, 0] [0, 0, -30])"; `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked` failed: "no
+end of the bend line at [249,5, 0, 150]: nearest 0,5 mm off (ends [80, 0, -150] [250, 0, 150])".
+Tests after: the two passed; live 9/9 with them: `BodySheetMetalLiveTests`
+`Sketched_bend_across_the_plate_lifts_the_moving_side`,
+`A_second_bend_back_toward_the_first_leg_is_checked_on_the_bent_leg`,
+`Cut_list_of_a_bent_plate_gives_its_blank_thickness_and_bend_count`,
+`Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`; `AssemblyLiveTests`
+`Release_package_writes_a_step_per_model_the_drawing_pdf_the_flat_dxf_and_the_bom`;
+`DrawingLiveTests` `Flat_pattern_view_draws_the_blank_of_a_bent_sheet`;
+`ContractTests.Tool_catalog_follows_the_conventions`; unit tests 521/521 (new:
+`SketchDriftTests.A_bend_line_moved_onto_the_origin_names_its_end_and_how_far`);
+`--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok. `docs/tools.md` regenerated (the
+description and the stamp).
+Made stricter: the bend line's ends are read back after every bend, and one not where it was
+asked is named.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

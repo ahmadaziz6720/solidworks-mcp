@@ -775,6 +775,61 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains(l.Verified.Checks!, c => c.StartsWith("the bent side reaches", StringComparison.Ordinal)); // about 50 x sin 105° = 48.3
     }
 
+    /// <summary>S270: the bend sketch's line ends in model mm, read back from the sketch after the bend.</summary>
+    private async Task<double[][]> BendLineEndsAsync(string doc, string sketch)
+    {
+        var info = await Ed.InfoAsync(doc, sketch);
+        var line = Assert.Single(info.Segments);
+        var f = info.Frame!;
+        double[] Model(double[] p) => [.. Enumerable.Range(0, 3).Select(i => f.OriginMm[i] + p[0] * f.XAxis[i] + p[1] * f.YAxis[i])];
+        return [Model(line.StartMm!), Model(line.EndMm!)];
+    }
+
+    private static void AssertEndAt(double[][] ends, double[] want)
+    {
+        double gap = ends.Min(e => Math.Sqrt(Enumerable.Range(0, 3).Sum(i => (e[i] - want[i]) * (e[i] - want[i]))));
+        Assert.True(gap < 1e-3, $"no end of the bend line at [{string.Join(", ", want)}]: nearest {gap:0.######} mm off " +
+                                $"(ends {string.Join(" ", ends.Select(e => "[" + string.Join(", ", e.Select(v => v.ToString("0.######"))) + "]"))})");
+    }
+
+    [Fact]
+    public async Task A_bend_line_starting_near_the_origin_stays_where_it_was_asked()
+    {
+        // S270: a 50 x 30 x 2 plate whose edge z = 0 runs through the origin (x in [-25, 25], z in [-30, 0]), bent along
+        // x = 0.26. The line's start was moved onto the origin with a coincident relation (its end onto the edge's midpoint),
+        // the fold 0.26 mm off, reported ok.
+        string doc = await NewPartAsync("bend_near_origin");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Corners = [[-25, 0, 0], [25, 0, -30]] }]);
+        await Sk.FinishAsync(doc);
+        await Sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 2, BendRadiusMm = 1 });
+        var r = await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [0.26, 0, 0], ToMm = [0.26, 0, -30], FixedAtMm = [-12, 0, -15] });
+        var ends = await BendLineEndsAsync(doc, r.ConsumedSketch!);
+        AssertEndAt(ends, [0.26, 0, 0]);
+        AssertEndAt(ends, [0.26, 0, -30]);
+        Assert.Equal(0.26, r.Model.Box!.Max[0], 0.01); // the fixed side ends at the line (material inside)
+        Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("bend line", StringComparison.Ordinal));
+        Assert.Contains("the bend line's ends where asked", r.Verified.Checks!);
+    }
+
+    [Fact]
+    public async Task A_bend_line_ending_near_a_vertex_stays_where_it_was_asked()
+    {
+        // S270: on a 500 x 300 x 2 plate, a slanted line from the edge z = -150 to the edge z = 150 ending 0.5 mm short of the
+        // corner (250, 0, 150): its end was snapped onto the corner, the fold off. SOLIDWORKS' snap reach follows the view's
+        // zoom, so the part is large (on the 50 x 30 plate 0.5 mm did not snap, 0.26 mm did).
+        string doc = await NewPartAsync("bend_near_vertex");
+        await RectangleSketchAsync(doc, 500, 300);
+        await Sk.FinishAsync(doc);
+        await Sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 2, BendRadiusMm = 1 });
+        var r = await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [80, 0, -150], ToMm = [249.5, 0, 150], FixedAtMm = [-100, 0, 0] });
+        var ends = await BendLineEndsAsync(doc, r.ConsumedSketch!);
+        AssertEndAt(ends, [80, 0, -150]);
+        AssertEndAt(ends, [249.5, 0, 150]);
+        Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("bend line", StringComparison.Ordinal));
+        Assert.Contains("the bend line's ends where asked", r.Verified.Checks!);
+    }
+
     [Fact]
     public async Task Cut_list_of_a_bent_plate_gives_its_blank_thickness_and_bend_count()
     {

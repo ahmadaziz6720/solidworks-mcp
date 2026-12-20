@@ -112,16 +112,21 @@ public sealed partial class SheetMetalService
         if (sm.ActiveSketch is not ISketch sketch)
             throw new SwException(ErrorCodes.FeatureFailed, $"No sketch opened on {rf.Label}.");
         string sketchName = ((IFeature)sketch).Name;
+        bool addToDb = sm.AddToDB;
         try
         {
             var m2s = new Xform(ComArgs.Doubles((object?)sketch.ModelToSketchTransform.ArrayData));
             var sa = m2s.ApplyPoint(a);
             var sb = m2s.ApplyPoint(b);
+            // S270: no inference, so no relation to the origin or a vertex near an end (seen: 0.26 and 0.5 mm away, the fold
+            // moved with it, reported ok); the ends are read back after the bend (BendLineChecked).
+            sm.AddToDB = true;
             if (sm.CreateLine(sa.X, sa.Y, 0, sb.X, sb.Y, 0) is null)
                 throw new SwException(ErrorCodes.FeatureFailed, "The bend line could not be drawn.");
         }
         finally
         {
+            sm.AddToDB = addToDb;
             sm.InsertSketch(true);
         }
         d.ClearSelection2(true);
@@ -141,10 +146,34 @@ public sealed partial class SheetMetalService
         d.ClearSelection2(true);
 
         var o = BodyKit.Verify(ctx, d, before, BendSpec,
-            (main, after, checks) => BendIntent(main, shape, before, after, mid, n, moving, Units.Rad(q.AngleDeg), t, r, checks), q.KeepOnFailure, api,
+            (main, after, checks) =>
+            {
+                BendLineChecked(ctx, d, sketchName, a, b, checks);
+                return BendIntent(main, shape, before, after, mid, n, moving, Units.Rad(q.AngleDeg), t, r, checks);
+            }, q.KeepOnFailure, api,
             "The line must cross the sheet's face from edge to edge (or end on its edges), away from other bends. A side that folds into " +
             "the part: flip:true folds it to the other side of the sheet; fixedAtMm on the other side keeps that side instead.", guessedType: true);
         return Result(ctx, d, o, ReadSheet(SheetMetalFeature(d)), sketchName, [rf.Info("face")]);
+    }
+
+    /// <summary>
+    /// S270: the bend line's ends read back from its sketch after the bend, against where they were asked: a check when
+    /// both are there, else a warning naming each end that moved and how far (S140's check, to sketch_add's tolerance).
+    /// </summary>
+    private static void BendLineChecked(SwContext ctx, IModelDoc2 d, string sketchName, Vec3 a, Vec3 b, List<string> checks)
+    {
+        if (EntityResolver.FeatureByName(d, sketchName)?.GetSpecificFeature2() is not ISketch sk ||
+            sk.Segments().OfType<ISketchLine>().FirstOrDefault() is not ISketchLine line ||
+            line.SkStart() is not ISketchPoint ps || line.SkEnd() is not ISketchPoint pe)
+        {
+            ctx.Warn($"The bend line's ends could not be read back from '{sketchName}'; not checked where they were asked.");
+            return;
+        }
+        var s2m = SketchService.SketchToModel(sk);
+        var start = s2m.ApplyPoint(new Vec3(ps.X, ps.Y, ps.Z));
+        var end = s2m.ApplyPoint(new Vec3(pe.X, pe.Y, pe.Z));
+        if (SketchDrift.BendLine(a, b, start, end, SketchService.MergeTol) is { } moved) ctx.Warn(moved);
+        else checks.Add("the bend line's ends where asked");
     }
 
     /// <summary>

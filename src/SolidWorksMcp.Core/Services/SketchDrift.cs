@@ -68,6 +68,26 @@ internal static class SketchDrift
                "height driven apart later conflict. For a rectangle that may change shape, draw it a closed polyline.";
     }
 
+    /// <summary>
+    /// S270: sheetmetal_bend's warning for a bend line whose ends are not where they were asked (model m), or null: each
+    /// asked end against the nearer end of the line read back after the bend, one farther than <paramref name="tolM"/> moved
+    /// (S140's check). Seen live with inference on: a start 0.26 mm from the origin moved onto it, an end 0.5 mm from a
+    /// corner onto the corner.
+    /// </summary>
+    public static string? BendLine(Vec3 from, Vec3 to, Vec3 start, Vec3 end, double tolM)
+    {
+        var moved = new List<string>();
+        foreach (var (label, p) in new[] { ("fromMm", from), ("toMm", to) })
+        {
+            var near = start.DistanceTo(p) <= end.DistanceTo(p) ? start : end;
+            double gap = near.DistanceTo(p);
+            if (gap > tolM) moved.Add($"{label} [{Fmt([p.X, p.Y, p.Z])}] to [{Fmt([near.X, near.Y, near.Z])}] ({Mm(gap)} mm)");
+        }
+        return moved.Count == 0 ? null
+            : $"The bend line is not where it was asked: SOLIDWORKS moved {string.Join(", ", moved)}, and the bend with it. " +
+              "Delete the bend (feature_delete) and draw it again, or fix the line in its sketch (sketch_edit).";
+    }
+
     /// <summary>What a listed relation relates: "midpoint: Line3 end, a model edge" → ["Line3 end", "a model edge"].</summary>
     internal static List<string> Tokens(string relation)
     {

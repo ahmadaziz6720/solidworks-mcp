@@ -90,4 +90,17 @@ public class SketchDriftTests
         Assert.Null(SketchDrift.SquareEqual("entities[0] (rectangle)", "rectangle", null));
         Assert.Null(SketchDrift.SquareEqual("entities[0] (polygon)", "polygon", ["equal: Line1, Line2"]));
     }
+
+    [Fact]
+    public void A_bend_line_moved_onto_the_origin_names_its_end_and_how_far()
+    {
+        // S270, as read live: the line asked at x = 0.26 from the edge through the origin came back on x = 0, its end drawn first.
+        Vec3 from = new(0.26e-3, 0, 0), to = new(0.26e-3, 0, -0.03);
+        string? w = SketchDrift.BendLine(from, to, new Vec3(0, 0, -0.03), Vec3.Zero, Tol);
+        Assert.StartsWith("The bend line is not where it was asked: SOLIDWORKS moved fromMm [0.26, 0, 0] to [0, 0, 0] (0.26 mm), " +
+                          "toMm [0.26, 0, -30] to [0, 0, -30] (0.26 mm), and the bend with it.", w);
+        Assert.Null(SketchDrift.BendLine(from, to, to, from, Tol)); // drawn either way round
+        Vec3 a = new(0.08, 0, -0.15), b = new(0.2495, 0, 0.15); // an end 0.5 mm from the corner, snapped onto it
+        Assert.Contains("moved toMm [249.5, 0, 150] to [250, 0, 150] (0.5 mm), and", SketchDrift.BendLine(a, b, a, new Vec3(0.25, 0, 0.15), Tol));
+    }
 }
