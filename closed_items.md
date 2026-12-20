@@ -9427,6 +9427,1006 @@ Local: on `sw2023`, in build `20261220-121503`. Upstream: not yet decided.
 
 Held 2026-12-20: the scenario test of build `20261220-121503` (findings 2026-12-20, points 2 to 4): (a) a part made by `doc_new`, saved, then closed and opened again by another COM client: `prop_set` `NOT_OWNED` "'…' (D3) was closed and opened again outside this server, so it is foreign now, no longer owned: this server won't modify it.", the same words on two more `prop_set` after `doc_activate`; (b) a drawing with a detail view opened read-only, `model_export` to PDF: its checks hold "left unsaved: SOLIDWORKS marked the drawing changed during the export (it does so for a detail view), with no change in it, and it was opened read-only, so this server cannot save it again, so it reads dirty", `doc_list`'s `dirtyOnlyFrom` and the close message agreeing; (c) the same drawing just opened read-only, its part loaded with it: `sw_status` `moreOpen` 1, note "1 more open (loaded by this server with the documents it opened, saved): doc_list lists them.", and `doc_list` giving the part `loadedBy` the drawing. Two more messages in (a)'s case still call the document the user's (`doc_activate` without `allowEdit`, `doc_close`'s refusal): S286 (point 5).
 
+### S248 - `sheetmetal_flatten` gives a tilted flat's size and thickness from the axis-aligned box, reported `ok` - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a welded tube
+frame", point 10) and 2026-12-16 ("a sheet-metal console", point 1; "a read-only check of a
+finished drum", point 1; "a second read-only check", point 2), build `20261214-135811`. A sheet
+of 1.2 mm on a tilted plane: `flatSizeMm` 586.99 x 142.92 and `thicknessMm` 48.2 for a blank of
+586.99 x 150.11; on others a "thickness" of 8.5, 16 and 125 beside `sheet.thicknessMm` 1.2. A
+check line says only that the flat may lie skew. Three parts could not be read for their blank.
+
+Proposed: the size measured in the flat's own plane, the thickness the sheet's. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
+to `20261218-122110`: a tilted base plate's flat read with a thickness of 14 to 125.
+
+Cause: `sheetmetal_flatten` took the flat's size from the two largest extents of the part's
+axis-aligned box (`GetBodyBox`, a loose bound) and its thickness from the smallest, so a flat
+lying skew to the model's axes read the box. `sheetmetal_export_flat` measured the blank the
+same way (a folded tilted plate: no size to compare), and its DXF check compared the file's own
+x and y extents, while SOLIDWORKS writes a tilted blank turned in the file: probed 2026-12-20 on
+2023 SP3, a 200 x 100 blank on a plane at 30 deg written 223.205 x 186.603, turned 30 deg.
+Fix: `FlatFrame` (new, interop-free): N the normal of the largest planar face of the solid
+bodies, U its longest straight edge made normal to N, V = N x U. `SheetMetalService.MeasureFlat`
+reads the bodies' extents along U, V and N by `IBody2.GetExtremePoint`. `sheetmetal_flatten`
+gives the size along U and V, longer first, and the thickness along N, with the check "flat: A x
+B mm in its own plane, as thin as the sheet"; a thickness not the sheet's is a warning that it is
+not one flat sheet, so its size is not the blank's (was a check line "the flat may lie skew"); no
+planar face or no extremes read: a warning and no size. The export's blank (`FlatSizeNow`, also
+`model_export_all`'s flat DXF) is measured the same way. `DxfReader` notes the longest solid
+line in ENTITIES (not dashed, not on a BEND layer); when it lies skew to x and y it reads the
+file again along it (`AlignedDeg`, `AlignedSize` in the result's `dxf`; arcs' and ellipses'
+extremes along the turned axes), and the export's check compares that, with a check line naming
+the angle. `sheetmetal_flatten`'s description: "the blank's size in its own plane (mm)" for
+"(two largest box extents, mm)".
+Decided 2026-12-20 by the run, not the owner: `thicknessMm` stays the extent measured across the
+flat's plane, not the SheetMetal feature's thickness copied, because a copy would make the check
+against the sheet always pass; a flat of more bodies, or one not unfolded, reads thicker and the
+warning says so.
+Decided 2026-12-20 by the run, not the owner: the DXF is measured along its longest solid line,
+because that is how the model's flat is measured (its largest face's longest edge), so the two
+compare like for like; a blank with two equally long edges in different directions may be
+measured along different ones in the model and the file, and then warns.
+Test before: live `BodySheetMetalLiveTests.Flatten_and_export_measure_a_tilted_flat_in_its_own_plane`
+(a 1.2 plate of 200 x 100 on a three-point plane through x at 30 deg to the top plane, flattened,
+then folded, saved and exported to DXF) failed on the code before: "Assert.Equal() Failure: Values
+are not within tolerance 0,001, Expected: 100, Actual: 87,20254" (the box's 200 x 87.2, 51.04
+thick).
+Tests after: that test passed (flat 200 x 100, 1.2 thick, "as thin as the sheet"; the DXF's
+223.205 x 186.603 measured 200 x 100 along its line at 30 deg, "= the flat blank"); live 10/10
+with it: `BodySheetMetalLiveTests` `Flatten_and_fold_switch_the_flat_pattern_and_report_the_blank`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`, `Flatten_rejects_a_part_without_sheet_metal`,
+`Export_flat_dxf_of_the_saved_plate_is_the_50x30_blank`, `Export_flat_dwg_has_a_dwg_header`,
+`Export_flat_refuses_an_unsaved_part_an_existing_file_and_other_formats`,
+`Miter_flange_on_one_edge_adds_the_wall_and_the_bend_exactly`,
+`Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`, and
+`AssemblyLiveTests.Release_package_writes_a_step_per_model_the_drawing_pdf_the_flat_dxf_and_the_bom`;
+unit tests 513/513 (new: `FlatFrameTests` 3,
+`DxfReaderTests.A_blank_written_turned_is_measured_along_its_longest_solid_line`);
+`--check-catalog` ok (165 tools, 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions`
+1/1; `check_repo` ok.
+Made stricter: a flat whose thickness across its plane is not the sheet's is a warning (was a
+check line); a DXF whose longest line lies skew is measured along it (was: on the file's axes,
+a warning for a tilted blank).
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
+decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 1): a 200 x 100 x 1.2 base flange on a three-point plane through x at 30° to the top plane (model box 200 x 51.04 x 87.2): `sheetmetal_flatten` gave `flatSizeMm` [200, 100] and `thicknessMm` 1.2, "flat: 200 x 100 mm in its own plane, as thin as the sheet"; folded and saved, `sheetmetal_export_flat`'s DXF 186.603 x 223.205 on the file's axes, "the DXF's geometry lies turned 60°; measured along its longest line", `alignedSize` [200, 100] "= the flat blank".
+
+### S260 - `feature_fillet` on edges of several bodies rounds one body and reports success - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-16 ("a sheet-metal
+console", point 4), build `20261214-135811`. One body rounded, `error 13
+(swFeatureErrorFilletNoEdge)` among the warnings and a third of the volume; `feature_chamfer` in
+the same case is refused and rolled back. One feature a body holds. (b) On every rim of a plain
+disc it warns "0 mm wide ... the round reaching 6 mm into it", wrongly (S124's warning, closed).
+
+Proposed: refused as the chamfer is, naming the bodies, when an edge asked for has no round; (b)
+the width of a disc's face read across it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: two 40 x 40 x 10 blocks as two bodies,
+R2 on one top edge of each in one call: `ok`, `Fillet1` with warning 13, the volume down by one
+edge's round (34.336 mm³); the rounded body renamed `Fillet1`, the other kept its name and the
+edge asked for on it, same id, in place.
+Cause: (a) SOLIDWORKS rounds the edges of one body and leaves the rest with warning 13, which
+`FeatureVerifier` reports as a warning only, and the fillet's own check (a round face of the
+radius) holds on the body rounded. (b) S124's width of a face beside the edge is the farthest
+point of its boundary from the edge; a disc's flat face is bounded by the rim alone, so it read 0.
+Fix: (a) `feature_fillet` (constant) reads each edge asked for before the call (persistent
+reference, middle, body name); after it, an edge whose reference still resolves to an edge with
+the same middle got no round, and the call fails `VERIFY_FAILED` and rolls back, naming each such
+edge with its body and, when another body's edges were rounded, that body and the way: "edge E2
+(body 'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: one fillet
+rounds the edges of one body here, so round 'Boss-Extrude2', 'Boss-Extrude1' in a call each".
+Warning 13 with every edge rounded fails too, naming the warning. The message is
+`FilletOverflow.NoRound` (interop-free). (b) A face whose boundary lies on the edge alone is read
+across: half the farthest distance between its boundary points (`FilletOverflow.Across`), 40 for
+a disc of R40.
+Decided 2026-12-20 by the run, not the owner: an edge is unrounded when its persistent reference
+still resolves to an edge with the same middle (within 1e-9 m), not by a new face beside it,
+because the probe showed the edge left in place and a rounded edge cannot keep its middle; the
+warning 13 alone fails too, as the step says, because it names an edge left unrounded.
+Decided 2026-12-20 by the run, not the owner: the face bounded by the edge alone is read across
+its boundary points (half the farthest distance), not by sampling its inside, because it is the
+smaller change and exact for a disc; for another such face it can read wider, so warn less.
+Test before: live `ModellingLiveTests.A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded`
+(the probe's two blocks, then each body rounded in a call of its own) failed on the code before:
+"Assert.Throws() Failure: No exception was thrown"; live
+`ModellingLiveTests.A_fillet_on_the_rim_of_a_plain_disc_does_not_warn_of_a_face_0_mm_wide` (R6 on
+the rim of a disc R40, 10 high) failed: "Assert.DoesNotContain() Failure: Filter matched in
+collection".
+Tests after: both passed; live 20/20 with them: `ModellingLiveTests`
+`A_fillet_whose_round_reaches_past_the_faces_it_blends_warns_naming_them_and_an_ordinary_one_does_not`,
+`A_fillet_that_stops_where_its_edge_ends_tangent_to_one_not_in_the_call_names_that_joint`;
+`M0LiveTests` `Convex_fillet_removes_the_analytic_volume`,
+`Concave_fillet_adds_the_analytic_volume`,
+`Point_on_a_corner_is_ambiguous_and_listing_pick_points_resolve_back`,
+`An_edge_id_listed_before_a_cut_split_it_is_refused_stale`, `Queries_with_expect_guard_the_count`;
+`FeatureManagementLiveTests` `Feature_info_reads_the_extrude_and_fillet_definitions`,
+`Sketch_finish_names_a_feature_the_redrawn_sketch_left_with_a_rebuild_warning`,
+`Feature_delete_of_a_fillet_restores_the_volume`,
+`Feature_delete_refuses_a_parent_with_children_and_the_dry_run_matches_the_delete`,
+`Feature_delete_of_a_feature_with_its_child_in_the_same_list_removes_both`,
+`Suppress_and_unsuppress_round_trip_with_previous_states`,
+`Rollback_to_the_extrude_hides_the_fillet_and_end_restores_it`, `Undo_after_a_fillet_removes_it`;
+`PartFeatureLiveTests` `The_model_box_after_round_faces_is_the_body_s_extremes`,
+`Body_list_gives_the_same_box_as_the_model`; `ReferenceLiveTests`
+`Compare_with_a_saved_copy_finds_nothing_then_the_deeper_block_and_the_new_fillet`; unit tests
+515/515 (new: `FilletJointsTests` 2); `check_repo` ok. No tool description changed.
+Made stricter: a constant fillet that leaves an edge asked for unrounded, or carries warning 13,
+fails and rolls back (was `ok` with the warning).
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
+decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 2): (a) two 40 x 40 x 10 blocks as two bodies, R2 on one top edge of each in one call: `VERIFY_FAILED` "edge E8 (body 'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: ... round 'Boss-Extrude2', 'Boss-Extrude1' in a call each", rolled back; one call per body: -34.336 mm³ each; (b) R6 on the rim of a disc R40 x 10: -1876.616 mm³, no warning. The refusal ends with the generic radius hint, not its own cause: S290 (a).
+
+### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a read-only
+check of a large assembly", point 16) and 2026-12-16 ("a turned and drilled tube", point 8;
+"fixes to sheet-metal parts", point 2), build `20261214-135811`. `sheetmetal_edge_flange`'s
+profile sketches carry no relations: a base made wider per configuration left the flanges at
+their old length, the rebuild clean, the volume 73 514.7 against about 92 242; another width
+change failed them (error 51). Workaround: a dimension on each flange sketch's end, set per
+configuration. A base's segments deleted and drawn again broke the flanges on them, and no tool
+re-points one.
+
+Proposed: a probe of relating the profile's ends to the edge's as the flange is made, so it
+follows; else the result says it does not follow. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
+to `20261218-122110`: a flange's profile not tied to its edge, so a sheet part could not take a
+second set of sizes.
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: a 100 x 40 x 2 sheet from a dimensioned
+rectangle, an edge flange of 20 on the 100 edge (made from `InsertSketchForEdgeFlange`'s sketch),
+then the base's width set to 140: the volume grew 3184 mm³, the base's 40 x 40 x 2 alone; the
+flange stayed 100. Its profile sketch held 4 lines and no relation (under defined). The same flange
+with its base line's two ends made coincident with the edge's end vertices, the sides
+perpendicular to it, the far side parallel and one side dimensioned 20 (fully defined): the base
+made 140 grew 4731.3 = 3200 + 0.4 x the flange's 3828.3, and made 60 read 4800 + 0.6 x 3828.3.
+The way is found.
+Cause: `sheetmetal_edge_flange` drew its profile with `AddToDB` on, four lines at exact
+coordinates and no relation to the edge, so nothing tied the flange's width to the edge's.
+Fix: `SheetMetalService.TieProfile` (new), run on each profile `DrawProfile` draws, in both
+sketch variants: the base line's ends coincident with the edge's end vertices (matched by
+position), the two sides perpendicular to it, the far side parallel, and the flange length as a
+dimension on one side (`InputDimValOnCreate` off for the call). Tied when the sketch reads fully
+defined with that dimension; the result then has the check "profile tied to the edge's end
+vertices, fully defined, so it follows the edge when the base changes size; its length:
+D1@Sketch9" (its sketch's name). Not tied (a relation not taken, or the variant without a
+profile sketch, whose profile SOLIDWORKS draws): a warning that the profile keeps its length
+along the edge when the base changes size, naming the edge and why.
+Decided 2026-12-20 by the run, not the owner: the profile is made fully defined (sides
+perpendicular, far side parallel, its length dimensioned), not only its two ends related, because
+the fully defined status is what the tool reads back as the proof, and the length dimension is
+the handle a configuration sets (the workaround's); ends alone leave the far corners to the
+solver.
+Decided 2026-12-20 by the run, not the owner: the variant without profile sketches warns that its
+profile is not tied, because this tool neither draws nor checks that profile, so a check would
+not be true.
+Decided 2026-12-20 by the run, not the owner: no tool description changed, because the check and
+the warning are in the result, which costs nothing of the catalog's budget.
+Test before: live `BodySheetMetalLiveTests.Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`
+(the probe's sheet, the flange's volume read, the base's width set to 140, the volume change
+expected 3200 + 0.4 x the flange's) failed on the code before: "Assert.Equal() Failure: Values
+are not within tolerance 0,5, Expected: 4731,3276000000005, Actual: 3184".
+Tests after: that test passed (with the check "follows the edge"); live 6/6 with it:
+`BodySheetMetalLiveTests` `Edge_flange_20mm_on_the_30mm_edge_adds_about_length_x_edge_x_thickness`,
+`Edge_flange_rejects_a_thickness_edge_a_plain_part_and_a_zero_length`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`,
+`Flatten_and_export_measure_a_tilted_flat_in_its_own_plane`,
+`Flatten_and_fold_switch_the_flat_pattern_and_report_the_blank`; unit tests 515/515;
+`check_repo` ok. No tool description changed.
+Made stricter: an edge flange whose profile is not tied to its edge warns that it keeps its length
+(was `ok` with nothing said); its profile sketch is fully defined, with a length dimension.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
+decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 3): a 100 x 40 x 2 sheet from a dimensioned rectangle, an edge flange of 20 on a 100 edge (+3742.478 mm³), the check "profile tied to the edge's end vertices, fully defined ..."; the base's 100 set to 140: +4696.991 mm³ = 3200 + 0.4 x 3742.478, so the flange followed the edge. The check names its length dimension in a sketch that does not exist: S287 (point 7).
+
+### S247 - Right edge flanges and bends are refused: their checks read the whole part's box - CLOSED 2026-12-21
+
+Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 8) and 2026-12-16 ("a
+sheet-metal console", point 2; "a turned and drilled tube", point 7; "fixes to sheet-metal
+parts", point 1), build `20261214-135811`. `sheetmetal_edge_flange` whose flange lies inside the
+part's existing box: `VERIFY_FAILED` "the model grew 0 mm along the sheet normal, expected about
+20 mm", every time, the flange right to 0.15 mm3; every such call needed `keepOnFailure` and a
+volume read. `sheetmetal_bend` refused a second bend back toward the first leg ("reaches
+0.310938 mm ..., expected about 285.261678") and a 105 deg fold inward, both right to 0.001,
+with "Rollback incomplete: 1 new feature(s) remain" where `feature_list` showed none, and a hint
+naming "the other fixed side" where `flip` was the fix. Three times a valid edge gave
+`ENTITY_STALE` first. The check is in `SheetMetalService.cs`, `SheetMetalService.Bend.cs` and
+`SheetMetalService.Miter.cs`.
+
+Proposed: the growth measured on the new flange's or leg's own faces, not the part's box. Local.
+Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 1), builds up
+to `20261218-122110`: 7 of 9 right flanges in one part, the second of two symmetric bends and a
+U's second flange answered `VERIFY_FAILED` ("the model grew 0 mm", "reaches 0 mm farther off the
+face, expected about 17.06"), each kept by `keepOnFailure:true` and checked against a hand
+figure; once "Rollback incomplete: 1 new feature(s) remain" with none in the tree.
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: a 200 x 30 x 2 strip bent up at x = 50
+(the check "reaches 50.86"), then at x = -50 keeping the middle: `VERIFY_FAILED` "the part
+reaches 0 mm farther off the face, expected about 50 mm", rolled back cleanly; at 105 deg the same
+("expected about 48.3"). A sketched bend's result lists no new faces (its feature's `GetFaces` is
+empty). An edge flange of 20 on the strip's top edge between the legs: `VERIFY_FAILED` "the model
+grew 0 mm" with `keepOnFailure`, and without it `ENTITY_STALE` on each try: the first API variant
+failed its check and was rolled back, and the next one used the edge's object, stale since.
+"Rollback incomplete" was not met again (a failed bend after a cut list update rolled back clean).
+Cause: the growth was the part's box before and after along the sheet's normal, which does not
+move when the new wall or leg stays inside it; the edge flange's later variants used the edges
+resolved before the first variant's rollback.
+Fix: the three checks read the faces the feature made or moved: the faces after the call whose
+surface (plane, cylinder, cone, torus, sphere) matches none of the part's faces before it
+(`SurfaceKey`, interop-free; the surfaces read before the call), with the feature's own faces.
+An edge or miter flange: their reach along each edge's sheet-face normal from the edge, the least
+of the edges', in the same bounds as before ("the flange reaches 20 mm off the sheet face [0, 1,
+0] from its edge"); a bend: their reach off the face's plane at the bend line, either side ("the
+bent side reaches ..." as before). The edge flange resolves its edges again before each variant
+after the first. The bend's hint names `flip:true` for a side that folds into the part, and
+`fixedAtMm` on the other side. A rollback no longer counts a folder or system node left with a
+new id (`Tree.SystemTypes`: a cut-list folder SOLIDWORKS remakes, which `feature_list` does not
+show), and names the features left (`RollbackReport.Line`, interop-free).
+Decided 2026-12-20 by the run, not the owner: the new faces are told by their surface, not by the
+feature's `GetFaces`, because a sketched bend gives no faces and a flange's wall may lie on a
+surface the part had (its outer face on the old end face's plane); a face on such a surface is left
+out, which can only lower the reach read, so the check stays strict.
+Decided 2026-12-20 by the run, not the owner: a rollback leaves out folders and system nodes from
+"Rollback incomplete" and names what is left, because the case was not met again and those are the
+nodes `feature_list` hides; the deletion itself is unchanged, as every tool's rollback uses it.
+Decided 2026-12-20 by the run, not the owner: the edge flange's edges are resolved again before
+each later variant, because the stale edge hid the real failure behind `ENTITY_STALE`.
+Decided 2026-12-20 by the run, not the owner: the edge and miter flanges' descriptions say "the
+wall's reach off the face" for "the part grew (grown) toward the flange", because that is what is
+checked now; shorter, so within the catalog's budget.
+Test before: live `BodySheetMetalLiveTests.Edge_flanges_of_a_pan_s_second_pair_are_checked_on_their_own_faces`
+(a 50 x 30 x 2 sheet, flanges of 20 on both 30 edges, then on both 50 edges) failed on the code
+before: "An object used by this call no longer exists (its document was closed or rebuilt)";
+`A_second_bend_back_toward_the_first_leg_is_checked_on_the_bent_leg` (the probe's strip, at 90
+and 105 deg) failed: "'Sketched Bend2' doesn't match the request: the part reaches 0 mm farther
+off the face, expected about 50 mm"; `Miter_flange_lower_than_one_already_there_is_checked_on_its_own_faces`
+(a miter flange of 20 on one 50 edge, then of 10 on the other) failed: "'Miter Flange2' doesn't
+match the request: the model grew 0 mm along the sheet normal [0, 1, 0], expected about 10 mm".
+Tests after: the three passed; live 20/20 with them: `BodySheetMetalLiveTests`
+`Edge_flange_20mm_on_the_30mm_edge_adds_about_length_x_edge_x_thickness`,
+`Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`,
+`Edge_flange_rejects_a_thickness_edge_a_plain_part_and_a_zero_length`,
+`Sketched_bend_across_the_plate_lifts_the_moving_side`,
+`Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`,
+`Cut_list_of_a_bent_plate_gives_its_blank_thickness_and_bend_count` (after a SOLIDWORKS restart:
+before it, the cut list read metres and equations were refused, S92's state),
+`Miter_flange_on_one_edge_adds_the_wall_and_the_bend_exactly`,
+`Miter_flange_around_a_corner_bottom_edges_angles_and_positions`,
+`Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`,
+`Miter_flange_on_a_slanted_end_sketches_on_a_plane_normal_to_the_edge`,
+`Miter_flanges_on_bad_edges_or_parameters_are_refused`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`,
+`Flatten_and_export_measure_a_tilted_flat_in_its_own_plane`; `DrawingLiveTests`
+`Flat_pattern_view_draws_the_blank_of_a_bent_sheet`; rollbacks: `M0LiveTests`
+`A_boss_buried_in_the_body_is_rolled_back`, `ModellingLiveTests`
+`A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded`, `ConfigurationLiveTests`
+`Equation_set_of_a_global_that_gives_a_dimension_a_value_SOLIDWORKS_refuses_fails_and_is_rolled_back`;
+`ContractTests.Tool_catalog_follows_the_conventions`; unit tests 520/520 (new: `SurfaceKeyTests`
+3, `RollbackReportTests` 2); `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+`docs/tools.md` regenerated (the two descriptions and the stamp).
+Made stricter: the reach is read on the flange's or leg's own faces, so a wall or leg that does
+not reach is refused even where the box grew for another reason; a rollback names what it left.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
+decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 4): a 200 x 30 x 2 strip bent at x = 50, then at x = -50 keeping the middle: both "the bent side reaches 51.287611 mm" (the second one was refused before); an edge flange of 20 on the strip's edge between the two legs, inside the part's box: `ok` at the first try, "the flange reaches 20 mm off the sheet face", no `ENTITY_STALE`.
+
+### S270 - `sheetmetal_bend` moves its bend line's ends onto a nearby origin or vertex with a relation, reported `ok` - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-19 ("an unattended
+run of four days", point 2), builds up to `20261218-122110`; S140's fault (closed: `sketch_add`
+warns of a point the solve moved) through another tool, and S80 (b)'s merge. `sheetmetal_bend`
+moved its line's start onto the part's origin, 0.26 mm away, with a coincident relation, and
+reported `ok`: three bends 0.26 mm off. It also snapped to a vertex 0.4 to 0.6 mm away, the fold
+then up to 1 mm off under a generic `VERIFY_FAILED`. Workaround: a blank vertex exactly on the
+bend line, or the line redrawn in the bend's sketch with its ends fixed. The side it folds to
+follows the material, not the sketch normal, which the description does not say.
+
+Proposed: the bend line's ends compared with where the solved sketch has them and a warning
+naming the relation when one moved (S140's check), or no relation to an origin or vertex the
+line was not on; a clause in the description on the side it folds to. Local. Not decided.
+Decided 2026-12-19 by the owner: taken into the run of 2026-11-27; its group and step are the
+plan's, as items added to a run in progress (`backlog:plan`), not yet written.
+Decided 2026-12-19 by the owner (the run's fourth answer): both, the bend line drawn with
+`AddToDB` on so nothing snaps, and its ends read back with a warning (S140's check) as a
+guard; the description's clause on the fold side paid for by trimming. Group 7, after S247
+(`## Run 2026-11-27`).
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: a 50 x 30 x 2 plate whose edge z = 0 runs
+through the origin, bent along x = 0.26: `ok`, the line read back on x = 0, its start coincident
+with the origin and its end at the edge's midpoint (a midpoint relation), vertical. On the 50 x 30
+plate a line ending 0.26 mm from a corner was snapped onto it; 0.5 mm from a corner did not snap
+there, but did on a 500 x 300 plate: SOLIDWORKS' snap reach follows the view's zoom. The fold
+side: a line on the top face (sheet below it) folded up, one on the bottom face folded down, and
+on a plate thickened along the base sketch's normal (sheet above the top plane) a line on its
+bottom face folded down, against that normal: the bend folds out of the face the line is on, away
+from the material (the bend sketch's own normal), whatever the base sketch's normal.
+Cause: the line was drawn with inference on (`CreateLine` with `AddToDB` off), so an end near the
+origin or a vertex was snapped onto it with a relation; nothing read the line back.
+Fix: the line is drawn with `AddToDB` on, as `drw_view_section` draws its line, and its ends are
+read back from the bend sketch after the bend against `fromMm` and `toMm` (`SketchDrift.BendLine`,
+interop-free, to sketch_add's merge tolerance, S140's check): a check "the bend line's ends where
+asked", else a warning naming each end moved, where to and how far. The description says the
+bend folds out of that face, away from the material (`flip` "Fold the other way."); paid for by
+trimming `fixedAtMm`'s and `flip`'s lines and its own wording, within the catalog's budget.
+Decided 2026-12-20 by the run, not the owner: the read-back is a warning, not a failure, as the
+owner's answer gives it, because with inference off nothing moved in the tests, and S140's check
+is a warning too; it is read inside the verify, so its check is listed with the others.
+Decided 2026-12-20 by the run, not the owner: the vertex test uses a 500 x 300 plate, because the
+snap reach follows the zoom and 0.5 mm did not snap on the 50 x 30 plate.
+Test before: live `BodySheetMetalLiveTests.A_bend_line_starting_near_the_origin_stays_where_it_was_asked`
+failed on the code before: "no end of the bend line at [0,26, 0, 0]: nearest 0,26 mm off (ends
+[0, 0, 0] [0, 0, -30])"; `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked` failed: "no
+end of the bend line at [249,5, 0, 150]: nearest 0,5 mm off (ends [80, 0, -150] [250, 0, 150])".
+Tests after: the two passed; live 9/9 with them: `BodySheetMetalLiveTests`
+`Sketched_bend_across_the_plate_lifts_the_moving_side`,
+`A_second_bend_back_toward_the_first_leg_is_checked_on_the_bent_leg`,
+`Cut_list_of_a_bent_plate_gives_its_blank_thickness_and_bend_count`,
+`Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`; `AssemblyLiveTests`
+`Release_package_writes_a_step_per_model_the_drawing_pdf_the_flat_dxf_and_the_bom`;
+`DrawingLiveTests` `Flat_pattern_view_draws_the_blank_of_a_bent_sheet`;
+`ContractTests.Tool_catalog_follows_the_conventions`; unit tests 521/521 (new:
+`SketchDriftTests.A_bend_line_moved_onto_the_origin_names_its_end_and_how_far`);
+`--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok. `docs/tools.md` regenerated (the
+description and the stamp).
+Made stricter: the bend line's ends are read back after every bend, and one not where it was
+asked is named.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
+decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 5): a 50 x 30 x 2 plate whose edge runs through the origin, bend line at x = 0.26: "the bend line's ends where asked", the bend sketch's line at x 0.26 with 0 relations; a 500 x 300 plate, a slanted line ending 0.5 mm from a corner: "where asked" too. A bend line 0.26 mm from the sheet's edge failed with a hint that does not name that cause: S290 (b) (point 17).
+
+### S198 - `sheetmetal_edge_flange` on edges that meet at a corner, kept by `keepOnFailure`, reports only the volume while the feature carries error 51 and the body six faults - CLOSED 2026-12-21
+
+Sorted out of the entry of 2026-12-03 ("a check before an export", point 9), build `20261130-090728`.
+A four-edge `sheetmetal_edge_flange` kept with `keepOnFailure` carried rebuild warning 51
+(`swSketchErrorExtRefFail`), and `model_review` found 6 geometry faults in the body; the call had
+reported only the volume. Remade as two flanges of two opposite edges each: no warning, no fault
+(+544 085 mm³ against 2 × 455.2 × 498.8 × 1.2 = 544 920).
+
+Proposed by the session: the tool reads the feature's rebuild state and the body check before it
+reports, and refuses edges meeting at a corner until it handles them. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-05 in the plan, not the owner: the feature's rebuild state and the body check read and warned of, no refusal of corner edges, because a warning keeps a case SOLIDWORKS may build and a refusal would need its own proof (`## Run 2026-11-27`).
+Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 8; "a second
+read-only check", point 9; 2026-12-16, "a turned and drilled tube", point 8), build
+`20261214-135811`, once reported `ok` without `keepOnFailure`: flanges on adjacent edges in one
+call (corners at 90 and 105 deg) gave warning 51 and 6 geometry faults that only `model_check`
+or `model_review` found; one edge a call, or opposite edges, built clean, and
+`sheetmetal_miter_flange` on the same chain was clean.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 3), builds up
+to `20261218-122110`: `sheetmetal_edge_flange` on three or four edges in one call returned `ok`
+with warning 51 only and left 6 geometry faults; the parallel pair in one call and the rest in
+another came out clean.
+
+Cause: the edge flange's checks read the volume, the flange's reach and its rebuild state, which
+S84 (b) already warns of (the test before read "'Edge-Flange1' has rebuild warning 51"); nothing
+read the body check (IBody2.Check3), and a kept flange's error dropped the call's warnings.
+Fix: `sheetmetal_edge_flange` counts the solid bodies' Check3 faults before and after the flange,
+kept or not, and warns when there are more after: "The solid body has 6 geometry fault(s) after
+this flange (0 before; model_check lists them)", with the way out (one call per edge or per pair
+of opposite edges, or `sheetmetal_miter_flange`). A flange kept by `keepOnFailure` whose checks
+failed adds to its error the new features' rebuild state its message lacks and the same line.
+Decided 2026-12-20 by the run, not the owner: faults already in the body before the call are not
+warned of again (only a rise), because the call should name what it made, and `model_review`
+names the rest.
+Decided 2026-12-20 by the run, not the owner: the body check on `sheetmetal_edge_flange` only,
+not the other sheet-metal tools, because only it was met leaving faults and the miter flange on
+the same chain was clean.
+Test before: live `BodySheetMetalLiveTests.Edge_flanges_on_four_edges_meeting_at_corners_warn_of_the_rebuild_state_and_the_body_faults`
+(a 50 x 30 x 2 plate, its four edges in one call) failed on the code before: "error 51, warning
+True; 6 fault(s); warnings: 'Edge-Flange1' has rebuild warning 51 (swSketchErrorExtRefFail)."
+Tests after: it passed; live 7/7 with it: `BodySheetMetalLiveTests`
+`Edge_flange_20mm_on_the_30mm_edge_adds_about_length_x_edge_x_thickness`,
+`Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`,
+`Edge_flanges_of_a_pan_s_second_pair_are_checked_on_their_own_faces` (now also: no fault
+warning, one pair a call), `Edge_flange_rejects_a_thickness_edge_a_plain_part_and_a_zero_length`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`,
+`Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`; unit tests 521/521;
+`check_repo` ok. No description changed.
+Made stricter: every edge flange call checks the body, and faults it added are named.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
+decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 6): a 50 x 30 x 2 plate, edge flanges of 20 on its four edges in one call: `ok` with the warnings "The solid body has 6 geometry fault(s) after this flange (0 before; model_check lists them). Edges meeting at a corner in one call leave them: undo, then one call per edge or per pair of opposite edges, or sheetmetal_miter_flange." and rebuild warning 51.
+
+### S228 - `sketch_constrain`'s point references: an `{at}` meant as a point taken as a segment for a point dimension, a bare `{at}` refused naming face, edge or vertex, a dimension between points 0 apart failing unexplained - CLOSED 2026-12-21
+
+Sorted out of the entries of 2026-12-10 ("a printed U-shaped part", point 2), 2026-12-11 ("a
+symmetric printed part", point 11) and 2026-12-12 ("two new printed parts", point 1), build
+`20261130-090728`. (a) **Reported `ok` while wrong**: a vertical dimension from
+`{name:"origin"}` to `{at:[0,43.5]}` (the point was at `[1,43.5]`, the session's slip) came
+back "value reads back 43 mm" with the warning "no segment exactly at [0, 43.5]; used Line1,
+0.05705 mm away": the dimension went to the slanted line as a perpendicular distance and the
+point solved to 43.065; the "geometry measures" check every other step carried was missing. +2
+calls. (b) A point given as `{at:[0,0]}`, as the `entities` description reads ("sketch points
+{at:[x,y]}"), was refused "'at' needs a 'type' (face, edge or vertex) here"; with
+`type:"sketch_point"` it worked. The hint does not name `sketch_point`. (c) A horizontal
+dimension between the origin and a point straight above it, `valueMm` 20.36, failed "SOLIDWORKS
+created no horizontal dimension ... Check that the entities can carry this dimension": the two
+points stood 0 apart horizontally when it was made. Worked round by dimensioning the adjacent
+line.
+
+Proposed by the sessions: (a) when an `{at}` meant for a point dimension (`vertical`,
+`horizontal`) resolves to a segment, refuse, or name the segment and what it will measure in
+the check; (b) a bare `{at}` in an open sketch resolves to a sketch point, or the description
+and the hint name `type:"sketch_point"`; (c) the hint names a zero current distance, or the
+point is nudged first. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: (a) a bare `{at:[x,y]}` that found no sketch point within its tolerance fell to the
+segment through it, and a segment up to 1 mm away was taken with a warning: for a horizontal or
+vertical dimension SOLIDWORKS then measured from the point to that line, a slanted line among
+them, and `Measure` has no figure for a point and a slanted line, so no "geometry measures" check
+was made. (b) A bare `[x, y]` already resolved to a sketch point (as
+`Constrain_defines_a_rectangle_fully_in_one_call` relates `{at:[-50,-30]}`, the code unchanged
+since the finding's build); the refusal's words are reached by a bare model point `[x, y, z]` in a
+relation, which a relation took as a model face, edge or vertex
+and refused without a `type`, naming neither `sketch_point` nor that a point stood there. (c)
+SOLIDWORKS makes no distance of 0, and the hint gave no reason.
+Fix: (a) for a horizontal or vertical dimension between two entities (`sketch_constrain` and
+`sketch_dimension_add`), an `{at}` that finds neither a sketch point nor a segment within its
+tolerance is refused `ENTITY_NOT_FOUND`, naming the nearest sketch point and segment with their
+distances, nothing taken in their place. (b) A relation's bare `[x, y, z]` on the sketch plane is
+the sketch point there first, as a bare `[x, y]` is; with none there the refusal lists the types
+the parameter takes by point, `sketch_point` among them. (c) When SOLIDWORKS makes no linear,
+horizontal or vertical dimension and the entities measure 0 apart that way, the hint says so:
+"... stand 0 mm apart horizontally now, and SOLIDWORKS makes no dimension of 0: move one off
+first (sketch_edit), then dimension."
+Decided 2026-12-20 by the run, not the owner: (a) refuses the near miss only; an `{at}` on a
+segment within its tolerance still takes that segment (a vertical distance to a horizontal
+line), because that use measures what it names and is checked, and the near miss is what went
+wrong.
+Decided 2026-12-20 by the run, not the owner: (b) a sketch point first for a relation's bare
+model point, a model entity by its `type` otherwise, because a bare `[x, y, z]` in a relation
+was refused in every case before, so nothing that worked changes.
+Decided 2026-12-20 by the run, not the owner: (c) the hint only, SOLIDWORKS still asked and no
+point nudged, because a refusal beforehand would need proof that SOLIDWORKS never makes it, and
+a nudge would move the user's geometry unasked.
+Test before: live `SketchEditLiveTests.A_point_dimension_whose_point_misses_is_refused_naming_the_nearest_point_and_segment`
+(the finding's `[0,43.5]` beside a point at `[1,43.5]`, a slanted line 0.057 mm away) failed on
+the code before: "Assert.Throws() Failure: No exception was thrown" (`ok` on the slanted line);
+`A_bare_model_point_in_a_relation_is_the_sketch_point_there` failed: "'steps[0].entities[0]':
+'at' needs a 'type' (face, edge or vertex) here. Nothing was changed."; and
+`A_dimension_between_points_0_apart_that_way_names_it` failed: the hint "Check that the entities
+can carry this dimension (sketch_info shows their kinds)."
+Tests after: the three passed; live 50/50 with them: the 48 `SketchEditLiveTests` that call
+`sketch_dimension_add`, `sketch_relation_add` or `sketch_constrain`;
+`BodySheetMetalLiveTests.Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`;
+`FeatureManagementLiveTests.Dimension_list_gives_the_equation_of_a_dimension_it_drives_and_marks_only_a_reference_dimension_driven`
+(passed after one SOLIDWORKS restart for S92's state); unit tests 521/521; `check_repo` ok. No
+description changed.
+Made stricter: a horizontal or vertical dimension between two entities no longer takes a
+segment its `{at}` only passes near.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet
+decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 8): (a) a slanted line 0.0495 mm from [0, 43.5] and a sketch point at [1, 43.5]: a vertical dimension origin to `{at:[0,43.5]}` refused `ENTITY_NOT_FOUND` "nearest: sketch point [1, 43.5] at 1 mm; Line1 at 0.049497 mm. Neither was taken."; (b) `sketch_relation_add vertical` with the bare model point [1, 43.5, 0] resolved to "sketch point at [1, 43.5]"; (c) a horizontal dimension origin to a free point straight above it: hint "... stand 0 mm apart horizontally now, and SOLIDWORKS makes no dimension of 0: move one off first (sketch_edit), then dimension."
+
+### S223 - `feature_pattern_circular`'s check reads the same for both senses - CLOSED 2026-12-21
+
+**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-08 ("two
+printed parts from a written plan", point 1), build `20261130-090728`. A rib seeded at 12
+o'clock, `count:3`, `equalSpacing:false`, `totalAngleDeg:60`, about a cylindrical face along Y:
+the copies went to the +X side, where the plan wanted -X, and the check read "instance faces at
+the expected positions: 6/6 (3 x 60° about [0, 1, 0])". Made again with `reverse:true`, the
+copies went to -X and the check read the same words. Only `face_list {near}` on the wanted side
+told them apart. In another entry of the same day ("a printed disc part edited", point 3) the
+line read "counter-clockwise: the instances at +114° from the seed" without `reverse`, so the
+sense is named in some forms and not in this one.
+
+Proposed by the session: the check names the side of the first copy in model terms (its
+centroid's direction from the axis, or the signed angle about the axis's world direction).
+Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: the check scored the two senses by faces as infinite planes and cylinders, so a thin wall whose faces are
+planes through the axis (a rib) fits both: the instances at +60° and +120° lie in the same planes as
+those at -60° and -120°. The tie left the sense unnamed (`sense` 0) and the line ended at "3 x 60° about
+[0, 1, 0]", the same for both ways. (The line already named the sense in forms where the signatures differ, as the
+disc part's did.)
+Fix: a tie in a partial pattern is broken by the faces themselves: an interior point of each seed face is turned
+by the instances' angles in each sense and counted where it lands on a result face (`SenseByPoints`), so the sense is
+named. Every named sense now ends with the side of the first copy in model terms: the direction, from the axis, of
+the seed faces' area-weighted centre (their tessellation) turned by one step: "...; the first copy toward [-0.866, 0,
+-0.5] from the axis" (`CircularPatternSense.Describe`, its new `firstCopyToward`). A full circle names no sense, as before.
+Test before: live `PartFeatureLiveTests.Circular_pattern_of_a_rib_names_the_side_of_its_first_copy` (a Ø40 x 10
+cylinder on the top plane, a 2 x 20 rib at z -35 to -15 patterned count 3, 60° apart, without `reverse` and with it, the
+side read from the model's box) failed on the code before: "Assert.Contains() Failure: Sub-string not found ... Not
+found: "first copy toward [0.866, 0, -0.5] from the axis"", the line reading "instance faces at the expected
+positions: 10/10 (3 x 60° about [0, 1, 0])".
+Tests after: that test passed (both ways; the two lines differ and each side matches the box); the four other circular
+pattern tests of `PartFeatureLiveTests` passed (5/5 with it); unit tests 522/522, with the new
+`CircularPatternSenseTests.The_first_copy_is_named_by_its_direction_from_the_axis_and_a_tie_names_none`;
+`check_repo` ok. No description changed, so no catalog change.
+Made stricter: none; a result line only, the checks themselves as before.
+Decided 2026-12-20 by the run, not the owner: the side is the direction of the seed faces' tessellated centre from
+the axis, turned by one step, not a signed angle about the world axis, because the finding offered either, the
+sense words already give the angles, and a model direction reads without turning the axis in the head.
+Decided 2026-12-20 by the run, not the owner: the tie is broken by points on the seed faces landing on result faces,
+the signature scoring left as it is, because only a tie needed it and the counts of every other pattern stay the same.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 9): a Ø40 x 10 cylinder with a 2 x 20 rib at -z, pattern count 3, 60° apart: "the first copy toward [0.866, 0, -0.5] from the axis", box to +x 30.81; deleted and made with `reverse`: "... toward [-0.866, 0, -0.5]", box to -x 30.81. The two lines differ.
+
+### S283 - A feature made while another configuration is active comes in suppressed in one set to suppress new features: `feature_extrude` `ok` and no word - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
+of group 6, build `20261220-085932`), point 4. A part from the default template, `config_add` a
+second configuration (active), a cut extruded there: `feature_extrude` `ok` with its volume;
+`config_activate` of the first read the volume without the cut, and `feature_suppress_set` read
+it `previous: true` there. The template's first configuration suppresses new features
+(`IConfiguration.SuppressNewFeatures`), as S229 (closed 2026-12-20) found for mates in an
+assembly template; `asm_mate_add` now names such a configuration in a warning, the feature
+tools do not.
+Of group 7's kind (part features, `FeatureService*.cs`), near S229. Local.
+Decided 2026-12-20 by the run, not the owner: the feature tools name the configurations the new
+feature is suppressed in, as S229's warning does for mates; no description change unless paid
+for by trimming, because a feature missing from a configuration with no word is a result
+reported `ok` while wrong, and the catalog is at its byte budget.
+Cause: no feature tool read the new feature's state in the other configurations; SOLIDWORKS puts a
+new feature in suppressed in every configuration set to suppress new features
+(`IConfiguration.SuppressNewFeatures`; the default part template's first configuration is, VERIFIED
+2026-12-21 by the test below), so the result read `ok` with the volume of the active configuration only.
+Fix: `FeatureVerifier.Result`, the result every feature tool builds (extrude, revolve, fillet, chamfer,
+patterns, sweep, loft, shell, reference geometry, sheet metal, weldments...), reads the new feature's
+state in each other configuration (`IFeature.IsSuppressed2` with `swSpecifyConfiguration`, one name at a
+time, as S229 does for mates) and names the ones it is suppressed in in a warning: "Suppressed in
+'<cfg>': set to suppress new features. feature_suppress_set {configs:'all'} unsuppresses it there." (the
+"set to suppress new features" part only when every configuration named has the flag). One configuration
+only, or active in all: nothing read beyond the names, no word. A COM failure while reading gives no word
+rather than a wrong one. No description changed: a warning costs no catalog bytes.
+Test before: live `ConfigurationLiveTests.A_feature_made_in_a_second_configuration_names_the_ones_it_comes_in_suppressed_in`
+(a 100 x 60 x 20 block from the default template, `config_add` a second configuration, active, a
+through-all hole cut there; the first configuration activated reads the block's volume without the hole,
+by arithmetic) failed on the code before: "Assert.Contains() Failure: Filter not matched in collection
+/ Collection: []" (no warning). Its end unsuppresses the cut with `{configs:'all'}`, as the warning says,
+and reads the hole's volume in the first configuration.
+Tests after: that test passed, with 3 other `ConfigurationLiveTests` (activate's volume, a table of three
+sizes, a table that breaks a feature undone) (4/4); 6 feature tests through the changed result
+(`ModellingLiveTests` curve pattern and face fillet, `ReferenceLiveTests` offset plane,
+`PartFeatureLiveTests` revolve cut and a revolve rolled back, `AdvancedFeatureLiveTests` sweep cut)
+(6/6); the tests that add configurations (`PropertiesLiveTests` add/activate/delete and errors,
+`WeldmentLiveTests` library feature part, `ConfigurationLiveTests` material per configuration) (4/4); unit
+tests 528/528; `check_repo` ok.
+Made stricter: a feature made while another configuration is active, which comes in suppressed in a
+configuration set to suppress new features, is named in a warning with the way to unsuppress it.
+Decided 2026-12-21 by the run, not the owner: a warning, not a new result field, and the feature left
+suppressed there, because SOLIDWORKS' setting is the owner's choice per configuration, a warning is what
+S229 gives mates, and it costs no catalog bytes.
+Decided 2026-12-21 by the run, not the owner: the check sits in `FeatureVerifier.Result`, so every tool
+that builds its result there (reference geometry included) names it, the main feature only, because a
+sketch or sub-feature follows its feature and one place keeps the tools alike.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 10): default template, `config_add` a second configuration, a through-all cut there: "Suppressed in 'Default': set to suppress new features. feature_suppress_set {configs:'all'} unsuppresses it there."; done so, `changedIn ['Default']`, and the first configuration then read the hole (12 681.473 mm³). No such word on features made with one configuration.
+
+### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 7, build
+`20261217-164952`. On a view whose ten holes already had their center marks, inserted with the
+view, the call added 10 more: `before` 10, `after` 20, `added` 10, no warning. Reported `ok`
+while the drawing holds two marks on each hole.
+
+Proposed: holes already marked are skipped and counted, or the call warns when a view had marks
+before it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: `AutoInsertCenterMarks2` marks every circular edge seen face-on, the marked ones again; a new view
+brings its holes' marks with it (a view of four holes: 4 marks at once), so the first call of `drw_center_marks`
+already doubled them, and `before`, `after` and `added` only counted what SOLIDWORKS made.
+Fix: `CenterMarksAsync` reads the view's center marks with their positions (`IAnnotation.GetPosition`) before the
+call and again after it; each mark now there is matched with one of those before at the same place (within
+0.05 mm), and a mark with no partner at a place a mark was before is a second one on that hole: selected and deleted
+(`RemoveSecondMarks`), counted as `alreadyMarked` (per view in `views[]`, and the sum in the result; absent when
+0). `added` is then what the view gained; with none added and holes already marked the hint says so ("No center
+marks were added: 4 holes already have their mark, left as it was."). A second mark that cannot be deleted is warned
+of. S262 reads `alreadyMarked`.
+Test before: live `DrawingLiveTests.A_second_call_adds_no_second_mark_on_a_marked_hole_and_counts_them` (the block
+with four Ø6 drills on its front face, its front view, the call twice) failed on the code before: "call 1 added 4
+marks, 4 before it and 8 after (alreadyMarked none)".
+Tests after: that test passed, with the other two `drw_center_marks` live tests (3/3), of which
+`Center_marks_mark_the_hole_in_the_front_view` was changed (below); unit tests 524/524; `check_repo` ok. No
+description changed, so no catalog change (`alreadyMarked` is a result field).
+Made stricter: `Center_marks_mark_the_hole_in_the_front_view` took the view's own mark away first; it had passed
+only because the call added a second mark on the hole ("added >= 1" on a view that had its mark already).
+Decided 2026-12-21 by the run, not the owner: the duplicates are deleted after the call, not kept out of it, because
+`AutoInsertCenterMarks2` takes a view and offers no list of holes to leave; the positions of the marks before are the
+only key to which hole has one, and a deleted mark is the one SOLIDWORKS just made, identical to the one kept.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
+byte budget and the result field and the hint name the case where it happens.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 11): on a 1:2 top view of a tray part with ten through holes (four plain, six countersunk), an A3 sheet: `drw_center_marks` gave `before` 10, `after` 10, `alreadyMarked` 10, twice, no second mark. The same calls warned falsely of the long session's state: S262 (point 12).
+
+### S135 - A hole table with no `atMm` is placed over the title block: the free-space search does not place tables - CLOSED 2026-12-21
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+10; bears on S128 (held and closed by point 7 of the same entry). `drw_table_add
+{kind:"hole"}` on the top plan of a 1:2 drawing with no `atMm` (the description: "default
+below the view") went to [150.8, 45.0, 295.6, 118.8], over the title block, with an overlap
+warning. The free-space search S128 gave the views does not place tables. Warned, so nothing
+hidden; small.
+
+Local, small, in group 6's files (`DrawingService.Tables.cs`, `DrawingService.Placement.cs`).
+Decided 2026-11-24 by the run, not the owner: a table with no `atMm` is placed by the same
+free-space search, clear of the title block (and of the views, the border and the other
+tables), or, where no spot is free, warned with a hint (`atMm`). Test to start from: point
+10's case, a hole table with no `atMm` under a plan whose space below reaches the title
+block: placed clear of it, or the hint (fails now: over the title block, only the overlap
+warned). Default model.
+Decided 2026-11-24 by the run, not the owner: taken into group 7, by the run's rule "a new
+point, small and in the group's files, a later step of this run ... taken into the next
+group", because it extends S128's placement to tables, in the drawing files group 6 changed,
+needing no choice of the owner's.
+Carried 2026-11-27 into the run of 2026-11-27, group 5, its decision as written: the run of 2026-11-21 closed on the owner's word (`## Run 2026-11-27`).
+
+Cause: `HoleTable` put a table with no `atMm` 10 mm below its view's outline whatever lay there, and `CutListTable`
+and `RevisionTable` at the sheet's top-right corner; only the check after it (`TableCheck`, S106) looked, and warned.
+S128's free-space search placed views, not tables.
+Fix: `PlaceTable` (`DrawingService.Placement.cs`), called by all three kinds when no `atMm` is given (a revision
+table only when this call made it): the table is made where it was, its box read (its size is known only then); if
+that box lies inside the border clear of the views, the format's blocks (the title block), the other tables and the
+sheet's annotations (notes, labels, dimensions, cut line letters), it stays. Else `DrawingLayout.FindSpot` (S128's
+search, 5 mm clearance) takes the first free spot of: where it was, then (a hole table) below, right of, left of and
+above its view, else the free spot nearest where it was; the table is moved there by `IAnnotation.SetPosition2` on
+its anchor, its box read back (within 0.5 mm), else put back and warned. The result's `atMm` is where its corner is
+after the move, with a check "its default spot [...] was not free: moved to the first free spot, its corner at
+[x, y] mm". No free spot: it stays, warned "No free spot of W x H mm on the sheet for the table ... Pass atMm, or
+make room (a smaller view scale, a larger sheet)." `FreeSpace` gained `tables: false` so the new table does not count
+against itself. `drw_table_add`'s `atMm` description: "revision, cut_list: top-right, the sheet's; else a free spot",
+paid for by trimming its `view` description ("(drw_info)"): `CATALOG: 165 tools, tools/list 247.6 KB`, ok.
+Test before: live `DrawingLiveTests.A_hole_table_with_no_atMm_is_placed_clear_of_the_title_block` (the block with
+its hole on a 1:2 sheet, its front view moved over the title block's middle, its outline 8 mm above the block, a hole
+table with no `atMm`) failed on the code before: "the table lies over the title block: table [289,06, 50,77,
+433,823, 63,25], title block [230, 10, 410, 65,25], view [289,06, 73,25, 350,94, 115,13]", warned "runs off the
+sheet (420 x 297 mm); overlaps the title block".
+Tests after: that test passed, with the 11 other `DrawingLiveTests` that add a table (hole with and without `atMm`,
+countersunk default face, a table over a view, revision, refusals, cut list, export with a cut list) or place a view
+by the free-space search (detail clear of a table, a cut line's letter on a table, auxiliary along its alignment,
+section clear of the title block) (12/12); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests
+528/528; `--check-catalog` ok; `check_repo` ok.
+Made stricter: a table with no `atMm` is not left on the title block, a view, another table or an annotation where a
+free spot exists; the result says when it was moved and where its corner went.
+Decided 2026-12-21 by the run, not the owner: the table is made first and moved after, not placed before it is made,
+because its width and height (columns, rows, the template's font) are known only once SOLIDWORKS has made it.
+Decided 2026-12-21 by the run, not the owner: a table that lies free where it was made is not moved, and the
+free-space search also counts the sheet's annotations, not only the views, the title block and the tables, because
+`TableCheck` warns of those too, and a spot it would warn of is not free.
+Decided 2026-12-21 by the run, not the owner: revision and cut-list tables with no `atMm` are placed the same way
+(the sheet's top-right corner first), and a revision added to an existing table moves nothing, because the item's
+decision names "a table with no `atMm`" and an existing table was placed before.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 11): on that drawing, a hole table with no `atMm`: "its default spot [150.81, 45.048, 295.573, 118.76] was not free: moved to the first free spot, its corner at [80, 118.712] mm", clear of the frame.
+
+### S136 - A section's cut line letters overlap a table and another section's label, the result saying "no overlaps", reported `ok` - CLOSED 2026-12-21
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+11; S14 again (closed: its overlap checks left a section line's letters in the parent view
+uncovered) and S106 (closed: the overlap checks count tables). The vertical cut of S130's
+proof (point 8), drawn after a hole table, put its lower letter on the table's header row
+and its upper letter on another section's label (in the PDF), while its result said "no
+overlaps with other views or their annotations". Reported `ok` while wrong.
+
+Proposed: a probe first: whether SOLIDWORKS lists a section line's letters as annotations of
+the parent view, or gives their place another way (the section line's ends), so the check
+can count them and warn, or the letters be moved. Local, in the drawing code. Not decided.
+Decided 2026-11-24 by the run, not the owner: left out of the run, by the run's rule "a new
+point needing the owner (a choice, a large change), a new Open item, not in this run",
+because it needs a probe first, as S129: for the next plan.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first, the letters then counted by the overlap check and warned of (an extra the owner chose) (`## Run 2026-11-27`).
+
+Probe (2026-12-20, SOLIDWORKS 2023 SP3), the block's front view at 1:1 with vertical and horizontal cuts drawn
+both ways: a cut line and its letters are among no view's annotations (the parent lists its own, the sheet the
+table). `IView.GetSectionLines` gives one `IDrSection` per cut line: `GetLabel` "A", `GetTextInfo` 6 doubles, one
+point per letter (xyz, sheet m), `GetArrowInfo` 12 (each arrow's two ends, sheet m), `GetLineInfo` the line in the
+view's own m, `GetTextFormat` the letters' height (6.35 mm, the document's format), `GetSectionView` the section;
+`IView.GetSectionLineInfo2` gives the same in one array. Read off the exported sheet, each point is the upper left
+corner of its upright letter, whichever way the arrows point: a "B" placed to end at its arrow's tail sat 4.881 mm
+(0.77 × its height) left of it. The test's lower letter lay on the table's header row.
+Cause: the overlap check after a view (`OverlapCheck`) and the placement checks read the sheet's notes, labels,
+dimensions and tables (`PlacedOnSheet`); a cut line's letters, drawn by the parent view and not annotations, were
+not among them.
+Fix: `PlacedOnSheet` adds each cut line's letters (`CutLetters`: the boxes from `GetTextInfo` and the height of
+`GetTextFormat`, `SheetFrame.CutLetterBoxes`, a character 0.77 × the height wide) as annotations of the parent view
+that name their section (`Placed.Of`), so they move with the parent in a view move; the check after a section counts
+the new section's letters as its own. A letter that lands is warned, as the label is, in the form "cut line letter 'A' of
+'Drawing View1' [x0, y0, x1, y1] overlaps table '<name>' of '<view>' [...]". Every check that reads the
+sheet's annotations counts them: a note, a dimension, a table or another section's label placed on a letter is
+warned of too.
+Test before: live `DrawingLiveTests.A_cut_line_s_letter_on_a_table_is_warned` (the block's front view with its hole
+at 1:1, a hole table anchored at the cut's lower end, then a vertical cut through the middle from below the part to
+above it) failed on the code before: "Assert.DoesNotContain() Failure: Filter matched in collection", the checks
+holding "no overlaps with other views or their annotations, inside the border, clear of the title block".
+Tests after: that test passed, with the 23 other `DrawingLiveTests` that make a section, a detail or an auxiliary
+view, add a table, a note or a dimension, or move a view or an annotation (24/24); unit tests 524/524, with the new
+`SheetFrameTests.A_cut_line_s_letters_hang_from_their_points`; `check_repo` ok. No description changed, so no
+catalog change.
+Made stricter: a cut line's letters count in the overlap and placement checks; one on a table, a label, a note, a
+dimension or the frame is warned of.
+Decided 2026-12-20 by the run, not the owner: the letters are warned of, not moved, because `IDrSection` has no
+setter for their place (only `SetLabel`, `SetTextFormat`), and the warning keeps the result true with the smaller
+change; the caller moves the table or draws the cut elsewhere.
+Decided 2026-12-20 by the run, not the owner: a letter belongs to its parent view (it moves with it) and names its
+section, checked against annotations and the frame as a label is, not against the views' outlines, because the
+check after a view reads its own annotations that way, and a letter lies by the parent's outline by design.
+Decided 2026-12-20 by the run, not the owner: a letter is taken 0.77 × its height wide and upright, because that is
+how SOLIDWORKS spaced it in the probe; a turned letter (an ANSI drawing's options) was not probed.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 11): on that drawing, a vertical section through the hole table's region drawn after it: "cut line letter 'A' of 'Drawing View1' [192.824, 116.167, 197.713, 122.517] overlaps table ..." (and the new view's label). Both sections as before (1 and 3 hatched faces).
+
+### S222 - A dimension's clearance check reads its text box only: a dimension line into the title block passes as clear - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-08 ("a small
+machined bracket (six features) and its A3 drawing", point 6), build `20261130-090728`; bears
+on S136 (a "no overlaps" result that missed an overlap). A horizontal chain dimension placed 8
+mm below the title block's top edge, its text left of the block, had its dimension line and
+arrow end inside the block's left edge; `drw_dimension_add` and `drw_annotation_edit move` both
+reported it "clear of ... the title block". Found by the owner on the sheet; the PDF the
+session read had passed it. Fixed by moving the view up 8 and the text above the block.
+
+Proposed by the session: the clearance check takes the extent of the dimension's lines and
+arrows, not only its text. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probe (2026-12-20, SOLIDWORKS 2023 SP3), a horizontal drawing dimension: `IDisplayData.GetLineCount` 3
+(two extension lines and the dimension line), `GetLineAtIndex3` 10 doubles each (colour, type, style, weight, then
+start and end xyz in sheet m, as the text positions are), `GetArrowHeadCount` 2, `GetArrowHeadAtIndex` 9 doubles
+(tip xyz, the direction from the tip into the arrow, its length 3.556 mm and width 0.762 mm, style); no arcs,
+polylines or polygons. The right extension line, the dimension line's right end and its arrow lay inside the title
+block, the text left of it.
+Cause: `BoxOf` gave a dimension the box of its text alone (S14), and `PlacementCheck`, which both
+`drw_dimension_add` and `drw_annotation_edit move` call, checked only that box against the frame.
+Fix: `PlacementCheck` reads a dimension's lines and arrows too (`LinesOf`: the lines by `GetLineAtIndex3`, each
+arrow as the segment from its tip along its length) and checks each against the frame where it runs
+(`SheetFrame.Clashes(SheetLine)`, by `SheetLine.Enters`, a clip of the segment by the block: a line along the block's
+edge or past its corner is not on it). A clash is warned, each named with the first line in it: "A line or arrow of
+'RD1@Drawing View1' from [150, 57] to [250, 57] overlaps the title block [230, 10, 410, 65.25]. Move its text
+(drw_annotation_edit) or its view."; clear, the check reads "its lines and arrows clear of the border and the title
+block", and the text's own line, for a dimension whose lines were read, starts "its text clear of ...".
+Test before: live `DrawingLiveTests.A_dimension_whose_line_runs_into_the_title_block_is_warned_though_its_text_lies_clear`
+(the front view of the block moved so its model box ends at x 250, y 90 on the ISO A3 sheet; a horizontal
+dimension of its bottom edge with its text at y 57, left of the block; then moved above the view and back) failed on
+the code before: "Assert.DoesNotContain() Failure: Filter matched in collection", the checks holding "clear of the
+border, the title block, the other views and the other annotations".
+Tests after: that test passed, with the 22 other `DrawingLiveTests` that add a dimension or a note or move an
+annotation (23/23); unit tests 523/523, with the new
+`SheetFrameTests.A_dimension_s_lines_are_checked_where_they_run_not_by_their_box`; `check_repo` ok. No description
+changed, so no catalog change.
+Made stricter: a dimension whose lines or arrows run into the title block, a block of the format, across the border
+or off the sheet is warned, its text clear or not.
+Decided 2026-12-20 by the run, not the owner: the lines and arrows are checked against the frame only (the sheet's
+edge, the border, the title block and the format's blocks), the other views and annotations against the text as
+before, because that is where the fault was met and a dimension's lines meet its neighbours by design (a chain's
+shared extension lines, a leader across a view), which a box test would warn of as faults; an angular dimension's
+arcs are not read (none probed).
+Decided 2026-12-20 by the run, not the owner: the test is a horizontal dimension, not a chain, because the tool
+makes no chain dimension and the fault lay in the check of any dimension's lines.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 11): on that drawing, a horizontal dimension with its text at y 57 left of the title block: "A line or arrow of 'RD1@Drawing View1' from [242.75, 133.7] to [242.75, 56] overlaps the title block"; moved above the view: "its lines and arrows clear of the border and the title block".
+
+### S284 - A weldment cut-list table's cells read in metres with 16 decimals in a part of MMGS units, reported `ok` - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-20 (the scenario test
+of group 6, build `20261220-085932`), point 5. A weldment cut-list table (`drw_table_add
+{kind:"cut_list"}`) of a part made by `doc_new` (MMGS) gave its description and length cells in
+metres with 16 decimals ("0,2100000000000000" for 210 mm, the profile "0,0200000000000000 X
+..."). Reported `ok` with its rows read back. An earlier entry saw a property linked to a
+dimension resolve in metres the same way and put it down to that SOLIDWORKS session's state
+(S72, closed); not probed here.
+Of group 7's kind (drawings, `DrawingService.Tables.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: a probe first, of which property the cells read
+and whether the part's units or the table's format gives the metres; then the cells in the
+document's units, or a warning naming the metres, because a table read back `ok` in units the
+document does not use is a result reported wrong.
+Probed 2026-12-21 (the probe step): the metres are SOLIDWORKS', in the part, before any table. In
+the scenario session's own calls `weldment_member` already listed the new cut-list folders as
+"TUBE, SQUARE 0,0200000000000000 X 0,0200000000000000 X 0,0020000000000000<1>", and the table read
+back what the part had resolved. In a fresh SOLIDWORKS process the same calls (a part from
+`doc_new`, MMGS, square tube 20 x 20 x 2 on a sketch) gave "TUBE, SQUARE 20,00 X 20,00 X 2,00" and
+"210", with the part open and with it closed (the drawing loading it), from the owner's A3
+template. The part file that scenario saved, opened read-only in the fresh process: LENGTH and
+DESCRIPTION re-resolved in mm, the folder names and TOTAL LENGTH ("0,3200000000000000") still
+metres; a cut-list table of it read mm. A copy of it with `model_cut_list {update:true}`: every
+name and value in mm ("320"). So the table code reads its cells faithfully (`DisplayedText`); the
+cause is a SOLIDWORKS process that resolves the cut-list properties (linked to the profile's
+dimensions and the member lengths) in metres, as a raw double with 16 decimals, until it is
+restarted: S72's linked property in metres, met here in a process where equations still went in.
+Not made on demand, so the rule went into an interop-free function, as S72's did.
+Cause: neither `drw_table_add {kind:"cut_list"}` nor `model_cut_list` looked at the values they
+read back, so cells and properties in metres in a part of mm units came back `ok`.
+Fix: `MetreText.Warning` (interop-free, in the unit tests) finds a number of 1 to 4 integer digits
+and 12 or more decimals (SOLIDWORKS' raw double; a typed or document-formatted value has far fewer)
+and words a warning: "<n> cell(s) read in metres with 16 decimals ('0,0200000000000000' is 20 mm):
+SOLIDWORKS resolved the weldment's cut-list properties in metres, as a SOLIDWORKS process can come
+to do until it is restarted. To have them in mm: restart SOLIDWORKS, update the part's cut list
+(model_cut_list update:true) and add the table again." `drw_table_add`'s cut-list table checks its
+cells with it after the row count (S135's placement untouched); `model_cut_list` checks the item
+names and property values ("... To have them in mm: restart SOLIDWORKS and call model_cut_list with
+update:true."). The cells and values are returned as read. No description changed: a warning costs
+no catalog bytes.
+Test before: unit `MetreTextTests` (4 cases: the scenario's cells, a point separator, mm cells and
+values with no warning, 11 decimals or a long integer not taken for metres) did not compile on the
+code before, CS0103 "The name 'MetreText' does not exist in the current context".
+Tests after: unit tests 532/532 (528 + 4); live, each by `--filter-method`, the tests that call the
+changed code, two of them now asserting no metres warning on mm cells and values
+(`DrawingLiveTests` Cut_list_table_lists_a_frames_members_… and An_export_leaves_a_saved_drawing_…,
+`WeldmentLiveTests` Cut_list_groups_the_frames_members_…, `BodySheetMetalLiveTests`
+Cut_list_of_a_bent_plate_…) (4/4); `check_repo` ok.
+Made stricter: a cut-list table or cut list read back with values in metres is named in a warning
+with their millimetres and the way out.
+Decided 2026-12-21 by the run, not the owner: a warning, the cells returned as read, not converted
+and not a refusal, because the metres are SOLIDWORKS' own resolution of the part's properties (the
+table on the sheet shows them so), converting text would report a table the sheet does not show,
+and the item names a warning as the alternative.
+Decided 2026-12-21 by the run, not the owner: `model_cut_list` gets the same check, because it reads
+the same properties and returned them in metres from that part, and its `update:true` is the way
+out the probe proved.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 13): in its own state, met there and not made: in a SOLIDWORKS process about 7 min old, after about ten throwaway parts, `weldment_member` (square tube 20 x 20 x 2, two members) already listed its cut-list folders in metres ("TUBE, SQUARE 0,0200000000000000 X 0,0200000000000000 X 0,0020000000000000<1>"); `model_cut_list` warned "12 name(s) or value(s) read in metres with 16 decimals ... restart SOLIDWORKS and call model_cut_list with update:true."; a cut-list table warned "4 cell(s) ..." with the way out; `model_cut_list {update:true}` without a restart still read metres and warned again, as the warning says. So the state is not a long session's only. The count takes angle properties as metres, and `weldment_member` lists the metre names unsaid: S288 (point 13).
+
+### S285 - `doc_open` of an AP242 STEP hung 300 s on the reader's "Parsing file, pass 1" once, its schema question never seen - CLOSED 2026-12-21
+
+**A call that hangs SOLIDWORKS.** Met by the run of 2026-11-27 on 2026-12-20, in group 6's full live
+tests on `404017c`: `ExportLiveTests.A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes`
+(S281's test) ran `doc_open` past its 300 s limit, "Dialogs seen: 'Progress...': "Parsing file,
+pass 1" [buttons: ]", the reader's "not a STEP AP203 or AP214 file" question never among them, and
+the 19 tests after it in the class failed behind the call still running. The class rerun alone after
+a restart passed 22/22, and the test passed in S281's step and in the full run of that morning on
+`d3e2c39`. Not known: whether the question came up behind the progress window where S281's rule did
+not see it, or the reader hung before asking. Of group 6's kind (S281's dialog rule, `OpenService.cs`,
+`Win32/DialogRules.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: a probe first (the import repeated, the windows listed
+each second while it runs, the question's owner and z-order), then the rule made to find the question
+wherever it is, or the import refused with the windows named, because a call that holds SOLIDWORKS for
+300 s and every call behind it is the worst a tool can do.
+Test to start from: S281's test run ten times in a row after the class's earlier tests (fails now,
+now and then: the 300 s `TIMEOUT`).
+Probed 2026-12-21 (the probe step): a temporary live test repeated the import with every visible
+window of SOLIDWORKS listed each 200 ms. It hung on its first import, in a SOLIDWORKS up for 30 min
+and in a fresh one alike: "Progress..." ("Parsing file, pass 1", owned by the main window) and
+nothing else, visible or hidden; the main window enabled throughout (so no `DIALOG_BLOCKING`);
+SOLIDWORKS' CPU idle, its main thread in a sleep loop, the process responding, the reader's `.err`
+beside the file 0 bytes; still so after the test process was gone. The foreground window was the
+console the tests ran from. `SetForegroundWindow` on SOLIDWORKS' main window made the question
+appear within 4 s; posted `WM_ACTIVATEAPP`, `WM_NCACTIVATE` and `WM_ACTIVATE` did not. Called from
+the test process 4 s into the import, it let S281's rule answer Yes and the import end in 5.6 s (one
+solid, 120000 mm³); a second import with SOLIDWORKS still in front ended in 1.7 s untouched.
+Cause: SOLIDWORKS 2023's STEP reader shows its schema question only while SOLIDWORKS is the
+foreground window, and till then waits with no dialog for the watchdog to find and the main window
+enabled, so the call ran to its 300 s limit. S281's test passed when SOLIDWORKS happened to be in
+front (just restarted) and hung when another window was.
+Fix: `DialogRules.StepReaderToFront` (title `^Progress`, text "Parsing file", button
+`DialogRule.Front`), a rule that presses nothing: while its window is up and no other dialog of the
+call has been answered, the watchdog brings the window's owner, SOLIDWORKS' main window, to the front
+(restored when minimized), at most once a second while it stays behind
+(`DialogWatchdog.ShouldBringToFront`, interop-free; `Dialogs.BringOwnerToFront`), and the result's
+`dialogsHandled` names it once ("'Progress...' → front (…)"). The window stays among the dialogs
+seen, so a `TIMEOUT` still names it when SOLIDWORKS cannot be brought forward. `doc_open` lists the
+rule for a STEP whose schema the reader asks about only: `StepSchema.ReaderAsks` (interop-free)
+reads the first `FILE_SCHEMA` name in the file's first 64 KB, and the reader asks of any but
+`AUTOMOTIVE_DESIGN` (AP214) and `CONFIG_CONTROL_DESIGN` (AP203). `docs/solidworks-api-notes.md`
+(STEP import), `docs/DESIGN.md` (§3.6, the two STEP rules). No tool description changed.
+Test before: live `ExportLiveTests.A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes`,
+changed to put SOLIDWORKS behind another window first (minimized, then shown without activation;
+asserted not in front) and to give `doc_open` a limit of its own (90 s then, 60 s now), failed:
+"doc_open of the AP242 file did not end in 90 s with SOLIDWORKS behind another window. Dialogs:
+'Progress...': "Parsing file, pass 1" [buttons: ]".
+Tests after: it, also asserting that `dialogsHandled` names "→ front", 11 times: once, six times
+alone, four times after the class's tests that ran before it in group 6's run
+(`Images_pdf_and_edrawings_are_written`, `Stl_ascii_coarse_starts_with_solid`) (11/11); new unit
+`DialogRuleTests.The_step_reader_s_progress_window_brings_solidworks_to_the_front_until_a_question_is_answered`,
+`DialogRuleTests.The_step_reader_asks_of_every_schema_but_ap203_s_and_ap214_s`; unit tests 534/534;
+live 11/11: `ExportLiveTests` `An_exported_step_imports_back_as_one_solid_of_the_same_volume`,
+`A_saved_part_reopens_as_owned_target_with_its_geometry`,
+`A_file_that_is_already_open_is_not_reopened_and_keeps_its_access`,
+`An_exported_stl_imports_back_with_a_body`,
+`Open_refuses_missing_files_unknown_types_and_unknown_configurations`, `A_read_only_open_is_reported`,
+`Step_ap214_writes_automotive_design_and_restores_the_users_ap`, `M0LiveTests`
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`,
+`Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes`,
+`Connect_reports_the_revision`, `SketchEditLiveTests`
+`Finishing_with_discard_leaves_an_edited_sketch_and_the_model_as_they_were_and_removes_a_new_one`;
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: S281's test runs with SOLIDWORKS behind another window, the state that hung it, under
+a limit of its own, and asserts that SOLIDWORKS was brought to the front.
+Decided 2026-12-21 by the run, not the owner: SOLIDWORKS brought to the front by the watchdog while
+the reader's progress window is up, not the import refused, because the probe showed the question
+comes and the import ends once SOLIDWORKS is in front, and a refusal would leave every AP242 import
+to the user's clicks; a call that cannot bring it forward still ends in the `TIMEOUT` naming
+"Progress...".
+Decided 2026-12-21 by the run, not the owner: the rule only for a STEP whose schema is neither
+AP214's nor AP203's (AP203 edition 2's long name counts as asked about, not probed), and only until
+a dialog of the call is answered, because an AP214 import or the rest of a long import must not pull
+SOLIDWORKS in front of the user's window, and a file the reader turns out not to ask about costs at
+most a trip to the front during its parse.
+Not probed: whether `SetForegroundWindow` from the server succeeds while the user works in another
+program (Windows gives a background process the foreground only as its foreground lock allows; here
+the lock's timeout is infinite and the test process, of the console's process tree, got it); the
+scenario test of the build shows it from the owner's session.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 14): another program's window brought in front of SOLIDWORKS (the foreground read back as that program, outside the server's process tree), then `doc_open` of an AP242 STEP: 2.74 s, `dialogsHandled` "'Progress...' → front (STEP reader holds its schema question until SOLIDWORKS is in front (brought to the front))" and "'SOLIDWORKS' → Yes", SOLIDWORKS in front afterwards, so the item's point not probed (the server taking the foreground while another program holds it) held too. An AP214 STEP the same way: no "front", the other window stayed in front. Both imports 16 surface bodies (S5, as before).
+
+### S286 - `doc_activate`'s note and `doc_close`'s refusal call a part the server created "the user's" after it was closed and opened again outside - CLOSED 2026-12-21
+
+
+**Results worded wrong.** Sorted out of the entry of 2026-12-20 (the scenario test of S275 and S282,
+build `20261220-121503`), point 5. In S282 (a)'s case, a part made by `doc_new`, saved, then closed
+and opened again by another COM client, two more messages beside the `NOT_OWNED` refusal of a write,
+now worded right, still call it the user's: `doc_activate` without `allowEdit` said "Active and
+targeted for reading. It is the user's document: pass allowEdit=true (only if the user asked) to
+modify it.", with no warning that it was closed and opened again outside (the first refusal had come
+before it); `doc_close` was refused `NOT_OWNED` "'…' is the user's document; the server doesn't close
+it. Hint: … ask the user to close it.", of a part this server created and saved, so a scratch part of
+the server's own closed only after `doc_activate {allowEdit:true}` (a backup made) and then
+`doc_close`. The slip S282 (closed 2026-12-20) fixed in the write refusal, in two messages its test
+never reached; the case is S193's (closed 2026-12-20).
+Of group 6's kind (`DocumentService.cs`, `OwnerWording.cs`, the record's `ReopenedOutsideFrom`). Local.
+Decided 2026-12-20 by the run, not the owner: every message about a document reopened outside the
+server words it as S282 (a)'s refusal does (closed and opened again outside, foreign now), from the
+record's `ReopenedOutsideFrom`, and doc_close's refusal names how to close it, because a message that
+misnames a document's owner is a result reported wrong.
+Cause: `doc_activate`'s message and `doc_close`'s refusal read only the entry's access ("foreign" says "the
+user's document"), not the record's `ReopenedOutsideFrom` that S282 (a) kept for the write refusal.
+Fix: `OwnerWording.ActivatedForeign`, `CloseRefused` and `CloseHint` (interop-free, in the unit tests),
+sharing one clause with `NotOwned`: "was closed and opened again outside this server, so it is foreign
+now, no longer owned". `doc_activate`'s note ends "... pass allowEdit=true (only if the user asked) to
+modify it."; `doc_close`'s refusal reads "'...' was closed and opened again outside this server, so it
+is foreign now, no longer owned: this server won't close it." with the hint "If it is the server's own
+part, doc_activate with allowEdit=true adopts it (a backup copy is made), then doc_close closes it.
+Otherwise leave it open, or ask the user to close it." A document never reopened outside keeps its
+words. No description changed: messages cost no catalog bytes.
+Test before: `M0LiveTests.A_handle_whose_document_was_closed_and_opened_again_outside_is_found_by_its_path_as_the_user_s`,
+extended to `doc_activate`'s message and `doc_close`'s refusal and hint, failed: "Assert.Contains()
+Failure: Sub-string not found, String: "Active and targeted for reading. It is the user's "...,
+Not found: "closed and opened again outside this server"".
+Tests after: that test 1/1 (also its last step, `doc_activate` of a reopened adopted part saying "no
+longer adopted" in its message); `OwnerWordingTests` (two new, the reopened and the user's own words);
+unit tests 536/536; live `DrawingLiveTests.Closing_a_drawing_names_what_solidworks_closed_with_it` and
+`ExportLiveTests.A_read_only_document_that_got_dirty_closes_without_discard` 2/2 (the close path);
+`python tools/check_repo.py` ok.
+Made stricter: S282 (a)'s test also asserts `doc_activate`'s message and `doc_close`'s refusal and hint.
+Not probed: that `doc_close` closes the adopted part after the hint's `doc_activate`, which the entry
+of 2026-12-20 did by hand.
+Decided 2026-12-21 by the run, not the owner: `doc_close`'s hint names the two steps (adopt, then close)
+for a reopened document only, the other foreign documents keeping "Leave it open, or ask the user to
+close it", because only a reopened one can be the server's own part, and the hint must not invite
+closing a document that is the user's.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 15): a part made by `doc_new`, saved, closed and opened again by another COM client; a write first: `dimension_set` `NOT_OWNED` "... was closed and opened again outside this server, so it is foreign now, no longer owned"; `doc_activate`: "Active and targeted for reading. It was closed and opened again outside this server, so it is foreign now, no longer owned: pass allowEdit=true ..."; `doc_close` refused with the two-step hint; `doc_activate {allowEdit:true}` (backup made) then `doc_close`: closed, so the close the fix had not probed held too. With `doc_activate` as the first call instead of a write, the same case reads the part owned: S289 (point 16).
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,
