@@ -128,7 +128,7 @@ public sealed partial class DrawingService
     /// there: the views' outlines (but <paramref name="except"/>), the format's blocks (the title block, S90) and the
     /// tables (S128; read on the current sheet, as the overlap check reads them).
     /// </summary>
-    private static (SheetRect Area, List<SheetRect> Occupied) FreeSpace(SwContext ctx, ISheet sheet, string? except = null)
+    private static (SheetRect Area, List<SheetRect> Occupied) FreeSpace(SwContext ctx, ISheet sheet, string? except = null, bool tables = true)
     {
         var area = SheetArea(sheet);
         var occupied = sheet.DrwViews().Where(v => except is null || !string.Equals(v.GetName2(), except, StringComparison.OrdinalIgnoreCase))
@@ -139,9 +139,47 @@ public sealed partial class DrawingService
             occupied.AddRange(frame.Blocks);
             if (frame.Border is SheetRect border) area = new SheetRect(Math.Max(area.X0, border.X0), Math.Max(area.Y0, border.Y0), Math.Min(area.X1, border.X1), Math.Min(area.Y1, border.Y1));
         }
-        if (string.Equals(drw.DrwCurrentSheet()?.GetName(), sheet.GetName(), StringComparison.OrdinalIgnoreCase))
+        if (tables && string.Equals(drw.DrwCurrentSheet()?.GetName(), sheet.GetName(), StringComparison.OrdinalIgnoreCase))
             occupied.AddRange(PlacedOnSheet(ctx, drw).Where(p => p.Kind == "table").Select(p => p.Box));
         return (area, occupied);
+    }
+
+    /// <summary>
+    /// S135: a table made with no atMm stays where it was made (<paramref name="at"/>, its anchor corner, sheet mm) when
+    /// that lies free; else it moves to the first free spot of <paramref name="candidates"/> (centres for its width and
+    /// height), else the free spot nearest the first: inside the border, clear of the views, the title block, the other
+    /// tables and the annotations on the current sheet. Where none is free it stays, warned with the atMm hint. Returns
+    /// where its anchor is.
+    /// </summary>
+    private static (double X, double Y) PlaceTable(SwContext ctx, IDrawingDoc drw, ITableAnnotation table, (double X, double Y) at,
+        Func<double, double, IReadOnlyList<(double X, double Y)>> candidates, List<string> checks)
+    {
+        var an = Safe(() => (object?)table.GetAnnotation() as IAnnotation, null);
+        if (an is null || BoxOf(an) is not SheetRect now || drw.DrwCurrentSheet() is not ISheet sheet) return at;
+        string self = Safe(() => an.GetName(), "") ?? "";
+        var (area, occupied) = FreeSpace(ctx, sheet, tables: false);
+        occupied.AddRange(PlacedOnSheet(ctx, drw).Where(p => !(p.Kind == "table" && string.Equals(p.Name, self, StringComparison.OrdinalIgnoreCase))).Select(p => p.Box));
+        if (now.Inside(area, 0.5) && !occupied.Any(o => o.Overlaps(now.Inflate(-0.05)))) return at;
+        var (cx, cy, free) = DrawingLayout.FindSpot(area, occupied, now.W, now.H, [(now.Cx, now.Cy), .. candidates(now.W, now.H)]);
+        if (!free)
+        {
+            ctx.Warn($"No free spot of {Math.Round(now.W)} x {Math.Round(now.H)} mm on the sheet for the table: it was left where it was made. " +
+                     "Pass atMm, or make room (a smaller view scale, a larger sheet).");
+            return at;
+        }
+        var to = (X: at.X + cx - now.Cx, Y: at.Y + cy - now.Cy);
+        var old = an.DrwPosition();
+        bool set = Safe(() => an.SetPosition2(Units.M(to.X), Units.M(to.Y), 0), false);
+        ctx.Doc.GraphicsRedraw2();
+        if (set && BoxOf(an) is SheetRect got && Math.Abs(got.Cx - cx) <= 0.5 && Math.Abs(got.Cy - cy) <= 0.5)
+        {
+            checks.Add($"its default spot {SheetFrame.Fmt(now)} was not free: moved to the first free spot, its corner at [{Fmt([to.X, to.Y])}] mm");
+            return to;
+        }
+        if (old.Length >= 2) Safe(() => an.SetPosition2(old[0], old[1], old.Length > 2 ? old[2] : 0), false);
+        ctx.Doc.GraphicsRedraw2();
+        ctx.Warn($"The table could not be moved to the free spot with its corner at [{Fmt([to.X, to.Y])}] mm; it was left where it was made. Pass atMm.");
+        return at;
     }
 
     /// <summary>

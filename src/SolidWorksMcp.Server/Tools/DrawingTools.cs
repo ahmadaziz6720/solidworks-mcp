@@ -281,11 +281,11 @@ public sealed class DrawingTools(SwSession session)
     public Task<string> DrwTableAdd(
         IProgress<ProgressNotificationValue> progress,
         [Description("hole | revision | cut_list")] string kind,
-        [Description("hole, cut_list: the view (drw_info lists views).")] string? view = null,
+        [Description("hole, cut_list: the view (drw_info).")] string? view = null,
         [Description("hole: datum origin vertex (model mm), e.g. {type:'vertex',at:[-50,-30,20]}; default: the face's lowest-left vertex.")] EntityRef? origin = null,
         [Description("hole: planar face the holes go through; default: the face toward the viewer with the most holes.")] EntityRef? face = null,
         [Description("revision: one description per new revision, e.g. [\"First release\"].")] string[]? revisions = null,
-        [Description("Table corner [x,y] sheet mm (hole: top-left, default below the view; revision, cut_list: top-right, default the sheet's).")] double[]? atMm = null,
+        [Description("Table corner [x,y] sheet mm (hole: top-left, default below the view; revision, cut_list: top-right, the sheet's; else a free spot).")] double[]? atMm = null,
         [Description("Template (.sldholtbt / .sldrevtbt / .sldwldtbt); default: SOLIDWORKS' standard one.")] string? template = null,
         [Description(DocDesc)] string? doc = null,
         CancellationToken cancellationToken = default) =>

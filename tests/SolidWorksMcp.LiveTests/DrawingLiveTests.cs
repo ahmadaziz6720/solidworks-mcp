@@ -675,6 +675,40 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains(det.Checks!, c => c.StartsWith("no overlaps", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// S135: a hole table with no atMm went 10 mm below its view whatever lay there: under a view just above the title
+    /// block (1:2 sheet) it covered the title block, only warned after. It goes to a free spot by the view now.
+    /// </summary>
+    [Fact]
+    public async Task A_hole_table_with_no_atMm_is_placed_clear_of_the_title_block()
+    {
+        var (_, path) = await BlockAsync("drw_table_free", hole: true);
+        string drw = await DrawingAsync("drw_table_free");
+        var title = (await Drw.SheetSetupAsync(new DrwSheetRequest { Doc = drw, Scale = "1:2" })).Sheet.TitleBlockMm!;
+        var front = (await Drw.ViewsStandardAsync(path, ["front"], null, drw)).Views[0];
+        // The view (50 x 30 at 1:2) over the title block's middle, its outline 8 mm above the block: no room below it.
+        var at = await Drw.ViewEditAsync(new DrwViewEditRequest { Doc = drw, Kind = "move", View = front.Name, AtMm = [320, title[3] + 40] });
+        var moved = await Drw.ViewEditAsync(new DrwViewEditRequest { Doc = drw, Kind = "move", View = front.Name,
+            AtMm = [320, at.View.CenterMm![1] + (title[3] + 8 - at.View.BoundsMm![1])] });
+        var b = moved.View.BoundsMm!;
+        Assert.Equal(title[3] + 8, b[1], 0.5);
+
+        var t = await Drw.TableAddAsync(new DrwTableRequest { Doc = drw, Kind = "hole", View = front.Name });
+        Assert.True(t.ExtentMm is not null, $"no extent; warnings: {string.Join(" | ", t.Warnings ?? [])}");
+        var e = t.ExtentMm!;
+        string seen = $"table [{string.Join(", ", e)}], title block [{string.Join(", ", title)}], view [{string.Join(", ", b)}]; " +
+                      $"checks: {string.Join(" | ", t.Checks ?? [])}; warnings: {string.Join(" | ", t.Warnings ?? [])}";
+        Assert.False(Overlap(e, title), $"the table lies over the title block: {seen}");
+        Assert.False(Overlap(e, b), $"the table lies over its view: {seen}");
+        Assert.True(e[0] >= 20 - 0.5 && e[2] <= 410 + 0.5 && e[1] >= 10 - 0.5 && e[3] <= 287 + 0.5, $"the table crosses the border: {seen}");
+        Assert.DoesNotContain(t.Warnings ?? [], w => w.Contains("title block", StringComparison.Ordinal));
+        Assert.Contains(t.Checks!, c => c.StartsWith("clear of the views", StringComparison.Ordinal));
+        Assert.Contains(t.Checks!, c => c.Contains("free spot", StringComparison.Ordinal));
+        // atMm is where the table's anchor is: its top-left corner.
+        Assert.Equal(t.AtMm![0], e[0], 0.5);
+        Assert.Equal(t.AtMm[1], e[3], 0.5);
+    }
+
     [Fact]
     public async Task Detail_leaves_no_sketch_open()
     {

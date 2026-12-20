@@ -210,6 +210,8 @@ public sealed partial class DrawingService
                 "Pass the origin vertex and the face explicitly.");
         }
         checks.Add($"{items.Count} row(s), each hole's X/Y from the origin and size read back");
+        // S135: no atMm: below the view where that is free, else beside it, else the free spot nearest.
+        if (at is null) (x, y) = PlaceTable(ctx, drw, table, (x, y), (w, h) => DrawingLayout.SideCandidates(outline, w, h, "down"), checks);
         var box = TableCheck(ctx, drw, table, checks);
         return new DrwTableResult
         {
@@ -348,6 +350,7 @@ public sealed partial class DrawingService
         if (current != added[^1].Letter) ctx.Warn($"The current revision reads '{current}', not '{added[^1].Letter}'.");
         checks.Add($"revision(s) {string.Join(", ", added.Select(a => a.Letter))} read back with their descriptions; current revision {current}");
         var (columns, items) = ReadTable(table);
+        if (created && at is null && placed is { } corner) placed = PlaceTable(ctx, drw, table, corner, (_, _) => [], checks); // S135
         var box = TableCheck(ctx, drw, table, checks);
         return new DrwTableResult
         {
@@ -424,6 +427,7 @@ public sealed partial class DrawingService
             checks.Add($"SOLIDWORKS marked '{ctx.Title(model)}' changed for the table, with no edit in it (doc_list names it)");
         }
         d.GraphicsRedraw2();
+        if (at is null) (x, y) = PlaceTable(ctx, drw, table, (x, y), (_, _) => [], checks); // S135
         var box = TableCheck(ctx, drw, table, checks);
         return new DrwTableResult
         {
