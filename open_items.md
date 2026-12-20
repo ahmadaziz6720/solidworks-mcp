@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S283, S284.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S283 to S285.**
 Sorted 2026-12-20, the scenario test of group 6 on build `20261220-085932` (findings
 2026-12-20, its second entry): S267, S271, S272, S81, S251, S139, S276, S277, S193, S274, S281
 and S279 (on its own test) held and closed; S231, S273, S189, S280, S278, S236 and S240 checked
@@ -894,6 +894,14 @@ the run stands* is the order.
     is placed by the views' free-space search, clear of the title block, or warned with an
     `atMm` hint. Test: a hole table with no `atMm` below a 1:2 plan (fails now: over the
     title block).
+  - **S283** (default model), added 2026-12-20 from group 6's check: the feature tools name the
+    configurations a new feature comes in suppressed in, as its item's "Decided" line says. Test: the
+    item's (fails now: `ok`, no word).
+  - **S284** (a probe, default model), added 2026-12-20 from group 6's check: which property the
+    cut-list cells read and what gives the metres; then the cells in the document's units, or a
+    warning, as its item says.
+  - **S285** (a probe, default model), added 2026-12-20 from group 6's live tests: S281's AP242 import
+    that hung once, as its item's "Decided" line says.
 - **Group 8, assembly mates, measures and moves** (`AssemblyService*.cs`, `MeasureService.cs`,
   `InspectService.cs` `face_list`, `EntityResolver.cs`):
   - **S265** (default model), filed 2026-12-18 from group 4's scenario test, reported `ok` while
@@ -1393,7 +1401,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-20 by the sort of group 6's check: S275's fix did not hold on build `20261220-085932`; it is fixed again and group 6 built and checked again before group 7, as the run's rule has it. S282, three wordings of this group's items found by the same check, goes into that round, since a build is made anyway (decided by the run, not the owner)
 - [x] S275 again (2): committed (the warning only under 1 GB free, the trimmed share named inside it; the page-fault rate not read honestly (soft faults counted, hard ones need ETW); default model, 106k tokens, 6 min, 50 calls; 33e34ac)
 - [x] S282: committed (a `ReopenedOutsideFrom` field never cleared, so the refusal says why each time; the export's reason for any drawing it may not save; documents the server loaded counted apart in `moreOpen`'s note; Sonnet, 155k tokens, 9 min, 85 calls; 404017c)
-- [ ] Group 6 again (2): full live tests and release (build: ); live tests on 404017c started 2026-12-20 09:53 by `run-1127\group6b-launch.ps1` through `Win32_Process.Create`, pid 4244, 3.22 GB free before, every class as group 6's list, output `group6b.out.txt` with an `END` line, build `group6b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6B-1127 START`; watched by `watch.py`
+- [ ] Group 6 again (2): full live tests and release (build: ); live tests on 404017c started 2026-12-20 09:53 by `run-1127\group6b-launch.ps1` through `Win32_Process.Create`, pid 4244, 3.22 GB free before, every class as group 6's list, output `group6b.out.txt` with an `END` line, build `group6b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, started again each time). **Live tests done on 404017c**, `END 0` 2026-12-20 12:09, 2 h 16 min: every class as in the run on d3e2c39 (FaceEdit 5/6 for S5, Properties 28/29 for the custom material library, Assembly 88/89 the flake, rerun alone after a restart 12:13 and passed; M0 31/32, S276's 36-document test stopped by the memory guard, rerun alone 12:12 and passed), but Export 2/22: S281's AP242 import hung `doc_open` 300 s on "Parsing file, pass 1" and the 19 tests after it failed behind the call; the class rerun alone after a restart 12:10 to 12:12 passed 22/22; filed as S285, a probe in group 7. Next: the release
 - [ ] Group 6 again (2): scenario test (session id: ), its entry committed and sorted
 - Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it
 - [ ] S248: committed
@@ -1412,6 +1420,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [ ] S135: committed
 - [ ] S283: committed
 - [ ] S284: probed
+- [ ] S285: probed
 - [ ] Group 7: full live tests and release (build: )
 - [ ] Group 7: scenario test (session id: ), its entry committed and sorted
 - [ ] S265: committed
@@ -4912,6 +4921,24 @@ Decided 2026-12-20 by the run, not the owner: a probe first, of which property t
 and whether the part's units or the table's format gives the metres; then the cells in the
 document's units, or a warning naming the metres, because a table read back `ok` in units the
 document does not use is a result reported wrong.
+
+### S285 - `doc_open` of an AP242 STEP hung 300 s on the reader's "Parsing file, pass 1" once, its schema question never seen - OPEN 2026-12-20
+
+**A call that hangs SOLIDWORKS.** Met by the run of 2026-11-27 on 2026-12-20, in group 6's full live
+tests on `404017c`: `ExportLiveTests.A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes`
+(S281's test) ran `doc_open` past its 300 s limit, "Dialogs seen: 'Progress...': "Parsing file,
+pass 1" [buttons: ]", the reader's "not a STEP AP203 or AP214 file" question never among them, and
+the 19 tests after it in the class failed behind the call still running. The class rerun alone after
+a restart passed 22/22, and the test passed in S281's step and in the full run of that morning on
+`d3e2c39`. Not known: whether the question came up behind the progress window where S281's rule did
+not see it, or the reader hung before asking. Of group 6's kind (S281's dialog rule, `OpenService.cs`,
+`Win32/DialogRules.cs`). Local.
+Decided 2026-12-20 by the run, not the owner: a probe first (the import repeated, the windows listed
+each second while it runs, the question's owner and z-order), then the rule made to find the question
+wherever it is, or the import refused with the windows named, because a call that holds SOLIDWORKS for
+300 s and every call behind it is the worst a tool can do.
+Test to start from: S281's test run ten times in a row after the class's earlier tests (fails now,
+now and then: the 300 s `TIMEOUT`).
 
 ## Waiting
 
