@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1421,8 +1421,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S228: committed (all three points; (a) only a near miss refused, an `{at}` on a segment still takes it; (b) a bare 2D point already took the sketch point, the finding's was a model point, now the sketch point there first; (c) a hint only; no description changed; one SOLIDWORKS restart for S92's state; default model, 173k tokens, 14 min, 63 calls; 3b10e31)
 - [x] S223: committed (a rib's faces are planes through the axis, so both senses tied and the line read the same; a tie now broken by the seed faces' points turned onto the result faces, and every named sense ends with the first copy's direction from the axis; no description changed; Sonnet, 137k tokens, 7 min, 53 calls; f9bc82d)
 - [x] S222: committed (`GetLineAtIndex3` and `GetArrowHeadAtIndex` give the lines and arrows in sheet metres; checked where they run against the frame only (edge, border, title block), views and annotations still against the text; a horizontal dimension for the test, the tool making no chain; no description changed; default model, 139k tokens, 13 min, 54 calls; 74c7400)
-- [x] S136: probed (found: a cut line's letters are no view's annotations; `IDrSection.GetTextInfo` gives each letter's upper left corner in sheet metres, `GetTextFormat` its height; they now join the parent view's placed annotations, warned of, not moved (no setter); a turned letter not probed; no description changed; default model, 178k tokens, 17 min, 67 calls)
-- [ ] S239: committed
+- [x] S136: probed (found: a cut line's letters are no view's annotations; `IDrSection.GetTextInfo` gives each letter's upper left corner in sheet metres, `GetTextFormat` its height; they now join the parent view's placed annotations, warned of, not moved (no setter); a turned letter not probed; no description changed; default model, 178k tokens, 17 min, 67 calls; caa71dd)
+- [x] S239: committed (a new view brings its holes' marks and `AutoInsertCenterMarks2` marks them again, so even the first call doubled them; a new mark where one was is deleted after the call and counted `alreadyMarked`; the old center-mark test passed only by the doubling, now removes the view's own mark first; no description changed; Sonnet, 129k tokens, 7.5 min, 59 calls)
 - [ ] S262: committed
 - [ ] S135: committed
 - [ ] S283: committed
@@ -4435,19 +4435,6 @@ point and component. Local, a new tool. Not decided.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
 
-### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - OPEN 2026-12-17
-
-Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 7, build
-`20261217-164952`. On a view whose ten holes already had their center marks, inserted with the
-view, the call added 10 more: `before` 10, `after` 20, `added` 10, no warning. Reported `ok`
-while the drawing holds two marks on each hole.
-
-Proposed: holes already marked are skipped and counted, or the call warns when a view had marks
-before it. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - OPEN 2026-12-17
 
 Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 4, build
@@ -6020,4 +6007,42 @@ section, checked against annotations and the frame as a label is, not against th
 check after a view reads its own annotations that way, and a letter lies by the parent's outline by design.
 Decided 2026-12-20 by the run, not the owner: a letter is taken 0.77 × its height wide and upright, because that is
 how SOLIDWORKS spaced it in the probe; a turned letter (an ANSI drawing's options) was not probed.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S239 - `drw_center_marks` adds a second mark on holes that already have one, reported `ok` - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 7, build
+`20261217-164952`. On a view whose ten holes already had their center marks, inserted with the
+view, the call added 10 more: `before` 10, `after` 20, `added` 10, no warning. Reported `ok`
+while the drawing holds two marks on each hole.
+
+Proposed: holes already marked are skipped and counted, or the call warns when a view had marks
+before it. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: `AutoInsertCenterMarks2` marks every circular edge seen face-on, the marked ones again; a new view
+brings its holes' marks with it (a view of four holes: 4 marks at once), so the first call of `drw_center_marks`
+already doubled them, and `before`, `after` and `added` only counted what SOLIDWORKS made.
+Fix: `CenterMarksAsync` reads the view's center marks with their positions (`IAnnotation.GetPosition`) before the
+call and again after it; each mark now there is matched with one of those before at the same place (within
+0.05 mm), and a mark with no partner at a place a mark was before is a second one on that hole: selected and deleted
+(`RemoveSecondMarks`), counted as `alreadyMarked` (per view in `views[]`, and the sum in the result; absent when
+0). `added` is then what the view gained; with none added and holes already marked the hint says so ("No center
+marks were added: 4 holes already have their mark, left as it was."). A second mark that cannot be deleted is warned
+of. S262 reads `alreadyMarked`.
+Test before: live `DrawingLiveTests.A_second_call_adds_no_second_mark_on_a_marked_hole_and_counts_them` (the block
+with four Ø6 drills on its front face, its front view, the call twice) failed on the code before: "call 1 added 4
+marks, 4 before it and 8 after (alreadyMarked none)".
+Tests after: that test passed, with the other two `drw_center_marks` live tests (3/3), of which
+`Center_marks_mark_the_hole_in_the_front_view` was changed (below); unit tests 524/524; `check_repo` ok. No
+description changed, so no catalog change (`alreadyMarked` is a result field).
+Made stricter: `Center_marks_mark_the_hole_in_the_front_view` took the view's own mark away first; it had passed
+only because the call added a second mark on the hole ("added >= 1" on a view that had its mark already).
+Decided 2026-12-21 by the run, not the owner: the duplicates are deleted after the call, not kept out of it, because
+`AutoInsertCenterMarks2` takes a view and offers no list of holes to leave; the positions of the marks before are the
+only key to which hole has one, and a deleted mark is the one SOLIDWORKS just made, identical to the one kept.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
+byte budget and the result field and the hint name the case where it happens.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

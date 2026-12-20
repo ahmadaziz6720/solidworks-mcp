@@ -1645,11 +1645,17 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
     public async Task Center_marks_mark_the_hole_in_the_front_view()
     {
         var (drw, r) = await ViewsAsync("drw_marks", ["front"], hole: true);
+        // The new view brings the hole's mark with it (S239): take it off, so that the call has a hole to mark.
+        var own = Assert.Single((await Drw.AnnotationListAsync(r.Views[0].Name, "center_mark", drw)).Annotations);
+        await Drw.AnnotationEditAsync(own.Name, "delete", null, null, null, drw);
+        Assert.Equal(0, (await Drw.InfoAsync(drw)).Sheets[0].Views![0].Annotations!.CenterMarks);
+
         var cm = await Drw.CenterMarksAsync(null, drw);
         var front = Assert.Single(cm.Views);
         Assert.Equal(r.Views[0].Name, front.View);
         Assert.True(front.Added >= 1, $"no center mark on the Ø20 hole (before {front.Before}, after {front.After})");
         Assert.Null(cm.Hint);
+        Assert.Null(cm.AlreadyMarked);
         Assert.Equal(front.After, (await Drw.InfoAsync(drw)).Sheets[0].Views![0].Annotations!.CenterMarks);
     }
 
@@ -1661,6 +1667,38 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(0, cm.Added);
         Assert.NotNull(cm.Hint);
         await Fails(ErrorCodes.EntityNotFound, () => Drw.CenterMarksAsync(["No Such View"], drw));
+    }
+
+    /// <summary>
+    /// S239: a second call put a second mark on every hole that already had one, reported ok (the view of ten holes went from
+    /// 10 marks to 20). Holes with a mark are skipped and counted in alreadyMarked, so the second call adds 0 and says why.
+    /// </summary>
+    [Fact]
+    public async Task A_second_call_adds_no_second_mark_on_a_marked_hole_and_counts_them()
+    {
+        var (doc, path) = await BlockAsync("drw_marks_twice");
+        var points = new[] { new[] { -30.0, -15, 20 }, new[] { 30.0, -15, 20 }, new[] { -30.0, 15, 20 }, new[] { 30.0, 15, 20 } };
+        await new PartFeatureService(S).HoleAsync(new HoleRequest { Doc = doc, Points = [.. points], Type = "drill", DiameterMm = 6, End = "blind", DepthMm = 10 });
+        await Docs.SaveAsync(doc, "inPlace", null, false);
+        string drw = await DrawingAsync("drw_marks_twice");
+        var front = (await Drw.ViewsStandardAsync(path, ["front"], null, drw)).Views.Single().Name;
+        async Task<int> Marks() => (await Drw.InfoAsync(drw)).Sheets[0].Views![0].Annotations!.CenterMarks;
+
+        // The view brought its four marks with it.
+        int marked = await Marks();
+        Assert.True(marked == 4, $"the new view holds {marked} center marks, one per hole is 4");
+
+        // Each call then, the first as much as the second, adds none and says why.
+        for (int call = 1; call <= 2; call++)
+        {
+            var r = await Drw.CenterMarksAsync([front], drw);
+            int after = await Marks();
+            Assert.True(r.Added == 0 && after == 4, $"call {call} added {r.Added} marks, {marked} before it and {after} after (alreadyMarked {r.AlreadyMarked?.ToString() ?? "none"})");
+            Assert.Equal(4, r.AlreadyMarked);
+            Assert.Equal(4, r.Views.Single().AlreadyMarked);
+            Assert.NotNull(r.Hint);
+            Assert.Contains("already", r.Hint, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     // ------------------------------------------------------------------ drw_annotation_add

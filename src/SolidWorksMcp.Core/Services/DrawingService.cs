@@ -109,11 +109,15 @@ public sealed class DrwViewCount
     public int Before { get; init; }
     public int After { get; init; }
     public int Added { get; init; }
+    /// <summary>Holes that had a center mark before the call and were left with that one (S239); null when none.</summary>
+    public int? AlreadyMarked { get; init; }
 }
 
 public sealed class DrwCountResult : ToolResult
 {
     public int Added { get; init; }
+    /// <summary>The sum of the views' alreadyMarked (S239); null when none.</summary>
+    public int? AlreadyMarked { get; init; }
     public required IReadOnlyList<DrwViewCount> Views { get; init; }
     public string? Hint { get; init; }
 }
@@ -1801,25 +1805,74 @@ public sealed partial class DrawingService(SwSession session)
             foreach (var t in targets)
             {
                 int before = Count(t.View).CenterMarks;
+                var marksBefore = CenterMarkPositions(t.View);
                 Activate(drw, t);
                 bool ok = t.View.AutoInsertCenterMarks2((int)swAutoInsertCenterMarkTypes_e.swAutoInsertCenterMarkType_Hole, 0, true, true, true,
                     0.0025, 0.0005, true, false, 0);
-                int after = Count(t.View).CenterMarks;
+                int inserted = Count(t.View).CenterMarks;
+                // S239: the call marks every hole, the marked ones again. A mark that lands on a place a mark was before is a second one on
+                // that hole: removed, and the hole counted as already marked.
+                int already = inserted > before ? RemoveSecondMarks(ctx, d, t, marksBefore) : 0;
+                int after = already > 0 ? Count(t.View).CenterMarks : inserted;
                 if (!ok && after == before) ctx.Warn($"AutoInsertCenterMarks2 returned false for '{t.Name}'.");
-                counts.Add(new DrwViewCount { View = t.Name, Before = before, After = after, Added = after - before });
+                counts.Add(new DrwViewCount { View = t.Name, Before = before, After = after, Added = after - before, AlreadyMarked = already > 0 ? already : null });
             }
             d.ClearSelection2(true);
             d.GraphicsRedraw2();
             int added = counts.Sum(c => c.Added);
+            int alreadyMarked = counts.Sum(c => c.AlreadyMarked ?? 0);
             return new DrwCountResult
             {
-                Doc = ctx.Title(d), Added = added, Views = counts,
-                Hint = added > 0 ? null :
-                    "No center marks were added: the views show no holes face-on (center marks go on circular edges seen as circles), " +
-                    "or the holes already have them. In testing, a long SOLIDWORKS session sometimes stopped adding center marks until " +
-                    "SOLIDWORKS was restarted.",
+                Doc = ctx.Title(d), Added = added, AlreadyMarked = alreadyMarked > 0 ? alreadyMarked : null, Views = counts,
+                Hint = added > 0 ? null : alreadyMarked > 0
+                    ? $"No center marks were added: {alreadyMarked} hole{(alreadyMarked == 1 ? " already has its" : "s already have their")} mark, left as it was."
+                    : "No center marks were added: the views show no holes face-on (center marks go on circular edges seen as circles). " +
+                      "In testing, a long SOLIDWORKS session sometimes stopped adding center marks until SOLIDWORKS was restarted.",
             };
         }, RunOptions.Write(doc) with { Timeout = Longer(session, 90) }, ct);
+
+    /// <summary>Two center marks closer than this (m) are on the same hole.</summary>
+    private const double CenterMarkTol = 5e-5;
+
+    /// <summary>The center marks of a view with their positions (IAnnotation.GetPosition, m).</summary>
+    private static List<(IAnnotation Mark, double X, double Y)> CenterMarkPositions(IView v)
+    {
+        var l = new List<(IAnnotation, double, double)>();
+        foreach (var a in v.DrwAnnotations())
+        {
+            if (Safe(() => a.GetType(), -1) != (int)swAnnotationType_e.swCenterMarkSym) continue;
+            var p = Safe(() => a.DrwPosition(), []);
+            if (p.Length >= 2) l.Add((a, p[0], p[1]));
+        }
+        return l;
+    }
+
+    /// <summary>
+    /// Deletes the center marks AutoInsertCenterMarks2 added on a place a mark already was (S239): the marks now there, matched one by
+    /// one with those before, leave the surplus at a before place. The number deleted, that is the holes that were marked already.
+    /// </summary>
+    private static int RemoveSecondMarks(SwContext ctx, IModelDoc2 d, ViewHit t, List<(IAnnotation Mark, double X, double Y)> before)
+    {
+        if (before.Count == 0) return 0;
+        var left = before.ToList();
+        var surplus = new List<IAnnotation>();
+        foreach (var m in CenterMarkPositions(t.View))
+        {
+            int i = left.FindIndex(b => Math.Abs(b.X - m.X) < CenterMarkTol && Math.Abs(b.Y - m.Y) < CenterMarkTol);
+            if (i >= 0) { left.RemoveAt(i); continue; }
+            if (before.Any(b => Math.Abs(b.X - m.X) < CenterMarkTol && Math.Abs(b.Y - m.Y) < CenterMarkTol)) surplus.Add(m.Mark);
+        }
+        int removed = 0;
+        foreach (var a in surplus)
+        {
+            d.ClearSelection2(true);
+            if (Safe(() => a.Select2(false, 0) && d.Extension.DeleteSelection2(0), false)) removed++;
+        }
+        d.ClearSelection2(true);
+        if (removed < surplus.Count)
+            ctx.Warn($"{surplus.Count - removed} second center mark(s) on '{t.Name}' could not be removed; drw_annotation_edit deletes them.");
+        return removed;
+    }
 
     // ================================================================== drw_info
 
