@@ -397,7 +397,7 @@ public sealed class SketchEditService(SwSession session)
             var d = DocOf(ctx);
             var sketch = OpenSketch(ctx, d, "sketch_dimension_add", twoD: true);
             var m2s = SketchService.SketchToModel(sketch).Inverse();
-            var refs = Refs(ctx, d, sketch, m2s, entities!, "entities", DimensionKinds);
+            var refs = Refs(ctx, d, sketch, m2s, entities!, "entities", k, DimensionKinds);
             if (refs.Count != entities!.Count)
                 throw SwException.InvalidArgument("'entities' names the same entity twice.");
             return AddDimension(ctx, d, sketch, k, refs, target, textAt);
@@ -473,8 +473,12 @@ public sealed class SketchEditService(SwSession session)
                     ($"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS offered to make it driven); nothing was added. " +
                      SketchRelations.Defining(refs, sketch)).TrimEnd(),
                     "Delete the dimension or relation that already fixes this size (sketch_info lists them; sketch_delete takes one by its id or name), or dimension something else.");
+            // S228 (c): SOLIDWORKS makes no distance of 0, so entities that stand 0 apart that way get none.
+            string? zero = expected is double z && z < 1e-7 && kind is "linear" or "horizontal" or "vertical"
+                ? $"{labels} stand 0 mm apart{kind switch { "horizontal" => " horizontally", "vertical" => " vertically", _ => "" }} now, and SOLIDWORKS makes no dimension of 0: move one off first (sketch_edit), then dimension."
+                : null;
             throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS created no {kind} dimension on {labels}.",
-                "Check that the entities can carry this dimension (sketch_info shows their kinds).");
+                zero ?? "Check that the entities can carry this dimension (sketch_info shows their kinds).");
         }
         var dim = disp.GetDimension2(0);
         if (dim is null)
@@ -1067,7 +1071,7 @@ public sealed class SketchEditService(SwSession session)
             var step = plan[i];
             var entities = step.S.Entities!;
             List<Resolved> refs;
-            try { refs = Refs(ctx, d, sketch, m2s, entities, $"steps[{i}].entities", step.Spec is null ? DimensionKinds : RelationKinds); }
+            try { refs = Refs(ctx, d, sketch, m2s, entities, $"steps[{i}].entities", step.Spec is null ? step.Kind : null, step.Spec is null ? DimensionKinds : RelationKinds); }
             catch (SwException ex)
             {
                 // Not every resolver message names the argument ("No sketch segment named 'Line99'"): say which step.
@@ -2730,18 +2734,26 @@ public sealed class SketchEditService(SwSession session)
     /// Duplicates are removed.
     /// </summary>
     private static List<Resolved> Refs(SwContext ctx, IModelDoc2 d, ISketch sketch, Xform m2s, IReadOnlyList<EntityRef> refs, string arg,
-        params EntityKind[] allowed)
+        params EntityKind[] allowed) => Refs(ctx, d, sketch, m2s, refs, arg, null, allowed);
+
+    /// <summary>As above; <paramref name="dimension"/> the kind of a dimension the references are for (S228 a).</summary>
+    private static List<Resolved> Refs(SwContext ctx, IModelDoc2 d, ISketch sketch, Xform m2s, IReadOnlyList<EntityRef> refs, string arg,
+        string? dimension, params EntityKind[] allowed)
     {
         if (refs.Count == 0) throw SwException.InvalidArgument($"'{arg}' must contain at least one entity reference.");
+        // S228 (a): a horizontal or vertical distance between two entities measures to points, so an [x, y] that finds no point
+        // is not handed to a segment it merely passes near.
+        string? pointDim = refs.Count == 2 && dimension is "horizontal" or "vertical" ? dimension : null;
         var list = new List<Resolved>();
         for (int i = 0; i < refs.Count; i++)
-            foreach (var r in Ref(ctx, d, sketch, m2s, refs[i], refs.Count == 1 ? arg : $"{arg}[{i}]", allowed))
+            foreach (var r in Ref(ctx, d, sketch, m2s, refs[i], refs.Count == 1 ? arg : $"{arg}[{i}]", allowed, pointDim))
                 if (!list.Any(x => SameEntity(x, r)))
                     list.Add(OwnedLabel(r, sketch));
         return list;
     }
 
-    private static List<Resolved> Ref(SwContext ctx, IModelDoc2 d, ISketch sketch, Xform m2s, EntityRef? r, string arg, EntityKind[] allowed)
+    private static List<Resolved> Ref(SwContext ctx, IModelDoc2 d, ISketch sketch, Xform m2s, EntityRef? r, string arg, EntityKind[] allowed,
+        string? pointDim = null)
     {
         if (r is null) throw SwException.InvalidArgument($"'{arg}' is null; pass e.g. {{name:'Line1'}} or {{at:[x,y]}}.");
         var n = Clone(r);
@@ -2763,6 +2775,21 @@ public sealed class SketchEditService(SwSession session)
             if (Math.Abs(p.Z) > 1e-6) ctx.Warn($"'{arg}.at' lies {Units.Mm(p.Z)} mm off the sketch plane; projected onto it.");
             n.At = P2(p);
         }
+        // S228 (b): a relation's bare [x, y, z] in a sketch on a plane is the sketch point there first, as a bare [x, y] is;
+        // with none there it names a model face, edge or vertex by its type, as before.
+        else if (plain && kind is null && n.At is { Length: 3 } && ptOk && !sketch.Is3D() && string.IsNullOrWhiteSpace(n.Sketch) &&
+                 n.Component is null)
+        {
+            var p = m2s.ApplyPoint(new Vec3(Units.M(n.At[0]), Units.M(n.At[1]), Units.M(n.At[2])));
+            if (Math.Abs(p.Z) <= Units.M(n.TolMm is > 0 ? n.TolMm.Value : EntityResolver.DefaultTolMm))
+            {
+                var pt = Clone(n);
+                pt.At = P2(p);
+                pt.Type = "sketch_point";
+                try { return [EntityResolver.Resolve(ctx, d, pt, arg, allowed)]; }
+                catch (SwException ex) when (ex.Code == ErrorCodes.EntityNotFound) { /* no sketch point there: a model entity */ }
+            }
+        }
 
         if (plain && kind is null)
         {
@@ -2774,7 +2801,7 @@ public sealed class SketchEditService(SwSession session)
                     try { return [EntityResolver.Resolve(ctx, d, n, arg, allowed)]; }
                     catch (SwException ex) when (ex.Code == ErrorCodes.EntityNotFound && segOk) { /* not a point: the segment through it */ }
                 }
-                return [SegmentAt(ctx, d, sketch, n, arg, pointOk: ptOk)];
+                return [SegmentAt(ctx, d, sketch, n, arg, pointOk: ptOk, pointDim: pointDim)];
             }
             // A name that is a segment of the sketch is that segment; a name that is no feature either is reported as a
             // missing segment (with the sketch_info hint) rather than a missing feature.
@@ -2810,7 +2837,8 @@ public sealed class SketchEditService(SwSession session)
     /// sketch point was sought there first and none lay within the tolerance), segments tied through it that cross at the
     /// sketch point nearest to it, within 1 mm, give that point, with a warning (S144: a centre rectangle's centre).
     /// </summary>
-    private static Resolved SegmentAt(SwContext ctx, IModelDoc2 d, ISketch open, EntityRef r, string arg, bool pointOk = false)
+    private static Resolved SegmentAt(SwContext ctx, IModelDoc2 d, ISketch open, EntityRef r, string arg, bool pointOk = false,
+        string? pointDim = null)
     {
         var sketch = SketchOf(ctx, d, open, r.Sketch);
         double tol = Units.M(r.TolMm is > 0 ? r.TolMm.Value : EntityResolver.DefaultTolMm);
@@ -2840,6 +2868,15 @@ public sealed class SketchEditService(SwSession session)
                 throw new SwException(ErrorCodes.EntityNotFound,
                     $"'{arg}': no segment within {Units.Mm(tol)} mm of {where}; nearest: {string.Join("; ", hits.Take(3).Select(h => $"{h.Seg.GetName()} at {Units.Mm(h.Dist)} mm"))}.",
                     "Pass the segment by name (sketch_info lists them), or a point on it.");
+            if (pointDim is not null)
+            {
+                var np = sketch.Points().Select(sp => (P: sp, Dist: new Vec3(sp.X, sp.Y, 0).DistanceTo(p))).OrderBy(x => x.Dist).FirstOrDefault();
+                string nearPoint = np.P is null ? "" : $"sketch point [{TopoQuery.Fmt([Units.Mm(np.P.X), Units.Mm(np.P.Y)])}] at {Units.Mm(np.Dist)} mm; ";
+                throw new SwException(ErrorCodes.EntityNotFound,
+                    $"'{arg}': no sketch point within {Units.Mm(tol)} mm of {where} for the {pointDim} dimension, and no segment either; " +
+                    $"nearest: {nearPoint}{best.Seg.GetName()} at {Units.Mm(best.Dist)} mm. Neither was taken.",
+                    "Pass the point where it stands (sketch_info lists them), or the segment by name.");
+            }
             ctx.Warn($"{arg}: no segment exactly at {where}; used {best.Seg.GetName()}, {Units.Mm(best.Dist)} mm away.");
         }
         return new Resolved { Obj = best.Seg, Kind = EntityKind.SketchSegment, Label = $"sketch segment {best.Seg.GetName()}", Distance = best.Dist };

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220 to S227, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1417,8 +1417,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S247: committed (the three growth checks read the faces on surfaces the part lacked before (`SurfaceKey`), the smallest reach off the sheet face per edge, the bend's off the face's plane at the bend line; the edge flange's edges resolved again per API variant (`ENTITY_STALE` after a rollback); the bend's hint names `flip:true` and `fixedAtMm`; a rollback leaves folders and system nodes out of "Rollback incomplete"; sheetmetal_edge_flange's and sheetmetal_miter_flange's descriptions reworded, shorter, `docs/tools.md` regenerated; one SOLIDWORKS restart for S92's state; default model, 241k tokens, 17.5 min, 123 calls; 468a3d8)
 - Added 2026-12-20 on the owner's word ("pindah sesi pas subagent yang sekarang beres"): this session stops after S247; the next session goes on from S270. Group 7's commits from a702291 on not pushed yet (pushed at its release)
 - [x] S270: committed (drawn with `AddToDB` on, its ends read back after the bend, a warning per end moved; the snap reach follows the zoom (0.5 mm snapped on a 500 x 300 plate, not on 50 x 30); it folds out of the line's face, away from the material; sheetmetal_bend's description changed, 5 bytes shorter, `docs/tools.md` regenerated; default model, 152k tokens, 11 min, 94 calls; 311b5d6)
-- [x] S198: committed (warning 51 was already reported (S84 (b)); the body's Check3 faults counted before and after every edge flange, a rise warned of, a kept flange's error naming its rebuild state and faults (not made live: no input keeps a flange whose checks fail); edge flange only; no description changed; default model, 126k tokens, 8.5 min, 45 calls)
-- [ ] S228: committed
+- [x] S198: committed (warning 51 was already reported (S84 (b)); the body's Check3 faults counted before and after every edge flange, a rise warned of, a kept flange's error naming its rebuild state and faults (not made live: no input keeps a flange whose checks fail); edge flange only; no description changed; default model, 126k tokens, 8.5 min, 45 calls; 36845fa)
+- [x] S228: committed (all three points; (a) only a near miss refused, an `{at}` on a segment still takes it; (b) a bare 2D point already took the sketch point, the finding's was a model point, now the sketch point there first; (c) a hint only; no description changed; one SOLIDWORKS restart for S92's state; default model, 173k tokens, 14 min, 63 calls)
 - [ ] S223: committed
 - [ ] S222: committed
 - [ ] S136: probed
@@ -4372,32 +4372,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S228 - `sketch_constrain`'s point references: an `{at}` meant as a point taken as a segment for a point dimension, a bare `{at}` refused naming face, edge or vertex, a dimension between points 0 apart failing unexplained - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-10 ("a printed U-shaped part", point 2), 2026-12-11 ("a
-symmetric printed part", point 11) and 2026-12-12 ("two new printed parts", point 1), build
-`20261130-090728`. (a) **Reported `ok` while wrong**: a vertical dimension from
-`{name:"origin"}` to `{at:[0,43.5]}` (the point was at `[1,43.5]`, the session's slip) came
-back "value reads back 43 mm" with the warning "no segment exactly at [0, 43.5]; used Line1,
-0.05705 mm away": the dimension went to the slanted line as a perpendicular distance and the
-point solved to 43.065; the "geometry measures" check every other step carried was missing. +2
-calls. (b) A point given as `{at:[0,0]}`, as the `entities` description reads ("sketch points
-{at:[x,y]}"), was refused "'at' needs a 'type' (face, edge or vertex) here"; with
-`type:"sketch_point"` it worked. The hint does not name `sketch_point`. (c) A horizontal
-dimension between the origin and a point straight above it, `valueMm` 20.36, failed "SOLIDWORKS
-created no horizontal dimension ... Check that the entities can carry this dimension": the two
-points stood 0 apart horizontally when it was made. Worked round by dimensioning the adjacent
-line.
-
-Proposed by the sessions: (a) when an `{at}` meant for a point dimension (`vertical`,
-`horizontal`) resolves to a segment, refuse, or name the segment and what it will measure in
-the check; (b) a bare `{at}` in an open sketch resolves to a sketch point, or the description
-and the hint name `type:"sketch_point"`; (c) the hint names a zero current distance, or the
-point is nudged first. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S230 - Documents an earlier server process opened cannot be closed on the user's word, and a `vba_run` that closes its own target returns `ENTITY_STALE` - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-09 ("four subassemblies placed", point 2), build
@@ -5872,5 +5846,78 @@ warning, one pair a call), `Edge_flange_rejects_a_thickness_edge_a_plain_part_an
 `Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`; unit tests 521/521;
 `check_repo` ok. No description changed.
 Made stricter: every edge flange call checks the body, and faults it added are named.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S228 - `sketch_constrain`'s point references: an `{at}` meant as a point taken as a segment for a point dimension, a bare `{at}` refused naming face, edge or vertex, a dimension between points 0 apart failing unexplained - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+Sorted out of the entries of 2026-12-10 ("a printed U-shaped part", point 2), 2026-12-11 ("a
+symmetric printed part", point 11) and 2026-12-12 ("two new printed parts", point 1), build
+`20261130-090728`. (a) **Reported `ok` while wrong**: a vertical dimension from
+`{name:"origin"}` to `{at:[0,43.5]}` (the point was at `[1,43.5]`, the session's slip) came
+back "value reads back 43 mm" with the warning "no segment exactly at [0, 43.5]; used Line1,
+0.05705 mm away": the dimension went to the slanted line as a perpendicular distance and the
+point solved to 43.065; the "geometry measures" check every other step carried was missing. +2
+calls. (b) A point given as `{at:[0,0]}`, as the `entities` description reads ("sketch points
+{at:[x,y]}"), was refused "'at' needs a 'type' (face, edge or vertex) here"; with
+`type:"sketch_point"` it worked. The hint does not name `sketch_point`. (c) A horizontal
+dimension between the origin and a point straight above it, `valueMm` 20.36, failed "SOLIDWORKS
+created no horizontal dimension ... Check that the entities can carry this dimension": the two
+points stood 0 apart horizontally when it was made. Worked round by dimensioning the adjacent
+line.
+
+Proposed by the sessions: (a) when an `{at}` meant for a point dimension (`vertical`,
+`horizontal`) resolves to a segment, refuse, or name the segment and what it will measure in
+the check; (b) a bare `{at}` in an open sketch resolves to a sketch point, or the description
+and the hint name `type:"sketch_point"`; (c) the hint names a zero current distance, or the
+point is nudged first. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: (a) a bare `{at:[x,y]}` that found no sketch point within its tolerance fell to the
+segment through it, and a segment up to 1 mm away was taken with a warning: for a horizontal or
+vertical dimension SOLIDWORKS then measured from the point to that line, a slanted line among
+them, and `Measure` has no figure for a point and a slanted line, so no "geometry measures" check
+was made. (b) A bare `[x, y]` already resolved to a sketch point (as
+`Constrain_defines_a_rectangle_fully_in_one_call` relates `{at:[-50,-30]}`, the code unchanged
+since the finding's build); the refusal's words are reached by a bare model point `[x, y, z]` in a
+relation, which a relation took as a model face, edge or vertex
+and refused without a `type`, naming neither `sketch_point` nor that a point stood there. (c)
+SOLIDWORKS makes no distance of 0, and the hint gave no reason.
+Fix: (a) for a horizontal or vertical dimension between two entities (`sketch_constrain` and
+`sketch_dimension_add`), an `{at}` that finds neither a sketch point nor a segment within its
+tolerance is refused `ENTITY_NOT_FOUND`, naming the nearest sketch point and segment with their
+distances, nothing taken in their place. (b) A relation's bare `[x, y, z]` on the sketch plane is
+the sketch point there first, as a bare `[x, y]` is; with none there the refusal lists the types
+the parameter takes by point, `sketch_point` among them. (c) When SOLIDWORKS makes no linear,
+horizontal or vertical dimension and the entities measure 0 apart that way, the hint says so:
+"... stand 0 mm apart horizontally now, and SOLIDWORKS makes no dimension of 0: move one off
+first (sketch_edit), then dimension."
+Decided 2026-12-20 by the run, not the owner: (a) refuses the near miss only; an `{at}` on a
+segment within its tolerance still takes that segment (a vertical distance to a horizontal
+line), because that use measures what it names and is checked, and the near miss is what went
+wrong.
+Decided 2026-12-20 by the run, not the owner: (b) a sketch point first for a relation's bare
+model point, a model entity by its `type` otherwise, because a bare `[x, y, z]` in a relation
+was refused in every case before, so nothing that worked changes.
+Decided 2026-12-20 by the run, not the owner: (c) the hint only, SOLIDWORKS still asked and no
+point nudged, because a refusal beforehand would need proof that SOLIDWORKS never makes it, and
+a nudge would move the user's geometry unasked.
+Test before: live `SketchEditLiveTests.A_point_dimension_whose_point_misses_is_refused_naming_the_nearest_point_and_segment`
+(the finding's `[0,43.5]` beside a point at `[1,43.5]`, a slanted line 0.057 mm away) failed on
+the code before: "Assert.Throws() Failure: No exception was thrown" (`ok` on the slanted line);
+`A_bare_model_point_in_a_relation_is_the_sketch_point_there` failed: "'steps[0].entities[0]':
+'at' needs a 'type' (face, edge or vertex) here. Nothing was changed."; and
+`A_dimension_between_points_0_apart_that_way_names_it` failed: the hint "Check that the entities
+can carry this dimension (sketch_info shows their kinds)."
+Tests after: the three passed; live 50/50 with them: the 48 `SketchEditLiveTests` that call
+`sketch_dimension_add`, `sketch_relation_add` or `sketch_constrain`;
+`BodySheetMetalLiveTests.Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`;
+`FeatureManagementLiveTests.Dimension_list_gives_the_equation_of_a_dimension_it_drives_and_marks_only_a_reference_dimension_driven`
+(passed after one SOLIDWORKS restart for S92's state); unit tests 521/521; `check_repo` ok. No
+description changed.
+Made stricter: a horizontal or vertical dimension between two entities no longer takes a
+segment its `{at}` only passes near.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

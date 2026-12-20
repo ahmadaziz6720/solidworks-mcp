@@ -483,6 +483,55 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_point_dimension_whose_point_misses_is_refused_naming_the_nearest_point_and_segment()
+    {
+        // S228 (a): a vertical dimension from the origin to {at:[0,43.5]}, the point standing at [1,43.5]. No point lay
+        // within the tolerance, so the slanted line 0.057 mm away took it, reported ok as a perpendicular distance.
+        var (doc, _, added) = await SketchAsync("dim_pointmiss", "front", Line([-30, 41.73], [1, 43.5]), Line([1, 43.5], [1, 10]));
+        string slanted = Name(added, 0);
+        var origin = new EntityRef { Name = "origin" };
+        var ex = await Fails(ErrorCodes.EntityNotFound, () => Ed.ConstrainAsync(doc, [Dim("vertical", 43, origin, At(0, 43.5))]));
+        Assert.Contains("[1, 43.5]", ex.Message, StringComparison.Ordinal);
+        Assert.Contains(slanted, ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Nothing was changed", ex.Message, StringComparison.Ordinal);
+        var alone = await Fails(ErrorCodes.EntityNotFound, () => Ed.DimensionAddAsync(doc, [origin, At(0, 43.5)], "vertical", valueMm: 43));
+        Assert.Contains("[1, 43.5]", alone.Message, StringComparison.Ordinal);
+        Assert.Null((await Ed.InfoAsync(doc, null)).Dimensions);
+
+        // Given where it stands, the point takes the dimension and the geometry is measured.
+        var ok = await Ed.ConstrainAsync(doc, [Dim("vertical", 43, origin, At(1, 43.5))]);
+        Assert.Contains(Assert.Single(ok.Steps).Checks!, c => c.StartsWith("geometry measures 43", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_bare_model_point_in_a_relation_is_the_sketch_point_there()
+    {
+        // S228 (b): a bare {at} for a point was refused "'at' needs a 'type' (face, edge or vertex)", which did not name
+        // sketch_point. In an open sketch the sketch point there comes first, in sketch or model coordinates.
+        var (doc, _, added) = await SketchAsync("rel_barepoint", "front", Line([10, 5], [30, 5]), Line([40, 8], [60, 20]));
+        string first = Name(added, 0), second = Name(added, 1);
+        var origin = new EntityRef { Name = "origin" };
+        await Ed.ConstrainAsync(doc, [Rel("coincident", new EntityRef { At = [40, 8, 0] }, new EntityRef { At = [30, 5, 0] })]);
+        Near((await SegmentAsync(doc, first)).EndMm!, (await SegmentAsync(doc, second)).StartMm, 1e-6);
+        await Ed.ConstrainAsync(doc, [Rel("coincident", At(10, 5), origin)]);
+        Near([0, 0], (await SegmentAsync(doc, first)).StartMm);
+
+        // No sketch point there: the refusal names sketch_point.
+        var ex = await Fails(ErrorCodes.InvalidArgument, () => Ed.ConstrainAsync(doc, [Rel("coincident", new EntityRef { At = [5, 50, 0] }, origin)]));
+        Assert.Contains("sketch_point", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_dimension_between_points_0_apart_that_way_names_it()
+    {
+        // S228 (c): a horizontal dimension from the origin to a point straight above it failed "SOLIDWORKS created no
+        // horizontal dimension ... Check that the entities can carry this dimension": the points stood 0 apart that way.
+        var (doc, _, _) = await SketchAsync("dim_zero", "front", Line([0, 20], [15, 30]));
+        var ex = await Fails(ErrorCodes.FeatureFailed, () => Ed.ConstrainAsync(doc, [Dim("horizontal", 20.36, new EntityRef { Name = "origin" }, At(0, 20))]));
+        Assert.Contains("0 mm apart horizontally", ex.Hint ?? "", StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Dimension_arguments_are_checked_before_anything_changes()
     {
         var (doc, _, added) = await SketchAsync("dim_args", "front", Line([0, 0], [50, 0]), Circle([0, 30], 5));

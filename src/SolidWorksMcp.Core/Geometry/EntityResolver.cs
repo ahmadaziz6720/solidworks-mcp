@@ -225,7 +225,7 @@ internal static class EntityResolver
         var kind = ParseKind(r.Type)
                    ?? (InSketch(r) && r.At is { Length: 2 } ? EntityKind.SketchPoint : (EntityKind?)null)
                    ?? (byPoint.Length == 1 ? byPoint[0] : (EntityKind?)null)
-                   ?? throw SwException.InvalidArgument($"'{argName}': 'at' needs a 'type' (face, edge or vertex) here.");
+                   ?? throw SwException.InvalidArgument($"'{argName}': 'at' needs a 'type' ({OrList(byPoint.Length > 0 ? byPoint.Select(KindName) : ["face", "edge", "vertex"])}) here.");
         if (kind == EntityKind.SketchPoint) return SketchPointAt(ctx, doc, r, argName);
         if (kind is not (EntityKind.Face or EntityKind.Edge or EntityKind.Vertex))
             throw SwException.InvalidArgument($"'{argName}': 'at' works for face, edge, vertex and sketch_point; use 'name' for {KindName(kind)}.");
@@ -452,6 +452,13 @@ internal static class EntityResolver
         if (kind is not null && kind != fk && kind != EntityKind.Feature)
             throw new SwException(ErrorCodes.InvalidArgument, $"'{name}' is a {KindName(fk)} ({feat.GetTypeName2()}), not a {KindName(kind.Value)}.");
         return new Resolved { Obj = feat, Kind = kind == EntityKind.Feature ? EntityKind.Feature : fk, Label = $"{KindName(fk)} '{feat.Name}'" };
+    }
+
+    /// <summary>"a, b or c".</summary>
+    private static string OrList(IEnumerable<string> items)
+    {
+        var l = items.ToList();
+        return l.Count <= 1 ? string.Concat(l) : $"{string.Join(", ", l.Take(l.Count - 1))} or {l[^1]}";
     }
 
     /// <summary>
