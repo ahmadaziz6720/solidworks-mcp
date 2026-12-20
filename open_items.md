@@ -1472,8 +1472,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S288: committed (ANGLE* properties left out of `model_cut_list`'s count by name; a drawing table's cells carry no name, so a 45° angle cell may still count, written into the item; `weldment_member` warns of metre folder names through the same rule, by unit test only; no description changed; Sonnet, 100k tokens, 5 min, 46 calls; 7b503da)
 - [x] S289: committed (`doc_activate` binds nothing, so no `Prune` ran, and `Track` gave the old owned entry the live object found by title; `Track` now rebuilds an entry whose own object is disconnected, as `Prune` does; no description changed; default model, 100k tokens, 6.5 min, 31 calls; ac77c67)
 - [x] S290: committed (the fillet's refusal now says to round each body's edges in a call of its own; probed: a bend fails when the side that stays is the thin strip (0.26 to 2 mm on a 2 mm sheet of radius 1), not the moving one, so the hint names the stay side's reach under radius plus twice the thickness and points to `fixedAtMm`; no description changed; Sonnet, 125k tokens, 8.5 min, 62 calls; 98eb963)
-- [ ] Group 7 again (2): full live tests and release (build: ; live tests on 98eb963 started 2026-12-21 05:01 by `run-1127\group7b-launch.ps1` through `Win32_Process.Create`, pid 2168, 2.06 GB free before, every class as group 7's list, output `group7b.out.txt` with an `END` line, build `group7b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7B-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from c8b6274 on not pushed yet. **Live tests done on d504efe** (no `src` or `tests` change since 98eb963), `END 0` 2026-12-21 07:19, 2 h 18 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 61/61, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (one guard stop, the rest one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed), Drawing 71/71, Export 22/22, M0 32/33 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; reruns in `group7b.rerun.txt`; no tool description changed since build `20261221-040058`. Next: the release)
-- [ ] Group 7 again (2): scenario test (session id: ), its entry committed and sorted
+- [x] Group 7 again (2): full live tests and release (build: `20261221-072222`, tag build-20261221-072222 at 29251cc, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261221-072222`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261221-040058's page saying it was superseded; S262 and S287 to S290 in Waiting name the build; release subagent Sonnet, 64k tokens, 1.5 min, 11 calls; live tests on 98eb963 started 2026-12-21 05:01 by `run-1127\group7b-launch.ps1` through `Win32_Process.Create`, pid 2168, 2.06 GB free before, every class as group 7's list, output `group7b.out.txt` with an `END` line, build `group7b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7B-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from c8b6274 on not pushed yet. **Live tests done on d504efe** (no `src` or `tests` change since 98eb963), `END 0` 2026-12-21 07:19, 2 h 18 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 61/61, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (one guard stop, the rest one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed), Drawing 71/71, Export 22/22, M0 32/33 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; reruns in `group7b.rerun.txt`; no tool description changed since build `20261221-040058`. Next: the release)
+- [ ] Group 7 again (2): scenario test, on build `20261221-072222` (session id: 7107539b-31f9-4cfb-8a83-9c425bd9b757; launcher `run-1127\check7b.ps1`, output `check7b.out.txt`; 2.83 GB free, SOLIDWORKS pid 9016 started from its exe at 07.23), its entry committed and sorted
 - [ ] S265: committed
 - [ ] S266: committed
 - [ ] S197 (a): committed
@@ -5310,7 +5310,7 @@ decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code; a cancelled call not reached (the check's client cannot cancel a call).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session whose client cancels a call waiting for its turn, or a `sw_connect {launch:true}`, because the check's client cannot cancel (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs` and `A_running_call_reads_that_its_caller_gave_up`, hold it meanwhile.
 
-### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
 
 Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
 points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
@@ -5398,9 +5398,9 @@ Decided 2026-12-21 by the run, not the owner: a mark's centre is read from `ICen
 position, because the annotation's lies a radius off the centre and matched nothing; a mark whose centre cannot be read
 covers a centre left, because an unread mark is not a missing one and the warning must not fire on a reading gap.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (the warning's wording only).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
 
-### S287 - `sheetmetal_edge_flange`'s profile check names its length dimension in a sketch that does not exist, reported `ok` - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S287 - `sheetmetal_edge_flange`'s profile check names its length dimension in a sketch that does not exist, reported `ok` - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
 of group 7, build `20261221-040058`), point 7. S249's new check ("profile tied to the edge's end
@@ -5440,9 +5440,9 @@ Decided 2026-12-21 by the run, not the owner: the names are matched to the edges
 because a name read from the model either exists or is left out, never guessed.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a check's
 wording only).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
 
-### S288 - S284's metre warning counts angle properties in radians as metres, and `weldment_member` lists cut-list folder names in metres with no word - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S288 - S284's metre warning counts angle properties in radians as metres, and `weldment_member` lists cut-list folder names in metres with no word - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
 
 **Results worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7,
 build `20261221-040058`), point 13. In S284's own state, met live (a SOLIDWORKS process about
@@ -5482,9 +5482,9 @@ ANGLE, and `drw_table_add`'s cells, which carry no property name, are counted as
 the name is the only thing that tells radians from metres and a table cell has none.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a warning
 costs no catalog bytes).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
 
-### S289 - `doc_activate` as the first call after a server-made part was closed and opened again outside reads it `owned`, no word - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S289 - `doc_activate` as the first call after a server-made part was closed and opened again outside reads it `owned`, no word - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
 of group 7, build `20261221-040058`), point 16. A part made by `doc_new` and saved, closed and
@@ -5526,9 +5526,9 @@ Decided 2026-12-21 by the run, not the owner: the check sits in `Track`, which e
 meets a document runs, rather than a `Prune` added to `doc_activate`, because a later caller of
 `Track` before any prune would lose the reopen the same way; it costs one COM read only when an
 entry is found by path or title under another object.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
 
-### S290 - Two failure hints that miss their cause: `feature_fillet`'s refusal of an edge left unrounded, `sheetmetal_bend` with its line too near the sheet's edge - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+### S290 - Two failure hints that miss their cause: `feature_fillet`'s refusal of an edge left unrounded, `sheetmetal_bend` with its line too near the sheet's edge - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
 
 **Hints that miss.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7, build
 `20261221-040058`), points 2 and 17. (a) `feature_fillet`'s S260 refusal ("edge E8 (body
@@ -5549,4 +5549,4 @@ Test before: live `ModellingLiveTests.A_fillet_on_edges_of_two_bodies_fails_nami
 Tests after: those two 2/2; `Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`, `A_bend_line_starting_near_the_origin_stays_where_it_was_asked`, `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked` 3/3; `A_fillet_that_stops_where_its_edge_ends_tangent_...`, `A_fillet_whose_round_reaches_past_the_faces_...`, `A_fillet_on_the_rim_of_a_plain_disc_...`, `A_face_fillet_between_the_top_and_front_faces_...` 4/4; unit tests 544/544 (two new); `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed; `docs/tools.md` unchanged).
 Made stricter: none; the two hints are the only change in what a failed call says.
 Decided 2026-12-21 by the run, not the owner: the bend hint's threshold is the bend radius plus twice the thickness on the side that stays, because the live probe failed up to 2 mm (radius 1, thickness 2) and held from 4 mm, and the hint is read only on a failure; it names the side that stays, not the line's distance to the nearest edge, because a strip that moves bends `ok` at 0.26 mm.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
