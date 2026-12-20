@@ -17,7 +17,14 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S291.**
+Sorted 2026-12-21, the second scenario test of group 7 on build `20261221-072222` (findings
+2026-12-21, its second entry): S287, S289 and S290 held and closed; S288 checked in the normal
+state only (its metre state did not appear) and kept Waiting, its proof moved to the first
+session that meets that state; S262 failed again (in a top view, up −Z, no mark matched to any
+centre; a front view held) and back to Open; S291 new (`sheetmetal_bend`'s check line names an
+expected reach it does not compare), of group 7's kind, decided by the run, into group 7's third
+round with S262; the regression run held.
 Sorted 2026-12-21, the scenario test of group 7 on build `20261221-040058` (findings
 2026-12-21): S248, S260, S249, S247, S270, S198, S228, S223, S283, S239, S135, S136, S222, S284
 (met live in its own state), S285 and S286 (their points not probed held too) held and closed;
@@ -937,6 +944,15 @@ the run stands* is the order.
   - **S290** (Sonnet), added 2026-12-21 from group 7's check: two hints, `feature_fillet`'s S260
     refusal and `sheetmetal_bend`'s line too near the sheet's edge, as its item's "Decided" line
     says. Test: the item's.
+  - **S262 again (3)** (default model), added 2026-12-21, its second fix not holding on build
+    `20261221-072222`: in a top view (up −Z) no mark was matched to any centre, while a front view
+    (up +Y) held. As its item's "Decided" line of that day says: the mark's centre mapped to the
+    sheet through the view's own orientation, or matched in the view's plane on both sides alike.
+    Test: the `drw_center_marks` live tests on a top view (up −Z), a front view and a right view,
+    every hole marked (fails now on the top view: the warning), and one hole unmarked warned.
+  - **S291** (Sonnet), added 2026-12-21 from group 7's second check: `sheetmetal_bend`'s check
+    line compares the expected reach it names, or leaves the figure out, as its item's "Decided"
+    line says. Test: the item's.
 - **Group 8, assembly mates, measures and moves** (`AssemblyService*.cs`, `MeasureService.cs`,
   `InspectService.cs` `face_list`, `EntityResolver.cs`):
   - **S265** (default model), filed 2026-12-18 from group 4's scenario test, reported `ok` while
@@ -1473,7 +1489,12 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S289: committed (`doc_activate` binds nothing, so no `Prune` ran, and `Track` gave the old owned entry the live object found by title; `Track` now rebuilds an entry whose own object is disconnected, as `Prune` does; no description changed; default model, 100k tokens, 6.5 min, 31 calls; ac77c67)
 - [x] S290: committed (the fillet's refusal now says to round each body's edges in a call of its own; probed: a bend fails when the side that stays is the thin strip (0.26 to 2 mm on a 2 mm sheet of radius 1), not the moving one, so the hint names the stay side's reach under radius plus twice the thickness and points to `fixedAtMm`; no description changed; Sonnet, 125k tokens, 8.5 min, 62 calls; 98eb963)
 - [x] Group 7 again (2): full live tests and release (build: `20261221-072222`, tag build-20261221-072222 at 29251cc, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261221-072222`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet", build 20261221-040058's page saying it was superseded; S262 and S287 to S290 in Waiting name the build; release subagent Sonnet, 64k tokens, 1.5 min, 11 calls; live tests on 98eb963 started 2026-12-21 05:01 by `run-1127\group7b-launch.ps1` through `Win32_Process.Create`, pid 2168, 2.06 GB free before, every class as group 7's list, output `group7b.out.txt` with an `END` line, build `group7b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7B-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from c8b6274 on not pushed yet. **Live tests done on d504efe** (no `src` or `tests` change since 98eb963), `END 0` 2026-12-21 07:19, 2 h 18 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 61/61, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (one guard stop, the rest one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed), Drawing 71/71, Export 22/22, M0 32/33 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped 1; reruns in `group7b.rerun.txt`; no tool description changed since build `20261221-040058`. Next: the release)
-- [ ] Group 7 again (2): scenario test, on build `20261221-072222` (session id: 7107539b-31f9-4cfb-8a83-9c425bd9b757; launcher `run-1127\check7b.ps1`, output `check7b.out.txt`; 2.83 GB free, SOLIDWORKS pid 9016 started from its exe at 07.23), its entry committed and sorted
+- [x] Group 7 again (2): scenario test, on build `20261221-072222` (session id: 7107539b-31f9-4cfb-8a83-9c425bd9b757; launcher `run-1127\check7b.ps1`, output `check7b.out.txt`; 2.83 GB free, SOLIDWORKS pid 9016 started from its exe at 07.23; started 07:24 through `Win32_Process.Create`, launcher pid 6084, `EXIT 0` 07:30, 86 calls, entry 17aa225; S287, S289 and S290 held, closed; S288 checked in the normal state only, kept Waiting; S262 did not hold again (no mark matched in a top view), back to Open; S291 new, into group 7's third round; sort subagent default model 121k tokens, 3.5 min, 31 calls)
+- Added 2026-12-21 by the sort of group 7's second check: S262's second fix did not hold on build `20261221-072222` (a top view); it is fixed a third time and group 7 built and checked again before group 8. S291, a small point of this group found by the same check, goes into that round (decided by the run, not the owner)
+- [ ] S262 again (3): committed
+- [ ] S291: committed
+- [ ] Group 7 again (3): full live tests and release (build: )
+- [ ] Group 7 again (3): scenario test (session id: ), its entry committed and sorted
 - [ ] S265: committed
 - [ ] S266: committed
 - [ ] S197 (a): committed
@@ -4710,6 +4731,126 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
+### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - OPEN 2026-12-21
+
+Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
+points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
+repeats in one session the call added 0 on a plain hole seen face-on, with its hint and no
+error, and every call after it too; notes, tables and balloons went on. Not from S238's change:
+the same with the flag never set. A restart cures it. Bears on S92 and S109, states a long
+session falls into.
+
+Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
+Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: not reproduced live, and not to be (a state a long session falls into, S92's and S109's family: it took about
+18 drawing tests and 12 repeats, ~30 drawings to reach); the call added 0 with `ok` and its generic hint. The hint
+names the long session only when the views show no holes, and a view with circles seen face-on that got no mark gave
+the same hint with nothing about the state.
+Fix: `CenterMarkRule.Judge` (`CenterMarkRule.cs`, interop-free, as S72's `MaterialDensity`): a view where the call
+added 0, with more full circles seen face-on than marks (`max(alreadyMarked, marks on it now)`), is named in a
+warning that says the circles carry no mark, that SOLIDWORKS may be in the state of a long session that stops
+adding center marks, and to save, restart SOLIDWORKS and repeat. `CenterMarksAsync` reads the face-on circles
+(`FaceOnCircles`: the view's visible edges, closed circles whose axis through the view's model-to-sheet transform
+lies along the sheet's normal) only for a view that got no mark, and calls the rule after S239's count. A view whose
+holes are all marked already (`alreadyMarked`, or the marks counted on it) gives no warning.
+Test before: unit `CenterMarkRuleTests` (new; the rule stubbed to return null, as the code had no rule) failed 2 of 4:
+"Assert.NotNull() Failure: Value is null" (`A_call_that_added_nothing_on_a_view_with_unmarked_face_on_circles_warns_and_names_the_restart`
+and `Only_the_views_left_bare_are_named_and_some_marked_holes_do_not_hide_an_unmarked_one`).
+Tests after: `CenterMarkRuleTests` 4/4; unit tests 528/528; the three `drw_center_marks` live tests 3/3, two of
+them with an added assertion that the call gives no "restart SOLIDWORKS" warning (a view of four marked holes; a view
+with no hole); `check_repo` ok. Probed live once, with the insert call skipped by a temporary switch (removed): the
+Ø20 hole's view, its own mark deleted, gave "added no mark on 'Drawing View1' (1 face-on, 0 marked) ...", so
+`FaceOnCircles` reads the circle.
+Made stricter: `A_second_call_adds_no_second_mark_...` and `Center_marks_without_holes_add_none_...` assert no
+"restart SOLIDWORKS" warning where the holes are marked or absent.
+Decided 2026-12-21 by the run, not the owner: the rule warns, never refuses or retries, and compares the face-on
+circles with the marks on the view (not with `alreadyMarked` alone), because in the broken state a view with marks
+before it reports `alreadyMarked` 0 as well, and a boss's circle (no hole) can leave a view with fewer marks than
+circles: the wording says "if those are holes" and "may be in the state".
+Decided 2026-12-21 by the run, not the owner: an assembly view is not read (its edges are asked per component), so
+it gives no warning, because a count of 0 face-on circles cannot be told from an unread view.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
+byte budget and a warning costs none of it.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Failed 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 12):
+the warning fired falsely in a normal state, every call, on a 1:2 top view of a tray part with ten
+through holes (four plain, six countersunk) whose every hole had its mark (`before` 10, `after` 10,
+`alreadyMarked` 10; S239 held there): "drw_center_marks added no mark on 'Drawing View1' (16
+face-on, 10 marked), which show circular edges face-on that carry no mark. If those are holes,
+SOLIDWORKS may be in the state of a long session ...: save the open documents, restart SOLIDWORKS
+and repeat the call." The 16 are the four plain holes' top circles and the six countersunk holes'
+two concentric circles each (the countersink's rim and the bore seen through it): `FaceOnCircles`
+counts circles per edge, not per centre, so any countersunk or counterbored hole, or a through
+hole whose far circle shows, gives the warning, and the restart it names is wrong there.
+Decided 2026-12-21 by the run, not the owner: the face-on circles counted per centre (the concentric circles of one hole as one), and the warning only where a centre carries no mark, because a warning that names a restart on a view whose every hole is marked is a check that lies.
+Cause of the failure: `FaceOnCircles` counted a view's face-on circles per edge and the rule compared that count with the
+number of marks, so a countersunk hole (the countersink's rim and the bore), a counterbored one (two or three circles) or
+a through hole whose far circle shows counted two or more against its one mark. Comparing positions instead met a second
+fault, found by probe: a center mark's `IAnnotation.GetPosition` is not its centre but one radius of the marked circle off
+it (2.25, 4.0 and 3.0 mm for a Ø4.5 bore, a Ø8 counterbore and a Ø6 drill, all one way); `ICenterMark.GetPosition(0)` is
+the hole's centre in model coordinates, which mapped through the view meets the circles' centres on the sheet exactly
+(`docs/solidworks-api-notes.md`, *Center marks*).
+Fix: `CenterMarkRule` takes each face-on circle's centre and radius on the sheet (`SheetCircle`, from `FaceOnCircles`)
+and where the view's marks stand (`CenterMarkCentres`: `ICenterMark.GetPosition(i)` for each mark of a group, through
+the model-to-sheet transform); it groups concentric circles (centres within 0.05 mm on the sheet) as one hole, counts a
+centre marked when a mark lies within half its smallest circle of it, and warns only for a view that got no mark and has
+a centre with no mark on it, as "'Drawing View1' (4 hole centre(s) face-on, 1 with no mark)". A mark whose position cannot
+be read covers one centre left, so it never makes the warning. S239's `alreadyMarked` is unchanged (its own positions).
+Test before: unit `CenterMarkRuleTests`, on the rule as built ported to the new record (circles per edge against the marks'
+count), failed 4 of 7: `Countersunk_holes_two_circles_on_one_centre_each_with_their_marks_give_no_warning` and
+`A_through_hole_whose_far_circle_shows_and_a_counterbore_count_as_one_centre_each` "Assert.Null() Failure: Value is not
+null"; `A_mark_off_every_hole_does_not_cover_an_unmarked_one` "Assert.NotNull() Failure: Value is null";
+`Only_the_views_left_bare_are_named_...` "Assert.Contains() Failure: Sub-string not found". Live
+`DrawingLiveTests.Countersunk_and_counterbored_holes_all_marked_give_no_restart_warning` (new: a block with two M4
+countersunk, one M4 counterbored and one Ø6 drilled hole, all through, its front view, `drw_center_marks` called twice)
+failed: "call 1: added 0, before 4, after 4, alreadyMarked 4; warnings [drw_center_marks added no mark on 'Drawing View1'
+(7 face-on, 4 marked), ... restart SOLIDWORKS and repeat the call.]".
+Tests after: `CenterMarkRuleTests` 8/8 (one more: an unread mark); unit tests 540/540; the four `drw_center_marks` live
+tests 4/4 (the new one, `Center_marks_mark_the_hole_in_the_front_view`, `Center_marks_without_holes_add_none_...`,
+`A_second_call_adds_no_second_mark_...`); `check_repo` ok. Probed live with the insert call skipped by a temporary switch
+(removed): one of the four marks deleted gave "(4 hole centre(s) face-on, 1 with no mark)", all four marked gave no warning.
+Made stricter: a mark that stands where no hole is no longer covers a hole with none (was: counts compared).
+Decided 2026-12-21 by the run, not the owner: a mark's centre is read from `ICenterMark.GetPosition`, not the annotation's
+position, because the annotation's lies a radius off the centre and matched nothing; a mark whose centre cannot be read
+covers a centre left, because an unread mark is not a missing one and the warning must not fire on a reading gap.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (the warning's wording only).
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
+
+Failed 2026-12-21: the scenario test of build `20261221-072222` (findings 2026-12-21, its second entry,
+point 1), its second fix: the centres are now counted per hole, but in a top view no mark is
+matched to any centre. On a 1:1 top view (axes right +X, up −Z, out +Y; the drawing template
+inserts center marks with the view) of a 120 x 80 x 10 plate with two countersunk, two
+counterbored and two plain through holes, every hole marked: `before` 6, `after` 6,
+`alreadyMarked` 6, and the warning "added no mark on 'Drawing View2' (6 hole centre(s) face-on,
+6 with no mark) ... restart SOLIDWORKS and repeat the call"; one mark deleted, the call added 1,
+and called again gave the same warning (6, 6). The same on a 1:2 top view of a part with ten
+through holes (four plain, six countersunk), all marked: "(10 hole centre(s) face-on, 10 with no
+mark)". A 1:1 front view (axes right +X, up +Y, out +Z) of a plate with two countersunk and two
+plain holes, all marked: no warning. So the marks' centres as the rule reads them
+(`ICenterMark.GetPosition` through the model-to-sheet transform) seem not to land on the holes in
+a view whose up is −Z. `drw_annotation_list` gives each mark one radius off its hole's centre
+(3.3, 5.5 and 4.0 mm for Ø6.6, Ø11 and Ø8). The call reports success with a false warning that
+names a restart.
+Decided 2026-12-21 by the run, not the owner: the mark's centre mapped to sheet coordinates through the view's own orientation (its transform's rotation, whatever the view direction), or matched in the view's own plane on both sides alike; tests on a top view (up −Z), a front view and a right view, every hole marked, no warning, and one hole unmarked warned; because a check that only holds for one view direction keeps the false alarm.
+
+### S291 - `sheetmetal_bend`'s check line names an expected reach it does not compare - OPEN 2026-12-21
+
+**A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
+second round, build `20261221-072222`), point 6. `sheetmetal_bend` on a 50 x 30 x 2 plate, radius 1,
+its line 0.26 mm from an edge, the larger side staying (the strip beside the edge bending): `ok`,
+check "the bent side reaches 2 mm off the face (≈ 0.26 mm x sin 90°)". The reach read is about
+eight times the one the parenthesis names as expected, and the check passes: the strip is real,
+so the result is right, but the line reads as a check that compares nothing. Reported `ok`.
+Bears on S270 and S247 (closed 2026-12-21; S247's check reads the reach off the face's plane at
+the bend line).
+Of group 7's kind (`SheetMetalService.Bend.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: taken into group 7's third round with S262, as a small point of this group found by its check while a build is made anyway; the expected figure computed from the side that moves (its reach from the line along the sheet times the sine of the angle, capped by what the bend radius and thickness allow) and compared, or the parenthesis left out where nothing is compared, because a check line that names an expected figure it does not compare reads as a check that holds. Test: the entry's case (fails now: the line as quoted).
+
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5310,139 +5451,7 @@ decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code; a cancelled call not reached (the check's client cannot cancel a call).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session whose client cancels a call waiting for its turn, or a `sw_connect {launch:true}`, because the check's client cannot cancel (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs` and `A_running_call_reads_that_its_caller_gave_up`, hold it meanwhile.
 
-### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
-
-Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
-points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
-repeats in one session the call added 0 on a plain hole seen face-on, with its hint and no
-error, and every call after it too; notes, tables and balloons went on. Not from S238's change:
-the same with the flag never set. A restart cures it. Bears on S92 and S109, states a long
-session falls into.
-
-Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
-Local, small. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Cause: not reproduced live, and not to be (a state a long session falls into, S92's and S109's family: it took about
-18 drawing tests and 12 repeats, ~30 drawings to reach); the call added 0 with `ok` and its generic hint. The hint
-names the long session only when the views show no holes, and a view with circles seen face-on that got no mark gave
-the same hint with nothing about the state.
-Fix: `CenterMarkRule.Judge` (`CenterMarkRule.cs`, interop-free, as S72's `MaterialDensity`): a view where the call
-added 0, with more full circles seen face-on than marks (`max(alreadyMarked, marks on it now)`), is named in a
-warning that says the circles carry no mark, that SOLIDWORKS may be in the state of a long session that stops
-adding center marks, and to save, restart SOLIDWORKS and repeat. `CenterMarksAsync` reads the face-on circles
-(`FaceOnCircles`: the view's visible edges, closed circles whose axis through the view's model-to-sheet transform
-lies along the sheet's normal) only for a view that got no mark, and calls the rule after S239's count. A view whose
-holes are all marked already (`alreadyMarked`, or the marks counted on it) gives no warning.
-Test before: unit `CenterMarkRuleTests` (new; the rule stubbed to return null, as the code had no rule) failed 2 of 4:
-"Assert.NotNull() Failure: Value is null" (`A_call_that_added_nothing_on_a_view_with_unmarked_face_on_circles_warns_and_names_the_restart`
-and `Only_the_views_left_bare_are_named_and_some_marked_holes_do_not_hide_an_unmarked_one`).
-Tests after: `CenterMarkRuleTests` 4/4; unit tests 528/528; the three `drw_center_marks` live tests 3/3, two of
-them with an added assertion that the call gives no "restart SOLIDWORKS" warning (a view of four marked holes; a view
-with no hole); `check_repo` ok. Probed live once, with the insert call skipped by a temporary switch (removed): the
-Ø20 hole's view, its own mark deleted, gave "added no mark on 'Drawing View1' (1 face-on, 0 marked) ...", so
-`FaceOnCircles` reads the circle.
-Made stricter: `A_second_call_adds_no_second_mark_...` and `Center_marks_without_holes_add_none_...` assert no
-"restart SOLIDWORKS" warning where the holes are marked or absent.
-Decided 2026-12-21 by the run, not the owner: the rule warns, never refuses or retries, and compares the face-on
-circles with the marks on the view (not with `alreadyMarked` alone), because in the broken state a view with marks
-before it reports `alreadyMarked` 0 as well, and a boss's circle (no hole) can leave a view with fewer marks than
-circles: the wording says "if those are holes" and "may be in the state".
-Decided 2026-12-21 by the run, not the owner: an assembly view is not read (its edges are asked per component), so
-it gives no warning, because a count of 0 face-on circles cannot be told from an unread view.
-Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
-byte budget and a warning costs none of it.
-Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
-
-Failed 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 12):
-the warning fired falsely in a normal state, every call, on a 1:2 top view of a tray part with ten
-through holes (four plain, six countersunk) whose every hole had its mark (`before` 10, `after` 10,
-`alreadyMarked` 10; S239 held there): "drw_center_marks added no mark on 'Drawing View1' (16
-face-on, 10 marked), which show circular edges face-on that carry no mark. If those are holes,
-SOLIDWORKS may be in the state of a long session ...: save the open documents, restart SOLIDWORKS
-and repeat the call." The 16 are the four plain holes' top circles and the six countersunk holes'
-two concentric circles each (the countersink's rim and the bore seen through it): `FaceOnCircles`
-counts circles per edge, not per centre, so any countersunk or counterbored hole, or a through
-hole whose far circle shows, gives the warning, and the restart it names is wrong there.
-Decided 2026-12-21 by the run, not the owner: the face-on circles counted per centre (the concentric circles of one hole as one), and the warning only where a centre carries no mark, because a warning that names a restart on a view whose every hole is marked is a check that lies.
-Cause of the failure: `FaceOnCircles` counted a view's face-on circles per edge and the rule compared that count with the
-number of marks, so a countersunk hole (the countersink's rim and the bore), a counterbored one (two or three circles) or
-a through hole whose far circle shows counted two or more against its one mark. Comparing positions instead met a second
-fault, found by probe: a center mark's `IAnnotation.GetPosition` is not its centre but one radius of the marked circle off
-it (2.25, 4.0 and 3.0 mm for a Ø4.5 bore, a Ø8 counterbore and a Ø6 drill, all one way); `ICenterMark.GetPosition(0)` is
-the hole's centre in model coordinates, which mapped through the view meets the circles' centres on the sheet exactly
-(`docs/solidworks-api-notes.md`, *Center marks*).
-Fix: `CenterMarkRule` takes each face-on circle's centre and radius on the sheet (`SheetCircle`, from `FaceOnCircles`)
-and where the view's marks stand (`CenterMarkCentres`: `ICenterMark.GetPosition(i)` for each mark of a group, through
-the model-to-sheet transform); it groups concentric circles (centres within 0.05 mm on the sheet) as one hole, counts a
-centre marked when a mark lies within half its smallest circle of it, and warns only for a view that got no mark and has
-a centre with no mark on it, as "'Drawing View1' (4 hole centre(s) face-on, 1 with no mark)". A mark whose position cannot
-be read covers one centre left, so it never makes the warning. S239's `alreadyMarked` is unchanged (its own positions).
-Test before: unit `CenterMarkRuleTests`, on the rule as built ported to the new record (circles per edge against the marks'
-count), failed 4 of 7: `Countersunk_holes_two_circles_on_one_centre_each_with_their_marks_give_no_warning` and
-`A_through_hole_whose_far_circle_shows_and_a_counterbore_count_as_one_centre_each` "Assert.Null() Failure: Value is not
-null"; `A_mark_off_every_hole_does_not_cover_an_unmarked_one` "Assert.NotNull() Failure: Value is null";
-`Only_the_views_left_bare_are_named_...` "Assert.Contains() Failure: Sub-string not found". Live
-`DrawingLiveTests.Countersunk_and_counterbored_holes_all_marked_give_no_restart_warning` (new: a block with two M4
-countersunk, one M4 counterbored and one Ø6 drilled hole, all through, its front view, `drw_center_marks` called twice)
-failed: "call 1: added 0, before 4, after 4, alreadyMarked 4; warnings [drw_center_marks added no mark on 'Drawing View1'
-(7 face-on, 4 marked), ... restart SOLIDWORKS and repeat the call.]".
-Tests after: `CenterMarkRuleTests` 8/8 (one more: an unread mark); unit tests 540/540; the four `drw_center_marks` live
-tests 4/4 (the new one, `Center_marks_mark_the_hole_in_the_front_view`, `Center_marks_without_holes_add_none_...`,
-`A_second_call_adds_no_second_mark_...`); `check_repo` ok. Probed live with the insert call skipped by a temporary switch
-(removed): one of the four marks deleted gave "(4 hole centre(s) face-on, 1 with no mark)", all four marked gave no warning.
-Made stricter: a mark that stands where no hole is no longer covers a hole with none (was: counts compared).
-Decided 2026-12-21 by the run, not the owner: a mark's centre is read from `ICenterMark.GetPosition`, not the annotation's
-position, because the annotation's lies a radius off the centre and matched nothing; a mark whose centre cannot be read
-covers a centre left, because an unread mark is not a missing one and the warning must not fire on a reading gap.
-Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (the warning's wording only).
-Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
-
-### S287 - `sheetmetal_edge_flange`'s profile check names its length dimension in a sketch that does not exist, reported `ok` - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
-of group 7, build `20261221-040058`), point 7. S249's new check ("profile tied to the edge's end
-vertices, fully defined ...; its length: D1@Sketch8") names the profile's length dimension in a
-sketch other than its own: the result's `dimensions` and `dimension_list` give `D1@Sketch9`; with
-four edges in one call the check named "D1@Sketch8, D1@Sketch11, D1@Sketch14, D1@Sketch17"
-against `D1@Sketch18` to `D1@Sketch21`; after two bends "D1@Sketch10" against `D1@Sketch11`.
-`dimension_list {sketch:"Sketch8"}`: `ENTITY_NOT_FOUND`. A caller who sets the handle the check
-names (S249's way to change a flange per configuration) misses. Reported `ok`. Bears on S249
-(closed 2026-12-21).
-Of group 7's kind (`SheetMetalService.cs`, `TieProfile`). Local.
-Decided 2026-12-21 by the run, not the owner: the check names the dimension read from the profile sketch after the feature is made, as `dimension_list` gives it, because a check that names a handle that does not exist is a result reported `ok` while wrong. Test: the name the check gives passed to `dimension_list` for one edge and for four edges in one call (fails now: `D1@Sketch8`, `ENTITY_NOT_FOUND`).
-
-Cause: SOLIDWORKS puts an edge flange's profile in a sketch of its own when the flange is made
-(drawn in Sketch8, D1@Sketch9 under the flange; with four edges Sketch8, 11, 14 and 17 drawn,
-Sketch18 to 21 under it), and `TieProfile` named the length dimension as it was added in the
-sketch drawn, which is gone once the flange is made.
-Fix: `Followed` (`SheetMetalService.cs`) names the lengths read after the flange is made from
-the sketches under it (`ProfileLengths`: `Tree.Children` of the flange, `FeatureVerifier.Dimensions`,
-the mm dimensions equal to the length), the names `dimension_list` and the result's `dimensions`
-give. When their count differs from the edges', the check keeps its tie wording without names,
-and a warning says how many it found and that `dimension_list {feature}` lists them.
-Test before: live `BodySheetMetalLiveTests.Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`
-(one edge) and `Edge_flanges_on_four_edges_meeting_at_corners_warn_of_the_rebuild_state_and_the_body_faults`
-(four edges in one call), each with an added check that every name the tie check gives is
-listed by `dimension_list {sketch}` in its sketch and among the result's `dimensions`, failed:
-"SwException : No feature named 'Sketch8' (sketch)."
-Tests after: those two 2/2; the other edge flange live tests 4/4
-(`Edge_flange_20mm_on_the_30mm_edge_...`, `Edge_flange_rejects_a_thickness_edge_...`,
-`Edge_flanges_of_a_pan_s_second_pair_...`, with the same check for both pairs, the second made
-after the first, and `Flatten_of_a_flanged_part_unfolds_the_flange`); unit tests 540/540;
-`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
-Made stricter: the one-edge, four-edge and pan edge flange tests assert that the length names
-the check gives exist (was: the check's wording only).
-Decided 2026-12-21 by the run, not the owner: the names are matched to the edges by count only
-(the flange's sketches in their order), and a count that differs names none, with a warning,
-because a name read from the model either exists or is left out, never guessed.
-Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a check's
-wording only).
-Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
-
-### S288 - S284's metre warning counts angle properties in radians as metres, and `weldment_member` lists cut-list folder names in metres with no word - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
+### S288 - S284's metre warning counts angle properties in radians as metres, and `weldment_member` lists cut-list folder names in metres with no word - BUILT 2026-12-21, proof: the first session that meets S284's metre state
 
 **Results worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7,
 build `20261221-040058`), point 13. In S284's own state, met live (a SOLIDWORKS process about
@@ -5483,70 +5492,13 @@ the name is the only thing that tells radians from metres and a table cell has n
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a warning
 costs no catalog bytes).
 Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
-
-### S289 - `doc_activate` as the first call after a server-made part was closed and opened again outside reads it `owned`, no word - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
-of group 7, build `20261221-040058`), point 16. A part made by `doc_new` and saved, closed and
-opened again by another COM client, then `doc_activate {doc:"<title>"}` as the first call:
-`access: "owned"`, the same handle, "Active and targeted.", no warning that it was reopened;
-`doc_close` then closed it as owned. In point 15's case the same part read reopened (a write's
-`NOT_OWNED`, then `doc_activate`'s note); it differed only in the part being opened by `doc_open`
-before the reopen and a write coming first. The document is the server's own, so nothing was
-lost, but its class depends on the call order, which S193's fix (its rule in
-`DocumentRegistry.Prune`, which every call that binds a document runs) meant to rule out. Bears
-on S193 (closed) and S286 (closed 2026-12-21).
-Of group 7's kind (group 6's files: `DocumentRegistry.cs`, `DocLocator.cs`). Local.
-Decided 2026-12-21 by the run, not the owner: the reopen is detected the same whatever the first call (`doc_activate` by title or by handle, a read, a write), for a part made by `doc_new` as for one opened by `doc_open`, because a document's class that depends on the call order is a result reported `ok` while wrong. Test: the entry's case live, `doc_activate` by title as the first call after the outside reopen of a part made by `doc_new` (fails now: `access: "owned"`, no warning).
-
-Cause: `doc_activate` binds no document, so it runs no `DocumentRegistry.Prune`. By title (or
-path) `DocLocator` returned the document open now, and `Track` found the old entry by its path
-and put the live object in place of the disconnected one, its class kept: the reopen was lost for
-good, as no later `Prune` met a disconnected object, so `doc_close` closed it as owned. By handle
-`DocLocator` prunes when the handle's object is gone (S193), and a call that binds a document
-prunes first; only `Track` before any prune missed it.
-Fix: `DocumentRegistry.Track` rebuilds an entry found by path or title whose own object is
-disconnected, as `Prune` does (handle kept, the rest as for a document first seen, S62 (d)'s claim
-included, `ReopenedFrom`/`ReopenedOutsideFrom` set), through one `Reopened` helper both use, and
-persists it; so the reopen reads the same whatever call meets it first.
-Test before: live `M0LiveTests.A_part_closed_and_opened_again_outside_reads_foreign_when_doc_activate_by_title_comes_first`
-(a part made by `doc_new`, saved, closed and opened again through the API outside the server,
-then `doc_activate` by its title) failed: "Assert.Equal() Failure: Strings differ, Expected:
-"foreign", Actual: "owned"".
-Tests after: that test (same handle, foreign, the warning and note, `doc_close` refused
-`NOT_OWNED` saying why) and `A_handle_whose_document_was_closed_and_opened_again_outside_...`,
-`Foreign_documents_are_read_only`, `Status_lists_the_server_s_and_the_unsaved_documents_...`,
-`Dirty_owned_documents_need_save_or_discard` 5/5; `A_part_the_server_owned_comes_back_owned_when_its_owned_assembly_loads_it`,
-`Closing_a_drawing_names_what_solidworks_closed_with_it`,
-`Dirty_reads_unsaved_changes_made_through_another_process`,
-`Save_copy_writes_a_fresh_file_and_refuses_overwrites` 4/4; unit tests 542/542; `check_repo` ok.
-Not run: `--check-catalog` and the catalog test (no description changed).
-Made stricter: none; the new test is added.
-Decided 2026-12-21 by the run, not the owner: the check sits in `Track`, which every path that
-meets a document runs, rather than a `Prune` added to `doc_activate`, because a later caller of
-`Track` before any prune would lose the reopen the same way; it costs one COM read only when an
-entry is found by path or title under another object.
-Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
-
-### S290 - Two failure hints that miss their cause: `feature_fillet`'s refusal of an edge left unrounded, `sheetmetal_bend` with its line too near the sheet's edge - BUILT 2026-12-21, proof: the scenario test of build 20261221-072222
-
-**Hints that miss.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7, build
-`20261221-040058`), points 2 and 17. (a) `feature_fillet`'s S260 refusal ("edge E8 (body
-'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: ... round
-'Boss-Extrude2', 'Boss-Extrude1' in a call each") ends with the generic hint "A radius too large
-for the adjacent faces fails; try a smaller radius or fewer edges.", which is not the cause it
-just named. (b) `sheetmetal_bend` with its line 0.26 mm from the sheet's edge: `FEATURE_FAILED`
-"expected a SM3dBend/SketchBend feature but got Sketch6 (ProfileFeature)", rolled back, hint
-"The line must cross the sheet's face from edge to edge ..., away from other bends": it does not
-name a line too near the sheet's edge for the bend radius, the likely cause. Bears on S260 and
-S270 (closed 2026-12-21) and S64 (hints that miss).
-Of group 7's kind (`FeatureService.Fillets.cs`, `SheetMetalService.Bend.cs`). Local.
-Decided 2026-12-21 by the run, not the owner: (a) the S260 refusal carries its own hint (a call per body) without the generic radius one; (b) the bend's failure hint names a line nearer the sheet's edge than the bend radius as a cause, with the line's distance from the edge where the call can read it, because a hint that names another cause than the one met sends the caller the wrong way. Test: S260's two-body fillet (fails now: the generic radius hint) and a bend line 0.26 mm from the sheet's edge (fails now: the hint names no edge distance).
-
-Cause: (a) `FeatureVerifier.Hint` gives every failed `feature_fillet` the radius hint, the S260 refusal included, whose message already names the cause. (b) `BodyKit.Verify` gives a sketched bend's failure one hint for every cause; SOLIDWORKS builds no bend when the sheet reaches only a little from the line on the side that stays (probed live on a 50 x 30 x 2 plate, radius 1: `FEATURE_FAILED` "expected a SM3dBend/SketchBend feature but got Sketch6 (ProfileFeature)" with the stay side 0.26, 0.5, 1 and 2 mm wide, `VERIFY_FAILED` at 3 mm, `ok` from 4 mm; a thin strip that moves, the larger side staying, bends `ok`).
-Fix: (a) `FilletOverflow.NoRoundHint` (new): when edges of other bodies were rounded, "Call feature_fillet once for each body's edges: 'A', 'B'."; `feature_fillet` reads it in the check, before the rollback, and gives it in place of the radius hint (and of the tangent-joint one). Edges left on a body that was rounded too keep the generic hint. (b) `SketchDrift.BendEdgeHint` (new): when the sheet reaches less than the bend radius plus twice its thickness from the line on the side that stays, "The line is too near the sheet's edge: the side that stays reaches only 0.26 mm from it, against the bend radius 1 mm (thickness 2 mm). Move the line farther from that edge, or put fixedAtMm on the other side so the larger part stays.", ahead of the existing hint in `SheetMetalService.Bend`; S270's code is as it was.
-Test before: live `ModellingLiveTests.A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded` (its new hint assertions) failed: "Assert.DoesNotContain() Failure: Sub-string found" (the radius hint); live `BodySheetMetalLiveTests.A_bend_line_too_near_the_sheets_edge_fails_with_a_hint_naming_the_edge_distance` (a line 0.26 mm from the edge of a 50 x 30 x 2 plate, the strip beside the edge staying) failed: "Assert.Contains() Failure: Sub-string not found, Not found: "too near the sheet's edge"" (with the new hint disabled; the case itself fails `FEATURE_FAILED` on the current code).
-Tests after: those two 2/2; `Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`, `A_bend_line_starting_near_the_origin_stays_where_it_was_asked`, `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked` 3/3; `A_fillet_that_stops_where_its_edge_ends_tangent_...`, `A_fillet_whose_round_reaches_past_the_faces_...`, `A_fillet_on_the_rim_of_a_plain_disc_...`, `A_face_fillet_between_the_top_and_front_faces_...` 4/4; unit tests 544/544 (two new); `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed; `docs/tools.md` unchanged).
-Made stricter: none; the two hints are the only change in what a failed call says.
-Decided 2026-12-21 by the run, not the owner: the bend hint's threshold is the bend radius plus twice the thickness on the side that stays, because the live probe failed up to 2 mm (radius 1, thickness 2) and held from 4 mm, and the hint is read only on a failure; it names the side that stays, not the line's distance to the nearest edge, because a strip that moves bends `ok` at 0.26 mm.
-Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
+Checked 2026-12-21 by the run's check (the scenario test of build `20261221-072222`, findings 2026-12-21,
+its second entry, point 3): in the normal state `weldment_member` (iso square tube 20 x 20 x 2,
+two lines at a corner, miter) listed its cut-list folders "TUBE, SQUARE 20,00 X 20,00 X
+2,00<1>" and "<2>" with no warning, and `model_cut_list {update:true}` read ANGLE1/ANGLE2
+"45°"/"0°", LENGTH 210 and 110, no warning; the metre state, angles in radians, not reached
+(it did not appear).
+Decided 2026-12-21 by the run, not the owner: the proof moved to the first session that meets
+S284's metre state, because that state is a SOLIDWORKS process's, not made on demand, and the
+check could not bring the item's own case on (as S194's proof was moved); `MetreTextTests` and
+`WeldmentSpecTests` hold it meanwhile.

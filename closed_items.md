@@ -10427,6 +10427,121 @@ Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`
 
 Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 15): a part made by `doc_new`, saved, closed and opened again by another COM client; a write first: `dimension_set` `NOT_OWNED` "... was closed and opened again outside this server, so it is foreign now, no longer owned"; `doc_activate`: "Active and targeted for reading. It was closed and opened again outside this server, so it is foreign now, no longer owned: pass allowEdit=true ..."; `doc_close` refused with the two-step hint; `doc_activate {allowEdit:true}` (backup made) then `doc_close`: closed, so the close the fix had not probed held too. With `doc_activate` as the first call instead of a write, the same case reads the part owned: S289 (point 16).
 
+### S287 - `sheetmetal_edge_flange`'s profile check names its length dimension in a sketch that does not exist, reported `ok` - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
+of group 7, build `20261221-040058`), point 7. S249's new check ("profile tied to the edge's end
+vertices, fully defined ...; its length: D1@Sketch8") names the profile's length dimension in a
+sketch other than its own: the result's `dimensions` and `dimension_list` give `D1@Sketch9`; with
+four edges in one call the check named "D1@Sketch8, D1@Sketch11, D1@Sketch14, D1@Sketch17"
+against `D1@Sketch18` to `D1@Sketch21`; after two bends "D1@Sketch10" against `D1@Sketch11`.
+`dimension_list {sketch:"Sketch8"}`: `ENTITY_NOT_FOUND`. A caller who sets the handle the check
+names (S249's way to change a flange per configuration) misses. Reported `ok`. Bears on S249
+(closed 2026-12-21).
+Of group 7's kind (`SheetMetalService.cs`, `TieProfile`). Local.
+Decided 2026-12-21 by the run, not the owner: the check names the dimension read from the profile sketch after the feature is made, as `dimension_list` gives it, because a check that names a handle that does not exist is a result reported `ok` while wrong. Test: the name the check gives passed to `dimension_list` for one edge and for four edges in one call (fails now: `D1@Sketch8`, `ENTITY_NOT_FOUND`).
+
+Cause: SOLIDWORKS puts an edge flange's profile in a sketch of its own when the flange is made
+(drawn in Sketch8, D1@Sketch9 under the flange; with four edges Sketch8, 11, 14 and 17 drawn,
+Sketch18 to 21 under it), and `TieProfile` named the length dimension as it was added in the
+sketch drawn, which is gone once the flange is made.
+Fix: `Followed` (`SheetMetalService.cs`) names the lengths read after the flange is made from
+the sketches under it (`ProfileLengths`: `Tree.Children` of the flange, `FeatureVerifier.Dimensions`,
+the mm dimensions equal to the length), the names `dimension_list` and the result's `dimensions`
+give. When their count differs from the edges', the check keeps its tie wording without names,
+and a warning says how many it found and that `dimension_list {feature}` lists them.
+Test before: live `BodySheetMetalLiveTests.Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`
+(one edge) and `Edge_flanges_on_four_edges_meeting_at_corners_warn_of_the_rebuild_state_and_the_body_faults`
+(four edges in one call), each with an added check that every name the tie check gives is
+listed by `dimension_list {sketch}` in its sketch and among the result's `dimensions`, failed:
+"SwException : No feature named 'Sketch8' (sketch)."
+Tests after: those two 2/2; the other edge flange live tests 4/4
+(`Edge_flange_20mm_on_the_30mm_edge_...`, `Edge_flange_rejects_a_thickness_edge_...`,
+`Edge_flanges_of_a_pan_s_second_pair_...`, with the same check for both pairs, the second made
+after the first, and `Flatten_of_a_flanged_part_unfolds_the_flange`); unit tests 540/540;
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: the one-edge, four-edge and pan edge flange tests assert that the length names
+the check gives exist (was: the check's wording only).
+Decided 2026-12-21 by the run, not the owner: the names are matched to the edges by count only
+(the flange's sketches in their order), and a count that differs names none, with a warning,
+because a name read from the model either exists or is left out, never guessed.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a check's
+wording only).
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-072222` (findings 2026-12-21, its second entry, point 2): `sheetmetal_edge_flange` on one edge: the check "its length: D1@Sketch9", and the result's `dimensions` and `dimension_list {sketch:"Sketch9"}` give `D1@Sketch9`; `dimension_set` of it 20 to 25: `ok`, +999.976 mm³. Three edges in one call (two meeting at corners; the 6-fault warning and warning 51, as S198 says): the check "D1@Sketch19, D1@Sketch20, D1@Sketch21", the same three in `dimension_list {feature:"Edge-Flange2"}`.
+
+### S289 - `doc_activate` as the first call after a server-made part was closed and opened again outside reads it `owned`, no word - CLOSED 2026-12-21
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
+of group 7, build `20261221-040058`), point 16. A part made by `doc_new` and saved, closed and
+opened again by another COM client, then `doc_activate {doc:"<title>"}` as the first call:
+`access: "owned"`, the same handle, "Active and targeted.", no warning that it was reopened;
+`doc_close` then closed it as owned. In point 15's case the same part read reopened (a write's
+`NOT_OWNED`, then `doc_activate`'s note); it differed only in the part being opened by `doc_open`
+before the reopen and a write coming first. The document is the server's own, so nothing was
+lost, but its class depends on the call order, which S193's fix (its rule in
+`DocumentRegistry.Prune`, which every call that binds a document runs) meant to rule out. Bears
+on S193 (closed) and S286 (closed 2026-12-21).
+Of group 7's kind (group 6's files: `DocumentRegistry.cs`, `DocLocator.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: the reopen is detected the same whatever the first call (`doc_activate` by title or by handle, a read, a write), for a part made by `doc_new` as for one opened by `doc_open`, because a document's class that depends on the call order is a result reported `ok` while wrong. Test: the entry's case live, `doc_activate` by title as the first call after the outside reopen of a part made by `doc_new` (fails now: `access: "owned"`, no warning).
+
+Cause: `doc_activate` binds no document, so it runs no `DocumentRegistry.Prune`. By title (or
+path) `DocLocator` returned the document open now, and `Track` found the old entry by its path
+and put the live object in place of the disconnected one, its class kept: the reopen was lost for
+good, as no later `Prune` met a disconnected object, so `doc_close` closed it as owned. By handle
+`DocLocator` prunes when the handle's object is gone (S193), and a call that binds a document
+prunes first; only `Track` before any prune missed it.
+Fix: `DocumentRegistry.Track` rebuilds an entry found by path or title whose own object is
+disconnected, as `Prune` does (handle kept, the rest as for a document first seen, S62 (d)'s claim
+included, `ReopenedFrom`/`ReopenedOutsideFrom` set), through one `Reopened` helper both use, and
+persists it; so the reopen reads the same whatever call meets it first.
+Test before: live `M0LiveTests.A_part_closed_and_opened_again_outside_reads_foreign_when_doc_activate_by_title_comes_first`
+(a part made by `doc_new`, saved, closed and opened again through the API outside the server,
+then `doc_activate` by its title) failed: "Assert.Equal() Failure: Strings differ, Expected:
+"foreign", Actual: "owned"".
+Tests after: that test (same handle, foreign, the warning and note, `doc_close` refused
+`NOT_OWNED` saying why) and `A_handle_whose_document_was_closed_and_opened_again_outside_...`,
+`Foreign_documents_are_read_only`, `Status_lists_the_server_s_and_the_unsaved_documents_...`,
+`Dirty_owned_documents_need_save_or_discard` 5/5; `A_part_the_server_owned_comes_back_owned_when_its_owned_assembly_loads_it`,
+`Closing_a_drawing_names_what_solidworks_closed_with_it`,
+`Dirty_reads_unsaved_changes_made_through_another_process`,
+`Save_copy_writes_a_fresh_file_and_refuses_overwrites` 4/4; unit tests 542/542; `check_repo` ok.
+Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; the new test is added.
+Decided 2026-12-21 by the run, not the owner: the check sits in `Track`, which every path that
+meets a document runs, rather than a `Prune` added to `doc_activate`, because a later caller of
+`Track` before any prune would lose the reopen the same way; it costs one COM read only when an
+entry is found by path or title under another object.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-072222` (findings 2026-12-21, its second entry, point 4): a part made by `doc_new`, saved, closed and opened again by another COM client, then `doc_activate {doc:"<title>"}` as the first call: the same handle, `access: "foreign"`, "It was closed and opened again outside this server, so it is foreign now, no longer owned" with the warning; `doc_close {discard:true}` refused `NOT_OWNED` with the two-step hint. A part the server closed itself and another client then opened reads as a new handle, foreign, the user's, as expected.
+
+### S290 - Two failure hints that miss their cause: `feature_fillet`'s refusal of an edge left unrounded, `sheetmetal_bend` with its line too near the sheet's edge - CLOSED 2026-12-21
+
+**Hints that miss.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7, build
+`20261221-040058`), points 2 and 17. (a) `feature_fillet`'s S260 refusal ("edge E8 (body
+'Boss-Extrude2') got no round, while the edges of body 'Boss-Extrude1' did: ... round
+'Boss-Extrude2', 'Boss-Extrude1' in a call each") ends with the generic hint "A radius too large
+for the adjacent faces fails; try a smaller radius or fewer edges.", which is not the cause it
+just named. (b) `sheetmetal_bend` with its line 0.26 mm from the sheet's edge: `FEATURE_FAILED`
+"expected a SM3dBend/SketchBend feature but got Sketch6 (ProfileFeature)", rolled back, hint
+"The line must cross the sheet's face from edge to edge ..., away from other bends": it does not
+name a line too near the sheet's edge for the bend radius, the likely cause. Bears on S260 and
+S270 (closed 2026-12-21) and S64 (hints that miss).
+Of group 7's kind (`FeatureService.Fillets.cs`, `SheetMetalService.Bend.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: (a) the S260 refusal carries its own hint (a call per body) without the generic radius one; (b) the bend's failure hint names a line nearer the sheet's edge than the bend radius as a cause, with the line's distance from the edge where the call can read it, because a hint that names another cause than the one met sends the caller the wrong way. Test: S260's two-body fillet (fails now: the generic radius hint) and a bend line 0.26 mm from the sheet's edge (fails now: the hint names no edge distance).
+
+Cause: (a) `FeatureVerifier.Hint` gives every failed `feature_fillet` the radius hint, the S260 refusal included, whose message already names the cause. (b) `BodyKit.Verify` gives a sketched bend's failure one hint for every cause; SOLIDWORKS builds no bend when the sheet reaches only a little from the line on the side that stays (probed live on a 50 x 30 x 2 plate, radius 1: `FEATURE_FAILED` "expected a SM3dBend/SketchBend feature but got Sketch6 (ProfileFeature)" with the stay side 0.26, 0.5, 1 and 2 mm wide, `VERIFY_FAILED` at 3 mm, `ok` from 4 mm; a thin strip that moves, the larger side staying, bends `ok`).
+Fix: (a) `FilletOverflow.NoRoundHint` (new): when edges of other bodies were rounded, "Call feature_fillet once for each body's edges: 'A', 'B'."; `feature_fillet` reads it in the check, before the rollback, and gives it in place of the radius hint (and of the tangent-joint one). Edges left on a body that was rounded too keep the generic hint. (b) `SketchDrift.BendEdgeHint` (new): when the sheet reaches less than the bend radius plus twice its thickness from the line on the side that stays, "The line is too near the sheet's edge: the side that stays reaches only 0.26 mm from it, against the bend radius 1 mm (thickness 2 mm). Move the line farther from that edge, or put fixedAtMm on the other side so the larger part stays.", ahead of the existing hint in `SheetMetalService.Bend`; S270's code is as it was.
+Test before: live `ModellingLiveTests.A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded` (its new hint assertions) failed: "Assert.DoesNotContain() Failure: Sub-string found" (the radius hint); live `BodySheetMetalLiveTests.A_bend_line_too_near_the_sheets_edge_fails_with_a_hint_naming_the_edge_distance` (a line 0.26 mm from the edge of a 50 x 30 x 2 plate, the strip beside the edge staying) failed: "Assert.Contains() Failure: Sub-string not found, Not found: "too near the sheet's edge"" (with the new hint disabled; the case itself fails `FEATURE_FAILED` on the current code).
+Tests after: those two 2/2; `Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`, `A_bend_line_starting_near_the_origin_stays_where_it_was_asked`, `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked` 3/3; `A_fillet_that_stops_where_its_edge_ends_tangent_...`, `A_fillet_whose_round_reaches_past_the_faces_...`, `A_fillet_on_the_rim_of_a_plain_disc_...`, `A_face_fillet_between_the_top_and_front_faces_...` 4/4; unit tests 544/544 (two new); `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed; `docs/tools.md` unchanged).
+Made stricter: none; the two hints are the only change in what a failed call says.
+Decided 2026-12-21 by the run, not the owner: the bend hint's threshold is the bend radius plus twice the thickness on the side that stays, because the live probe failed up to 2 mm (radius 1, thickness 2) and held from 4 mm, and the hint is read only on a failure; it names the side that stays, not the line's distance to the nearest edge, because a strip that moves bends `ok` at 0.26 mm.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-072222` (findings 2026-12-21, its second entry, point 5): (a) R3 on one edge of each of two separate boxes: `VERIFY_FAILED` naming the body left unrounded, rolled back, hint "Call feature_fillet once for each body's edges: 'Boss-Extrude2', 'Boss-Extrude1'." with no radius hint; (b) a 50 x 30 x 2 plate, radius 1, bend line 0.26 mm from an edge, `fixedAtMm` on that strip: `FEATURE_FAILED`, hint "The line is too near the sheet's edge: the side that stays reaches only 0.26 mm from it, against the bend radius 1 mm (thickness 2 mm). Move the line farther ... or put fixedAtMm on the other side ...", ahead of the general hint. The same line with the larger side staying bent `ok`, its check line naming an expected reach it does not compare: S291 (point 6).
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,
