@@ -428,7 +428,7 @@ public sealed partial class SheetMetalService(SwSession session)
                     }
                     if (SolidFaults(part) is var faults && faults > faultsBefore) ctx.Warn(FaultLine(faults, faultsBefore));
                     if (tried.Count > 0) o = o with { Checks = [.. o.Checks, $"earlier variants: {BodyKit.Tried(tried)}"] };
-                    o = Followed(ctx, o, ties);
+                    o = Followed(ctx, o, ties, len);
                     return Result(ctx, d, o, ReadSheet(SheetMetalFeature(d)), null, edgeRefs.Select(e => e.Info("edges")).ToList(), label, experimental: true);
                 }
                 catch (SwException ex) when (!q.KeepOnFailure && ex.Code is ErrorCodes.FeatureFailed or ErrorCodes.RebuildError or ErrorCodes.VerifyFailed &&
@@ -606,24 +606,39 @@ public sealed partial class SheetMetalService(SwSession session)
         static Vec3 V(IVertex v) => Vec3.From(v.Point());
     }
 
-    /// <summary>S249: how a flange's profile was tied to its edge: <see cref="Dimension"/> its length, or <see cref="Why"/> not.</summary>
+    /// <summary>S249: how a flange's profile was tied to its edge: <see cref="Dimension"/> its length as drawn (the flange then holds
+    /// it in a sketch of its own, S287), or <see cref="Why"/> not.</summary>
     private sealed record Tie(string Edge, string? Dimension, string? Why);
 
-    /// <summary>S249: says whether the flange follows its edge: a check when every profile is tied, else a warning.</summary>
-    private static FeatureOutcome Followed(SwContext ctx, FeatureOutcome o, List<Tie> ties)
+    /// <summary>
+    /// S249: says whether the flange follows its edge: a check when every profile is tied, else a warning. S287: the length
+    /// dimensions are named as the flange's own sketches hold them after it is made: SOLIDWORKS puts the profile in a sketch
+    /// of its own (drawn in Sketch8, D1@Sketch9 in the flange), so the name read while drawing named a sketch that is gone.
+    /// </summary>
+    private static FeatureOutcome Followed(SwContext ctx, FeatureOutcome o, List<Tie> ties, double len)
     {
         var loose = ties.Where(x => x.Why is not null).ToList();
         if (ties.Count > 0 && loose.Count == 0)
-            return o with
-            {
-                Checks = [.. o.Checks, $"profile tied to the edge's end vertices, fully defined, so it follows the edge when the base changes " +
-                                       $"size; its length: {string.Join(", ", ties.Select(x => x.Dimension))}"],
-            };
+        {
+            const string tied = "profile tied to the edge's end vertices, fully defined, so it follows the edge when the base changes size";
+            var lengths = ProfileLengths(o.Main, len);
+            if (lengths.Count == ties.Count) return o with { Checks = [.. o.Checks, $"{tied}; its length: {string.Join(", ", lengths)}"] };
+            ctx.Warn($"The flange's sketches hold {lengths.Count} length dimension(s) of {Units.Mm(len)} mm for {ties.Count} edge(s), so " +
+                     $"none is named here; dimension_list {{feature:'{o.Main.Name}'}} lists them.");
+            return o with { Checks = [.. o.Checks, tied] };
+        }
         string which = loose.Count == 0 ? "its edge" : string.Join("; ", loose.Select(x => $"{x.Edge} ({x.Why})"));
         ctx.Warn($"The flange profile is not tied to {which}: it keeps its length along the edge when the base changes size; " +
                  "relate its sketch's ends to the edge's vertices by hand.");
         return o;
     }
+
+    /// <summary>S287: the names of the flange's length dimensions, as dimension_list gives them, from the sketches under it.</summary>
+    private static List<string> ProfileLengths(IFeature flange, double len) =>
+        Tree.Children(flange).Where(c => EntityResolver.FeatureKind(c) == EntityKind.Sketch)
+            .SelectMany(FeatureVerifier.Dimensions)
+            .Where(x => x.Unit == "mm" && Math.Abs(x.Value - Units.Mm(len)) <= 1e-6)
+            .Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>One plain profile sketch per edge on its side face (the plane of a 90° flange), drawn like <see cref="DrawProfile"/>.</summary>
     private static List<IFeature> SideFaceSketches(IModelDoc2 d, List<EdgePlan> plans, double len, List<Tie> ties)

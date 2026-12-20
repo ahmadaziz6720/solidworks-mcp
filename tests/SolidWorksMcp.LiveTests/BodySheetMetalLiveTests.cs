@@ -682,6 +682,27 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         // The base grows by 40 x 40 x 2; the flange, spanning the whole edge, by 40 %.
         Assert.Equal(3200 + 0.4 * flange, set.VolumeDeltaMm3!.Value, 0.5);
         Assert.Contains(f.Verified.Checks ?? [], c => c.Contains("follows the edge"));
+        await AssertTiedLengthsListedAsync(doc, f, 1);
+    }
+
+    /// <summary>
+    /// S287: the length dimensions the tie check names exist, as dimension_list gives them in their sketch, and are the
+    /// result's own (the check named a sketch other than the profile's, 'D1@Sketch8' against 'D1@Sketch9', reported ok).
+    /// </summary>
+    private async Task AssertTiedLengthsListedAsync(string doc, SheetMetalResult r, int edges)
+    {
+        const string Key = "its length: ";
+        string check = Assert.Single(r.Verified.Checks ?? [], c => c.Contains("follows the edge") && c.Contains(Key));
+        var names = check[(check.IndexOf(Key, StringComparison.Ordinal) + Key.Length)..].Split(", ");
+        Assert.Equal(edges, names.Length);
+        Assert.Equal(edges, names.Distinct().Count());
+        foreach (var name in names)
+        {
+            string sketch = name[(name.IndexOf('@') + 1)..];
+            var listed = await Fm.DimensionListAsync(doc, sketch: sketch);
+            Assert.Contains(listed.Dimensions, x => x.Name == name);
+            Assert.Contains(r.Dimensions ?? [], x => x.Name == name);
+        }
     }
 
     [Fact]
@@ -704,6 +725,8 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(first.Model.Box.Max[1], second.Model.Box!.Max[1], 0.01); // the box did not grow
         Assert.Equal(1, second.Model.Bodies);
         Assert.DoesNotContain(second.Warnings ?? [], w => w.Contains("geometry fault", StringComparison.Ordinal)); // S198: one pair a call is clean
+        await AssertTiedLengthsListedAsync(doc, first, 2); // S287: also after earlier flanges
+        await AssertTiedLengthsListedAsync(doc, second, 2);
     }
 
     [Fact]
@@ -726,6 +749,7 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         if (r.Feature.Error is int e)
             Assert.True(warnings.Any(w => w.Contains($"rebuild warning {e}", StringComparison.Ordinal) ||
                                           w.Contains($"rebuild error {e}", StringComparison.Ordinal)), state);
+        await AssertTiedLengthsListedAsync(doc, r, 4); // S287
     }
 
     [Fact]

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S287 to S290.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S288 to S290.**
 Sorted 2026-12-21, the scenario test of group 7 on build `20261221-040058` (findings
 2026-12-21): S248, S260, S249, S247, S270, S198, S228, S223, S283, S239, S135, S136, S222, S284
 (met live in its own state), S285 and S286 (their points not probed held too) held and closed;
@@ -1467,8 +1467,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 7: full live tests and release (build: `20261221-040058`, tag build-20261221-040058 at 0645af3, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261221-040058`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 17 items of the group in Waiting name the build; release subagent Sonnet, 64k tokens, 1.5 min, 10 calls; live tests on 6348a0f started 2026-12-21 01:24 by `run-1127\group7-launch.ps1` through `Win32_Process.Create`, pid 15632, 1.86 GB free before, every class as group 6's list, output `group7.out.txt` with an `END` line, build `group7.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP7-1127 START`; watched by `watch.py` (ended once by Claude Code for low memory and started again); the commits from a702291 on not pushed yet. **Live tests done on 6348a0f**, `END 0` 2026-12-21 03:53, 2 h 29 min: SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, BodySheetMetal 60/60, Reference 52/52, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's custom material library, as before), Assembly 88/89 (`An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone after a restart and passed: the flake, as before), Drawing 70/70, Export 22/22 (S285's AP242 import held), M0 31/32 (S276's 36-document test stopped by the memory guard, rerun alone and passed), TopDown 4/4, Recognition 1/1, AssemblyStructure 2/2, Configuration 13/13, Hardware 3/3, Visuals 3/3, Simulation 17/17, SimulationExtras 1/3 (two guard-stopped at about 0.4 GB free, each rerun alone after a restart and passed, the nonlinear one in 3 min), Template skipped 1; reruns in `group7.rerun.txt`; `docs/tools.md` regenerated in S270's and S135's steps. Next: the release)
 - [x] Group 7: scenario test, on build `20261221-040058` (session id: 00027b37-c9cb-498d-a179-20723914e7f3; launcher `run-1127\check7.ps1`, output `check7.out.txt`; 2.53 GB free, SOLIDWORKS pid 18052 started from its exe at 04.02; started 04:03 through `Win32_Process.Create`, launcher pid 11668, `EXIT 0` 04:13, 160 calls, entry 9507016; sixteen held, closed (S284 in its own state, met live); S262 did not hold (a false warning on marked countersunk holes), back to Open; S287 to S290 new, into group 7 again; the check opened a blank tab in the owner's Notepad window for S285 and left it; watcher ended once by Claude Code for low memory and started again; sort subagent default model 138k tokens, 4.5 min, 44 calls), its entry committed and sorted
 - Added 2026-12-21 by the sort of group 7's check: S262's fix did not hold on build `20261221-040058`; it is fixed again and group 7 built and checked again before group 8, as the run's rule has it. S287, S288, S289 and S290, small points of this group found by the same check, go into that round, since a build is made anyway (decided by the run, not the owner)
-- [x] S262 again (2): committed (circles grouped by centre; a mark's centre read from `ICenterMark.GetPosition`, as the annotation's position lies a radius off, which a first try's matching missed on every hole; a mark whose centre cannot be read covers a centre left; no description changed; default model, 159k tokens, 12.5 min, 72 calls)
-- [ ] S287: committed
+- [x] S262 again (2): committed (circles grouped by centre; a mark's centre read from `ICenterMark.GetPosition`, as the annotation's position lies a radius off, which a first try's matching missed on every hole; a mark whose centre cannot be read covers a centre left; no description changed; default model, 159k tokens, 12.5 min, 72 calls; c8b6274)
+- [x] S287: committed (SOLIDWORKS moves the drawn profile into a sketch of its own when the flange is made; the lengths now read after it from the sketches under the flange, none named and a warning where their count differs from the edges'; no description changed; default model, 111k tokens, 7 min, 34 calls)
 - [ ] S288: committed
 - [ ] S289: committed
 - [ ] S290: committed
@@ -4710,20 +4710,6 @@ after S265, default model, test first, because it is a result reported `ok` whil
 same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
 entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
 
-### S287 - `sheetmetal_edge_flange`'s profile check names its length dimension in a sketch that does not exist, reported `ok` - OPEN 2026-12-21
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
-of group 7, build `20261221-040058`), point 7. S249's new check ("profile tied to the edge's end
-vertices, fully defined ...; its length: D1@Sketch8") names the profile's length dimension in a
-sketch other than its own: the result's `dimensions` and `dimension_list` give `D1@Sketch9`; with
-four edges in one call the check named "D1@Sketch8, D1@Sketch11, D1@Sketch14, D1@Sketch17"
-against `D1@Sketch18` to `D1@Sketch21`; after two bends "D1@Sketch10" against `D1@Sketch11`.
-`dimension_list {sketch:"Sketch8"}`: `ENTITY_NOT_FOUND`. A caller who sets the handle the check
-names (S249's way to change a flange per configuration) misses. Reported `ok`. Bears on S249
-(closed 2026-12-21).
-Of group 7's kind (`SheetMetalService.cs`, `TieProfile`). Local.
-Decided 2026-12-21 by the run, not the owner: the check names the dimension read from the profile sketch after the feature is made, as `dimension_list` gives it, because a check that names a handle that does not exist is a result reported `ok` while wrong. Test: the name the check gives passed to `dimension_list` for one edge and for four edges in one call (fails now: `D1@Sketch8`, `ENTITY_NOT_FOUND`).
-
 ### S288 - S284's metre warning counts angle properties in radians as metres, and `weldment_member` lists cut-list folder names in metres with no word - OPEN 2026-12-21
 
 **Results worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7,
@@ -5455,4 +5441,46 @@ Decided 2026-12-21 by the run, not the owner: a mark's centre is read from `ICen
 position, because the annotation's lies a radius off the centre and matched nothing; a mark whose centre cannot be read
 covers a centre left, because an unread mark is not a missing one and the warning must not fire on a reading gap.
 Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (the warning's wording only).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S287 - `sheetmetal_edge_flange`'s profile check names its length dimension in a sketch that does not exist, reported `ok` - BUILT 2026-12-21, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-21 (the scenario test
+of group 7, build `20261221-040058`), point 7. S249's new check ("profile tied to the edge's end
+vertices, fully defined ...; its length: D1@Sketch8") names the profile's length dimension in a
+sketch other than its own: the result's `dimensions` and `dimension_list` give `D1@Sketch9`; with
+four edges in one call the check named "D1@Sketch8, D1@Sketch11, D1@Sketch14, D1@Sketch17"
+against `D1@Sketch18` to `D1@Sketch21`; after two bends "D1@Sketch10" against `D1@Sketch11`.
+`dimension_list {sketch:"Sketch8"}`: `ENTITY_NOT_FOUND`. A caller who sets the handle the check
+names (S249's way to change a flange per configuration) misses. Reported `ok`. Bears on S249
+(closed 2026-12-21).
+Of group 7's kind (`SheetMetalService.cs`, `TieProfile`). Local.
+Decided 2026-12-21 by the run, not the owner: the check names the dimension read from the profile sketch after the feature is made, as `dimension_list` gives it, because a check that names a handle that does not exist is a result reported `ok` while wrong. Test: the name the check gives passed to `dimension_list` for one edge and for four edges in one call (fails now: `D1@Sketch8`, `ENTITY_NOT_FOUND`).
+
+Cause: SOLIDWORKS puts an edge flange's profile in a sketch of its own when the flange is made
+(drawn in Sketch8, D1@Sketch9 under the flange; with four edges Sketch8, 11, 14 and 17 drawn,
+Sketch18 to 21 under it), and `TieProfile` named the length dimension as it was added in the
+sketch drawn, which is gone once the flange is made.
+Fix: `Followed` (`SheetMetalService.cs`) names the lengths read after the flange is made from
+the sketches under it (`ProfileLengths`: `Tree.Children` of the flange, `FeatureVerifier.Dimensions`,
+the mm dimensions equal to the length), the names `dimension_list` and the result's `dimensions`
+give. When their count differs from the edges', the check keeps its tie wording without names,
+and a warning says how many it found and that `dimension_list {feature}` lists them.
+Test before: live `BodySheetMetalLiveTests.Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`
+(one edge) and `Edge_flanges_on_four_edges_meeting_at_corners_warn_of_the_rebuild_state_and_the_body_faults`
+(four edges in one call), each with an added check that every name the tie check gives is
+listed by `dimension_list {sketch}` in its sketch and among the result's `dimensions`, failed:
+"SwException : No feature named 'Sketch8' (sketch)."
+Tests after: those two 2/2; the other edge flange live tests 4/4
+(`Edge_flange_20mm_on_the_30mm_edge_...`, `Edge_flange_rejects_a_thickness_edge_...`,
+`Edge_flanges_of_a_pan_s_second_pair_...`, with the same check for both pairs, the second made
+after the first, and `Flatten_of_a_flanged_part_unfolds_the_flange`); unit tests 540/540;
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: the one-edge, four-edge and pan edge flange tests assert that the length names
+the check gives exist (was: the check's wording only).
+Decided 2026-12-21 by the run, not the owner: the names are matched to the edges by count only
+(the flange's sketches in their order), and a count that differs names none, with a warning,
+because a name read from the model either exists or is left out, never guessed.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (a check's
+wording only).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
