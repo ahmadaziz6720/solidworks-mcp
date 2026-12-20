@@ -339,6 +339,7 @@ public sealed partial class SheetMetalService(SwSession session)
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
             prefs.Toggle(SystemPrefIds.InputDimValOnCreate, false); // the profile's length dimension (S249): no modal Modify box
             var before = Snapshot.Take(d);
+            var shape = Surfaces(before.BodyList);
             var fm = d.FeatureManager;
             var ties = new List<Tie>();
             // The old call (options 129, π/2, r, 1, 0, 1, 0.5, 0, 0, 1, null) returned null without profile sketches.
@@ -383,6 +384,13 @@ public sealed partial class SheetMetalService(SwSession session)
             foreach (var (label, run) in attempts)
             {
                 d.ClearSelection2(true);
+                if (tried.Count > 0)
+                {
+                    // S247: a variant made and rolled back leaves the edges' objects stale (ENTITY_STALE in the next variant).
+                    edgeRefs = EntityResolver.ResolveAll(ctx, d, q.Edges, "edges", EntityKind.Edge);
+                    plans.Clear();
+                    plans.AddRange(edgeRefs.Select((e, i) => PlanEdge(e, t, $"edges[{i}]")));
+                }
                 object? api;
                 try
                 {
@@ -406,7 +414,7 @@ public sealed partial class SheetMetalService(SwSession session)
                 try
                 {
                     var o = BodyKit.Verify(ctx, d, before, EdgeFlangeSpec,
-                        (_, after, checks) => EdgeFlangeIntent(before, after, plans, len, angle, t, r, checks), q.KeepOnFailure, api,
+                        (main, after, checks) => EdgeFlangeIntent(main, shape, before, after, plans, len, angle, t, r, checks), q.KeepOnFailure, api,
                         "Pick straight edges along the sheet's top or bottom face (not the thickness edges).", guessedType: true);
                     if (tried.Count > 0) o = o with { Checks = [.. o.Checks, $"earlier variants: {BodyKit.Tried(tried)}"] };
                     o = Followed(ctx, o, ties);
@@ -658,10 +666,11 @@ public sealed partial class SheetMetalService(SwSession session)
 
     /// <summary>
     /// Tier B (approximate; the bend region depends on the position and the radius): ΔV ≈ length x edge length x
-    /// thickness within (r + 1.5 t) x edge length x t, and the model grew about length x sin(angle) along the sheet normal.
+    /// thickness within (r + 1.5 t) x edge length x t, and the flange's faces reach about length x sin(angle) off the
+    /// sheet face from its edge (S247: not the part's box, which a flange inside it, a pan's second pair, does not grow).
     /// </summary>
-    private static List<string> EdgeFlangeIntent(Snapshot before, Snapshot after, List<EdgePlan> plans, double len, double angle, double t, double r,
-        List<string> checks)
+    private static List<string> EdgeFlangeIntent(IFeature main, List<SurfaceKey?> shape, Snapshot before, Snapshot after, List<EdgePlan> plans,
+        double len, double angle, double t, double r, List<string> checks)
     {
         var problems = new List<string>();
         double dv = after.Volume - before.Volume;
@@ -671,28 +680,24 @@ public sealed partial class SheetMetalService(SwSession session)
             problems.Add($"ΔV {Units.Mm3(dv)} mm³ is not about length x edge x thickness = {Units.Mm3(nominal)} mm³ (± {Units.Mm3(slack)} mm³ for the bend)");
         else
             checks.Add($"ΔV {Units.Mm3(dv)} mm³ ≈ {Units.Mm(len)} x {Units.Mm(edges)} x {Units.Mm(t)} mm = {Units.Mm3(nominal)} mm³ (within the bend allowance)");
-        if (before.Box is { Length: 6 } b0 && after.Box is { Length: 6 } b1 && plans.Count > 0)
-        {
-            var up = plans[0].Up;
-            double grow = Reach(b1, up) - Reach(b0, up);
-            double want = len * Math.Sin(angle);
-            if (grow < want - r - 2 * t - BodyKit.PosTol || grow > len + t + BodyKit.PosTol)
-                problems.Add($"the model grew {Units.Mm(grow)} mm along the sheet normal [{BodyKit.Dir(up)}], expected about {Units.Mm(want)} mm");
-            else
-                checks.Add($"the model grew {Units.Mm(grow)} mm along the flange side [{BodyKit.Dir(up)}]");
-        }
+        if (plans.Count > 0)
+            WallReach(MadeFaces(shape, after, main), plans, len, angle, t, r, problems, checks);
         return problems;
     }
 
-    /// <summary>How far the box reaches along <paramref name="dir"/> (the largest corner projection).</summary>
-    private static double Reach(double[] b, Vec3 dir)
+    /// <summary>
+    /// S247, an edge or miter flange: the faces it made reach about length x sin(angle) off the sheet face from each edge
+    /// (at least that less r + 2 t, at most length + t).
+    /// </summary>
+    private static void WallReach(List<IFace2> made, IReadOnlyList<EdgePlan> plans, double len, double angle, double t, double r,
+        List<string> problems, List<string> checks)
     {
-        double best = double.MinValue;
-        foreach (var x in new[] { b[0], b[3] })
-            foreach (var y in new[] { b[1], b[4] })
-                foreach (var z in new[] { b[2], b[5] })
-                    best = Math.Max(best, new Vec3(x, y, z).Dot(dir));
-        return best;
+        var (grow, up) = FlangeReach(made, plans);
+        double want = len * Math.Sin(angle);
+        if (grow < want - r - 2 * t - BodyKit.PosTol || grow > len + t + BodyKit.PosTol)
+            problems.Add($"the flange's new faces reach {Units.Mm(grow)} mm off the sheet face [{BodyKit.Dir(up)}] from its edge, expected about {Units.Mm(want)} mm");
+        else
+            checks.Add($"the flange reaches {Units.Mm(grow)} mm off the sheet face [{BodyKit.Dir(up)}] from its edge");
     }
 
     // ================================================================== sheetmetal_flatten

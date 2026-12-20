@@ -685,6 +685,27 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Edge_flanges_of_a_pan_s_second_pair_are_checked_on_their_own_faces()
+    {
+        // S247: the second pair stands inside the box the first pair made (y up to about 20), so the part's box does not
+        // grow; it was refused, "the model grew 0 mm along the sheet normal", the flanges right.
+        string doc = await SheetAsync("edge_flange_pan");
+        var first = await Sm.EdgeFlangeAsync(new EdgeFlangeRequest
+        {
+            Doc = doc, Edges = [new EntityRef { Type = "edge", At = [25, 0, 0] }, new EntityRef { Type = "edge", At = [-25, 0, 0] }], LengthMm = 20,
+        });
+        Assert.InRange(first.Model.Box!.Max[1], 14, 22);
+        var second = await Sm.EdgeFlangeAsync(new EdgeFlangeRequest
+        {
+            Doc = doc, Edges = [new EntityRef { Type = "edge", At = [0, 0, 15] }, new EntityRef { Type = "edge", At = [0, 0, -15] }], LengthMm = 20,
+        });
+        Assert.InRange(second.Verified.VolumeDeltaMm3, 2 * 20 * 40 * 2 * 0.8, 2 * 20 * 50 * 2 * 1.2); // two walls on edges 40 to 50 long
+        Assert.Contains(second.Verified.Checks!, c => c.StartsWith("the flange reaches", StringComparison.Ordinal));
+        Assert.Equal(first.Model.Box.Max[1], second.Model.Box!.Max[1], 0.01); // the box did not grow
+        Assert.Equal(1, second.Model.Bodies);
+    }
+
+    [Fact]
     public async Task Hems_fold_the_30mm_edge_back_closed_open_teardrop_and_rolled()
     {
         var edge = new EntityRef { Type = "edge", At = [25, 0, 0] };
@@ -724,6 +745,34 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         var r2 = await Sm.BendAsync(new SketchedBendRequest { Doc = doc2, FromMm = [0, 0, -15], ToMm = [0, 0, 15], FixedAtMm = [15, 0, 0], AngleDeg = 45 });
         Assert.InRange(r2.Model.Box!.Min[0], -25, -15); // the x < 0 side folded in towards the line
         Assert.Contains(r2.Verified.Checks!, c => c.StartsWith("volume kept", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_second_bend_back_toward_the_first_leg_is_checked_on_the_bent_leg()
+    {
+        // S247: a 200 x 30 x 2 strip bent up at x = 50 (its 50 mm end), then at x = -50 the other way round (the x > -50 side
+        // stays): the second leg is no taller than the first, so the part's box does not grow. It was refused, "the part
+        // reaches 0 mm farther off the face, expected about 50", the bend right; so was a 105° fold leaning in.
+        async Task<string> StripAsync(string name)
+        {
+            string doc = await NewPartAsync(name);
+            await RectangleSketchAsync(doc, 200, 30);
+            await Sk.FinishAsync(doc);
+            await Sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 2, BendRadiusMm = 1 });
+            var b1 = await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [50, 0, -15], ToMm = [50, 0, 15] });
+            Assert.InRange(b1.Model.Box!.Max[1], 48, 53);
+            return doc;
+        }
+        string doc = await StripAsync("bend_back");
+        var r = await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [-50, 0, -15], ToMm = [-50, 0, 15], FixedAtMm = [0, 0, 0] });
+        Assert.InRange(r.Model.Box!.Min[0], -53, -49); // nothing reaches past the second bend any more
+        Assert.InRange(r.Model.Box.Max[1], 48, 53);
+        Assert.Contains(r.Verified.Checks!, c => c.StartsWith("the bent side reaches 5", StringComparison.Ordinal));
+
+        string lean = await StripAsync("bend_back_105");
+        var l = await Sm.BendAsync(new SketchedBendRequest { Doc = lean, FromMm = [-50, 0, -15], ToMm = [-50, 0, 15], FixedAtMm = [0, 0, 0], AngleDeg = 105 });
+        Assert.InRange(l.Model.Box!.Min[0], -53, -49);
+        Assert.Contains(l.Verified.Checks!, c => c.StartsWith("the bent side reaches", StringComparison.Ordinal)); // about 50 x sin 105° = 48.3
     }
 
     [Fact]
@@ -835,6 +884,19 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         var flat = await Sm.FlattenAsync(doc, true);
         Assert.Equal(62 + 2 * Math.PI, flat.FlatSizeMm![0], 0.001);
         Assert.Equal(42 + 2 * Math.PI, flat.FlatSizeMm[1], 0.001);
+    }
+
+    [Fact]
+    public async Task Miter_flange_lower_than_one_already_there_is_checked_on_its_own_faces()
+    {
+        // S247: a 10 mm wall opposite a 20 mm one stays inside the part's box; it was refused, "the model grew 0 mm".
+        string doc = await SheetAsync("miter_second");
+        var high = await Sm.MiterFlangeAsync(new MiterFlangeRequest { Doc = doc, Edges = [new EntityRef { Type = "edge", At = [0, 0, 15] }], LengthMm = 20 });
+        Assert.Equal(20, high.Model.Box!.Max[1], 0.01);
+        var low = await Sm.MiterFlangeAsync(new MiterFlangeRequest { Doc = doc, Edges = [new EntityRef { Type = "edge", At = [0, 0, -15] }], LengthMm = 10 });
+        Assert.Equal(50 * (12 + 2 * Math.PI), low.Verified.VolumeDeltaMm3, 0.01);
+        Assert.Contains(low.Verified.Checks!, c => c.StartsWith("the flange reaches 10 mm", StringComparison.Ordinal));
+        Assert.Equal(20, low.Model.Box!.Max[1], 0.01);
     }
 
     [Fact]

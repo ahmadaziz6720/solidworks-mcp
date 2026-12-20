@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S247, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S270, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S246, S250, S254 to S256, S258, S259, S261, S262, S264 to S266, S270, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1413,8 +1413,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S248: committed (the blank measured along its largest face's longest edge and across it by `GetExtremePoint`, the DXF along its longest solid line, as SOLIDWORKS writes a tilted blank turned; a thickness not the sheet's now a warning; sheetmetal_flatten's description changed, shorter, `docs/tools.md` regenerated; default model, 191k tokens, 11 min, 79 calls; a702291)
 - [x] S260: committed (an edge asked for still in place after the fillet fails the call and rolls it back, naming each edge left and its body, warning 13 alone too; a face bounded by the edge alone measured across its rim; no description changed; default model, 171k tokens, 9.5 min, 74 calls; b83683c)
 - [x] S234: probed (not reproduced: three builds of the finding's cove boss each rounded the 5 mm stretch alone, -1.073 mm³ exact; parked until met again, decided by the run; no code changed; default model, 133k tokens, 4 min, 60 calls; d71a15a)
-- [x] S249: probed (found: the profile was four lines with no relations; its base line's ends now coincident with the edge's vertices, the sides perpendicular, the far side parallel, its length dimensioned, and the result says the flange follows the edge, or warns where the sketch is not fully defined or SOLIDWORKS draws the profile; no description changed; default model, 179k tokens, 8.5 min, 88 calls)
-- [ ] S247: committed
+- [x] S249: probed (found: the profile was four lines with no relations; its base line's ends now coincident with the edge's vertices, the sides perpendicular, the far side parallel, its length dimensioned, and the result says the flange follows the edge, or warns where the sketch is not fully defined or SOLIDWORKS draws the profile; no description changed; default model, 179k tokens, 8.5 min, 88 calls; 0297ce1)
+- [x] S247: committed (the three growth checks read the faces on surfaces the part lacked before (`SurfaceKey`), the smallest reach off the sheet face per edge, the bend's off the face's plane at the bend line; the edge flange's edges resolved again per API variant (`ENTITY_STALE` after a rollback); the bend's hint names `flip:true` and `fixedAtMm`; a rollback leaves folders and system nodes out of "Rollback incomplete"; sheetmetal_edge_flange's and sheetmetal_miter_flange's descriptions reworded, shorter, `docs/tools.md` regenerated; one SOLIDWORKS restart for S92's state; default model, 241k tokens, 17.5 min, 123 calls)
+- Added 2026-12-20 on the owner's word ("pindah sesi pas subagent yang sekarang beres"): this session stops after S247; the next session goes on from S270. Group 7's commits from a702291 on not pushed yet (pushed at its release)
 - [ ] S270: committed
 - [ ] S198: committed
 - [ ] S228: committed
@@ -4643,31 +4644,6 @@ Proposed: a signed value, or a side option. Local, a new option. Not decided.
 Decided 2026-12-18 in the plan, not the owner: not in the run of 2026-11-27, because it is a new
 option and was not offered; the next plan.
 
-### S247 - Right edge flanges and bends are refused: their checks read the whole part's box - OPEN 2026-12-18
-
-Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 8) and 2026-12-16 ("a
-sheet-metal console", point 2; "a turned and drilled tube", point 7; "fixes to sheet-metal
-parts", point 1), build `20261214-135811`. `sheetmetal_edge_flange` whose flange lies inside the
-part's existing box: `VERIFY_FAILED` "the model grew 0 mm along the sheet normal, expected about
-20 mm", every time, the flange right to 0.15 mm3; every such call needed `keepOnFailure` and a
-volume read. `sheetmetal_bend` refused a second bend back toward the first leg ("reaches
-0.310938 mm ..., expected about 285.261678") and a 105 deg fold inward, both right to 0.001,
-with "Rollback incomplete: 1 new feature(s) remain" where `feature_list` showed none, and a hint
-naming "the other fixed side" where `flip` was the fix. Three times a valid edge gave
-`ENTITY_STALE` first. The check is in `SheetMetalService.cs`, `SheetMetalService.Bend.cs` and
-`SheetMetalService.Miter.cs`.
-
-Proposed: the growth measured on the new flange's or leg's own faces, not the part's box. Local.
-Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 1), builds up
-to `20261218-122110`: 7 of 9 right flanges in one part, the second of two symmetric bends and a
-U's second flange answered `VERIFY_FAILED` ("the model grew 0 mm", "reaches 0 mm farther off the
-face, expected about 17.06"), each kept by `keepOnFailure:true` and checked against a hand
-figure; once "Rollback incomplete: 1 new feature(s) remain" with none in the tree.
-
 ### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - OPEN 2026-12-18
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 10; "a read-only check of
@@ -5731,5 +5707,99 @@ Tests after: that test passed (with the check "follows the edge"); live 6/6 with
 `check_repo` ok. No tool description changed.
 Made stricter: an edge flange whose profile is not tied to its edge warns that it keeps its length
 (was `ok` with nothing said); its profile sketch is fully defined, with a length dimension.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S247 - Right edge flanges and bends are refused: their checks read the whole part's box - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 8) and 2026-12-16 ("a
+sheet-metal console", point 2; "a turned and drilled tube", point 7; "fixes to sheet-metal
+parts", point 1), build `20261214-135811`. `sheetmetal_edge_flange` whose flange lies inside the
+part's existing box: `VERIFY_FAILED` "the model grew 0 mm along the sheet normal, expected about
+20 mm", every time, the flange right to 0.15 mm3; every such call needed `keepOnFailure` and a
+volume read. `sheetmetal_bend` refused a second bend back toward the first leg ("reaches
+0.310938 mm ..., expected about 285.261678") and a 105 deg fold inward, both right to 0.001,
+with "Rollback incomplete: 1 new feature(s) remain" where `feature_list` showed none, and a hint
+naming "the other fixed side" where `flip` was the fix. Three times a valid edge gave
+`ENTITY_STALE` first. The check is in `SheetMetalService.cs`, `SheetMetalService.Bend.cs` and
+`SheetMetalService.Miter.cs`.
+
+Proposed: the growth measured on the new flange's or leg's own faces, not the part's box. Local.
+Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 1), builds up
+to `20261218-122110`: 7 of 9 right flanges in one part, the second of two symmetric bends and a
+U's second flange answered `VERIFY_FAILED` ("the model grew 0 mm", "reaches 0 mm farther off the
+face, expected about 17.06"), each kept by `keepOnFailure:true` and checked against a hand
+figure; once "Rollback incomplete: 1 new feature(s) remain" with none in the tree.
+
+Probed 2026-12-20 on 2023 SP3, build `20261220-121503`: a 200 x 30 x 2 strip bent up at x = 50
+(the check "reaches 50.86"), then at x = -50 keeping the middle: `VERIFY_FAILED` "the part
+reaches 0 mm farther off the face, expected about 50 mm", rolled back cleanly; at 105 deg the same
+("expected about 48.3"). A sketched bend's result lists no new faces (its feature's `GetFaces` is
+empty). An edge flange of 20 on the strip's top edge between the legs: `VERIFY_FAILED` "the model
+grew 0 mm" with `keepOnFailure`, and without it `ENTITY_STALE` on each try: the first API variant
+failed its check and was rolled back, and the next one used the edge's object, stale since.
+"Rollback incomplete" was not met again (a failed bend after a cut list update rolled back clean).
+Cause: the growth was the part's box before and after along the sheet's normal, which does not
+move when the new wall or leg stays inside it; the edge flange's later variants used the edges
+resolved before the first variant's rollback.
+Fix: the three checks read the faces the feature made or moved: the faces after the call whose
+surface (plane, cylinder, cone, torus, sphere) matches none of the part's faces before it
+(`SurfaceKey`, interop-free; the surfaces read before the call), with the feature's own faces.
+An edge or miter flange: their reach along each edge's sheet-face normal from the edge, the least
+of the edges', in the same bounds as before ("the flange reaches 20 mm off the sheet face [0, 1,
+0] from its edge"); a bend: their reach off the face's plane at the bend line, either side ("the
+bent side reaches ..." as before). The edge flange resolves its edges again before each variant
+after the first. The bend's hint names `flip:true` for a side that folds into the part, and
+`fixedAtMm` on the other side. A rollback no longer counts a folder or system node left with a
+new id (`Tree.SystemTypes`: a cut-list folder SOLIDWORKS remakes, which `feature_list` does not
+show), and names the features left (`RollbackReport.Line`, interop-free).
+Decided 2026-12-20 by the run, not the owner: the new faces are told by their surface, not by the
+feature's `GetFaces`, because a sketched bend gives no faces and a flange's wall may lie on a
+surface the part had (its outer face on the old end face's plane); a face on such a surface is left
+out, which can only lower the reach read, so the check stays strict.
+Decided 2026-12-20 by the run, not the owner: a rollback leaves out folders and system nodes from
+"Rollback incomplete" and names what is left, because the case was not met again and those are the
+nodes `feature_list` hides; the deletion itself is unchanged, as every tool's rollback uses it.
+Decided 2026-12-20 by the run, not the owner: the edge flange's edges are resolved again before
+each later variant, because the stale edge hid the real failure behind `ENTITY_STALE`.
+Decided 2026-12-20 by the run, not the owner: the edge and miter flanges' descriptions say "the
+wall's reach off the face" for "the part grew (grown) toward the flange", because that is what is
+checked now; shorter, so within the catalog's budget.
+Test before: live `BodySheetMetalLiveTests.Edge_flanges_of_a_pan_s_second_pair_are_checked_on_their_own_faces`
+(a 50 x 30 x 2 sheet, flanges of 20 on both 30 edges, then on both 50 edges) failed on the code
+before: "An object used by this call no longer exists (its document was closed or rebuilt)";
+`A_second_bend_back_toward_the_first_leg_is_checked_on_the_bent_leg` (the probe's strip, at 90
+and 105 deg) failed: "'Sketched Bend2' doesn't match the request: the part reaches 0 mm farther
+off the face, expected about 50 mm"; `Miter_flange_lower_than_one_already_there_is_checked_on_its_own_faces`
+(a miter flange of 20 on one 50 edge, then of 10 on the other) failed: "'Miter Flange2' doesn't
+match the request: the model grew 0 mm along the sheet normal [0, 1, 0], expected about 10 mm".
+Tests after: the three passed; live 20/20 with them: `BodySheetMetalLiveTests`
+`Edge_flange_20mm_on_the_30mm_edge_adds_about_length_x_edge_x_thickness`,
+`Edge_flange_on_the_whole_100mm_edge_follows_the_base_made_140`,
+`Edge_flange_rejects_a_thickness_edge_a_plain_part_and_a_zero_length`,
+`Sketched_bend_across_the_plate_lifts_the_moving_side`,
+`Sketched_bends_off_the_sheet_or_at_its_edge_are_refused`,
+`Cut_list_of_a_bent_plate_gives_its_blank_thickness_and_bend_count` (after a SOLIDWORKS restart:
+before it, the cut list read metres and equations were refused, S92's state),
+`Miter_flange_on_one_edge_adds_the_wall_and_the_bend_exactly`,
+`Miter_flange_around_a_corner_bottom_edges_angles_and_positions`,
+`Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`,
+`Miter_flange_on_a_slanted_end_sketches_on_a_plane_normal_to_the_edge`,
+`Miter_flanges_on_bad_edges_or_parameters_are_refused`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`,
+`Flatten_and_export_measure_a_tilted_flat_in_its_own_plane`; `DrawingLiveTests`
+`Flat_pattern_view_draws_the_blank_of_a_bent_sheet`; rollbacks: `M0LiveTests`
+`A_boss_buried_in_the_body_is_rolled_back`, `ModellingLiveTests`
+`A_fillet_on_edges_of_two_bodies_fails_naming_the_body_left_unrounded`, `ConfigurationLiveTests`
+`Equation_set_of_a_global_that_gives_a_dimension_a_value_SOLIDWORKS_refuses_fails_and_is_rolled_back`;
+`ContractTests.Tool_catalog_follows_the_conventions`; unit tests 520/520 (new: `SurfaceKeyTests`
+3, `RollbackReportTests` 2); `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+`docs/tools.md` regenerated (the two descriptions and the stamp).
+Made stricter: the reach is read on the flange's or leg's own faces, so a wall or leg that does
+not reach is refused even where the box grew for another reason; a rollback names what it left.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

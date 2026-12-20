@@ -1,6 +1,7 @@
 using System.Globalization;
 using SolidWorksMcp.Core.Geometry;
 using SolidWorksMcp.Core.Services;
+using SolidWorksMcp.Core.Verify;
 using Xunit;
 
 namespace SolidWorksMcp.UnitTests;
@@ -241,6 +242,74 @@ public class DxfReaderTests
         var unknown = DxfReader.Parse(WithBlock("  0\nINSERT\n  8\n0\n  2\nOTHER\n 10\n0\n 20\n0\n"));
         Assert.Null(unknown.Extents);
         Assert.Equal(0, unknown.InsertedEntities);
+    }
+}
+
+/// <summary>
+/// The sheet-metal tools' growth check (S247): the faces on a surface none lay on before are the ones a flange or a bend
+/// made or moved.
+/// </summary>
+public class SurfaceKeyTests
+{
+    private const double Tol = 2e-6;
+
+    private static SurfaceKey Plane(Vec3 n, Vec3 p) => new("plane", n, p);
+
+    [Fact]
+    public void A_plane_is_the_same_whichever_point_and_sense_and_a_parallel_one_is_not()
+    {
+        var top = Plane(Vec3.UnitY, new Vec3(0, 0, 0));
+        Assert.True(top.Same(Plane(-Vec3.UnitY, new Vec3(0.03, 0, -0.01)), Tol));
+        Assert.False(top.Same(Plane(Vec3.UnitY, new Vec3(0, 0.02, 0)), Tol));   // a wall's end 20 mm up
+        Assert.False(top.Same(Plane(Vec3.UnitX, new Vec3(0, 0, 0)), Tol));      // a wall through the same point
+    }
+
+    [Fact]
+    public void A_cylinder_is_the_same_anywhere_on_its_axis_but_not_on_another_axis_or_radius()
+    {
+        var bend = new SurfaceKey("cylinder", Vec3.UnitZ, new Vec3(0.022, -0.001, 0), 0.001);
+        Assert.True(bend.Same(new SurfaceKey("cylinder", -Vec3.UnitZ, new Vec3(0.022, -0.001, 0.015), 0.001), Tol));
+        Assert.False(bend.Same(new SurfaceKey("cylinder", Vec3.UnitZ, new Vec3(-0.022, -0.001, 0), 0.001), Tol));
+        Assert.False(bend.Same(new SurfaceKey("cylinder", Vec3.UnitZ, new Vec3(0.022, -0.001, 0), 0.003), Tol));
+        Assert.False(bend.Same(Plane(Vec3.UnitZ, new Vec3(0.022, -0.001, 0)), Tol));
+    }
+
+    [Fact]
+    public void New_lists_the_faces_on_new_surfaces_and_those_not_read()
+    {
+        // A pan's second pair of flanges: the plate's top and the first walls' ends were there; the new wall's inner face
+        // (z = 13) and its end at the same height as the first walls' are not both new: only the inner face is.
+        SurfaceKey?[] before = [Plane(Vec3.UnitY, Vec3.Zero), Plane(Vec3.UnitY, new Vec3(0, 0.02, 0)), Plane(Vec3.UnitZ, new Vec3(0, 0, 0.015))];
+        SurfaceKey?[] after =
+        [
+            Plane(Vec3.UnitY, new Vec3(0.01, 0, 0)), Plane(Vec3.UnitZ, new Vec3(0, 0, 0.013)), Plane(Vec3.UnitY, new Vec3(0, 0.02, 0.014)),
+            Plane(Vec3.UnitZ, new Vec3(0, 0.01, 0.015)), null,
+        ];
+        Assert.Equal([1, 4], SurfaceKey.New(before, after, Tol));
+        Assert.Equal([0], SurfaceKey.New([null], [Plane(Vec3.UnitY, Vec3.Zero)], Tol)); // a surface not read before matches nothing
+        Assert.Equal([0], SurfaceKey.New([], [new SurfaceKey("bspline", Vec3.Zero, Vec3.Zero)], Tol));
+    }
+}
+
+/// <summary>The rollback's report (S247): only a feature still in the tree makes it incomplete, and it is named.</summary>
+public class RollbackReportTests
+{
+    private static readonly HashSet<string> Sys = ["CutListFolder", "FtrFolder"];
+
+    [Fact]
+    public void A_folder_remade_under_a_new_id_is_not_a_feature_left_behind()
+    {
+        Assert.Equal("Rolled back: deleted Sketch7, Sketched Bend2.",
+            RollbackReport.Line(["Sketch7", "Sketched Bend2"], [("Sheet<1>", "CutListFolder")], Sys));
+        Assert.Equal("Nothing was left behind.", RollbackReport.Line([], [], Sys));
+    }
+
+    [Fact]
+    public void A_feature_left_is_named()
+    {
+        Assert.Equal("Rollback incomplete: 'Edge-Flange1' (SMEdgeFlange) remains in the tree (feature_list shows it).",
+            RollbackReport.Line(["Edge-Flange1"], [("Sheet<1>", "CutListFolder"), ("Edge-Flange1", "SMEdgeFlange")], Sys));
+        Assert.StartsWith("Rollback incomplete: 'A' (X), 'B' (X) remain in", RollbackReport.Line([], [("A", "X"), ("B", "X")], Sys));
     }
 }
 

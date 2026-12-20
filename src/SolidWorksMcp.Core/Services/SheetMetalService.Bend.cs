@@ -103,6 +103,7 @@ public sealed partial class SheetMetalService
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
         var before = Snapshot.Take(d);
+        var shape = Surfaces(before.BodyList);
         // The bend sketch: one line on the face.
         d.ClearSelection2(true);
         if (!rf.Select(d, false, 0)) throw new SwException(ErrorCodes.FeatureFailed, $"Could not select {rf.Label} to sketch the bend line on.");
@@ -139,30 +140,32 @@ public sealed partial class SheetMetalService
         object? api = d.FeatureManager.InsertSheetMetal3dBend(Units.Rad(q.AngleDeg), useDefault, useDefault ? 0 : r, q.Flip, (short)position, null);
         d.ClearSelection2(true);
 
-        var o = BodyKit.Verify(ctx, d, before, BendSpec, (_, after, checks) => BendIntent(before, after, n, moving, Units.Rad(q.AngleDeg), t, r, checks), q.KeepOnFailure, api,
-            "The line must cross the sheet's face from edge to edge (or end on its edges), away from other bends; try the other fixed side.", guessedType: true);
+        var o = BodyKit.Verify(ctx, d, before, BendSpec,
+            (main, after, checks) => BendIntent(main, shape, before, after, mid, n, moving, Units.Rad(q.AngleDeg), t, r, checks), q.KeepOnFailure, api,
+            "The line must cross the sheet's face from edge to edge (or end on its edges), away from other bends. A side that folds into " +
+            "the part: flip:true folds it to the other side of the sheet; fixedAtMm on the other side keeps that side instead.", guessedType: true);
         return Result(ctx, d, o, ReadSheet(SheetMetalFeature(d)), sketchName, [rf.Info("face")]);
     }
 
     /// <summary>
     /// Tier B of a sketched bend: the volume barely changes (bending keeps the material, within the bend allowance) and
-    /// the moving side lifts off the face's plane by about its length × sin(angle).
+    /// the bent side's faces reach about its length × sin(angle) off the face's plane at the bend line (S247: not the part's
+    /// box, which a leg bent back toward a taller first leg does not grow).
     /// </summary>
-    private static List<string> BendIntent(Snapshot before, Snapshot after, Vec3 n, double moving, double angle, double t, double r, List<string> checks)
+    private static List<string> BendIntent(IFeature main, List<SurfaceKey?> shape, Snapshot before, Snapshot after, Vec3 mid, Vec3 n, double moving,
+        double angle, double t, double r, List<string> checks)
     {
         var problems = new List<string>();
         double dv = after.Volume - before.Volume;
         if (Math.Abs(dv) > Math.Max(0.05 * before.Volume, 1e-12))
             problems.Add($"the volume changed by {Units.Mm3(dv)} mm³ (a bend keeps the material)");
         else checks.Add($"volume kept (ΔV {Units.Mm3(dv)} mm³)");
-        if (before.Box is { Length: 6 } b0 && after.Box is { Length: 6 } b1)
-        {
-            double up = Math.Max(Reach(b1, n) - Reach(b0, n), Reach(b1, -n) - Reach(b0, -n));
-            double want = moving * Math.Sin(angle);
-            if (up < want - (r + 2 * t) - BodyKit.PosTol || up > moving + r + 2 * t + BodyKit.PosTol)
-                problems.Add($"the part reaches {Units.Mm(up)} mm farther off the face, expected about {Units.Mm(want)} mm");
-            else checks.Add($"the bent side reaches {Units.Mm(up)} mm off the face (≈ {Units.Mm(moving)} mm x sin {Units.Deg(angle)}°)");
-        }
+        var (lo, hi) = BodyKit.Span(MadeFaces(shape, after, main), mid, n);
+        double up = Math.Max(hi, -lo);
+        double want = moving * Math.Sin(angle);
+        if (up < want - (r + 2 * t) - BodyKit.PosTol || up > moving + r + 2 * t + BodyKit.PosTol)
+            problems.Add($"the bent side's faces reach {Units.Mm(up)} mm off the face, expected about {Units.Mm(want)} mm");
+        else checks.Add($"the bent side reaches {Units.Mm(up)} mm off the face (≈ {Units.Mm(moving)} mm x sin {Units.Deg(angle)}°)");
         return problems;
     }
 }

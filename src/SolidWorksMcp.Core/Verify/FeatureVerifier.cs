@@ -152,10 +152,16 @@ internal static class FeatureVerifier
             doc.Extension.DeleteSelection2(0);
             doc.ClearSelection2(true);
         }
-        var left = Snapshot.Take(doc).Features.Keys.Where(id => !before.Features.ContainsKey(id)).ToList();
-        if (left.Count == 0)
-            return removed.Count == 0 ? "Nothing was left behind." : $"Rolled back: deleted {string.Join(", ", removed.Distinct())}.";
-        return $"Rollback incomplete: {left.Count} new feature(s) remain in the tree (feature_list shows them).";
+        // S247: a folder or system node SOLIDWORKS remade under a new id (feature_list does not show them) is not a feature
+        // the call left; it read "Rollback incomplete: 1 new feature(s) remain" with none in the tree.
+        var left = Snapshot.Take(doc).Features.Where(kv => !before.Features.ContainsKey(kv.Key)).Select(kv => kv.Value).ToList();
+        return RollbackReport.Line(removed, left.Select(f => (Named(f, x => x.Name), Named(f, x => x.GetTypeName2()))).ToList(), Tree.SystemTypes);
+
+        static string Named(IFeature f, Func<IFeature, string> read)
+        {
+            try { return read(f) ?? "?"; }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex) && ex is System.Runtime.InteropServices.COMException) { return "?"; }
+        }
     }
 
     /// <summary>

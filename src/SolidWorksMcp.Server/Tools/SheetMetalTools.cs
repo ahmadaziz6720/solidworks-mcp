@@ -40,8 +40,8 @@ public sealed class SheetMetalTools(SwSession session)
 
     [McpServerTool(Name = "sheetmetal_edge_flange", Title = "Sheet-metal edge flange", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Sheet-metal edge flange: bends a wall up from straight edges of the sheet's face (experimental: several API " +
-                 "variants, 'method' names the one that worked). Verified: volume about length x edge x thickness and the part " +
-                 "grew toward the flange; else rolled back.")]
+                 "variants, 'method' names the one that worked). Verified: volume about length x edge x thickness and the wall's " +
+                 "reach off the face; else rolled back.")]
     public Task<string> SheetMetalEdgeFlange(
         IProgress<ProgressNotificationValue> progress,
         [Description("Straight edges of the sheet's top/bottom face, e.g. [{type:'edge',at:[25,0,0]}].")] EntityRef[] edges,
@@ -62,7 +62,7 @@ public sealed class SheetMetalTools(SwSession session)
     [McpServerTool(Name = "sheetmetal_miter_flange", Title = "Sheet-metal miter flange", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Sheet-metal miter flange: one flange along a chain of straight edges of the sheet's face (top or bottom), mitered " +
                  "where they meet; the tool sketches its profile (a line lengthMm long at angleDeg) at the chain's free end. Verified: " +
-                 "position and gap read back, volume about length x edges x thickness, the part grown toward the flange; else rolled back.")]
+                 "position and gap read back, volume about length x edges x thickness, the wall's reach off the face; else rolled back.")]
     public Task<string> SheetMetalMiterFlange(
         IProgress<ProgressNotificationValue> progress,
         [Description("Straight edges of one face of the sheet that meet end to end (any order), e.g. [{type:'edge',at:[0,0,15]},{type:'edge',at:[25,0,0]}].")] EntityRef[] edges,

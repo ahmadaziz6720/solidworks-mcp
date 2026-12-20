@@ -85,6 +85,7 @@ public sealed partial class SheetMetalService
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
         var before = Snapshot.Take(d);
+        var shape = Surfaces(before.BodyList);
         string sketchName;
         try
         {
@@ -117,7 +118,7 @@ public sealed partial class SheetMetalService
             d.ClearSelection2(true);
         }
         var o = BodyKit.Verify(ctx, d, before, MiterSpec,
-            (main, after, checks) => MiterIntent(main, before, after, ordered, chain.Corners, len, angle, t, r, gap, position, checks), q.KeepOnFailure, api,
+            (main, after, checks) => MiterIntent(main, shape, before, after, ordered, chain.Corners, len, angle, t, r, gap, position, checks), q.KeepOnFailure, api,
             "A miter flange runs along straight edges of one sheet face that meet end to end; try a smaller bendRadiusMm, a larger gapMm, " +
             "fewer edges, or material_outside.");
         return Result(ctx, d, o, ReadSheet(SheetMetalFeature(d)), sketchName, edgeRefs.Select(e => e.Info("edges")).ToList());
@@ -188,10 +189,10 @@ public sealed partial class SheetMetalService
     /// <summary>
     /// Tier B of a miter flange (approximate, like an edge flange's): the position and rip gap read back; ΔV ≈ length x
     /// edge length x thickness within (r + 1.5 t) x edge length x t plus, per mitered corner, 2 (r + t + gap) x length x t;
-    /// and the model grew about length x sin(angle) along the sheet face's normal.
+    /// and the flange's faces reach about length x sin(angle) off the sheet face from its edges (S247: not the part's box).
     /// </summary>
-    private static List<string> MiterIntent(IFeature main, Snapshot before, Snapshot after, List<EdgePlan> chain, int corners, double len, double angle,
-        double t, double r, double gap, int position, List<string> checks)
+    private static List<string> MiterIntent(IFeature main, List<SurfaceKey?> shape, Snapshot before, Snapshot after, List<EdgePlan> chain, int corners,
+        double len, double angle, double t, double r, double gap, int position, List<string> checks)
     {
         var problems = new List<string>();
         if ((object?)main.GetDefinition() is IMiterFlangeFeatureData md)
@@ -215,16 +216,7 @@ public sealed partial class SheetMetalService
             problems.Add($"ΔV {Units.Mm3(dv)} mm³ is not about length x edge x thickness = {Units.Mm3(nominal)} mm³ (± {Units.Mm3(slack)} mm³ for bends and corners)");
         else
             checks.Add($"ΔV {Units.Mm3(dv)} mm³ ≈ {Units.Mm(len)} x {Units.Mm(edges)} x {Units.Mm(t)} mm = {Units.Mm3(nominal)} mm³ (within bends and {corners} corner(s))");
-        if (before.Box is { Length: 6 } b0 && after.Box is { Length: 6 } b1)
-        {
-            var up = chain[0].Up;
-            double grow = Reach(b1, up) - Reach(b0, up);
-            double want = len * Math.Sin(angle);
-            if (grow < want - r - 2 * t - BodyKit.PosTol || grow > len + t + BodyKit.PosTol)
-                problems.Add($"the model grew {Units.Mm(grow)} mm along the sheet normal [{BodyKit.Dir(up)}], expected about {Units.Mm(want)} mm");
-            else
-                checks.Add($"the model grew {Units.Mm(grow)} mm along the flange side [{BodyKit.Dir(up)}]");
-        }
+        WallReach(MadeFaces(shape, after, main), chain, len, angle, t, r, problems, checks);
         return problems;
     }
 }

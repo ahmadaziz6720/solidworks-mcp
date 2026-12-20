@@ -64,6 +64,8 @@
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\BodyMotion.cs" Link="Core\Services\BodyMotion.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\FlatPatternDxf.cs" Link="Core\Services\FlatPatternDxf.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\FlatFrame.cs" Link="Core\Services\FlatFrame.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Services\SurfaceKey.cs" Link="Core\Services\SurfaceKey.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Verify\RollbackReport.cs" Link="Core\Verify\RollbackReport.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\EdgeChain.cs" Link="Core\Services\EdgeChain.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\DimensionTolerance.cs" Link="Core\Services\DimensionTolerance.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\AssemblyBom.cs" Link="Core\Services\AssemblyBom.cs" />
