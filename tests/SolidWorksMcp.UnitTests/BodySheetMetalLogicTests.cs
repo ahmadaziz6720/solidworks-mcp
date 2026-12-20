@@ -133,6 +133,25 @@ public class DxfReaderTests
         Assert.Equal([0, 0, 50, 30], s.Extents!);
         Assert.Equal([50, 30], s.Size!);
         Assert.Equal(0, s.BendLayerEntities);
+        Assert.Null(s.AlignedSize); // along the axes: Size is the blank
+    }
+
+    [Fact]
+    public void A_blank_written_turned_is_measured_along_its_longest_solid_line()
+    {
+        // S248: a 200 x 100 blank turned 30°, with a half-round tab of r 20 on its short side at u = 100 and a dashed
+        // diagonal (223.6 long, longer than any edge) that must not set the direction.
+        double c = Math.Cos(Math.PI / 6), s = Math.Sin(Math.PI / 6);
+        (double X, double Y) R(double u, double v) => (u * c - v * s, u * s + v * c);
+        string L((double X, double Y) a, (double X, double Y) b, string? lt = null) => Line(a.X, a.Y, b.X, b.Y, linetype: lt);
+        var (ax, ay) = R(100, 0);
+        string tab = string.Create(CultureInfo.InvariantCulture, $"  0\nARC\n  8\n0\n 10\n{ax}\n 20\n{ay}\n 40\n20\n 50\n-60\n 51\n120\n");
+        var d = DxfReader.Parse(Dxf(L(R(-100, -50), R(100, -50)), L(R(100, -50), R(100, 50)), L(R(100, 50), R(-100, 50)), L(R(-100, 50), R(-100, -50)),
+            L(R(-100, 50), R(100, -50), "HIDDEN"), tab));
+        Assert.Equal(30, d.AlignedDeg!.Value, 6);
+        Assert.Equal(220, d.AlignedSize![0], 6); // the tab's far point, at 30° in the file, counts
+        Assert.Equal(100, d.AlignedSize[1], 6);
+        Assert.True(d.Size![0] > 223, $"{d.Size[0]}"); // the file's own axes see it larger
     }
 
     [Fact]
@@ -222,5 +241,44 @@ public class DxfReaderTests
         var unknown = DxfReader.Parse(WithBlock("  0\nINSERT\n  8\n0\n  2\nOTHER\n 10\n0\n 20\n0\n"));
         Assert.Null(unknown.Extents);
         Assert.Equal(0, unknown.InsertedEntities);
+    }
+}
+
+/// <summary>sheetmetal_flatten's frame of the flat (S248): measured in its own plane, not along the model axes.</summary>
+public class FlatFrameTests
+{
+    private static void Along(Vec3 want, Vec3 got) => Assert.True(Math.Abs(want.Normalized().Dot(got)) > 1 - 1e-12, $"{got} is not along {want}");
+
+    [Fact]
+    public void A_tilted_face_takes_its_longest_edge_as_u_and_its_normal_as_n()
+    {
+        double s = Math.Sin(Math.PI / 6), c = Math.Cos(Math.PI / 6);
+        var n = new Vec3(0, c, -s);   // the plane through x, 30 deg up from the top plane
+        var w = new Vec3(0, s, c);    // across the 100 mm side
+        var f = FlatFrame.Of(n, [(w, 0.1), (Vec3.UnitX, 0.2), (-w, 0.1), (-Vec3.UnitX, 0.2)])!.Value;
+        Along(Vec3.UnitX, f.U);
+        Along(w, f.V);
+        Along(n, f.N);
+        Assert.Equal(0, f.U.Dot(f.V), 12);
+        Assert.Equal(1, f.N.Dot(f.U.Cross(f.V)), 12); // right-handed
+    }
+
+    [Fact]
+    public void An_edge_off_the_plane_is_made_normal_to_n_and_a_round_face_uses_the_flattest_axis()
+    {
+        var f = FlatFrame.Of(Vec3.UnitY, [(new Vec3(1, 1e-3, 0).Normalized(), 0.05)])!.Value;
+        Assert.Equal(0, f.U.Dot(Vec3.UnitY), 12);
+        Along(Vec3.UnitX, f.U);
+        var round = FlatFrame.Of(new Vec3(0, 0.9, 0.1).Normalized(), [])!.Value;
+        Along(new Vec3(1, 0, 0), round.U); // x lies in the plane
+        Assert.Null(FlatFrame.Of(Vec3.Zero, []));
+    }
+
+    [Fact]
+    public void The_blank_is_longer_side_first_in_mm()
+    {
+        var (size, t) = FlatFrame.Blank(0.1, 0.2, 0.0012);
+        Assert.Equal([200, 100], size);
+        Assert.Equal(1.2, t, 9);
     }
 }

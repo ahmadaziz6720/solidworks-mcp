@@ -55,10 +55,10 @@ public sealed class FlattenResult : ToolResult
     public bool Changed { get; init; }
     public required IReadOnlyList<string> FlatPatterns { get; init; }
 
-    /// <summary>Flat only: the flat blank's size, the two largest extents of the part's box (mm).</summary>
+    /// <summary>Flat only: the flat blank's size in its own plane, along its largest face's longest edge and across it (mm).</summary>
     public double[]? FlatSizeMm { get; init; }
 
-    /// <summary>Flat only: the smallest box extent (mm), the sheet thickness for a flat pattern along the model axes.</summary>
+    /// <summary>Flat only: its extent across that face's plane (mm), the sheet thickness for one flat sheet.</summary>
     public double? ThicknessMm { get; init; }
 
     public BoxMm? Box { get; init; }
@@ -658,19 +658,20 @@ public sealed partial class SheetMetalService(SwSession session)
             checks.Add($"{string.Join(", ", flats.Select(f => f.Name))} {(flat ? "unsuppressed: flat" : "suppressed: folded")} (read back)");
             double[]? size = null;
             double? thick = null;
-            if (flat && after.Box is { Length: 6 } b)
+            if (flat && MeasureFlat(d) is { } m)
             {
-                var ext = new[] { b[3] - b[0], b[4] - b[1], b[5] - b[2] }.OrderByDescending(x => x).ToArray();
-                size = [Units.Mm(ext[0]), Units.Mm(ext[1])];
-                thick = Units.Mm(ext[2]);
+                (size, thick) = (m.SizeMm, m.ThicknessMm);
                 if (sheet is not null)
                 {
-                    if (Math.Abs(ext[2] - Units.M(sheet.ThicknessMm)) <= BodyKit.PosTol)
-                        checks.Add($"flat: {size[0]} x {size[1]} mm, as thin as the sheet ({sheet.ThicknessMm} mm)");
+                    if (Math.Abs(m.ThicknessMm - sheet.ThicknessMm) <= Units.Mm(BodyKit.PosTol))
+                        checks.Add($"flat: {size[0]} x {size[1]} mm in its own plane, as thin as the sheet ({sheet.ThicknessMm} mm)");
                     else
-                        checks.Add($"the box's smallest extent is {thick} mm, not the sheet thickness {sheet.ThicknessMm} mm (the flat may lie skew to the axes)");
+                        ctx.Warn($"The flat is {thick} mm thick across its largest face, not the sheet's {sheet.ThicknessMm} mm: " +
+                            "it is not one flat sheet (more bodies, or a bend not unfolded), so its size is not the blank's.");
                 }
             }
+            else if (flat)
+                ctx.Warn("The flat's size could not be measured (no planar face, or its extremes could not be read).");
             if (changed.Count > 0 && Math.Abs(after.Volume - before.Volume) > 1e-12 + 1e-4 * before.Volume)
                 checks.Add($"volume {Units.Mm3(before.Volume)} → {Units.Mm3(after.Volume)} mm³ (the bend allowance changes the flat length)");
             return new FlattenResult
@@ -814,13 +815,15 @@ public sealed partial class SheetMetalService(SwSession session)
     private static List<string> DxfChecks(SwContext ctx, DxfSummary dxf, double[]? flatSize, bool bendLines)
     {
         var checks = new List<string> { $"{dxf.Entities.Values.Sum()} entities ({string.Join(", ", dxf.Entities.OrderByDescending(e => e.Value).Take(5).Select(e => $"{e.Key} {e.Value}"))})" };
-        if (dxf.Size is not { } size)
+        // A blank written turned in the file is measured along its longest line, as the model's flat is (S248).
+        if ((dxf.AlignedSize ?? dxf.Size) is not { } size)
         {
             checks.Add("no line/arc geometry in ENTITIES to measure (blocks are not measured)");
             return checks;
         }
         double scale = dxf.InsUnits == 1 ? 25.4 : 1; // $INSUNITS 1 = inches
         var got = size.Select(x => x * scale).OrderByDescending(x => x).ToArray();
+        if (dxf.AlignedSize is not null) checks.Add($"the DXF's geometry lies turned {dxf.AlignedDeg}°; measured along its longest line");
         if (flatSize is null)
             checks.Add($"geometry {Math.Round(got[0], 4)} x {Math.Round(got[1], 4)}{(scale == 1 ? "" : " mm (from inches)")} (the folded part's flat size isn't known to compare)");
         else
@@ -838,16 +841,55 @@ public sealed partial class SheetMetalService(SwSession session)
         return checks;
     }
 
-    /// <summary>The flat blank's two extents (mm): from the flattened part, or from a folded part without bends (as thin as the sheet).</summary>
+    /// <summary>The flat blank's two extents (mm), in its own plane: from the flattened part, or from a folded part without bends (as thin as the sheet).</summary>
     private static double[]? FlatSizeNow(IModelDoc2 d, SheetMetalParams? sheet)
     {
         var flats = FlatPatterns(d);
         bool isFlat = flats.Count > 0 && flats.All(f => !f.IsSuppressed());
-        var box = Snapshot.Take(d).Box;
-        if (box is not { Length: 6 }) return null;
-        var ext = new[] { box[3] - box[0], box[4] - box[1], box[5] - box[2] }.OrderByDescending(x => x).ToArray();
-        if (!isFlat && !(sheet is not null && Math.Abs(ext[2] - Units.M(sheet.ThicknessMm)) <= BodyKit.PosTol)) return null;
-        return [Units.Mm(ext[0]), Units.Mm(ext[1])];
+        if (MeasureFlat(d) is not { } m) return null;
+        if (!isFlat && !(sheet is not null && Math.Abs(m.ThicknessMm - sheet.ThicknessMm) <= Units.Mm(BodyKit.PosTol))) return null;
+        return m.SizeMm;
+    }
+
+    /// <summary>
+    /// The solid bodies measured in the flat's own frame (<see cref="FlatFrame"/>, S248): the largest planar face's normal
+    /// and its longest straight edge, the extents along them from IBody2.GetExtremePoint. Null when there is no planar face
+    /// or an extreme point can't be read.
+    /// </summary>
+    private static (double[] SizeMm, double ThicknessMm)? MeasureFlat(IModelDoc2 d)
+    {
+        var bodies = ((IPartDoc)d).Bodies(swBodyType_e.swSolidBody, visibleOnly: false);
+        IFace2? largest = null;
+        Vec3 normal = Vec3.Zero;
+        double area = 0;
+        foreach (var f in bodies.SelectMany(b => b.Faces()))
+        {
+            double a = f.GetArea();
+            if (a <= area * (1 + 1e-9)) continue;
+            if (Topology.Describe(f) is not { Surface: "plane", Normal: Vec3 n }) continue;
+            (largest, normal, area) = (f, n, a);
+        }
+        if (largest is null) return null;
+        var lines = largest.Edges().Select(Topology.Describe).Where(g => g is { Curve: "line", Direction: not null })
+            .Select(g => (g.Direction!.Value, g.Length));
+        if (FlatFrame.Of(normal, lines) is not { } frame) return null;
+        var axes = frame.Axes;
+        var lo = new[] { double.MaxValue, double.MaxValue, double.MaxValue };
+        var hi = new[] { double.MinValue, double.MinValue, double.MinValue };
+        foreach (var b in bodies)
+            for (int i = 0; i < 3; i++)
+                foreach (var dir in new[] { axes[i], -axes[i] })
+                {
+                    bool ok;
+                    double x, y, z;
+                    try { ok = b.GetExtremePoint(dir.X, dir.Y, dir.Z, out x, out y, out z); }
+                    catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+                    if (!ok) return null;
+                    double t = new Vec3(x, y, z).Dot(axes[i]);
+                    lo[i] = Math.Min(lo[i], t);
+                    hi[i] = Math.Max(hi[i], t);
+                }
+        return FlatFrame.Blank(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
     }
 
     private static string? WaitForFile(string full)

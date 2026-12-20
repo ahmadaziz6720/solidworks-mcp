@@ -130,7 +130,7 @@ public sealed class SheetMetalTools(SwSession session)
 
     [McpServerTool(Name = "sheetmetal_flatten", Title = "Flatten / fold sheet metal", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Flatten (flat:true) or fold back (flat:false) a sheet-metal part through its Flat-Pattern feature. Verified: the " +
-                 "state read back; when flat, reports the blank's size (two largest box extents, mm) and thickness.")]
+                 "state read back; when flat, reports the blank's size in its own plane (mm) and thickness.")]
     public Task<string> SheetMetalFlatten(
         IProgress<ProgressNotificationValue> progress,
         [Description("true = flat pattern, false = folded.")] bool flat,

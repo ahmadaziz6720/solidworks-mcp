@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S250, S254 to S256, S258 to S262, S264 to S266, S270, S283 to S286.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S135 to S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196 to S198, S203, S210 to S218, S220 to S228, S230, S232 to S235, S239, S241 to S247, S249, S250, S254 to S256, S258 to S262, S264 to S266, S270, S283 to S286.**
 Sorted 2026-12-20, the scenario test of S275 and S282 on build `20261220-121503` (findings
 2026-12-20, its third entry): S275 and S282 held and closed; S286 new (two more messages in S282
 (a)'s case that call a part the server created the user's), of group 6's kind, decided by the run,
@@ -1410,7 +1410,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 6 again (2): full live tests and release (build: `20261220-121503`, tag build-20261220-121503 at 7ce400b, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261220-121503`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; S275 and S282 in Waiting name the build; release subagent Sonnet); live tests on 404017c started 2026-12-20 09:53 by `run-1127\group6b-launch.ps1` through `Win32_Process.Create`, pid 4244, 3.22 GB free before, every class as group 6's list, output `group6b.out.txt` with an `END` line, build `group6b.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP6B-1127 START`; watched by `watch.py` (ended twice by Claude Code for low memory, started again each time). **Live tests done on 404017c**, `END 0` 2026-12-20 12:09, 2 h 16 min: every class as in the run on d3e2c39 (FaceEdit 5/6 for S5, Properties 28/29 for the custom material library, Assembly 88/89 the flake, rerun alone after a restart 12:13 and passed; M0 31/32, S276's 36-document test stopped by the memory guard, rerun alone 12:12 and passed), but Export 2/22: S281's AP242 import hung `doc_open` 300 s on "Parsing file, pass 1" and the 19 tests after it failed behind the call; the class rerun alone after a restart 12:10 to 12:12 passed 22/22; filed as S285, a probe in group 7. Next: the release
 - [x] Group 6 again (2): scenario test, on build `20261220-121503` (session id: 38acc7e9-212a-46ff-912d-ae2e3eace1cb; launcher `run-1127\check6b.ps1`, output `check6b.out.txt`; 2,84 GB free, SOLIDWORKS pid 14956 started from its exe at 12.13; started 12:16, launcher pid 3156, `EXIT 0` 12:21, 42 calls, entry 18cc427; S275 and S282 held, closed; S286 new (two more messages calling a reopened part the user's), into group 7; sort subagent default model), its entry committed and sorted
 - Added 2026-12-20 on the owner's word ("stop sebelum mulai grup 7"): the run stops here, before group 7's first step; the next session goes on from it. Stopped 2026-12-20 12:30 with group 6 done: its second build `20261220-121503` checked, S275 and S282 closed; next step S248
-- [ ] S248: committed
+- [x] S248: committed (the blank measured along its largest face's longest edge and across it by `GetExtremePoint`, the DXF along its longest solid line, as SOLIDWORKS writes a tilted blank turned; a thickness not the sheet's now a warning; sheetmetal_flatten's description changed, shorter, `docs/tools.md` regenerated; default model, 191k tokens, 11 min, 79 calls)
 - [ ] S260: committed
 - [ ] S234: committed
 - [ ] S249: probed
@@ -4653,23 +4653,6 @@ U's second flange answered `VERIFY_FAILED` ("the model grew 0 mm", "reaches 0 mm
 face, expected about 17.06"), each kept by `keepOnFailure:true` and checked against a hand
 figure; once "Rollback incomplete: 1 new feature(s) remain" with none in the tree.
 
-### S248 - `sheetmetal_flatten` gives a tilted flat's size and thickness from the axis-aligned box, reported `ok` - OPEN 2026-12-18
-
-**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a welded tube
-frame", point 10) and 2026-12-16 ("a sheet-metal console", point 1; "a read-only check of a
-finished drum", point 1; "a second read-only check", point 2), build `20261214-135811`. A sheet
-of 1.2 mm on a tilted plane: `flatSizeMm` 586.99 x 142.92 and `thicknessMm` 48.2 for a blank of
-586.99 x 150.11; on others a "thickness" of 8.5, 16 and 125 beside `sheet.thicknessMm` 1.2. A
-check line says only that the flat may lie skew. Three parts could not be read for their blank.
-
-Proposed: the size measured in the flat's own plane, the thickness the sheet's. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
-to `20261218-122110`: a tilted base plate's flat read with a thickness of 14 to 125.
-
 ### S249 - An edge flange's profile is not tied to its edge: a wider base leaves it at its old length, reported `ok` - OPEN 2026-12-18
 
 **A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a read-only
@@ -5568,3 +5551,71 @@ Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 1 and 7): every `recentOps` row read `completed` or `failed` with its code; a cancelled call not reached (the check's client cannot cancel a call).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session whose client cancels a call waiting for its turn, or a `sw_connect {launch:true}`, because the check's client cannot cancel (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_call_whose_caller_gave_up_while_it_waited_for_the_lock_never_runs` and `A_running_call_reads_that_its_caller_gave_up`, hold it meanwhile.
+
+### S248 - `sheetmetal_flatten` gives a tilted flat's size and thickness from the axis-aligned box, reported `ok` - BUILT 2026-12-20, proof: the scenario test of the group 7 build
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-15 ("a welded tube
+frame", point 10) and 2026-12-16 ("a sheet-metal console", point 1; "a read-only check of a
+finished drum", point 1; "a second read-only check", point 2), build `20261214-135811`. A sheet
+of 1.2 mm on a tilted plane: `flatSizeMm` 586.99 x 142.92 and `thicknessMm` 48.2 for a blank of
+586.99 x 150.11; on others a "thickness" of 8.5, 16 and 125 beside `sheet.thicknessMm` 1.2. A
+check line says only that the flat may lie skew. Three parts could not be read for their blank.
+
+Proposed: the size measured in the flat's own plane, the thickness the sheet's. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 4), builds up
+to `20261218-122110`: a tilted base plate's flat read with a thickness of 14 to 125.
+
+Cause: `sheetmetal_flatten` took the flat's size from the two largest extents of the part's
+axis-aligned box (`GetBodyBox`, a loose bound) and its thickness from the smallest, so a flat
+lying skew to the model's axes read the box. `sheetmetal_export_flat` measured the blank the
+same way (a folded tilted plate: no size to compare), and its DXF check compared the file's own
+x and y extents, while SOLIDWORKS writes a tilted blank turned in the file: probed 2026-12-20 on
+2023 SP3, a 200 x 100 blank on a plane at 30 deg written 223.205 x 186.603, turned 30 deg.
+Fix: `FlatFrame` (new, interop-free): N the normal of the largest planar face of the solid
+bodies, U its longest straight edge made normal to N, V = N x U. `SheetMetalService.MeasureFlat`
+reads the bodies' extents along U, V and N by `IBody2.GetExtremePoint`. `sheetmetal_flatten`
+gives the size along U and V, longer first, and the thickness along N, with the check "flat: A x
+B mm in its own plane, as thin as the sheet"; a thickness not the sheet's is a warning that it is
+not one flat sheet, so its size is not the blank's (was a check line "the flat may lie skew"); no
+planar face or no extremes read: a warning and no size. The export's blank (`FlatSizeNow`, also
+`model_export_all`'s flat DXF) is measured the same way. `DxfReader` notes the longest solid
+line in ENTITIES (not dashed, not on a BEND layer); when it lies skew to x and y it reads the
+file again along it (`AlignedDeg`, `AlignedSize` in the result's `dxf`; arcs' and ellipses'
+extremes along the turned axes), and the export's check compares that, with a check line naming
+the angle. `sheetmetal_flatten`'s description: "the blank's size in its own plane (mm)" for
+"(two largest box extents, mm)".
+Decided 2026-12-20 by the run, not the owner: `thicknessMm` stays the extent measured across the
+flat's plane, not the SheetMetal feature's thickness copied, because a copy would make the check
+against the sheet always pass; a flat of more bodies, or one not unfolded, reads thicker and the
+warning says so.
+Decided 2026-12-20 by the run, not the owner: the DXF is measured along its longest solid line,
+because that is how the model's flat is measured (its largest face's longest edge), so the two
+compare like for like; a blank with two equally long edges in different directions may be
+measured along different ones in the model and the file, and then warns.
+Test before: live `BodySheetMetalLiveTests.Flatten_and_export_measure_a_tilted_flat_in_its_own_plane`
+(a 1.2 plate of 200 x 100 on a three-point plane through x at 30 deg to the top plane, flattened,
+then folded, saved and exported to DXF) failed on the code before: "Assert.Equal() Failure: Values
+are not within tolerance 0,001, Expected: 100, Actual: 87,20254" (the box's 200 x 87.2, 51.04
+thick).
+Tests after: that test passed (flat 200 x 100, 1.2 thick, "as thin as the sheet"; the DXF's
+223.205 x 186.603 measured 200 x 100 along its line at 30 deg, "= the flat blank"); live 10/10
+with it: `BodySheetMetalLiveTests` `Flatten_and_fold_switch_the_flat_pattern_and_report_the_blank`,
+`Flatten_of_a_flanged_part_unfolds_the_flange`, `Flatten_rejects_a_part_without_sheet_metal`,
+`Export_flat_dxf_of_the_saved_plate_is_the_50x30_blank`, `Export_flat_dwg_has_a_dwg_header`,
+`Export_flat_refuses_an_unsaved_part_an_existing_file_and_other_formats`,
+`Miter_flange_on_one_edge_adds_the_wall_and_the_bend_exactly`,
+`Miter_flange_around_all_four_edges_makes_a_tray_with_an_exact_blank`, and
+`AssemblyLiveTests.Release_package_writes_a_step_per_model_the_drawing_pdf_the_flat_dxf_and_the_bom`;
+unit tests 513/513 (new: `FlatFrameTests` 3,
+`DxfReaderTests.A_blank_written_turned_is_measured_along_its_longest_solid_line`);
+`--check-catalog` ok (165 tools, 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions`
+1/1; `check_repo` ok.
+Made stricter: a flat whose thickness across its plane is not the sheet's is a warning (was a
+check line); a DXF whose longest line lies skew is measured along it (was: on the file's axes,
+a warning for a tilted blank).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.

@@ -30,6 +30,18 @@ public sealed class DxfSummary
     /// <summary>[width, height] of <see cref="Extents"/> (file units).</summary>
     public double[]? Size => Extents is { } e ? [Math.Round(e[2] - e[0], 6), Math.Round(e[3] - e[1], 6)] : null;
 
+    /// <summary>
+    /// The direction (degrees from x) of the longest solid line in ENTITIES (not dashed, not on a BEND layer), when it lies
+    /// skew to x and y: a flat blank SOLIDWORKS wrote turned in the file (S248, a flat on a tilted plane).
+    /// </summary>
+    public double? AlignedDeg { get; internal set; }
+
+    /// <summary>The geometry's size along <see cref="AlignedDeg"/> and across it (file units), as the model's flat is measured.</summary>
+    public double[]? AlignedSize { get; internal set; }
+
+    /// <summary>The longest solid line's direction (degrees from x), whatever it is; not serialized.</summary>
+    internal double? Longest { get; init; }
+
     /// <summary>Entities on layers whose name contains BEND (how flat-pattern exports with a layer map mark bend lines).</summary>
     public int BendLayerEntities { get; init; }
 
@@ -52,17 +64,29 @@ internal static class DxfReader
         "LINE", "ARC", "CIRCLE", "LWPOLYLINE", "VERTEX", "POINT", "SPLINE", "ELLIPSE",
     };
 
-    public static DxfSummary ParseFile(string path)
+    public static DxfSummary ParseFile(string path) => Aligned(deg =>
     {
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(fs, Encoding.Latin1);
-        return Parse(reader);
-    }
+        return Parse(reader, deg);
+    });
 
-    public static DxfSummary Parse(string text)
+    public static DxfSummary Parse(string text) => Aligned(deg =>
     {
         using var reader = new StringReader(text);
-        return Parse(reader);
+        return Parse(reader, deg);
+    });
+
+    /// <summary>The summary, and when its longest line lies skew, its size measured again along that line (a second read).</summary>
+    private static DxfSummary Aligned(Func<double, DxfSummary> read)
+    {
+        var s = read(0);
+        if (s.Longest is not double deg) return s;
+        double m = ((deg % 90) + 90) % 90;
+        if (m < 1e-6 || m > 90 - 1e-6) return s;
+        s.AlignedDeg = Math.Round(deg, 6);
+        s.AlignedSize = read(deg).Size;
+        return s;
     }
 
     /// <summary>One block definition: its base point, the box of its geometry and what it holds.</summary>
@@ -78,11 +102,14 @@ internal static class DxfReader
 
     private sealed record Insert(string Name, double X, double Y, double Sx, double Sy, double RotDeg);
 
-    public static DxfSummary Parse(TextReader reader)
+    /// <summary>The summary, its extents measured along <paramref name="alignDeg"/> (degrees from x) and across it.</summary>
+    public static DxfSummary Parse(TextReader reader, double alignDeg = 0)
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         var layers = new List<string>();
-        var box = new Box2();
+        var box = new Box2(alignDeg);
+        double longestLen = 0;
+        double? longestDeg = null;
         var blocks = new Dictionary<string, Block>(StringComparer.OrdinalIgnoreCase);
         var inserts = new List<Insert>();
         string? version = null;
@@ -134,8 +161,19 @@ internal static class DxfReader
                     AddLayer(layers, layer);
                     if (layer.Contains("BEND", StringComparison.OrdinalIgnoreCase)) bend++;
                 }
-                if (IsDashed(First(groups, 6))) dashed++;
+                bool dash = IsDashed(First(groups, 6));
+                if (dash) dashed++;
                 if (Geometric.Contains(type)) AddGeometry(type, groups, box);
+                if (type == "LINE" && !dash && layer?.Contains("BEND", StringComparison.OrdinalIgnoreCase) != true &&
+                    FirstNum(groups, 10) is double x0 && FirstNum(groups, 20) is double y0 && FirstNum(groups, 11) is double x1 && FirstNum(groups, 21) is double y1)
+                {
+                    double len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+                    if (len > longestLen * (1 + 1e-9))
+                    {
+                        longestLen = len;
+                        longestDeg = Math.Atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+                    }
+                }
                 else if (type == "INSERT" && First(groups, 2) is { Length: > 0 } name)
                     inserts.Add(new Insert(name, Num(First(groups, 10)) ?? 0, Num(First(groups, 20)) ?? 0,
                         Num(First(groups, 41)) ?? 1, Num(First(groups, 42)) ?? 1, Num(First(groups, 50)) ?? 0));
@@ -215,6 +253,7 @@ internal static class DxfReader
             BendLayerEntities = bend,
             DashedEntities = dashed,
             InsertedEntities = inserted,
+            Longest = longestDeg,
         };
     }
 
@@ -253,19 +292,17 @@ internal static class DxfReader
             case "CIRCLE":
             {
                 if (FirstNum(g, 10) is double cx && FirstNum(g, 20) is double cy && FirstNum(g, 40) is double r)
-                {
-                    box.Add(cx - r, cy - r);
-                    box.Add(cx + r, cy + r);
-                }
+                    box.AddAround(cx, cy, r, r);
                 break;
             }
             case "ARC":
             {
                 if (FirstNum(g, 10) is not double cx || FirstNum(g, 20) is not double cy || FirstNum(g, 40) is not double r) break;
                 double a0 = FirstNum(g, 50) ?? 0, a1 = FirstNum(g, 51) ?? 360;
-                foreach (double deg in ArcExtremeAngles(a0, a1))
+                // Extreme along the box's own axes: the quadrant points of the arc turned back by the box's angle.
+                foreach (double deg in ArcExtremeAngles(a0 - box.Deg, a1 - box.Deg))
                 {
-                    double rad = deg * Math.PI / 180;
+                    double rad = (deg + box.Deg) * Math.PI / 180;
                     box.Add(cx + r * Math.Cos(rad), cy + r * Math.Sin(rad));
                 }
                 break;
@@ -276,9 +313,9 @@ internal static class DxfReader
                 if (FirstNum(g, 10) is not double cx || FirstNum(g, 20) is not double cy || FirstNum(g, 11) is not double mx || FirstNum(g, 21) is not double my) break;
                 double ratio = FirstNum(g, 40) ?? 1;
                 double nx = -my * ratio, ny = mx * ratio; // the minor semi-axis vector
-                double ex = Math.Sqrt(mx * mx + nx * nx), ey = Math.Sqrt(my * my + ny * ny);
-                box.Add(cx - ex, cy - ey);
-                box.Add(cx + ex, cy + ey);
+                // The half extents along the box's axes u = (c, s) and v = (-s, c).
+                double mu = mx * box.C + my * box.S, nu = nx * box.C + ny * box.S, mv = -mx * box.S + my * box.C, nv = -nx * box.S + ny * box.C;
+                box.AddAround(cx, cy, Math.Sqrt(mu * mu + nu * nu), Math.Sqrt(mv * mv + nv * nv));
                 break;
             }
         }
@@ -318,17 +355,31 @@ internal static class DxfReader
     private static double? Num(string? s) =>
         s is not null && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && double.IsFinite(v) ? v : null;
 
-    private sealed class Box2
+    /// <summary>A box along axes turned <see cref="Deg"/> from x: u = (C, S), v = (-S, C); points are added in file coordinates.</summary>
+    private sealed class Box2(double deg = 0)
     {
         public double X0 = double.MaxValue, Y0 = double.MaxValue, X1 = double.MinValue, Y1 = double.MinValue;
         public bool Empty => X0 > X1;
+        public double Deg { get; } = deg;
+        public double C { get; } = deg == 0 ? 1 : Math.Cos(deg * Math.PI / 180);
+        public double S { get; } = deg == 0 ? 0 : Math.Sin(deg * Math.PI / 180);
 
-        public void Add(double x, double y)
+        public void Add(double x, double y) => AddUv(x * C + y * S, -x * S + y * C);
+
+        /// <summary>A point's box of half extents <paramref name="hu"/> along u and <paramref name="hv"/> along v.</summary>
+        public void AddAround(double x, double y, double hu, double hv)
         {
-            X0 = Math.Min(X0, x);
-            Y0 = Math.Min(Y0, y);
-            X1 = Math.Max(X1, x);
-            Y1 = Math.Max(Y1, y);
+            double u = x * C + y * S, v = -x * S + y * C;
+            AddUv(u - hu, v - hv);
+            AddUv(u + hu, v + hv);
+        }
+
+        private void AddUv(double u, double v)
+        {
+            X0 = Math.Min(X0, u);
+            Y0 = Math.Min(Y0, v);
+            X1 = Math.Max(X1, u);
+            Y1 = Math.Max(Y1, v);
         }
     }
 }

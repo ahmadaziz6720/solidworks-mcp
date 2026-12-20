@@ -925,6 +925,39 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Flatten_and_export_measure_a_tilted_flat_in_its_own_plane()
+    {
+        // S248: a 200 x 100 x 1.2 plate on a plane through the x axis, 30° up from the top plane. Its axis-aligned box is
+        // 200 x 51.04 x 87.2, which read as a 200 x 87.2 blank, 51.04 thick.
+        string doc = await NewPartAsync("flatten_tilted");
+        double s = Math.Sin(Math.PI / 6), c = Math.Cos(Math.PI / 6);
+        var plane = await new ReferenceService(S).PlaneAsync(new RefPlaneRequest
+        {
+            Doc = doc, Kind = "three_points", Points = [[0, 0, 0], [10, 0, 0], [0, 10 * s, 10 * c]], Name = "Tilted",
+        });
+        await Sk.StartAsync(doc, new EntityRef { Name = plane.Feature.Name }, false);
+        double[] P(double a, double b) => [a, b * s, b * c];
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "polyline", Closed = true, Points = [P(-100, -50), P(100, -50), P(100, 50), P(-100, 50)] }]);
+        await Sk.FinishAsync(doc);
+        var bf = await Sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 1.2, BendRadiusMm = 1 });
+        Assert.Equal(24000, bf.Verified.VolumeDeltaMm3, 0.01);
+
+        var flat = await Sm.FlattenAsync(doc, true);
+        Assert.Equal(200, flat.FlatSizeMm![0], 0.001);
+        Assert.Equal(100, flat.FlatSizeMm[1], 0.001);
+        Assert.Equal(1.2, flat.ThicknessMm!.Value, 0.001);
+        Assert.Contains(flat.Checks!, x => x.Contains("as thin as the sheet", StringComparison.Ordinal));
+
+        await Sm.FlattenAsync(doc, false);
+        await new DocumentService(S).SaveAsync(doc, "as", Path.Combine(_dir, "flatten_tilted.sldprt"), overwrite: false);
+        var dxf = await Sm.ExportFlatAsync(doc, Path.Combine(_dir, "tilted_flat.dxf"), false, false);
+        Assert.Equal(200, dxf.FlatSizeMm![0], 0.001);
+        Assert.Equal(100, dxf.FlatSizeMm[1], 0.001);
+        Assert.True(dxf.Details.Checks!.Any(x => x.Contains("= the flat blank", StringComparison.Ordinal)),
+            $"DXF size {string.Join(" x ", dxf.Dxf?.Size ?? [])}, warnings: {string.Join(" | ", dxf.Warnings ?? [])}");
+    }
+
+    [Fact]
     public async Task Flatten_rejects_a_part_without_sheet_metal()
     {
         string block = await BlockAsync("flatten_plain");
