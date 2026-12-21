@@ -10063,6 +10063,8 @@ Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`
 
 Held 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 11): on a 1:2 top view of a tray part with ten through holes (four plain, six countersunk), an A3 sheet: `drw_center_marks` gave `before` 10, `after` 10, `alreadyMarked` 10, twice, no second mark. The same calls warned falsely of the long session's state: S262 (point 12).
 
+Checked 2026-12-21 by the run's check (build `20261221-102904`, findings 2026-12-21, its third entry, point 1): after S262's third fix (98a6f79) moved this item's match of the marks before and after the insert onto the marks' centres (the annotation's position drifted past its 0.05 mm tolerance at 1:2, a second mark added), the count held at 1:1 and at 1:2 in front, top and right views: two calls per drawing, `added` 0, `alreadyMarked` 9, `before` = `after`; one mark deleted, exactly 1 added at its place, `alreadyMarked` 8; the ten-hole 1:2 top view 10 → 10.
+
 ### S135 - A hole table with no `atMm` is placed over the title block: the free-space search does not place tables - CLOSED 2026-12-21
 
 Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
@@ -10541,6 +10543,182 @@ Decided 2026-12-21 by the run, not the owner: the bend hint's threshold is the b
 Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
 
 Held 2026-12-21: the scenario test of build `20261221-072222` (findings 2026-12-21, its second entry, point 5): (a) R3 on one edge of each of two separate boxes: `VERIFY_FAILED` naming the body left unrounded, rolled back, hint "Call feature_fillet once for each body's edges: 'Boss-Extrude2', 'Boss-Extrude1'." with no radius hint; (b) a 50 x 30 x 2 plate, radius 1, bend line 0.26 mm from an edge, `fixedAtMm` on that strip: `FEATURE_FAILED`, hint "The line is too near the sheet's edge: the side that stays reaches only 0.26 mm from it, against the bend radius 1 mm (thickness 2 mm). Move the line farther ... or put fixedAtMm on the other side ...", ahead of the general hint. The same line with the larger side staying bent `ok`, its check line naming an expected reach it does not compare: S291 (point 6).
+
+### S262 - `drw_center_marks` adds 0 marks after many drawings in one SOLIDWORKS session, until a restart - CLOSED 2026-12-21
+
+Sorted out of the entry of 2026-12-17 ("center marks that stop in a long SOLIDWORKS session",
+points 1 to 5), on the core of build `20261217-164952`. After about 18 drawing tests and 12
+repeats in one session the call added 0 on a plain hole seen face-on, with its hint and no
+error, and every call after it too; notes, tables and balloons went on. Not from S238's change:
+the same with the flag never set. A restart cures it. Bears on S92 and S109, states a long
+session falls into.
+
+Proposed: 0 marks on a view that shows a circular edge face-on warns and names the restart.
+Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: not reproduced live, and not to be (a state a long session falls into, S92's and S109's family: it took about
+18 drawing tests and 12 repeats, ~30 drawings to reach); the call added 0 with `ok` and its generic hint. The hint
+names the long session only when the views show no holes, and a view with circles seen face-on that got no mark gave
+the same hint with nothing about the state.
+Fix: `CenterMarkRule.Judge` (`CenterMarkRule.cs`, interop-free, as S72's `MaterialDensity`): a view where the call
+added 0, with more full circles seen face-on than marks (`max(alreadyMarked, marks on it now)`), is named in a
+warning that says the circles carry no mark, that SOLIDWORKS may be in the state of a long session that stops
+adding center marks, and to save, restart SOLIDWORKS and repeat. `CenterMarksAsync` reads the face-on circles
+(`FaceOnCircles`: the view's visible edges, closed circles whose axis through the view's model-to-sheet transform
+lies along the sheet's normal) only for a view that got no mark, and calls the rule after S239's count. A view whose
+holes are all marked already (`alreadyMarked`, or the marks counted on it) gives no warning.
+Test before: unit `CenterMarkRuleTests` (new; the rule stubbed to return null, as the code had no rule) failed 2 of 4:
+"Assert.NotNull() Failure: Value is null" (`A_call_that_added_nothing_on_a_view_with_unmarked_face_on_circles_warns_and_names_the_restart`
+and `Only_the_views_left_bare_are_named_and_some_marked_holes_do_not_hide_an_unmarked_one`).
+Tests after: `CenterMarkRuleTests` 4/4; unit tests 528/528; the three `drw_center_marks` live tests 3/3, two of
+them with an added assertion that the call gives no "restart SOLIDWORKS" warning (a view of four marked holes; a view
+with no hole); `check_repo` ok. Probed live once, with the insert call skipped by a temporary switch (removed): the
+Ø20 hole's view, its own mark deleted, gave "added no mark on 'Drawing View1' (1 face-on, 0 marked) ...", so
+`FaceOnCircles` reads the circle.
+Made stricter: `A_second_call_adds_no_second_mark_...` and `Center_marks_without_holes_add_none_...` assert no
+"restart SOLIDWORKS" warning where the holes are marked or absent.
+Decided 2026-12-21 by the run, not the owner: the rule warns, never refuses or retries, and compares the face-on
+circles with the marks on the view (not with `alreadyMarked` alone), because in the broken state a view with marks
+before it reports `alreadyMarked` 0 as well, and a boss's circle (no hole) can leave a view with fewer marks than
+circles: the wording says "if those are holes" and "may be in the state".
+Decided 2026-12-21 by the run, not the owner: an assembly view is not read (its edges are asked per component), so
+it gives no warning, because a count of 0 face-on circles cannot be told from an unread view.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed, because the catalog is at its
+byte budget and a warning costs none of it.
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-040058`. Upstream: not yet decided.
+
+Failed 2026-12-21: the scenario test of build `20261221-040058` (findings 2026-12-21, point 12):
+the warning fired falsely in a normal state, every call, on a 1:2 top view of a tray part with ten
+through holes (four plain, six countersunk) whose every hole had its mark (`before` 10, `after` 10,
+`alreadyMarked` 10; S239 held there): "drw_center_marks added no mark on 'Drawing View1' (16
+face-on, 10 marked), which show circular edges face-on that carry no mark. If those are holes,
+SOLIDWORKS may be in the state of a long session ...: save the open documents, restart SOLIDWORKS
+and repeat the call." The 16 are the four plain holes' top circles and the six countersunk holes'
+two concentric circles each (the countersink's rim and the bore seen through it): `FaceOnCircles`
+counts circles per edge, not per centre, so any countersunk or counterbored hole, or a through
+hole whose far circle shows, gives the warning, and the restart it names is wrong there.
+Decided 2026-12-21 by the run, not the owner: the face-on circles counted per centre (the concentric circles of one hole as one), and the warning only where a centre carries no mark, because a warning that names a restart on a view whose every hole is marked is a check that lies.
+Cause of the failure: `FaceOnCircles` counted a view's face-on circles per edge and the rule compared that count with the
+number of marks, so a countersunk hole (the countersink's rim and the bore), a counterbored one (two or three circles) or
+a through hole whose far circle shows counted two or more against its one mark. Comparing positions instead met a second
+fault, found by probe: a center mark's `IAnnotation.GetPosition` is not its centre but one radius of the marked circle off
+it (2.25, 4.0 and 3.0 mm for a Ø4.5 bore, a Ø8 counterbore and a Ø6 drill, all one way); `ICenterMark.GetPosition(0)` is
+the hole's centre in model coordinates, which mapped through the view meets the circles' centres on the sheet exactly
+(`docs/solidworks-api-notes.md`, *Center marks*).
+Fix: `CenterMarkRule` takes each face-on circle's centre and radius on the sheet (`SheetCircle`, from `FaceOnCircles`)
+and where the view's marks stand (`CenterMarkCentres`: `ICenterMark.GetPosition(i)` for each mark of a group, through
+the model-to-sheet transform); it groups concentric circles (centres within 0.05 mm on the sheet) as one hole, counts a
+centre marked when a mark lies within half its smallest circle of it, and warns only for a view that got no mark and has
+a centre with no mark on it, as "'Drawing View1' (4 hole centre(s) face-on, 1 with no mark)". A mark whose position cannot
+be read covers one centre left, so it never makes the warning. S239's `alreadyMarked` is unchanged (its own positions).
+Test before: unit `CenterMarkRuleTests`, on the rule as built ported to the new record (circles per edge against the marks'
+count), failed 4 of 7: `Countersunk_holes_two_circles_on_one_centre_each_with_their_marks_give_no_warning` and
+`A_through_hole_whose_far_circle_shows_and_a_counterbore_count_as_one_centre_each` "Assert.Null() Failure: Value is not
+null"; `A_mark_off_every_hole_does_not_cover_an_unmarked_one` "Assert.NotNull() Failure: Value is null";
+`Only_the_views_left_bare_are_named_...` "Assert.Contains() Failure: Sub-string not found". Live
+`DrawingLiveTests.Countersunk_and_counterbored_holes_all_marked_give_no_restart_warning` (new: a block with two M4
+countersunk, one M4 counterbored and one Ø6 drilled hole, all through, its front view, `drw_center_marks` called twice)
+failed: "call 1: added 0, before 4, after 4, alreadyMarked 4; warnings [drw_center_marks added no mark on 'Drawing View1'
+(7 face-on, 4 marked), ... restart SOLIDWORKS and repeat the call.]".
+Tests after: `CenterMarkRuleTests` 8/8 (one more: an unread mark); unit tests 540/540; the four `drw_center_marks` live
+tests 4/4 (the new one, `Center_marks_mark_the_hole_in_the_front_view`, `Center_marks_without_holes_add_none_...`,
+`A_second_call_adds_no_second_mark_...`); `check_repo` ok. Probed live with the insert call skipped by a temporary switch
+(removed): one of the four marks deleted gave "(4 hole centre(s) face-on, 1 with no mark)", all four marked gave no warning.
+Made stricter: a mark that stands where no hole is no longer covers a hole with none (was: counts compared).
+Decided 2026-12-21 by the run, not the owner: a mark's centre is read from `ICenterMark.GetPosition`, not the annotation's
+position, because the annotation's lies a radius off the centre and matched nothing; a mark whose centre cannot be read
+covers a centre left, because an unread mark is not a missing one and the warning must not fire on a reading gap.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (the warning's wording only).
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-072222`. Upstream: not yet decided.
+
+Failed 2026-12-21: the scenario test of build `20261221-072222` (findings 2026-12-21, its second entry,
+point 1), its second fix: the centres are now counted per hole, but in a top view no mark is
+matched to any centre. On a 1:1 top view (axes right +X, up −Z, out +Y; the drawing template
+inserts center marks with the view) of a 120 x 80 x 10 plate with two countersunk, two
+counterbored and two plain through holes, every hole marked: `before` 6, `after` 6,
+`alreadyMarked` 6, and the warning "added no mark on 'Drawing View2' (6 hole centre(s) face-on,
+6 with no mark) ... restart SOLIDWORKS and repeat the call"; one mark deleted, the call added 1,
+and called again gave the same warning (6, 6). The same on a 1:2 top view of a part with ten
+through holes (four plain, six countersunk), all marked: "(10 hole centre(s) face-on, 10 with no
+mark)". A 1:1 front view (axes right +X, up +Y, out +Z) of a plate with two countersunk and two
+plain holes, all marked: no warning. So the marks' centres as the rule reads them
+(`ICenterMark.GetPosition` through the model-to-sheet transform) seem not to land on the holes in
+a view whose up is −Z. `drw_annotation_list` gives each mark one radius off its hole's centre
+(3.3, 5.5 and 4.0 mm for Ø6.6, Ø11 and Ø8). The call reports success with a false warning that
+names a restart.
+Decided 2026-12-21 by the run, not the owner: the mark's centre mapped to sheet coordinates through the view's own orientation (its transform's rotation, whatever the view direction), or matched in the view's own plane on both sides alike; tests on a top view (up −Z), a front view and a right view, every hole marked, no warning, and one hole unmarked warned; because a check that only holds for one view direction keeps the false alarm.
+Cause of the second failure (probed live 2026-12-21: one block's front, top and right views at 1:1 and 1:2, a view moved,
+a view broken): `ICenterMark.GetPosition(i)` is not model coordinates. It is the hole's centre in the view's own axes (x right,
+y up on the sheet, z out of it), measured from the view's centre, in model units: on the sheet it stands at
+`IView.Position + scale × (x, y)`. In the second round's front view of a part centred on its origin the two agreed by chance;
+in a top view (up −Z) the hole at model (15, y, 15) of a block whose box centre is at z 30 reads (15, 15, 40), so no mark
+met a centre ("3 with no mark" in the top and the right view, none in the front). The same probe found S239's match failing
+at 1:2: the two marks of one hole read their `IAnnotation.GetPosition` 0.05 to 0.09 mm apart (its tolerance 0.05 mm), so the
+call put a second mark on a countersunk and a counterbored hole of a front view (`added` 2, `after` 5 for 3 holes), while
+their `GetPosition` centres are equal to the digit.
+Fix: `CenterMarkRule.MarkOnSheet` (interop-free) places a mark at the view's position plus the view scale (element 12 of its
+model-to-sheet transform) times its `GetPosition` (x, y); `CenterMarkCentres` uses it. S239's `CenterMarkPositions` matches
+the marks before and after the insert by that centre (in the view's axes, so a moved or rescaled view does not shift it),
+the annotation's position kept only for a mark whose centre cannot be read, a pair matched only within one kind;
+`alreadyMarked` is counted as before. `docs/solidworks-api-notes.md` (*Center marks*) corrected.
+Test before: unit `CenterMarkRuleTests` (new cases: that block's six views with their transforms, positions and
+`GetPosition` values as read live; `MarkOnSheet` as built, the point through the model-to-sheet transform) failed 9 of 21:
+`Every_hole_marked_gives_no_warning_in_any_view_direction` for top 1:1, right 1:1, top 1:2 moved and right 1:2
+"Assert.Null() Failure: Value is not null"; `One_hole_left_without_its_mark_is_named_in_any_view_direction` for the same
+four "Assert.Contains() Failure: Sub-string not found"; `A_marks_position_is_the_views_position_plus_its_view_axes_point_at_the_view_scale`
+"Expected: 67,5 Actual: 56,175". Live
+`DrawingLiveTests.Holes_in_front_top_and_right_views_all_marked_give_no_restart_warning_and_no_second_mark` (new: a
+120 x 80 x 60 block with a countersunk M4, a counterbored M4 and a Ø6 drilled through hole along each axis, its front, top and
+right views at 1:1 and at 1:2, the call twice on each drawing) failed: "1:1 call 1: drw_center_marks added no mark on
+'Drawing View2' (3 hole centre(s) face-on, 3 with no mark), 'Drawing View3' (3 hole centre(s) face-on, 3 with no mark), ...
+restart SOLIDWORKS and repeat the call." (every call, both scales) and "1:2 call 1 'Drawing View1': added 2, before 3, after
+5, alreadyMarked 1".
+Tests after: `CenterMarkRuleTests` 21/21; unit tests 557/557; the five `drw_center_marks` live tests 5/5 (the new one,
+`Countersunk_and_counterbored_holes_all_marked_give_no_restart_warning`, `A_second_call_adds_no_second_mark_...`,
+`Center_marks_without_holes_add_none_...`, `Center_marks_mark_the_hole_in_the_front_view`); `check_repo` ok. Probed live with
+the insert call skipped by a temporary switch (removed): the three views at 1:1, one mark of the top view deleted, gave
+"'Drawing View2' (3 hole centre(s) face-on, 1 with no mark)" and named no other view; with the insert run it added 1 there
+(2 → 3, `alreadyMarked` 2) and no warning; skipped again with every hole marked, no warning.
+Made stricter: the marks the warning compares are placed right in every view direction and scale (was: only in a front view
+of a part centred on its origin); S239 finds a second mark at any scale and after a view is moved (was: within 0.05 mm of
+the annotation's position, missed at 1:2).
+Decided 2026-12-21 by the run, not the owner: a mark is placed at `IView.Position` plus the view scale times its
+`GetPosition` (x, y), rather than through the model's box centre, because the two coincided in all six views probed, the
+view's position needs no read of the model, and in a broken view (transform and position unchanged, the drawn part shifted)
+circles and marks shift alike, so their match holds there too.
+Decided 2026-12-21 by the run, not the owner: S239's match of the marks before and after the insert moved onto the same
+centres, because the probe that showed the view axes showed the annotation's position drifting past its tolerance at 1:2, a
+second mark reported `ok`, and the centre read here is the smallest change that makes that result true.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (no wording of it is wrong).
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-102904`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-102904` (findings 2026-12-21, its third entry, point 1): a 160 x 60 x 80 block with a countersunk M4, a counterbored M4 and a Ø6 drilled through hole along each axis (nine holes), its front (up +Y), top (up −Z) and right (right −Z) views at 1:1 and at 1:2 in two drawings, the template's marks inserted with the views: `drw_center_marks` twice per drawing, `added` 0, `alreadyMarked` 9, `before` = `after` 3 on each view, no warning. One mark deleted (1:1 the counterbore's in the top view, 1:2 the counterbore's in the right view): exactly 1 added, on that view (2 → 3, `alreadyMarked` 8), no warning, at the deleted one's place within 0.2 mm (1:1) and to the digit (1:2); called again, 0 added, 9 marked. The 1:2 top view of a part with ten through holes (four plain, six countersunk), the case that failed in the two rounds before: 10 → 10, `alreadyMarked` 10, no warning. S239's count held at 1:2 as well (its `Checked` line).
+
+### S291 - `sheetmetal_bend`'s check line names an expected reach it does not compare - CLOSED 2026-12-21
+
+**A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
+second round, build `20261221-072222`), point 6. `sheetmetal_bend` on a 50 x 30 x 2 plate, radius 1,
+its line 0.26 mm from an edge, the larger side staying (the strip beside the edge bending): `ok`,
+check "the bent side reaches 2 mm off the face (≈ 0.26 mm x sin 90°)". The reach read is about
+eight times the one the parenthesis names as expected, and the check passes: the strip is real,
+so the result is right, but the line reads as a check that compares nothing. Reported `ok`.
+Bears on S270 and S247 (closed 2026-12-21; S247's check reads the reach off the face's plane at
+the bend line).
+Of group 7's kind (`SheetMetalService.Bend.cs`). Local.
+Decided 2026-12-21 by the run, not the owner: taken into group 7's third round with S262, as a small point of this group found by its check while a build is made anyway; the expected figure computed from the side that moves (its reach from the line along the sheet times the sine of the angle, capped by what the bend radius and thickness allow) and compared, or the parenthesis left out where nothing is compared, because a check line that names an expected figure it does not compare reads as a check that holds. Test: the entry's case (fails now: the line as quoted).
+Cause: `BendIntent` held the reach read off the face to a window (the moving side's reach x sin(angle), less the bend's own radius and two thicknesses, up to the moving side's reach plus those), and the `ok` line printed only "(≈ moving x sin angle)": 0.26 mm for a strip the radius and thickness make 2 mm, a figure the check never held the reach to.
+Fix: the line names what is compared, "(expected 0.26 mm x sin 90° = 0.26 mm, within 5 mm for the bend radius and thickness)", the moving side's reach, the figure it gives and the allowance (r + 2 t) the window takes in `SheetMetalService.Bend.cs` (`BendIntent`); the window itself is unchanged. S247's growth check, S270's and S290's code are untouched.
+Test before: `BodySheetMetalLiveTests.A_short_strip_bend_names_the_reach_it_expects_and_compares_it` (the 50 x 30 x 2 plate, radius 1, a line 0.26 mm from the edge, the larger side staying) failed: "Assert.DoesNotContain() Failure: Sub-string found ... String: ···"de reaches 2 mm off the face (≈ 0,26 mm x sin 90°)"; Found: "(≈"".
+Tests after: that test 1/1; the other sketched-bend tests that read the line or the call, `Sketched_bend_across_the_plate_lifts_the_moving_side`, `A_second_bend_back_toward_the_first_leg_is_checked_on_the_bent_leg`, `A_bend_line_starting_near_the_origin_stays_where_it_was_asked`, `A_bend_line_ending_near_a_vertex_stays_where_it_was_asked`, `A_bend_line_too_near_the_sheets_edge_fails_with_a_hint_naming_the_edge_distance`, `Sketched_bends_off_the_sheet_or_at_its_edge_are_refused` 6/6; unit tests 557/557; `check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed; a result line costs no catalog bytes).
+Made stricter: none; the window the reach is held to is as before, the line only says it.
+Decided 2026-12-21 by the run, not the owner: the line names the expected figure and the allowance it is compared within, rather than leaving the parenthesis out, because the check does compare the reach (to that window), and a line that says so tells the reader what an `ok` held; a bare figure beside a reach eight times it read as a check that compared nothing.
+Decided 2026-12-21 by the run, not the owner: the tool's description is not changed (no wording of it is wrong: "reaching about length x sin(angle) off the face").
+Local: on `sw2023`, in the commit that moves it here; in build `20261221-102904`. Upstream: not yet decided.
+
+Held 2026-12-21: the scenario test of build `20261221-102904` (findings 2026-12-21, its third entry, point 2): `sheetmetal_bend` on a 50 x 30 x 2 plate (radius 1, K 0.5), 90°, its line 0.26 mm from an edge, the larger side staying: `ok`, check "the bent side reaches 2 mm off the face (expected 0.26 mm x sin 90° = 0.26 mm, within 5 mm for the bend radius and thickness)"; a 45° bend 10 mm from the other edge: "reaches 7.13192 mm off the face (expected 10 mm x sin 45° = 7.071068 mm, within 5 mm ...)", 7.13192 the box's top, so the line names the figure it compares. The first bend's 2 mm is the sheet's thickness, not the strip's reach, and "within 5 mm" is not the window held: S292 (point 3).
 
 ## Not items
 
