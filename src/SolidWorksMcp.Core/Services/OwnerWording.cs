@@ -53,6 +53,40 @@ public static class OwnerWording
     public const string DiscardHint = "Ask the user: doc_save keeps all its changes, after which doc_close closes it; or they close it themselves.";
 
     /// <summary>
+    /// S230: doc_close of a document not the server's own that a call of the server's loaded, refused:
+    /// <paramref name="usersWindow"/>, or it has unsaved changes not known to be the server's.
+    /// </summary>
+    public static string LoadedCloseRefused(string title, bool usersWindow) => usersWindow
+        ? $"'{title}' was loaded by this server, but it is in a window this server did not open, so it is the user's to close."
+        : $"'{title}' was loaded by this server, but it has unsaved changes this server did not make, so it doesn't close it.";
+
+    /// <summary>S230: the way out of <see cref="LoadedCloseRefused"/>.</summary>
+    public const string LoadedCloseHint = "Leave it open, or ask the user: they save or close it themselves, or let you keep its changes " +
+        "(doc_activate with allowEdit=true, doc_save, doc_close).";
+
+    /// <summary>S230: save:true of such a document: its file is not the server's to write.</summary>
+    public static string LoadedNotSaved(string title) => $"'{title}' is the user's file, only loaded by this server, which doesn't save it.";
+
+    /// <summary>
+    /// S230: what a vba_run closed (<paramref name="bound"/>: the document it was bound to, null when that is still open), or
+    /// null for nothing. <paramref name="others"/>: the other documents, each as it is to be named.
+    /// </summary>
+    public static string? ClosedInRun(string? bound, IReadOnlyList<string> others)
+    {
+        if (bound is null && others.Count == 0) return null;
+        string rest = Documents.SavePlan.Names(others);
+        return bound is null ? $"Closed during the run: {rest}."
+            : $"{bound}, the document the run was bound to, was closed during the run{(others.Count > 0 ? $", and so were {rest}" : "")}.";
+    }
+
+    /// <summary>S230: the session's target went with what a vba_run closed.</summary>
+    public const string NoTargetNow = "This session has no target document now: doc_activate, doc_open or doc_new sets one.";
+
+    /// <summary>S230: a document a vba_run closed and opened again, with the access it keeps.</summary>
+    public static string ReopenedInRun(string name, string access) =>
+        $"{name} was closed and opened again during the run: it keeps its handle and its access ({access}); ids of its faces and edges are to be listed again.";
+
+    /// <summary>
     /// Why a drawing that an export marked changed (S139) is not saved again in place, or null when it may be: the user's and
     /// adopted documents and ones opened read-only are not written by a read, and a file that is not on disk cannot be.
     /// <paramref name="access"/> is owned, adopted or foreign.

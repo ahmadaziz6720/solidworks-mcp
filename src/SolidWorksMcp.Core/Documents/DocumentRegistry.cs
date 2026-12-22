@@ -103,7 +103,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         public bool OnlyOpened { get; set; }
         /// <summary>S306: a call of this server's loaded it as a reference (asm_insert, doc_open of an assembly).</summary>
         public bool LoadedByServer { get; set; }
-        /// <summary>S306: it had no window until this server brought it to the front.</summary>
+        /// <summary>S306: it had no window until this server brought it to the front, or loaded it in one (S230).</summary>
         public bool WindowByServer { get; set; }
         /// <summary>
         /// S306: for a document that is not the server's own: the update stamp the server's last call left it with, unsaved
@@ -121,6 +121,19 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
             try { return !Doc.GetSaveFlag() || (ServersChangesAt is int s && s == Doc.GetUpdateStamp()); }
             catch (Exception ex) when (ex is COMException || ComArgs.IsDisconnect(ex)) { return false; }
         }
+
+        /// <summary>S230: in a window this server did not open, so in front of the user.</summary>
+        public bool InUsersWindow()
+        {
+            try { return Doc.Visible && !WindowByServer; }
+            catch (Exception ex) when (ex is COMException || ComArgs.IsDisconnect(ex)) { return true; }
+        }
+
+        /// <summary>
+        /// S230: not the server's to change, but loaded by a call of its own and never in a window of the user's: the server's to
+        /// close, once nothing uses it and while no unsaved change in it is anyone else's.
+        /// </summary>
+        public bool LoadedNotShown() => Class == DocClass.Foreign && LoadedByServer && !InUsersWindow();
 
         /// <summary>After a call of the server's: <paramref name="only"/> is <see cref="OnlyServersChanges"/> read before it.</summary>
         public void NoteServersChanges(bool only)
@@ -218,10 +231,15 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         }
     }
 
-    /// <summary>S306: marks the entry of a document this call loaded: what is unsaved in it came with the loading.</summary>
+    /// <summary>
+    /// S306: marks the entry of a document this call loaded: what is unsaved in it came with the loading, and so did a window it
+    /// has already (S230: SOLIDWORKS opens the changed source of a derived part in a window of its own).
+    /// </summary>
     public static void LoadedByCall(Entry e)
     {
         e.LoadedByServer = true;
+        try { e.WindowByServer = e.Doc.Visible; }
+        catch (Exception ex) when (ex is COMException || ComArgs.IsDisconnect(ex)) { /* stays the user's */ }
         e.NoteServersChanges(only: true);
     }
 
@@ -418,6 +436,48 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         foreach (var old in reopened) Reopened(old, old.Doc, old.Path);
         if (Target is not null && !open.Holds(Target)) Target = null;
         if (_entries.Count != before || reopened.Count > 0) Persist();
+    }
+
+    /// <summary>
+    /// S230: after code of the server's own (vba_run), <paramref name="openDocs"/> open now: the entries whose document closed
+    /// during it, taken off the list, and those whose file was closed and opened again. Such a one keeps its handle and the
+    /// access it had, no more and no less: unlike an opening outside (<see cref="Reopened"/>), the server's own run did it. The
+    /// record of its changes starts anew.
+    /// </summary>
+    public (List<Entry> Closed, List<Entry> Reopened) AfterOwnRun(IReadOnlyCollection<IModelDoc2> openDocs)
+    {
+        var open = new OpenIndex(openDocs);
+        var closed = new List<Entry>();
+        var reopened = new List<Entry>();
+        foreach (var old in _entries.Where(e => !open.Holds(e.Doc)).ToList())
+        {
+            bool target = ReferenceEquals(Target, old.Doc);
+            // By its file only: an unsaved document cannot be opened again, whatever has its title now.
+            var live = old.Path.Length > 0 && !open.Shared(old.Path) ? open.Find(old.Path, "") : null;
+            if (live is not null && !old.Imported && !Disconnected(old.Doc)) continue; // another reference to it: Prune's to take up
+            if (live is null || old.Imported || _entries.Any(e => ReferenceEquals(e.Doc, live)))
+            {
+                Remember(old); // as the run left its file
+                _entries.Remove(old);
+                if (target) Target = null;
+                closed.Add(old);
+                continue;
+            }
+            var e = new Entry
+            {
+                Doc = live, Handle = old.Handle, Title = SafeTitle(live), Path = open.PathOf(live), Class = old.Class, How = old.How,
+                ReadOnly = old.ReadOnly, BackupPath = old.BackupPath, OnlyOpened = old.OnlyOpened, LoadedBy = old.LoadedBy,
+                LoadedByServer = old.LoadedByServer, WindowByServer = old.WindowByServer, ReopenedOutsideFrom = old.ReopenedOutsideFrom,
+                StampAfterLastOp = live.GetUpdateStamp(),
+            };
+            e.NoteServersChanges(only: true); // opened by the run: what is unsaved in it is the run's
+            _entries[_entries.IndexOf(old)] = e;
+            if (target) Target = live;
+            Remember(e);
+            reopened.Add(e);
+        }
+        if (closed.Count + reopened.Count > 0) Persist();
+        return (closed, reopened);
     }
 
     /// <summary>S193: <paramref name="old"/>'s handle kept for <paramref name="live"/>, the rest as for a document first seen.</summary>

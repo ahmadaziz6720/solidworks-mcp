@@ -488,6 +488,95 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains("did not run", syn.Message);
     }
 
+    // ------------------------------------------------------------------ vba_run: its document closed during the run (S230)
+
+    [Fact]
+    public async Task A_vba_run_that_closes_its_target_returns_its_lines_and_says_the_document_is_closed()
+    {
+        // S230: ENTITY_STALE "An object used by this call no longer exists", its echo lines lost, though the run did its work.
+        var session = Fx.VbaSession;
+        string doc = await NewPartAsync("vbaclose", session);
+        var r = await new AutomationService(session).VbaRunAsync(doc, "Echo \"one\"\nswApp.CloseDoc swDoc.GetTitle\nEcho \"two\"", 20);
+        Assert.Equal(["one", "two"], r.Output);
+        Assert.True(r.Completed);
+        Assert.StartsWith("vbaclose_", r.Doc);
+        Assert.Contains("\"docClosed\":true", ResultJson.Serialize(r));
+        Assert.Contains(r.Warnings ?? [], w => w.Contains($"({doc})") && w.Contains("closed during the run"));
+        Assert.Contains(r.Warnings ?? [], w => w.Contains("no target document now"));
+        var docs = await new DocumentService(session).ListAsync();
+        Assert.Null(docs.Target);
+        Assert.DoesNotContain(docs.Documents, d => d.Handle == doc);
+    }
+
+    [Fact]
+    public async Task A_vba_run_that_fails_after_closing_its_target_says_both()
+    {
+        var session = Fx.VbaSession;
+        string doc = await NewPartAsync("vbafail", session);
+        var ex = await Assert.ThrowsAsync<SwException>(() => new AutomationService(session).VbaRunAsync(doc,
+            "Dim x As Double\nEcho \"one\"\nswApp.CloseDoc swDoc.GetTitle\nx = 1 / 0", 20));
+        Assert.Equal(ErrorCodes.VbaError, ex.Code);
+        Assert.Contains("one", ex.Message);
+        Assert.Contains("closed during the run", ex.Message);
+    }
+
+    [Fact]
+    public async Task A_vba_run_that_closes_everything_names_what_it_closed_and_whose_it_was()
+    {
+        Assert.SkipWhen((await TestHooks.OpenTitlesAsync(S)).Count > 0, "Closes every open document: run it with none open.");
+        var session = Fx.VbaSession;
+        string other = await NewPartAsync("vbaother", session);
+        string users = await TestHooks.NewForeignPartAsync(S);
+        string doc = await NewPartAsync("vbaall", session);
+        var r = await new AutomationService(session).VbaRunAsync(doc, "swApp.CloseAllDocuments True\nEcho \"done\"", 20);
+        Assert.Equal(["done"], r.Output);
+        string told = string.Join(" ", r.Warnings ?? []);
+        Assert.Contains($"({other})", told);
+        Assert.Contains($"the user's '{users}'", told);
+        Assert.Contains("no target document now", told);
+        Assert.Empty(await TestHooks.OpenTitlesAsync(S));
+    }
+
+    [Theory]
+    [InlineData("owned")]
+    [InlineData("readOnly")]
+    [InlineData("foreign")]
+    public async Task A_document_a_vba_run_closes_and_opens_again_keeps_its_handle_and_its_access(string access)
+    {
+        var session = Fx.VbaSession;
+        var docs = new DocumentService(session);
+        string dir = Path.Combine(Path.GetTempPath(), $"swmcp_vba_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        string file = Path.Combine(dir, $"vbareopen_{Guid.NewGuid().ToString("N")[..6]}.sldprt"), title = Path.GetFileName(file);
+        try
+        {
+            string made = await BlockAsync("vbareopen");
+            await new DocumentService(S).SaveAsync(made, "as", file, false);
+            await new DocumentService(S).CloseAsync(made, save: false, discard: true);
+            if (access == "foreign") await TestHooks.OpenRawAsync(S, file);
+            else await new OpenService(session).OpenAsync(file, access == "readOnly", null);
+            string doc = (await docs.ActivateAsync(title, allowEdit: false)).Document.Handle;
+
+            var r = await new AutomationService(session).VbaRunAsync(doc,
+                "Dim p As String, e As Long, w As Long\np = swDoc.GetPathName\nswApp.CloseDoc swDoc.GetTitle\n" +
+                "swApp.OpenDoc6 p, 1, 1, \"\", e, w\nEcho \"again\"", 30);
+            Assert.Equal(["again"], r.Output);
+            Assert.DoesNotContain("docClosed", ResultJson.Serialize(r));
+            Assert.Contains(r.Warnings ?? [], w => w.Contains($"({doc})") && w.Contains("opened again") && w.Contains(access));
+            var now = Assert.Single((await docs.ListAsync()).Documents, d => string.Equals(d.Path, file, StringComparison.OrdinalIgnoreCase));
+            Assert.Equal((doc, access, true), (now.Handle, now.Access, now.Target));
+            var depth = new FeatureManagementService(session).DimensionSetAsync(null, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = 24 }]);
+            if (access == "owned") Assert.DoesNotContain((await depth).Warnings ?? [], w => w.Contains("outside this server"));
+            else Assert.DoesNotContain("outside this server", (await Assert.ThrowsAsync<SwException>(() => depth)).Message);
+        }
+        finally
+        {
+            if ((await TestHooks.OpenTitlesAsync(S)).Contains(title, StringComparer.OrdinalIgnoreCase)) await TestHooks.CloseRawAsync(S, title);
+            try { Directory.Delete(dir, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* swept later */ }
+        }
+    }
+
     [Fact]
     public async Task A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered()
     {

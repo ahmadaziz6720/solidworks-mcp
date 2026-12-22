@@ -636,7 +636,7 @@ public sealed class DocumentService(SwSession session)
     /// <summary>
     /// Closes the target (or given) document. Dirty documents need save=true or discard=true; the user's documents are not
     /// discarded, but for an adopted one the user has no window of and whose unsaved changes are all the server's (S306): a
-    /// copy of it as it is goes to the backup folder first. A document this server opened read-only is closed without asking: it
+    /// copy of it as it is goes to the backup folder first. One a call of the server's loaded closes under the same rule (S230). A document this server opened read-only is closed without asking: it
     /// cannot be saved in place, and read-only calls (interference, rebuild) leave it dirty with nothing edited.
     /// </summary>
     public Task<DocResult> CloseAsync(string? doc, bool save, bool discard, CancellationToken ct = default) =>
@@ -650,8 +650,18 @@ public sealed class DocumentService(SwSession session)
             var atStart = ctx.App.Documents().Where(d => !ReferenceEquals(d, target)).ToDictionary(d => (object)d,
                 d => (Dirty: d.GetSaveFlag(), File: Files.FileMark.Of(DocumentRegistry.SafePath(d))), ReferenceEqualityComparer.Instance);
             if (entry.Class == DocClass.Foreign)
-                throw new SwException(ErrorCodes.NotOwned, OwnerWording.CloseRefused(info.Title, entry.ReopenedOutsideFrom),
-                    OwnerWording.CloseHint(entry.ReopenedOutsideFrom));
+            {
+                // S230: what a call of this server's loaded is its own to close, not a document the user opened, shows or changed.
+                if (!entry.LoadedByServer)
+                    throw new SwException(ErrorCodes.NotOwned, OwnerWording.CloseRefused(info.Title, entry.ReopenedOutsideFrom),
+                        OwnerWording.CloseHint(entry.ReopenedOutsideFrom));
+                bool shown = entry.InUsersWindow();
+                if (shown || !entry.OnlyServersChanges())
+                    throw new SwException(ErrorCodes.NotOwned, OwnerWording.LoadedCloseRefused(info.Title, shown), OwnerWording.LoadedCloseHint);
+                if (dirty && save)
+                    throw new SwException(ErrorCodes.NotOwned, OwnerWording.LoadedNotSaved(info.Title),
+                        "discard=true closes it and leaves its file as it is (a copy with the changes is kept).");
+            }
             // S137: CloseDoc of a document another one uses discards nothing, but takes its window and its save flag (its
             // changes stay in memory, unflagged), so it is refused before anything is saved, discarded or closed.
             if (Users(ctx, target) is { Count: > 0 } users) throw HeldOpen(ctx, target, users);
@@ -660,11 +670,13 @@ public sealed class DocumentService(SwSession session)
             bool readOnlyDiscard = dirty && !save && !discard && entry.Class == DocClass.Owned && OpenService.SafeReadOnly(target);
             if (dirty && !save && !discard && !readOnlyDiscard)
                 throw new SwException(ErrorCodes.Dirty, $"'{info.Title}' has unsaved changes.{(only.Length > 0 ? " " + only : "")}",
-                    "Pass save=true to save first, or discard=true to throw the changes away.");
+                    entry.Class == DocClass.Foreign
+                        ? "discard=true throws them away (this server's own: it only loaded the document) and leaves its file as it is."
+                        : "Pass save=true to save first, or discard=true to throw the changes away.");
             string? dropped = null;
             if (dirty && discard && !save && entry.Class != DocClass.Owned)
             {
-                bool usersWindow = target.Visible && !entry.WindowByServer;
+                bool usersWindow = entry.InUsersWindow();
                 if (usersWindow || !entry.OnlyServersChanges())
                     throw new SwException(ErrorCodes.NotOwned, OwnerWording.DiscardRefused(info.Title, usersWindow), OwnerWording.DiscardHint);
                 // Some edits by hand leave the update stamp as it was, so what is dropped is kept as a copy.
@@ -703,6 +715,7 @@ public sealed class DocumentService(SwSession session)
                 bool real = ctx.Documents.Find(d)?.OnlyFlaggedBy() is null;
                 return (Doc: d, Title: t.Length > 0 ? t : "(untitled)", Fate: SavePlan.FateOf(was.Dirty && real, d.GetSaveFlag() && real, written));
             }).ToList();
+            var used = ctx.Documents.Entries.Any(e => e.LoadedByServer && e.Class == DocClass.Foreign) ? References(target, ByPath(ctx)) : [];
             ctx.App.CloseDoc(title);
             var after = ctx.App.Documents();
             if (after.Any(d => ReferenceEquals(d, target)))
@@ -711,6 +724,8 @@ public sealed class DocumentService(SwSession session)
             if (SavePlan.AlsoClosed(along) is { } line) ctx.Warn(line);
             ctx.Documents.Remove(target);
             ctx.Entities.Forget(target);
+            if (LeftLoaded(ctx, used, after) is { Count: > 0 } left)
+                ctx.Warn($"{left.Count} document(s) this server loaded are still open and used by none: {SavePlan.Names(left)}. doc_close closes each.");
             var now = ctx.ActiveDocOrNull;
             return new DocResult
             {
@@ -749,12 +764,27 @@ public sealed class DocumentService(SwSession session)
         return shown.Count > 0 ? shown : users;
     }
 
+    /// <summary>
+    /// S230: of the documents <paramref name="used"/> by one just closed, those a call of this server's loaded that are its to
+    /// close and that no open document uses any more: a subassembly opened by name while its parent had it loaded, the source
+    /// of a derived part. SOLIDWORKS leaves them open.
+    /// </summary>
+    private static List<string> LeftLoaded(SwContext ctx, List<IModelDoc2> used, IReadOnlyList<IModelDoc2> open)
+    {
+        var left = used.Where(u => open.Any(d => ReferenceEquals(d, u))).Distinct(ReferenceEqualityComparer.Instance).Cast<IModelDoc2>()
+            .Where(d => ctx.Documents.Find(d) is { } e && e.LoadedNotShown() && e.OnlyServersChanges()).ToList();
+        if (left.Count == 0) return [];
+        var byPath = ByPath(ctx);
+        var held = new HashSet<object>(open.SelectMany(d => References(d, byPath).Where(r => !ReferenceEquals(r, d))), ReferenceEqualityComparer.Instance);
+        return left.Where(d => !held.Contains(d)).Select(d => $"'{ctx.Title(d)}' ({ctx.Documents.Track(d).Handle})").ToList();
+    }
+
     /// <summary>S137 (and S187 f's adopted part): one wording for a close another open document prevents.</summary>
     private static SwException HeldOpen(SwContext ctx, IModelDoc2 target, List<IModelDoc2> users)
     {
         string title = ctx.Title(target);
         string it = users.Count == 1 ? "it" : "them";
-        bool theirs = users.Any(d => ctx.Documents.Track(d).Class == DocClass.Foreign);
+        bool theirs = users.Any(d => Theirs(ctx.Documents.Track(d)));
         string hint = target.Visible
             ? $"Close {it} first, then doc_close this one."
             : $"Close {it}: this one, with no window of its own, closes with {it}.";
@@ -763,11 +793,13 @@ public sealed class DocumentService(SwSession session)
             $"'{title}' was not closed: {UsedBy(ctx, users)}. Nothing was saved or discarded.", hint);
     }
 
+    private static bool Theirs(DocumentRegistry.Entry e) => e.Class == DocClass.Foreign && !e.LoadedNotShown();
+
     private static string UsedBy(SwContext ctx, List<IModelDoc2> users) =>
         SavePlan.Names(users.Select(d =>
         {
             var e = ctx.Documents.Track(d);
-            return $"the {(e.Class == DocClass.Foreign ? "user's " : "")}{SwContext.TypeName(d.GetType())} '{ctx.Title(d)}' ({e.Handle})";
+            return $"the {(Theirs(e) ? "user's " : "")}{SwContext.TypeName(d.GetType())} '{ctx.Title(d)}' ({e.Handle})";
         }).ToList()) + (users.Count == 1 ? " uses it" : " use it");
 
     /// <summary>A document CloseDoc left open: a dialog that is up, else what references it (S137).</summary>

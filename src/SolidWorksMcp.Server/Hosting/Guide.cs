@@ -264,7 +264,7 @@ public static class Guide
         | WRONG_DOC_TYPE | The target is the wrong kind of document. | doc_list, then doc_activate the right one, or pass doc. |
         | NO_ACTIVE_DOC, DOC_CLOSED | No document, or the target was closed. | doc_new, doc_open or doc_activate. |
         | NOT_OWNED | The document belongs to the user (reading it is fine). | Ask the user; only then doc_activate {doc:"D2", allowEdit:true} (a backup is saved first). Otherwise build your own part with doc_new. |
-        | DIRTY | Closing a document with unsaved changes. | doc_close {save:true}, or doc_close {discard:true} for documents you created, or an adopted one the user has no window of and only you changed (a copy is kept). |
+        | DIRTY | Closing a document with unsaved changes. | doc_close {save:true}, or doc_close {discard:true} for documents you created, or an adopted one, or one your call loaded, that the user has no window of and only you changed (a copy is kept). |
         | USER_BUSY | The user is in a SOLIDWORKS command. | Ask them to finish or cancel it, then retry. |
         | DIALOG_BLOCKING | A modal dialog blocks SOLIDWORKS. | dialog_list, tell the user what it says and ask. dialog_respond only for a dialog your own call caused. |
         | TIMEOUT | The call ran out of time; it may still complete. | sw_status: recentOps shows whether it finished. Don't retry blindly. |

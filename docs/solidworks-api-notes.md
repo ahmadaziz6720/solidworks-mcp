@@ -65,6 +65,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - A part or subassembly an open assembly or drawing uses stays loaded (VERIFIED 2026-12-23 on 2023 SP3, S137): `CloseDoc`
     takes its window and its save flag (`GetSaveFlag` false), discards nothing (the changes stay in memory) and marks the
     assembly or drawing changed. No dialog, no error.
+  - What a closed document had loaded closes with it, but for two (VERIFIED 2026-12-23 on 2023 SP3, S230): one that got a
+    window meanwhile (a subassembly activated while its parent was open), with its own parts, and a derived or mirrored part's
+    source, which opening the derived part (or an assembly of it) opens in a window of its own, behind. The source is
+    loaded only when it changed since the derived part was saved, and `CloseDoc` of it works with the derived part open.
   - A damaged document raised `RPC_E_SERVERFAULT` from `CloseDoc` and `QuitDoc` while it was active (see §3 Patterns).
     `ClearSelection2` and `ClearUndoList` didn't help, but it closed once another document was active.
 - **Titles.** `GetTitle()` omits the extension when Explorer hides extensions. Drawing titles are `"<name> - Sheet1"`.

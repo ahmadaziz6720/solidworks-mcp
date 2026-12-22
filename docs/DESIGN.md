@@ -293,8 +293,11 @@ call. They come back in `warnings[]`.
   are in `SavePlan`.
 - **Close.** It closes by identity: it refuses when two open documents share the title, and it reports any other
   document that disappeared: how many were saved, were unchanged, or had changes not saved (the save flag and the file's size and
-  time, read before the save and before the close). A dirty document needs `save:true` or `discard:true`. Foreign documents are never
-  closed. A part or subassembly an open assembly or drawing uses is refused before anything is saved, discarded or closed, naming
+  time, read before the save and before the close). A dirty document needs `save:true` or `discard:true`. A foreign document is
+  closed only when a call of the server's loaded it (a component, a drawing's model, a derived part's source), it is in no window
+  the server did not open, and no unsaved change in it is anyone else's (S230): the rule of the adopted one below, `save` refused,
+  as the file is the user's. The close of what used it names those left open that nothing uses any more. Every other foreign
+  document stays. A part or subassembly an open assembly or drawing uses is refused before anything is saved, discarded or closed, naming
   the users with a window of their own (S137). Of an adopted document `discard` drops the server's own changes only (S306): it is refused (`NOT_OWNED`) when the
   document is in a window the server did not open, or when unsaved changes were in it at the adoption or came since from
   someone else (its save flag and update stamp, followed over the server's calls; after a restart of the server what is
@@ -320,6 +323,11 @@ call. They come back in `warnings[]`.
   it is a part with no window that an owned assembly loaded from a file the server owned, or wrote (`doc_save` copy, a pack,
   S306), its size and write time on disk still what the server left; `doc_activate`, or a write refused `NOT_OWNED`,
   says what it was (the refusal each time, S282: "closed and opened again outside this server", not "did not create or open").
+- **Closed, or closed and opened again, by a `vba_run` (S230).** The run's own echo lines and result stand; `docClosed` and a
+  warning (in a `VBA_ERROR`, its text) name the bound document as closed, the others that went and whose they were, and that
+  the session has no target when its target went. A file the run closed and opened again keeps its handle, its target and the
+  access it had, a foreign one foreign and a read-only one read-only: the server's own call did it, and it gives no right
+  over a document the server did not have. Its undo count starts at none. Another document the run opened is seen as the user's.
 - **Undo.** `doc_undo` is allowed only when the document's update stamp still equals the one recorded after the server's
   last write, and only up to the number of server operations since then. Each mutating tool is wrapped in a named undo
   object (to verify live). Refused in drawings (`NOT_SUPPORTED`): there most changes leave the update stamp as it was,
@@ -601,7 +609,7 @@ optional plot image), `sim_delete` (only studies the server created, unless name
 ### 4.14 Automation (toolset `automation`) — M0, off by default
 | Tool | Purpose | Status |
 |---|---|---|
-| `vba_run` | Runs only with `SWMCP_VBA=on`. Wraps the code in `Sub main` with error trapping and an `Out` helper. Prelude: `swApp`, `swDoc` (the target), `MM(x)`, `DEG(a)`. Non-cp1252 characters are escaped as `ChrW`. Returns output, error text, the compiled/ran flags, the features added and whether the document is dirty. | ⏳ |
+| `vba_run` | Runs only with `SWMCP_VBA=on`. Wraps the code in `Sub main` with error trapping and an `Out` helper. Prelude: `swApp`, `swDoc` (the target), `MM(x)`, `DEG(a)`. Non-cp1252 characters are escaped as `ChrW`. Returns output, error text, the compiled/ran flags, the features added, whether the document is dirty, and `docClosed` when the run closed it. | ⏳ |
 | `macro_run` | `.swp`/`.swb` from `SWMCP_MACRO_DIRS`; the same dialog handling. | ⏳ M1 |
 
 ---

@@ -25,6 +25,27 @@ public class OwnerWordingTests
     }
 
     [Fact]
+    public void A_refused_close_of_a_document_the_server_loaded_says_why()
+    {
+        // S230
+        Assert.Contains("a window this server did not open", OwnerWording.LoadedCloseRefused("a.SLDPRT", usersWindow: true));
+        Assert.Contains("unsaved changes this server did not make", OwnerWording.LoadedCloseRefused("a.SLDPRT", usersWindow: false));
+        Assert.Contains("the user's file", OwnerWording.LoadedNotSaved("a.SLDPRT"));
+    }
+
+    [Fact]
+    public void What_a_run_closed_is_told_with_the_bound_document_first_and_five_others_by_name()
+    {
+        // S230
+        Assert.Null(OwnerWording.ClosedInRun(null, []));
+        Assert.Equal("'a' (D1), the document the run was bound to, was closed during the run.", OwnerWording.ClosedInRun("'a' (D1)", []));
+        Assert.Equal("'a' (D1), the document the run was bound to, was closed during the run, and so were 'b' (D2).",
+            OwnerWording.ClosedInRun("'a' (D1)", ["'b' (D2)"]));
+        Assert.Equal("Closed during the run: 1, 2, 3, 4, 5 and 2 more.", OwnerWording.ClosedInRun(null, ["1", "2", "3", "4", "5", "6", "7"]));
+        Assert.Contains("keeps its handle and its access (foreign)", OwnerWording.ReopenedInRun("'a' (D1)", "foreign"));
+    }
+
+    [Fact]
     public void A_refusal_of_the_user_s_own_document_keeps_its_words()
     {
         Assert.Equal("'a.SLDPRT' (D3) is a document this server did not create or open, so it won't modify it.",

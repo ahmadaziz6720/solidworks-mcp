@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1587,9 +1587,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S307: committed (overwrite:true backs up a file changed since the server wrote it, and asm_insert refuses it as a STEP's part; a save by the server marks again the files it wrote before and rewrites, so its own overwrites make no needless backup; gap: a change by another program during a server save counts as the server's; doc_save's, doc_pack's, model_export's and model_export_all's descriptions changed, docs/tools.md and README.md updated; Sonnet, 152k tokens, 11.5 min, 30 calls; 80ec065)
 - [x] S211: committed (doc_open, asm_insert and model_review name a component whose loaded file is not the one its assembly would load with nothing else open, at every level, with the way out; the stored path is read from the assembly file's own stream, undocumented, as no API gives it with a same-named document open, an unreadable file told by model_review; a moved or copied project gives no warning; 34 to 63 ms of a 3.8 s doc_open of 66 components; gaps: asm_replace, a drawing, an assembly already open; S158 repeatable now, noted there, the next plan's; no tool description changed; default model, 293k tokens, 36 min, 74 calls; c17628f)
 - [x] S250: committed (config_activate and sheetmetal_flatten run on a document the server opened read-only: a configuration stays switched and the result says so, a flatten is measured with its bend lines and folded back before the call returns, the flat's figures apart from the folded part's; their save flags named as theirs, so doc_close tells of no lost changes; the user's own document stays refused; S308 filed, the crash of a reopen in another configuration, the next plan's; config_activate's, sheetmetal_flatten's and sheetmetal_export_flat's descriptions changed, docs/tools.md updated; default model, 320k tokens, 28.5 min, 56 calls; 3383ac8)
-- [x] S137: committed (with S138, one subagent and one commit, both small and in one file, moved together by the run: CloseDoc of a part an open drawing or assembly uses only took its window and save flag, so doc_close refuses it before saving or discarding, INVALID_ARGUMENT, and names the documents that use it; the dialog hint only with a dialog up; gap: a lightweight component and a derived part's base not probed; no tool description changed; Sonnet, 192k tokens for both, 29 min, 55 calls)
+- [x] S137: committed (with S138, one subagent and one commit, both small and in one file, moved together by the run: CloseDoc of a part an open drawing or assembly uses only took its window and save flag, so doc_close refuses it before saving or discarding, INVALID_ARGUMENT, and names the documents that use it; the dialog hint only with a dialog up; gap: a lightweight component and a derived part's base not probed; no tool description changed; Sonnet, 192k tokens for both, 29 min, 55 calls; 33f7150)
 - [x] S138: committed (with S137, in its commit: doc_activate {allowEdit} on a document opened readOnly warns that it does not apply, with S98's way back; doc_open {readOnly} of a document already open says in each case that it was not applied and whose it is)
-- [ ] S230: committed
+- [x] S230: committed (a vba_run whose document closed during the run returns its lines and result with docClosed, what closed and that the session has no target; a file the run closed and reopened keeps its handle and access; doc_close closes a document a call of the server's loaded and SOLIDWORKS left open, a derived part's source or a subassembly given a window, unless the user has it in a window or changed it, a dirty one with a copy kept, and names what stays open; gaps: forgotten at a server restart, a close by hand while a run waits counts as the run's; a close of the user's own documents left to the owner; doc_close's description changed, docs/tools.md updated; default model, 340k tokens, 27.5 min, 63 calls)
 - [ ] S214: committed
 - [ ] S227, S242 and S216: committed
 - [ ] S185 (a) and (c): committed
@@ -4070,34 +4070,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S230 - Documents an earlier server process opened cannot be closed on the user's word, and a `vba_run` that closes its own target returns `ENTITY_STALE` - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-09 ("four subassemblies placed", point 2), build
-`20261130-090728`; bears on S187 (the access of documents the server did not open in this
-session). `doc_close` refused `NOT_OWNED` documents an earlier session's server had opened in
-the same SOLIDWORKS, none dirty (`sw_status` listed two parts `owned` and the top assembly and
-the rest `foreign`). The user had agreed to close them; no tool closes a document on the user's
-word. Workaround: `vba_run` `swApp.CloseAllDocuments(False)`, which closed them all, but the
-call returned `ENTITY_STALE`, a success reported as an error, as the target document it had
-bound was among those closed.
-
-Proposed: a close of a document not owned on the user's word (an `allowEdit`-like flag, as
-`doc_activate` has), and `vba_run` reporting success when its bound document went during the
-run. Local. Not decided.
-Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 12;
-2026-12-16, "library finishes", point 2), build `20261214-135811`: 12 documents a closed
-assembly had loaded stayed open, `foreign` and dirty, and `doc_close {discard:true}` refused
-them; SOLIDWORKS was ended to clear them. A `vba_run` that closed the target ended
-`ENTITY_STALE` and lost all its echo lines, though its work was done.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 17), builds
-up to `20261218-122110`: a mirrored part opened read-only loaded its source as `foreign`, which
-stayed open after the mirrored part closed and was refused `NOT_OWNED` until `doc_activate
-{allowEdit:true}`, which made a backup. Wanted by the session: the server may close what its own
-call loaded.
-
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
 Sorted out of the entries of 2026-12-10 ("(later): a part's cuts rebuilt", point 2, part;
@@ -5810,4 +5782,75 @@ the user's "which this server does not change anyway", else "it stays owned (ado
 Tests before (live, new, `AssemblyLiveTests`): `Activate_with_allowEdit_on_a_read_only_document_says_it_does_not_apply` and
 `Open_readOnly_of_a_part_an_assembly_loaded_says_it_was_not_applied_and_whose_it_is`, both failing with no warning at all.
 Tests after: as S137's.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S230 - A `vba_run` that closed its own target returned `ENTITY_STALE`, its lines lost, and documents the server's own call had loaded could not be closed - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-12-09 ("four subassemblies placed", point 2), build
+`20261130-090728`; bears on S187 (the access of documents the server did not open in this
+session). `doc_close` refused `NOT_OWNED` documents an earlier session's server had opened in
+the same SOLIDWORKS, none dirty (`sw_status` listed two parts `owned` and the top assembly and
+the rest `foreign`). The user had agreed to close them; no tool closes a document on the user's
+word. Workaround: `vba_run` `swApp.CloseAllDocuments(False)`, which closed them all, but the
+call returned `ENTITY_STALE`, a success reported as an error, as the target document it had
+bound was among those closed.
+
+Proposed: a close of a document not owned on the user's word (an `allowEdit`-like flag, as
+`doc_activate` has), and `vba_run` reporting success when its bound document went during the
+run. Local. Not decided.
+Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 12;
+2026-12-16, "library finishes", point 2), build `20261214-135811`: 12 documents a closed
+assembly had loaded stayed open, `foreign` and dirty, and `doc_close {discard:true}` refused
+them; SOLIDWORKS was ended to clear them. A `vba_run` that closed the target ended
+`ENTITY_STALE` and lost all its echo lines, though its work was done.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 17), builds
+up to `20261218-122110`: a mirrored part opened read-only loaded its source as `foreign`, which
+stayed open after the mirrored part closed and was refused `NOT_OWNED` until `doc_activate
+{allowEdit:true}`, which made a backup. Wanted by the session: the server may close what its own
+call loaded.
+
+Cause: (1) `vba_run` read the features and the save flag of the document it was bound to after the run, whatever became of it; its
+disconnected object ended the call before the lines were returned. (2) `doc_close` refused every `foreign` document, also one that only
+a call of the server's had loaded and nobody else had open.
+Probed 2026-12-23 on 2023 SP3: parts an assembly loaded close with it, dirty or not. Two kinds stay. A subassembly that got a window while
+its parent was open (`doc_open {readOnly:true}` of it, the 12 documents' case) stays with its own parts, dirty from the opening or a
+rebuild. The source of a derived or mirrored part stays too: SOLIDWORKS loads it only when it changed since the derived part was saved,
+and opens it in a window of its own, behind, so by the window alone it read as the user's.
+Fix, `vba_run`: when its document closed during the run it returns the lines and the result, `docClosed: true`, and a warning that names that
+document, the others that closed (five at most, the user's called so), and that the session has no target now, when its target went; a
+run that failed as well says it in the `VBA_ERROR` text. A file the run closed and opened again keeps its handle, its place as the target and the access it had:
+owned, adopted, read-only or foreign; its undo count starts at none, and the next write does not call it changed outside the server.
+Fix, `doc_close`: a foreign document that a call of the server's loaded is closed when it is in no window the server's calls did not open, no unsaved
+change in it is anyone else's (S306's record), and no open assembly or drawing uses it. Dirty, it needs `discard:true`, and a copy goes to the backup
+folder first; `save:true` is refused, as the file is the user's. The close of what used it names those left open ("still open and used
+by none ... doc_close closes each"). Refused as before, saying which: a document in a window of the user's, or with changes not the server's. A server-loaded
+subassembly that holds a part is no longer called the user's. `asm_replace` and `asm_component_set` (resolve, unsuppress, configuration)
+now record what they load, as `doc_open`, `asm_insert` and `config_activate` did.
+Tests before (live, new). `M0LiveTests`: `A_vba_run_that_closes_its_target_returns_its_lines_and_says_the_document_is_closed`,
+`A_vba_run_that_closes_everything_names_what_it_closed_and_whose_it_was` and
+`A_document_a_vba_run_closes_and_opens_again_keeps_its_handle_and_its_access` (owned, read-only, foreign): "An object used by this call no longer
+exists (its document was closed or rebuilt)"; `A_vba_run_that_fails_after_closing_its_target_says_both`: `ENTITY_STALE` for `VBA_ERROR`.
+`TopDownLiveTests`: `The_source_a_derived_part_loaded_is_the_server_s_to_close`,
+`What_a_closed_assembly_of_the_server_s_leaves_open_and_dirty_is_the_server_s_to_close` and
+`Parts_loaded_by_a_replacement_and_by_an_unsuppression_are_the_server_s_to_close`: "is the user's document; the server doesn't close it".
+`A_document_the_server_loaded_is_not_closed_once_the_user_has_it_in_a_window_or_changed_it` (two cases, the refused sides) failed on the wording only.
+Tests after: these 11/11; the live tests that run VBA, close a document, tell whose one is, replace or set a component, 31/31 (`AssemblyLiveTests` 22,
+`M0LiveTests` 6, `TopDownLiveTests` 2, `FeatureManagementLiveTests` 1); unit tests 630/630 (two new); `ContractTests` 10/10; `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.7 KB).
+Descriptions changed: `doc_close`. `docs/tools.md`, the guide, `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Known gaps: what the server loaded is remembered for one server process, so a document an earlier one loaded stays `foreign` and is refused. A window SOLIDWORKS gave a derived part's source counts as the
+server's also when the user has since looked at it there: nothing of theirs is unsaved then, and only the view goes. A document that a run opened for the
+first time, or saved under a new name, closed and opened again, reads `foreign`. A document closed or opened by hand while a run waits on
+a message box counts as the run's. A read (`asm_interference`) that marks a loaded part changed leaves it refused.
+Left to the owner's choice, not built: a close of the user's own documents on their word, the first point above (documents an earlier server
+process opened among them), by an `allowEdit`-like flag. Until then `doc_activate {allowEdit:true}`, then `doc_close`, closes one with nothing unsaved; it makes a
+backup copy first.
+Decided 2026-12-23 by the run, not the owner: a file closed and opened again by the server's own run keeps the access it had, unlike one opened again outside (S193:
+the user's), because the server's call did both, and it gives no right the server did not have before the run.
+Decided 2026-12-23 by the run, not the owner: `doc_close` names what is left open and does not close it unasked, because the call named one document.
+Decided 2026-12-23 by the run, not the owner: a loaded document's unsaved changes are copied to the backup folder before a discard, as an adopted
+one's are (S306), because some edits by hand do not move the update stamp.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

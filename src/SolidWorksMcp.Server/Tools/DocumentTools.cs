@@ -82,12 +82,12 @@ public sealed class DocumentTools(SwSession session)
         }, cancellationToken), progress, "doc_pack");
 
     [McpServerTool(Name = "doc_close", Title = "Close document", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Closes a document this server owns, or the user allowed. Unsaved changes need save=true or " +
+    [Description("Closes a document this server owns or only loaded, or the user allowed. Unsaved changes need save=true or " +
                  "discard=true; one opened readOnly closes without them, its changes discarded. Says of each document closed with it " +
                  "whether it was saved.")]
     public async Task<string> DocClose(
         [Description("Save before closing (it must have a file).")] bool save = false,
-        [Description("Throw away unsaved changes (adopted document: only this server's, a copy is kept).")] bool discard = false,
+        [Description("Throw away unsaved changes (adopted or loaded: only this server's, a copy is kept).")] bool discard = false,
         [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.CloseAsync(doc, save, discard, cancellationToken));

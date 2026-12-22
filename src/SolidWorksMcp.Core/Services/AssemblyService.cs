@@ -1531,6 +1531,7 @@ public sealed partial class AssemblyService(SwSession session)
 
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
+        var openBefore = q.Suppressed == false || q.Resolved == true || config is not null ? ctx.App.Documents() : null; // what can load a file
         var changed = new List<string>();
         var undo = new List<(string What, Action Revert)>();
         try
@@ -1616,6 +1617,7 @@ public sealed partial class AssemblyService(SwSession session)
                 $" The earlier changes were {(reverted.Count == undo.Count ? "reverted" : $"partly reverted ({string.Join(", ", reverted)})")}.",
                 sw?.Hint, ex);
         }
+        if (openBefore is not null) ctx.Documents.LoadedByCall(ctx.App.Documents(), openBefore); // S230
         d.GraphicsRedraw2();
         if (q.Suppressed == true && changed.Count > 0 && FileGone(c) is string gone && ctx.App.OpenDocNamed(gone) is null)
             ctx.Warn($"'{name}' can't be unsuppressed again: its file '{gone}' is not on disk (an import's part is in memory only until it is " +
@@ -2157,6 +2159,7 @@ public sealed partial class AssemblyService(SwSession session)
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
         bool ok;
+        var openBefore = ctx.App.Documents();
         var opened = EnsureLoaded(ctx, d, file, prefs);
         try
         {
@@ -2173,6 +2176,7 @@ public sealed partial class AssemblyService(SwSession session)
             d.ClearSelection2(true);
             CloseLoaded(ctx, d, opened);
         }
+        ctx.Documents.LoadedByCall(ctx.App.Documents(), openBefore); // S230
         d.EditRebuild3();
 
         var after = asm.Components(true);

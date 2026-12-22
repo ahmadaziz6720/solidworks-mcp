@@ -17,6 +17,8 @@ public sealed class VbaResult : ToolResult
     public string? Error { get; init; }
     public IReadOnlyList<string>? FeaturesAdded { get; init; }
     public bool? DocDirty { get; init; }
+    /// <summary>S230: true when the document the run was bound to is no longer open; the warnings say what else closed.</summary>
+    public bool? DocClosed { get; init; }
 }
 
 /// <summary>
@@ -41,7 +43,10 @@ public sealed class AutomationService(SwSession session)
             string macro = Path.Combine(dir, module + ".swb");
             string outFile = Path.Combine(dir, module + ".out");
             IModelDoc2? target = ctx.DocOrNull;
+            string? targetTitle = target is null ? null : ctx.Title(target);
             Snapshot? before = target is not null && target.GetType() == 1 ? Snapshot.Take(target) : null;
+            // S230: every open document on record, so that one the run closes can be named after it.
+            foreach (var d in ctx.App.Documents()) ctx.Documents.Track(d);
             try
             {
                 string docName = target is null ? "" : (DocumentRegistry.SafePath(target) is { Length: > 0 } p ? p : ctx.Title(target));
@@ -64,6 +69,9 @@ public sealed class AutomationService(SwSession session)
                                 ?? (dlg is not null ? $"Runtime error (dialog answered with End): {dlg.Dialog.Text}" : null)
                                 ?? (!compiled ? $"The macro did not run: probably a syntax error (RunMacro2 returned {ok}, error {err})." : null)
                                 ?? (!completed ? "The macro stopped before the end (End statement or an unhandled error)." : null);
+                var (live, notes) = DocsAfterRun(ctx, target);
+                bool closed = target is not null && live is null;
+                target = live;
                 List<string>? added = null;
                 if (before is not null && target is not null)
                 {
@@ -72,18 +80,21 @@ public sealed class AutomationService(SwSession session)
                 }
                 var result = new VbaResult
                 {
-                    Doc = target is null ? null : ctx.Title(target),
+                    Doc = target is null ? targetTitle : ctx.Title(target),
                     Compiled = compiled,
                     Completed = completed && error is null,
                     Output = output.Count == 0 ? null : output,
                     Error = error,
                     FeaturesAdded = added is { Count: > 0 } ? added : null,
                     DocDirty = target?.GetSaveFlag(),
+                    DocClosed = closed ? true : null,
                 };
                 if (error is not null)
-                    throw new SwException(ErrorCodes.VbaError, error + (output.Count > 0 ? $" Output so far: {string.Join(" | ", output.Take(20))}" : ""),
+                    throw new SwException(ErrorCodes.VbaError, error + (output.Count > 0 ? $" Output so far: {string.Join(" | ", output.Take(20))}" : "") +
+                                                               string.Concat(notes.Select(n => " " + n)),
                         compiled ? "Fix the code; remember the API inside VBA uses meters and radians (MM(), DEG())." :
                                    "Check the syntax: SolidWorks BASIC needs Dim x As <type>, no reserved names (Log, Imp, Eqv, Mod).");
+                foreach (string n in notes) ctx.Warn(n);
                 return result;
             }
             finally
@@ -92,6 +103,28 @@ public sealed class AutomationService(SwSession session)
                 try { File.Delete(outFile); } catch { /* temp */ }
             }
         }, RunOptions.Read(doc) with { Timeout = timeout, DialogRules = [DialogRules.VbaRuntimeError], OptionalDoc = true, MayEdit = true }, ct);
+    }
+
+    /// <summary>
+    /// S230: what the run did to the open documents: the one it was bound to as it is now (another object when the run closed
+    /// and opened it again, null when it is closed), and the sentences that say what closed or was opened again.
+    /// </summary>
+    private static (IModelDoc2? Bound, List<string> Notes) DocsAfterRun(SwContext ctx, IModelDoc2? bound)
+    {
+        var notes = new List<string>();
+        var was = bound is null ? null : ctx.Documents.Find(bound);
+        bool hadTarget = ctx.Documents.Target is not null;
+        var (closed, reopened) = ctx.Documents.AfterOwnRun(ctx.App.Documents());
+        string Name(DocumentRegistry.Entry e) =>
+            $"{(e.Class == DocClass.Foreign && !e.LoadedByServer ? "the user's " : "")}'{e.Title}' ({e.Handle})";
+        foreach (var e in closed) ctx.Entities.Forget(e.Doc);
+        if (OwnerWording.ClosedInRun(was is not null && closed.Contains(was) ? $"'{was.Title}' ({was.Handle})" : null,
+                closed.Where(e => !ReferenceEquals(e, was)).Select(Name).ToList()) is { } line) notes.Add(line);
+        if (hadTarget && ctx.Documents.Target is null) notes.Add(OwnerWording.NoTargetNow);
+        notes.AddRange(reopened.Select(e => OwnerWording.ReopenedInRun(Name(e), e.Access)));
+        if (was is null) return (bound, notes);
+        if (closed.Contains(was)) return (null, notes);
+        return (reopened.FirstOrDefault(e => e.Handle == was.Handle)?.Doc ?? bound, notes);
     }
 
     /// <summary>

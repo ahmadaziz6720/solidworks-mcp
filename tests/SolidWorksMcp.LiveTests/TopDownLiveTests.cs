@@ -218,6 +218,151 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => Td.DeriveAsync(new PartDeriveRequest { Doc = host, Kind = "insert" }))).Code);
     }
 
+    // ------------------------------------------------------------------ closing what the server's own call loaded (S230)
+
+    /// <summary>
+    /// A part, a mirror part of it saved before the part changed (so opening the mirror loads the part), and an assembly of the
+    /// mirror in a top assembly; all closed. The tests open them in a second session, to which none is known.
+    /// </summary>
+    private async Task<(string Source, string Mirror, string Sub, string Top)> LoadingFilesAsync(string name)
+    {
+        var chain = await DerivedChainAsync(name);
+        string sub = await AssemblyAsync($"{name}_sub", chain[1].Path);
+        string top = await AssemblyAsync($"{name}_top", Path.Combine(_dir, $"{name}_sub_{_tag}.sldasm"));
+        foreach (string doc in new[] { top, sub, chain[2].Doc, chain[1].Doc }) await Docs.CloseAsync(doc, save: false, discard: true);
+        await new FeatureManagementService(S).DimensionSetAsync(chain[0].Doc, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = 24 }]);
+        await Docs.CloseAsync(chain[0].Doc, save: true, discard: false);
+        Assert.DoesNotContain(await TestHooks.OpenTitlesAsync(S), t => t.Contains(_tag));
+        return (chain[0].Path, chain[1].Path, Path.Combine(_dir, $"{name}_sub_{_tag}.sldasm"), Path.Combine(_dir, $"{name}_top_{_tag}.sldasm"));
+    }
+
+    private static async Task<DocInfo?> OpenAtAsync(SwSession s, string path) =>
+        (await new DocumentService(s).ListAsync()).Documents.SingleOrDefault(d => string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
+
+    private async Task CloseRawAllAsync()
+    {
+        for (int pass = 0; pass < 3; pass++) // what an open one uses stays loaded
+            foreach (string t in (await TestHooks.OpenTitlesAsync(S)).Where(t => t.Contains(_tag))) await TestHooks.CloseRawAsync(S, t);
+    }
+
+    [Fact]
+    public async Task The_source_a_derived_part_loaded_is_the_server_s_to_close()
+    {
+        // S230: opened read-only, a mirrored part loaded its source as 'foreign', which stayed open after the part closed and
+        // was refused: "is the user's document; the server doesn't close it".
+        var s = Fx.VbaSession;
+        var docs = new DocumentService(s);
+        var f = await LoadingFilesAsync("s230d");
+        try
+        {
+            string mirror = (await new OpenService(s).OpenAsync(f.Mirror, readOnly: true, null)).Document.Handle;
+            var source = await OpenAtAsync(s, f.Source);
+            Assert.Equal("foreign", source!.Access);
+            var closed = await docs.CloseAsync(mirror, save: false, discard: false);
+            Assert.NotNull(await OpenAtAsync(s, f.Source));
+            await docs.CloseAsync(source.Handle, save: false, discard: false);
+            Assert.Null(await OpenAtAsync(s, f.Source));
+            Assert.Contains(closed.Warnings ?? [], w => w.Contains($"({source.Handle})") && w.Contains("still open") && w.Contains("doc_close"));
+        }
+        finally { await CloseRawAllAsync(); }
+    }
+
+    [Theory]
+    [InlineData("window")]
+    [InlineData("changed")]
+    public async Task A_document_the_server_loaded_is_not_closed_once_the_user_has_it_in_a_window_or_changed_it(string how)
+    {
+        var s = Fx.VbaSession;
+        var docs = new DocumentService(s);
+        var f = await LoadingFilesAsync("s230u");
+        try
+        {
+            // A component has no window until someone opens it; a derived part's source comes with one, the server's.
+            string loader = (await new OpenService(s).OpenAsync(how == "window" ? f.Sub : f.Mirror, readOnly: true, null)).Document.Handle;
+            string file = how == "window" ? f.Mirror : f.Source;
+            var loaded = (await OpenAtAsync(s, file))!;
+            if (how == "window") await Docs.ActivateAsync(loaded.Title, allowEdit: false); // by another session: outside this one
+            else Assert.True(await TestHooks.SetSaveFlagRawAsync(S, loaded.Title));
+            var closed = await docs.CloseAsync(loader, save: false, discard: false);
+            Assert.DoesNotContain(closed.Warnings ?? [], w => w.Contains($"({loaded.Handle})"));
+            var ex = await Assert.ThrowsAsync<SwException>(() => docs.CloseAsync(loaded.Handle, save: false, discard: true));
+            Assert.Equal(ErrorCodes.NotOwned, ex.Code);
+            Assert.Contains(how == "window" ? "in a window this server did not open" : "unsaved changes this server did not make", ex.Message);
+            Assert.NotNull(await OpenAtAsync(s, file));
+        }
+        finally { await CloseRawAllAsync(); }
+    }
+
+    [Fact]
+    public async Task What_a_closed_assembly_of_the_server_s_leaves_open_and_dirty_is_the_server_s_to_close()
+    {
+        // S230: subassemblies opened while a top assembly had them loaded stayed after it closed, 'foreign' and dirty, and
+        // doc_close {discard:true} refused them; SOLIDWORKS was ended to clear them.
+        var s = Fx.VbaSession;
+        var docs = new DocumentService(s);
+        var open = new OpenService(s);
+        var f = await LoadingFilesAsync("s230a");
+        try
+        {
+            string top = (await open.OpenAsync(f.Top, false, null)).Document.Handle;
+            string sub = (await open.OpenAsync(f.Sub, readOnly: true, null)).Document.Handle;
+            await new FeatureManagementService(s).RebuildAsync(top, force: true);
+            static (long, DateTime) Mark(string p) => (new FileInfo(p).Length, File.GetLastWriteTimeUtc(p));
+            var was = Mark(f.Sub);
+            await docs.CloseAsync(top, save: false, discard: true);
+            var left = await OpenAtAsync(s, f.Sub);
+            Assert.Equal(("foreign", true), (left!.Access, left.Dirty));
+            // Its part, held by it, is refused as any other is, and the holder is not called the user's.
+            var part = (await OpenAtAsync(s, f.Mirror))!;
+            var held = await Assert.ThrowsAsync<SwException>(() => docs.CloseAsync(part.Handle, save: false, discard: true));
+            Assert.Contains($"({sub}) uses it", held.Message);
+            Assert.DoesNotContain("user's", held.Message + held.Hint);
+
+            Assert.Equal(ErrorCodes.NotOwned, (await Assert.ThrowsAsync<SwException>(() => docs.CloseAsync(sub, save: true, discard: false))).Code);
+            Assert.Equal(ErrorCodes.Dirty, (await Assert.ThrowsAsync<SwException>(() => docs.CloseAsync(sub, save: false, discard: false))).Code);
+            var closed = await docs.CloseAsync(sub, save: false, discard: true);
+            Assert.True(closed.DiscardedChanges);
+            Assert.True(File.Exists(closed.BackupPath), $"no copy of what was dropped: {closed.BackupPath}");
+            Assert.Equal(was, Mark(f.Sub));
+            if (await OpenAtAsync(s, f.Source) is { } source) await docs.CloseAsync(source.Handle, save: false, discard: true);
+            Assert.DoesNotContain(await TestHooks.OpenTitlesAsync(S), t => t.Contains(_tag));
+        }
+        finally { await CloseRawAllAsync(); }
+    }
+
+    [Fact]
+    public async Task Parts_loaded_by_a_replacement_and_by_an_unsuppression_are_the_server_s_to_close()
+    {
+        var s = Fx.VbaSession;
+        var docs = new DocumentService(s);
+        var asm = new AssemblyService(s);
+        var one = await BoxAsync("s230r1");
+        var two = await BoxAsync("s230r2");
+        string file = Path.Combine(_dir, $"s230r_{_tag}.sldasm");
+        string made = await AssemblyAsync("s230r", one.Path, one.Path);
+        foreach (string doc in new[] { made, one.Doc, two.Doc }) await Docs.CloseAsync(doc, save: false, discard: true);
+        try
+        {
+            string a = (await new OpenService(s).OpenAsync(file, false, null)).Document.Handle;
+            await asm.ReplaceAsync(new AsmReplaceRequest { Doc = a, Component = $"s230r1_{_tag}-1", Path = two.Path });
+            // Opened by name, so it gets a window, the server's, and stays when the assembly closes.
+            Assert.Equal("foreign", (await new OpenService(s).OpenAsync(two.Path, false, null)).Document.Access);
+            await asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = a, Component = $"s230r1_{_tag}-2", Suppressed = true });
+            await docs.CloseAsync(a, save: true, discard: false);
+            await docs.CloseAsync((await OpenAtAsync(s, two.Path))!.Handle, save: false, discard: true);
+            Assert.DoesNotContain(await TestHooks.OpenTitlesAsync(S), t => t.Contains(_tag));
+
+            a = (await new OpenService(s).OpenAsync(file, false, null)).Document.Handle;
+            Assert.Null(await OpenAtAsync(s, one.Path)); // suppressed in the file: the opening did not load it
+            await asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = a, Component = $"s230r1_{_tag}-2", Suppressed = false });
+            Assert.Equal("foreign", (await new OpenService(s).OpenAsync(one.Path, false, null)).Document.Access);
+            await docs.CloseAsync(a, save: false, discard: true);
+            await docs.CloseAsync((await OpenAtAsync(s, one.Path))!.Handle, save: false, discard: true);
+            Assert.DoesNotContain(await TestHooks.OpenTitlesAsync(S), t => t.Contains(_tag));
+        }
+        finally { await CloseRawAllAsync(); }
+    }
+
     [Fact]
     public async Task A_warning_inside_a_subassembly_is_listed_apart_from_errors_by_its_component_path()
     {
