@@ -102,11 +102,14 @@ public abstract class LiveTest(LiveFixture fx) : IAsyncLifetime
     public virtual async ValueTask DisposeAsync()
     {
         if (!LiveFixture.Enabled) return;
-        foreach (var (session, doc) in _docs)
-        {
-            try { await new DocumentService(session).CloseAsync(doc, save: false, discard: true); }
-            catch (SwException) { /* already closed by the test */ }
-        }
+        // Newest first, and the refused ones once more: a part an open drawing or assembly uses is not closed (S137).
+        var left = Enumerable.Reverse(_docs).ToList();
+        for (int pass = 0; pass < 2; pass++)
+            foreach (var (session, doc) in left.ToList())
+            {
+                try { await new DocumentService(session).CloseAsync(doc, save: false, discard: true); left.Remove((session, doc)); }
+                catch (SwException) { /* already closed by the test, or held by one closed after it */ }
+            }
         var prefs = await Fx.PreferencesAsync();
         // Doubles compare like the server compares them (1e-12 relative): SOLIDWORKS stores angles with its own rounding,
         // so a restored 0.174532925199433 may read back as 0.17453292519943336.

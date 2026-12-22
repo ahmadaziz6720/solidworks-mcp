@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1586,9 +1586,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S187 (c) to (e): committed (S187 whole: doc_save {all} saves every unsaved document the server owns and {references} the target and what it references, parts first, then assemblies from the innermost, then drawings, the flags read once at the end; foreign, read-only, never saved and adopted ones skipped and listed with why; a failed save named, the rest go on; doc_close counts what closed along as saved, unchanged or not saved; doc_save's and doc_close's descriptions changed, doc_new, doc_list, doc_activate and doc_pack trimmed to pay, docs/tools.md updated; default model, 314k tokens, 29.5 min, 66 calls; 14760af)
 - [x] S307: committed (overwrite:true backs up a file changed since the server wrote it, and asm_insert refuses it as a STEP's part; a save by the server marks again the files it wrote before and rewrites, so its own overwrites make no needless backup; gap: a change by another program during a server save counts as the server's; doc_save's, doc_pack's, model_export's and model_export_all's descriptions changed, docs/tools.md and README.md updated; Sonnet, 152k tokens, 11.5 min, 30 calls; 80ec065)
 - [x] S211: committed (doc_open, asm_insert and model_review name a component whose loaded file is not the one its assembly would load with nothing else open, at every level, with the way out; the stored path is read from the assembly file's own stream, undocumented, as no API gives it with a same-named document open, an unreadable file told by model_review; a moved or copied project gives no warning; 34 to 63 ms of a 3.8 s doc_open of 66 components; gaps: asm_replace, a drawing, an assembly already open; S158 repeatable now, noted there, the next plan's; no tool description changed; default model, 293k tokens, 36 min, 74 calls; c17628f)
-- [x] S250: committed (config_activate and sheetmetal_flatten run on a document the server opened read-only: a configuration stays switched and the result says so, a flatten is measured with its bend lines and folded back before the call returns, the flat's figures apart from the folded part's; their save flags named as theirs, so doc_close tells of no lost changes; the user's own document stays refused; S308 filed, the crash of a reopen in another configuration, the next plan's; config_activate's, sheetmetal_flatten's and sheetmetal_export_flat's descriptions changed, docs/tools.md updated; default model, 320k tokens, 28.5 min, 56 calls)
-- [ ] S137: committed
-- [ ] S138: committed
+- [x] S250: committed (config_activate and sheetmetal_flatten run on a document the server opened read-only: a configuration stays switched and the result says so, a flatten is measured with its bend lines and folded back before the call returns, the flat's figures apart from the folded part's; their save flags named as theirs, so doc_close tells of no lost changes; the user's own document stays refused; S308 filed, the crash of a reopen in another configuration, the next plan's; config_activate's, sheetmetal_flatten's and sheetmetal_export_flat's descriptions changed, docs/tools.md updated; default model, 320k tokens, 28.5 min, 56 calls; 3383ac8)
+- [x] S137: committed (with S138, one subagent and one commit, both small and in one file, moved together by the run: CloseDoc of a part an open drawing or assembly uses only took its window and save flag, so doc_close refuses it before saving or discarding, INVALID_ARGUMENT, and names the documents that use it; the dialog hint only with a dialog up; gap: a lightweight component and a derived part's base not probed; no tool description changed; Sonnet, 192k tokens for both, 29 min, 55 calls)
+- [x] S138: committed (with S137, in its commit: doc_activate {allowEdit} on a document opened readOnly warns that it does not apply, with S98's way back; doc_open {readOnly} of a document already open says in each case that it was not applied and whose it is)
 - [ ] S230: committed
 - [ ] S214: committed
 - [ ] S227, S242 and S216: committed
@@ -3323,53 +3323,6 @@ Decided 2026-11-22 by the run, not the owner: left out of the run, by the run's 
 point needing the owner (a choice, a large change), a new Open item, not in this run",
 because it needs a probe first and may be SOLIDWORKS' own: for the next plan.
 Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first (an extra the owner chose) (`## Run 2026-11-27`).
-
-### S137 - `doc_close` of a part an open drawing uses is `VERIFY_FAILED` with a hint of a dialog, not of the drawing - OPEN 2026-11-24
-
-Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
-12. `doc_close {discard:true}` on an owned part whose drawing was still open:
-`VERIFY_FAILED` "... is still open after CloseDoc. Hint: A dialog may have interrupted the
-close; check dialog_list." No dialog was up; the open drawing held the part. `doc_list` then
-showed the part `dirty: false`, its changes gone, and closing the drawing later said
-"SOLIDWORKS also closed: <part>". Not reported `ok`; the hint misses the cause, and nothing
-said the changes were discarded though the part stayed open.
-
-Proposed: the error names the open documents that use the part ("the drawing <name> uses it;
-close it first, or close the part with it") and says whether the discard took. Local, in
-`DocumentService.cs`. Not decided.
-Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
-behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
-for the next plan.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: the error names the documents that use the part and says whether the discard took (an extra the owner chose) (`## Run 2026-11-27`).
-Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 12;
-2026-12-16, "fixes to sheet-metal parts", point 3), build `20261214-135811`: the same on a part
-an open assembly loads, "still open after CloseDoc" with a dialog's hint and no dialog.
-Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7), build
-`20261217-164952`: `doc_close` of a subassembly and of a part that an open top assembly loads,
-`VERIFY_FAILED` "still open after CloseDoc" with the dialog hint and no dialog up; closing the
-top assembly closed both.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 14), builds
-up to `20261218-122110`: the same shape with an assembly: `doc_close {save:true}` on a part an
-open assembly uses, `VERIFY_FAILED` "still open after CloseDoc" with a dialog hint; saved, and
-only still loaded.
-
-### S138 - `doc_activate {allowEdit:true}` on a document opened read-only does not say that `allowEdit` did not apply - OPEN 2026-11-24
-
-Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
-13; bears on S98 (closed: a read-only document's way back to editing is `doc_close` and
-`doc_open` without `readOnly`). `doc_activate {allowEdit:true}` on a document opened
-`readOnly:true`: "Active and targeted.", `access` still `readOnly`; nothing said `allowEdit`
-did not apply, or how to edit it. Small; the access read right.
-
-Proposed: a warning that `allowEdit` does not apply to a document opened read-only, with
-S98's reopen hint. Local, small, in `DocumentService.cs`. Not decided.
-Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
-behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
-for the next plan.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a warning with S98's reopen hint (an extra the owner chose) (`## Run 2026-11-27`).
-Met again 2026-12-15 in another form (findings 2026-12-15, "a welded tube frame", point 12),
-build `20261214-135811`: `doc_open {readOnly:true}` of subassemblies a top assembly had loaded
-gave one "owned, readOnly was not applied" and two `foreign`.
 
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
@@ -5776,4 +5729,85 @@ answer an editable part gives, and it names the pattern and its error.
 Decided 2026-12-23 by the run, not the owner: `bendLines` comes only where the call folds the part back, because on a part left flat `sketch_info` reads them.
 Decided 2026-12-23 by the run, not the owner: a rebuild of a read-only document (`doc_rebuild`) still closes with "its unsaved changes were discarded",
 because a rebuild can change the model, which a switch of the view does not.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S137 - `doc_close` of a part an open drawing uses is `VERIFY_FAILED` with a hint of a dialog, not of the drawing - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+12. `doc_close {discard:true}` on an owned part whose drawing was still open:
+`VERIFY_FAILED` "... is still open after CloseDoc. Hint: A dialog may have interrupted the
+close; check dialog_list." No dialog was up; the open drawing held the part. `doc_list` then
+showed the part `dirty: false`, its changes gone, and closing the drawing later said
+"SOLIDWORKS also closed: <part>". Not reported `ok`; the hint misses the cause, and nothing
+said the changes were discarded though the part stayed open.
+
+Proposed: the error names the open documents that use the part ("the drawing <name> uses it;
+close it first, or close the part with it") and says whether the discard took. Local, in
+`DocumentService.cs`. Not decided.
+Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
+behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
+for the next plan.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: the error names the documents that use the part and says whether the discard took (an extra the owner chose) (`## Run 2026-11-27`).
+Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 12;
+2026-12-16, "fixes to sheet-metal parts", point 3), build `20261214-135811`: the same on a part
+an open assembly loads, "still open after CloseDoc" with a dialog's hint and no dialog.
+Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7), build
+`20261217-164952`: `doc_close` of a subassembly and of a part that an open top assembly loads,
+`VERIFY_FAILED` "still open after CloseDoc" with the dialog hint and no dialog up; closing the
+top assembly closed both.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 14), builds
+up to `20261218-122110`: the same shape with an assembly: `doc_close {save:true}` on a part an
+open assembly uses, `VERIFY_FAILED` "still open after CloseDoc" with a dialog hint; saved, and
+only still loaded.
+
+Cause: `CloseAsync` called `CloseDoc` and only saw afterwards that the document was still open, blaming a dialog. Probed 2026-12-23 on 2023 SP3:
+`CloseDoc` of a part an open drawing, assembly or top assembly uses discards nothing. It takes the part's window and save flag, so the part reads
+saved with its changes still in memory, and marks the user of it changed. So "its changes gone" above was the flag only, and the discard never took.
+Fix: before anything is saved, discarded or closed, `doc_close` looks for an open assembly with the document as a component at any level and a drawing
+with a view of it or of such an assembly, and refuses `INVALID_ARGUMENT`: "'<part>' was not closed: the drawing '<name>' (D4) uses it. Nothing was
+saved or discarded." Named are those with a window of their own, all of them when none has one; a user's says "the user's". The hint: close it first,
+then this one; for a document with no window, close its user and it closes with it. Still open after `CloseDoc` all the same: the dialog hint only
+when a dialog is up, else what references it and whether it was saved first. This is S306's adopted part too.
+Tests before (live, new, `AssemblyLiveTests`): `A_part_an_open_drawing_uses_is_not_closed_and_the_drawing_is_named`,
+`A_part_an_open_assembly_loads_is_not_closed_saved_or_discarded` (save and discard) and
+`A_nested_part_s_close_names_the_open_assembly_and_not_the_subassembly_on_the_way`, 4/4 failing on "'<part>.SLDPRT' is still open after CloseDoc" with
+the dialog's hint.
+Tests after: these and S138's 6/6; the other live tests that close, activate or open again a document, 67 methods, 72 cases, all passed, one after a second
+run (S158's Double2); unit tests 628/628; `check_repo` ok. No tool description changed.
+Made stricter: a part an open assembly holds no longer loses its window by a `doc_close` that fails. The live fixture closes its documents newest first
+and tries the refused ones again.
+Known gaps: a lightweight component is not found before the close, only after it (the fallback); neither it nor a part another part derives from was
+probed or has a test.
+Decided 2026-12-23 by the run, not the owner: the close is refused before the save too, with `save:true`, because the call cannot close and one that
+fails should change nothing; `doc_save` saves it.
+Decided 2026-12-23 by the run, not the owner: `INVALID_ARGUMENT`, not `VERIFY_FAILED`, because nothing was tried.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S138 - `doc_activate {allowEdit:true}` on a document opened read-only does not say that `allowEdit` did not apply - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+13; bears on S98 (closed: a read-only document's way back to editing is `doc_close` and
+`doc_open` without `readOnly`). `doc_activate {allowEdit:true}` on a document opened
+`readOnly:true`: "Active and targeted.", `access` still `readOnly`; nothing said `allowEdit`
+did not apply, or how to edit it. Small; the access read right.
+
+Proposed: a warning that `allowEdit` does not apply to a document opened read-only, with
+S98's reopen hint. Local, small, in `DocumentService.cs`. Not decided.
+Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
+behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
+for the next plan.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a warning with S98's reopen hint (an extra the owner chose) (`## Run 2026-11-27`).
+Met again 2026-12-15 in another form (findings 2026-12-15, "a welded tube frame", point 12),
+build `20261214-135811`: `doc_open {readOnly:true}` of subassemblies a top assembly had loaded
+gave one "owned, readOnly was not applied" and two `foreign`.
+
+Cause: `doc_activate` acted on `allowEdit` only for a foreign document and said nothing else. `doc_open {readOnly:true}` of a document already open
+warned that readOnly was not applied only when the document was not the user's, so of a foreign one (the two met 2026-12-15) there was no word; whose it
+is was said already ("the user's document", or the access).
+Fix: `allowEdit` on a document opened read-only warns "allowEdit does not apply" with S98's way back (`doc_close`, `doc_open` without `readOnly`).
+`doc_open {readOnly:true}` of a document already open warns in each case that readOnly was not applied, unless it is open read-only by this server:
+the user's "which this server does not change anyway", else "it stays owned (adopted), and this server can still change it".
+Tests before (live, new, `AssemblyLiveTests`): `Activate_with_allowEdit_on_a_read_only_document_says_it_does_not_apply` and
+`Open_readOnly_of_a_part_an_assembly_loaded_says_it_was_not_applied_and_whose_it_is`, both failing with no warning at all.
+Tests after: as S137's.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

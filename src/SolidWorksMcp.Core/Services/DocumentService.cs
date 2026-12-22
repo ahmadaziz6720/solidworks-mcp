@@ -196,6 +196,9 @@ public sealed class DocumentService(SwSession session)
                 ctx.Documents.SetClass(target, DocClass.Adopted, "adopted (allowEdit)");
                 entry.BackupPath = backup;
             }
+            // S138: a read-only open is the server's own already, so there is nothing to adopt and it stays read-only.
+            if (allowEdit && entry.ReadOnly)
+                ctx.Warn($"allowEdit does not apply: '{entry.Title}' ({entry.Handle}) was opened with readOnly. {SwContext.ReadOnlyWayBack}");
             if (entry.TakeReopenedNote() is string reopened) ctx.Warn(reopened);
             int errors = ctx.ActivateDoc(target, entry.Title);
             var now = ctx.ActiveDocOrNull;
@@ -649,6 +652,9 @@ public sealed class DocumentService(SwSession session)
             if (entry.Class == DocClass.Foreign)
                 throw new SwException(ErrorCodes.NotOwned, OwnerWording.CloseRefused(info.Title, entry.ReopenedOutsideFrom),
                     OwnerWording.CloseHint(entry.ReopenedOutsideFrom));
+            // S137: CloseDoc of a document another one uses discards nothing, but takes its window and its save flag (its
+            // changes stay in memory, unflagged), so it is refused before anything is saved, discarded or closed.
+            if (Users(ctx, target) is { Count: > 0 } users) throw HeldOpen(ctx, target, users);
             // S251: a flag set only by a read of the server's or by the opening is named.
             string only = dirty && info.DirtyOnlyFrom is { } by ? $"Its save flag was set only by {by}, with no change on record since." : "";
             bool readOnlyDiscard = dirty && !save && !discard && entry.Class == DocClass.Owned && OpenService.SafeReadOnly(target);
@@ -700,8 +706,7 @@ public sealed class DocumentService(SwSession session)
             ctx.App.CloseDoc(title);
             var after = ctx.App.Documents();
             if (after.Any(d => ReferenceEquals(d, target)))
-                throw new SwException(ErrorCodes.VerifyFailed, $"'{title}' is still open after CloseDoc.",
-                    "A dialog may have interrupted the close; check dialog_list.");
+                throw StillOpen(ctx, target, title, save && dirty);
             var along = others.Where(o => !after.Any(a => ReferenceEquals(a, o.Doc))).Select(o => (o.Title, o.Fate)).ToList();
             if (SavePlan.AlsoClosed(along) is { } line) ctx.Warn(line);
             ctx.Documents.Remove(target);
@@ -722,6 +727,63 @@ public sealed class DocumentService(SwSession session)
                 NowActive = now is null ? null : ctx.Title(now),
             };
         }, RunOptions.Read(doc) with { DialogRules = [save ? DialogRules.SimulationSaveYes : DialogRules.SimulationSaveNo] }, ct);
+
+    /// <summary>
+    /// S137: the open documents that keep <paramref name="target"/> loaded: an assembly with it as a component at any level, a
+    /// drawing with a view of it or of such an assembly. Of these, the ones with a window of their own (not every subassembly
+    /// on the way); all of them when none has one. A suppressed component does not hold it.
+    /// </summary>
+    private static List<IModelDoc2> Users(SwContext ctx, IModelDoc2 target)
+    {
+        var users = new List<IModelDoc2>();
+        if (target.GetType() == (int)swDocumentTypes_e.swDocDRAWING) return users;
+        var others = ctx.App.Documents().Where(d => !ReferenceEquals(d, target)).ToList();
+        foreach (var d in others.Where(d => d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY))
+            if (((IAssemblyDoc)d).Components(false).Any(c => ReferenceEquals(Try(() => (object?)c.GetModelDoc2()), target)))
+                users.Add(d);
+        var used = new HashSet<object>(users, ReferenceEqualityComparer.Instance) { target };
+        foreach (var d in others.Where(d => d.GetType() == (int)swDocumentTypes_e.swDocDRAWING))
+            if (((IDrawingDoc)d).DrwViewsBySheet().SelectMany(s => s).Any(v => Try(() => (object?)v.ReferencedDocument) is { } m && used.Contains(m)))
+                users.Add(d);
+        var shown = users.Where(d => d.Visible).ToList();
+        return shown.Count > 0 ? shown : users;
+    }
+
+    /// <summary>S137 (and S187 f's adopted part): one wording for a close another open document prevents.</summary>
+    private static SwException HeldOpen(SwContext ctx, IModelDoc2 target, List<IModelDoc2> users)
+    {
+        string title = ctx.Title(target);
+        string it = users.Count == 1 ? "it" : "them";
+        bool theirs = users.Any(d => ctx.Documents.Track(d).Class == DocClass.Foreign);
+        string hint = target.Visible
+            ? $"Close {it} first, then doc_close this one."
+            : $"Close {it}: this one, with no window of its own, closes with {it}.";
+        if (theirs) hint += " The user's documents are theirs to close.";
+        return new SwException(ErrorCodes.InvalidArgument,
+            $"'{title}' was not closed: {UsedBy(ctx, users)}. Nothing was saved or discarded.", hint);
+    }
+
+    private static string UsedBy(SwContext ctx, List<IModelDoc2> users) =>
+        SavePlan.Names(users.Select(d =>
+        {
+            var e = ctx.Documents.Track(d);
+            return $"the {(e.Class == DocClass.Foreign ? "user's " : "")}{SwContext.TypeName(d.GetType())} '{ctx.Title(d)}' ({e.Handle})";
+        }).ToList()) + (users.Count == 1 ? " uses it" : " use it");
+
+    /// <summary>A document CloseDoc left open: a dialog that is up, else what references it (S137).</summary>
+    private static SwException StillOpen(SwContext ctx, IModelDoc2 target, string title, bool saved)
+    {
+        string message = $"'{title}' is still open after CloseDoc.";
+        if (ctx.Session.ListDialogs().Count > 0)
+            return new SwException(ErrorCodes.VerifyFailed, message, "A dialog may have interrupted the close; check dialog_list.");
+        var byPath = ByPath(ctx);
+        var users = ctx.App.Documents()
+            .Where(d => !ReferenceEquals(d, target) && References(d, byPath).Any(r => ReferenceEquals(r, target))).ToList();
+        if (users.Count > 0) message += $" {char.ToUpperInvariant(UsedBy(ctx, users)[0])}{UsedBy(ctx, users)[1..]}.";
+        message += saved ? " It was saved first." : " Unsaved changes in it may still be in memory though it reads as saved.";
+        return new SwException(ErrorCodes.VerifyFailed, message,
+            users.Count > 0 ? "Close what uses it first." : "doc_list shows what is open; no dialog is up.");
+    }
 
     // ------------------------------------------------------------------ helpers
 

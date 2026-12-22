@@ -188,8 +188,10 @@ public sealed class OpenService(SwSession session)
         if (config is not null && !string.Equals(cfg, config, StringComparison.OrdinalIgnoreCase))
             ctx.Warn($"'{entry.Title}' was already open in configuration '{cfg}'; it was not switched to '{config}'.");
         bool ro = SafeReadOnly(doc);
-        if (readOnly && !ro && entry.Class != DocClass.Foreign)
-            ctx.Warn($"'{entry.Title}' was already open for editing; readOnly was not applied.");
+        if (readOnly && !entry.ReadOnly) // S138: in each case, and whose it is
+            ctx.Warn(entry.Class == DocClass.Foreign
+                ? $"'{entry.Title}' was already open; readOnly was not applied: it is the user's document, which this server does not change anyway."
+                : $"'{entry.Title}' was already open; readOnly was not applied: it stays {entry.Access}, and this server can still change it.");
         var info = DocumentService.Info(ctx, doc);
         return new OpenResult
         {

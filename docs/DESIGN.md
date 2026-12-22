@@ -294,7 +294,8 @@ call. They come back in `warnings[]`.
 - **Close.** It closes by identity: it refuses when two open documents share the title, and it reports any other
   document that disappeared: how many were saved, were unchanged, or had changes not saved (the save flag and the file's size and
   time, read before the save and before the close). A dirty document needs `save:true` or `discard:true`. Foreign documents are never
-  closed. Of an adopted document `discard` drops the server's own changes only (S306): it is refused (`NOT_OWNED`) when the
+  closed. A part or subassembly an open assembly or drawing uses is refused before anything is saved, discarded or closed, naming
+  the users with a window of their own (S137). Of an adopted document `discard` drops the server's own changes only (S306): it is refused (`NOT_OWNED`) when the
   document is in a window the server did not open, or when unsaved changes were in it at the adoption or came since from
   someone else (its save flag and update stamp, followed over the server's calls; after a restart of the server what is
   unsaved is not known as its own). A property, colour, unit or name set by hand on top of an unsaved change of the server's

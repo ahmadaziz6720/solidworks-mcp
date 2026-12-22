@@ -5063,6 +5063,106 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_part_an_open_drawing_uses_is_not_closed_and_the_drawing_is_named()
+    {
+        // S137: doc_close {discard:true} was VERIFY_FAILED "still open after CloseDoc" with a dialog's hint and no dialog;
+        // CloseDoc had discarded nothing, only taken the part's window and save flag.
+        var cube = await CubeAsync("s137d");
+        var dr = await Docs.NewAsync("drawing", "mmgs", null, $"s137drw_{_tag}");
+        _asms.Add(dr.Document.Handle);
+        await new DrawingService(S).ViewsStandardAsync(cube.Path, ["front"], null, dr.Document.Handle);
+        await DepthAsync(cube.Doc, 24);
+        var ex = await Assert.ThrowsAsync<SwException>(() => Docs.CloseAsync(cube.Doc, save: false, discard: true));
+        Assert.Contains("the drawing '", ex.Message);
+        Assert.Contains($"s137drw_{_tag}", ex.Message);
+        Assert.Contains("Nothing was saved or discarded", ex.Message);
+        Assert.DoesNotContain("dialog", ex.Hint ?? "");
+        Assert.True((await LoadedAsync(cube.Path))!.Dirty);
+        await Docs.CloseAsync(dr.Document.Handle, save: false, discard: true);
+        Assert.True((await Docs.CloseAsync(cube.Doc, save: false, discard: true)).DiscardedChanges);
+        Assert.Null(await LoadedAsync(cube.Path));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_part_an_open_assembly_loads_is_not_closed_saved_or_discarded(bool save)
+    {
+        var cube = await CubeAsync("s137a");
+        string asm = await NewAssemblyAsync("s137asm");
+        await InsertAsync(asm, cube.Path, [0, 0, 0]);
+        await DepthAsync(cube.Doc, 24);
+        var was = File.GetLastWriteTimeUtc(cube.Path);
+        var ex = await Assert.ThrowsAsync<SwException>(() => Docs.CloseAsync(cube.Doc, save, discard: !save));
+        Assert.Contains($"the assembly 's137asm_{_tag}", ex.Message);
+        Assert.Contains("Nothing was saved or discarded", ex.Message);
+        Assert.DoesNotContain("dialog", ex.Hint ?? "");
+        Assert.Equal(was, File.GetLastWriteTimeUtc(cube.Path));
+        Assert.True((await LoadedAsync(cube.Path))!.Dirty);
+    }
+
+    [Fact]
+    public async Task A_nested_part_s_close_names_the_open_assembly_and_not_the_subassembly_on_the_way()
+    {
+        var cube = await CubeAsync("s137n");
+        string sub = await NewAssemblyAsync("s137sub");
+        await InsertAsync(sub, cube.Path, [0, 0, 0]);
+        string subFile = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s137sub_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        string top = await NewAssemblyAsync("s137top");
+        await InsertAsync(top, subFile, [0, 0, 0]);
+        string topFile = (await Docs.SaveAsync(top, "as", Path.Combine(_dir, $"s137top_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(top, save: false, discard: true);
+        foreach (string f in new[] { subFile, cube.Path })
+            if (await LoadedAsync(f) is { } d) await Docs.CloseAsync(d.Handle, save: false, discard: true);
+        top = (await new OpenService(S).OpenAsync(topFile, false, null)).Document.Handle;
+        _asms.Add(top);
+        foreach (string f in new[] { cube.Path, subFile })
+        {
+            string handle = (await LoadedAsync(f))!.Handle;
+            var ex = await Assert.ThrowsAsync<SwException>(() => Docs.CloseAsync(handle, save: false, discard: true));
+            Assert.Contains($"s137top_{_tag}", ex.Message);
+            Assert.DoesNotContain("the assembly 's137sub", ex.Message);
+            Assert.Contains("closes with", ex.Hint ?? "");
+        }
+    }
+
+    [Fact]
+    public async Task Activate_with_allowEdit_on_a_read_only_document_says_it_does_not_apply()
+    {
+        // S138: "Active and targeted.", access readOnly, and no word.
+        var cube = await CubeAsync("s138");
+        string copy = await CopyOfAsync(cube, "s138copy");
+        var ro = (await new OpenService(S).OpenAsync(copy, readOnly: true, null)).Document;
+        _asms.Add(ro.Handle);
+        var r = await Docs.ActivateAsync(ro.Handle, allowEdit: true);
+        Assert.Equal("readOnly", r.Document.Access);
+        Assert.Contains(r.Warnings ?? [], w => w.Contains("allowEdit does not apply") && w.Contains("without readOnly"));
+    }
+
+    [Fact]
+    public async Task Open_readOnly_of_a_part_an_assembly_loaded_says_it_was_not_applied_and_whose_it_is()
+    {
+        // S138, met again 2026-12-15: of a foreign one nothing said readOnly was not applied.
+        var cube = await CubeAsync("s138l");
+        string users = await CopyOfAsync(cube, "s138users", users: true);
+        string own = await CopyOfAsync(cube, "s138own");
+        string asm = await NewAssemblyAsync("s138asm");
+        try
+        {
+            await InsertAsync(asm, users, [0, 0, 0]);
+            await InsertAsync(asm, own, [40, 0, 0]);
+            var theirs = await new OpenService(S).OpenAsync(users, readOnly: true, null);
+            Assert.Equal("foreign", theirs.Document.Access);
+            Assert.Contains("the user's document", theirs.Message);
+            Assert.Contains(theirs.Warnings ?? [], w => w.Contains("readOnly was not applied"));
+            var mine = await new OpenService(S).OpenAsync(own, readOnly: true, null);
+            Assert.Equal("owned", mine.Document.Access);
+            Assert.Contains(mine.Warnings ?? [], w => w.Contains("readOnly was not applied") && w.Contains("owned"));
+        }
+        finally { await CloseWithPartsAsync(asm, users, own); }
+    }
+
+    [Fact]
     public async Task A_copy_the_server_saved_is_the_server_s_when_an_assembly_loads_it()
     {
         // S306 (S187 f): a part file written by doc_save {mode:"copy"}, never open under that path, inserted into an assembly the

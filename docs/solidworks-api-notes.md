@@ -62,6 +62,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - Closing a document that has **Simulation studies** shows a modal "Do you want to save Simulation data?" (Yes/No)
     dialog.
   - Closing a non-active document can switch the active document to an unexpected one.
+  - A part or subassembly an open assembly or drawing uses stays loaded (VERIFIED 2026-12-23 on 2023 SP3, S137): `CloseDoc`
+    takes its window and its save flag (`GetSaveFlag` false), discards nothing (the changes stay in memory) and marks the
+    assembly or drawing changed. No dialog, no error.
   - A damaged document raised `RPC_E_SERVERFAULT` from `CloseDoc` and `QuitDoc` while it was active (see §3 Patterns).
     `ClearSelection2` and `ClearUndoList` didn't help, but it closed once another document was active.
 - **Titles.** `GetTitle()` omits the extension when Explorer hides extensions. Drawing titles are `"<name> - Sheet1"`.

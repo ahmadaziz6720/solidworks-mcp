@@ -25,6 +25,9 @@ public enum DocAccess
 /// </summary>
 internal sealed class SwContext
 {
+    /// <summary>S98, S138: how a document opened with readOnly is changed all the same.</summary>
+    internal const string ReadOnlyWayBack = "To change it, doc_close it and doc_open it again without readOnly. doc_save mode 'copy' writes a copy as it is.";
+
     private IModelDoc2? _doc;
     private int? _stampAtBind; // writes: the document's update stamp when the operation started
     private Dictionary<string, List<string>>? _unboundAtBind; // writes: equations naming no existing dimension (S54)
@@ -127,7 +130,7 @@ internal sealed class SwContext
             if (entry.ReadOnly && !options.ReadOnlyOk)
                 throw new SwException(ErrorCodes.NotOwned,
                     $"'{entry.Title}' ({entry.Handle}) was opened with readOnly, so this server won't modify it.",
-                    "To change it, doc_close it and doc_open it again without readOnly. doc_save mode 'copy' writes a copy as it is.");
+                    ReadOnlyWayBack);
             CheckUserCommand();
             if (entry.Class != DocClass.Owned) _onlyOursAtBind = entry.OnlyServersChanges();
             if (doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
