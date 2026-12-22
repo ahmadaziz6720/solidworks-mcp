@@ -245,6 +245,8 @@ public sealed partial class MeasureService(SwSession session)
 
             var result = WithSelection(ctx, d, sel =>
             {
+                // S243: a face's axis is picked for each reading, and measured as a reference axis is; shown once for them all.
+                using var shown = FaceAxis.Show(d, ra, rb);
                 if (bodies && !part) return MeasureBodies(ctx, d, sel, ra, rb!, resolved); // S197 (b), S203
                 if (ra.Kind == EntityKind.Body || rb?.Kind == EntityKind.Body)
                     return NearestFace(ctx, d, sel, ra.Kind == EntityKind.Body ? rb! : ra, ra.Kind == EntityKind.Body ? ra : rb!, ra.Kind == EntityKind.Body, resolved);
@@ -257,7 +259,20 @@ public sealed partial class MeasureService(SwSession session)
     private static Resolved ResolveEntity(SwContext ctx, IModelDoc2 d, EntityRef r, string arg) =>
         EntityResolver.ParseKind(r.Type) == EntityKind.Body && r.Where is null
             ? ResolveBody(ctx, d, r, arg)
-            : EntityResolver.Resolve(ctx, d, r, arg, MeasureKinds);
+            : EntityResolver.ResolveOrFaceAxis(ctx, d, r, arg, MeasureKinds);
+
+    /// <summary>
+    /// What IModelDoc2.ClosestDistance takes for an entity: a plane's or an axis' own geometry, not its feature. A face's axis
+    /// is SOLIDWORKS' only while it is selected (cleared, the object is disconnected), so it is left selected; null if not got.
+    /// </summary>
+    private static object? ClosestOf(IModelDoc2 d, Resolved entity)
+    {
+        if (entity.Obj is FaceAxis) return entity.Select(d, false, 0) ? FaceAxis.Picked(d)?.Specific() : null;
+        return entity.Obj is IFeature f && f.Specific() is { } geometry ? geometry : entity.Obj;
+    }
+
+    private static SwException NotSelected(Resolved r) =>
+        new(ErrorCodes.FeatureFailed, $"Could not select {r.Label}.", r.Obj is FaceAxis ? AssemblyService.FaceAxisHint : null);
 
     /// <summary>
     /// S172: an entity and a body: the distance is the least over the body's faces, and the face is named, with Measure's
@@ -339,11 +354,11 @@ public sealed partial class MeasureService(SwSession session)
     /// </summary>
     private static (double Distance, Vec3 Delta)? Closest(IModelDoc2 d, Resolved entity, Resolved face)
     {
-        // S197 (b): a component's plane is read in its part's own coordinates here; Measure reads it where it stands.
-        if (entity is { Kind: EntityKind.Plane, Component: not null }) return null;
+        // S197 (b), S243: a component's plane, or the axis of its round face, is read in its part's own coordinates here; Measure reads it where it stands.
+        if (entity.Component is not null && (entity.Kind == EntityKind.Plane || entity.Obj is FaceAxis)) return null;
         try
         {
-            object from = entity.Obj is IFeature f && f.Specific() is { } geometry ? geometry : entity.Obj;
+            if (ClosestOf(d, entity) is not { } from) return null;
             double dist = d.ClosestDistance(from, face.Obj, out object a, out object b);
             var (p, q) = (ComArgs.Doubles(a), ComArgs.Doubles(b));
             if (!double.IsFinite(dist) || dist < 0 || p.Length < 3 || q.Length < 3) return null;
@@ -416,8 +431,8 @@ public sealed partial class MeasureService(SwSession session)
     private static MeasureResult MeasurePair(SwContext ctx, IModelDoc2 d, ISelectionMgr sel, Resolved ra, Resolved? rb, List<ResolvedInfo> resolved)
     {
         bool two = rb is not null;
-        if (!ra.Select(d, false, 0)) throw new SwException(ErrorCodes.FeatureFailed, $"Could not select {ra.Label}.");
-        if (rb is not null && !rb.Select(d, true, 0)) throw new SwException(ErrorCodes.FeatureFailed, $"Could not select {rb.Label}.");
+        if (!ra.Select(d, false, 0)) throw NotSelected(ra);
+        if (rb is not null && !rb.Select(d, true, 0)) throw NotSelected(rb);
         int n = sel.GetSelectedObjectCount2(-1);
         if (n != (two ? 2 : 1))
             throw new SwException(ErrorCodes.Internal, $"Selecting the {(two ? "two entities" : "entity")} gave {n} selected objects.");
@@ -525,7 +540,7 @@ public sealed partial class MeasureService(SwSession session)
     }
 
     /// <summary>
-    /// The axis of a cylindrical or conical face or a circular edge in the document's coordinates (a component's geometry
+    /// The axis of a cylindrical or conical face (or that axis itself) or a circular edge in the document's coordinates (a component's geometry
     /// reads in its part's space and is mapped through the component transform); null for anything else.
     /// </summary>
     private static (Vec3 P, Vec3 D)? AxisOf(Resolved r)
@@ -534,6 +549,7 @@ public sealed partial class MeasureService(SwSession session)
         {
             (Vec3 P, Vec3 D)? local = r.Obj switch
             {
+                FaceAxis x => (x.Mid, x.Dir),
                 IFace2 f when Topology.Describe(f) is { Surface: "cylinder" or "cone", AxisOrigin: Vec3 o, Axis: Vec3 a } => (o, a),
                 IEdge e when Topology.CurveKind(e.Curve()) == "circle" && Topology.Describe(e) is { Center: Vec3 c, Axis: Vec3 a } => (c, a),
                 _ => null,

@@ -26,12 +26,12 @@ public sealed class MeasureTools(SwSession session)
 
     [McpServerTool(Name = "model_measure", Title = "Measure", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Measure one entity or two: distance, normal and center distance, angle, dx/dy/dz, length, area, perimeter, " +
-                 "radius, diameter, point; only what applies (mm, mm², deg). Faces, edges, vertices, planes, axes, points, " +
-                 "sketch entities, e.g. a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type); a body (id, name or " +
+                 "radius, diameter, point; what applies (mm, mm², deg). Faces, edges, vertices, planes, axes, points, " +
+                 "sketch entities, a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type; axis: a round face's); a body (id, name or " +
                  "{type:'body',at}) against one: the least, nearestFace; {type:'component',name} against any.")]
     public async Task<string> ModelMeasure(
-        [Description("The entity to measure, or the first of two.")] EntityRef a,
-        [Description("The second entity (distance, angle).")] EntityRef? b = null,
+        [Description("The entity, or the first of two.")] EntityRef a,
+        [Description("The second (distance, angle).")] EntityRef? b = null,
         [Description(DocDescription)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.MeasureAsync(doc, a, b, cancellationToken));

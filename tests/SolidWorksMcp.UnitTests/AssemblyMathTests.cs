@@ -498,6 +498,24 @@ public class AssemblyMateIntentTests
     }
 
     [Fact]
+    public void A_line_s_distance_from_a_plane_is_checked_and_has_a_side()
+    {
+        // S243: read "not checked" for an axis and a plane, whatever the mate had done.
+        AsmGeo Axis(double x, Vec3 dir) => new('l', new Vec3(x, 0.3, 0.2), dir, 0, "axis");
+        var plane = Plane(Vec3.Zero, Vec3.UnitX);
+        var (ok, checks) = Run("distance", Axis(0.012, Vec3.UnitY), plane, d: 0.012);
+        Assert.Empty(ok);
+        Assert.Contains("line 12 mm from the plane", checks);
+        Assert.Contains(Run("distance", plane, Axis(0.017, Vec3.UnitY), d: 0.012).Problems, p => p.Contains("17"));
+        Assert.Contains(Run("distance", Axis(0.012, new Vec3(1, 1, 0).Normalized()), plane, d: 0.012).Problems, p => p.Contains("not parallel"));
+        Assert.Contains(AsmMateIntent.Range("distance", Axis(0.017, Vec3.UnitY), plane, 0.005, 0.015, []), p => p.Contains("outside the limits"));
+        Assert.True(AsmMateIntent.Side(Axis(0.03, Vec3.UnitY), plane, Axis(-0.012, Vec3.UnitY), plane, "a", "b")!.Value.Crossed);
+        Assert.False(AsmMateIntent.Side(Axis(-0.03, Vec3.UnitY), plane, Axis(-0.012, Vec3.UnitY), plane, "a", "b")!.Value.Crossed);
+        // Before the mate the line crossed the plane: it was on neither side.
+        Assert.False(AsmMateIntent.Side(Axis(0.03, new Vec3(1, 1, 0).Normalized()), plane, Axis(-0.012, Vec3.UnitY), plane, "a", "b")!.Value.Crossed);
+    }
+
+    [Fact]
     public void Limit_mates_hold_the_distance_or_angle_between_their_limits()
     {
         var a = Plane(new Vec3(-0.02, 0, 0), Vec3.UnitX);

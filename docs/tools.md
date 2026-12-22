@@ -246,12 +246,12 @@ Mass properties of the part or assembly, or of one body: mass (kg), volume (mm³
 
 ### `model_measure` — Measure (read-only, idempotent)
 
-Measure one entity or two: distance, normal and center distance, angle, dx/dy/dz, length, area, perimeter, radius, diameter, point; only what applies (mm, mm², deg). Faces, edges, vertices, planes, axes, points, sketch entities, e.g. a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type); a body (id, name or {type:'body',at}) against one: the least, nearestFace; {type:'component',name} against any.
+Measure one entity or two: distance, normal and center distance, angle, dx/dy/dz, length, area, perimeter, radius, diameter, point; what applies (mm, mm², deg). Faces, edges, vertices, planes, axes, points, sketch entities, a:{type:'face', at:[0,20,0]}, b:{name:'top'} ('at' needs a type; axis: a round face's); a body (id, name or {type:'body',at}) against one: the least, nearestFace; {type:'component',name} against any.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `a` | object | yes | The entity to measure, or the first of two. |
-| `b` | object |  | The second entity (distance, angle). |
+| `a` | object | yes | The entity, or the first of two. |
+| `b` | object |  | The second (distance, angle). |
 | `doc` | string |  | Document (handle, title or path); default: the target document. |
 
 ### `model_review` — Design review (read-only, idempotent)
@@ -1498,7 +1498,7 @@ Interference / collision detection between components (SOLIDWORKS Interference D
 
 ### `asm_mate_add` — Add mate
 
-Mate components. a, b are in different components: planes {component:'base-1', name:'top'}; faces {component:'pin-1', at:[x,y,z]} in that part's mm (type edge|vertex for those); lock: {name:'base-1'}. Also limit distance/angle, symmetric (plane; one component too), width (a, b width faces; c, d tab faces), hinge (a, b round; c, d planar), gear (ratio), rack_pinion (pitchMm; a = the rack's straight edge). Verified: no errors, solved geometry (gear/rack: numbers), else undone.
+Mate components. a, b of different components: planes {component:'base-1', name:'top'}; faces {component:'pin-1', at:[x,y,z]} in that part's mm (type edge|vertex for those, axis: a round face's); lock: {name:'base-1'}. Also limit distance/angle, symmetric (plane; one component too), width (a, b width faces; c, d tab faces), hinge (a, b round; c, d planar), gear (ratio), rack_pinion (pitchMm; a = rack's straight edge). Verified: no errors, geometry (gear/rack: numbers), else undone.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

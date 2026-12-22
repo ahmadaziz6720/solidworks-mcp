@@ -588,6 +588,12 @@ internal static class AsmMateIntent
                     Within(problems, checks, Math.Abs(AsmMath.PointToPlane(x.P, x.D, y.P)), distance, "the point is", "from the plane", $"point {Mm(distance)} mm from the plane");
                 else if (Pick(a, b, IsPoint, IsPoint, out x, out y))
                     Within(problems, checks, x.P.DistanceTo(y.P), distance, "the points are", "apart", $"points {Mm(distance)} mm apart");
+                else if (Pick(a, b, IsPlane, IsLine, out x, out y))
+                {
+                    double tilt = Math.Abs(x.D.Dot(y.D));
+                    if (tilt > AngTol) problems.Add($"the line is not parallel to the plane ({Deg(Math.Asin(Math.Min(1, tilt)))}°), so no distance applies");
+                    else Within(problems, checks, Math.Abs(AsmMath.PointToPlane(x.P, x.D, y.P)), distance, "the line is", "from the plane", $"line {Mm(distance)} mm from the plane");
+                }
                 else if (Pick(a, b, IsLine, IsLine, out x, out y) && AsmMath.LineAngle(x.D, y.D) <= AngTol)
                     Within(problems, checks, AsmMath.PointToLine(x.P, x.D, y.P), distance, "the lines are", "apart", $"lines {Mm(distance)} mm apart");
                 else if (Pick(a, b, IsPoint, IsLine, out x, out y))
@@ -614,7 +620,7 @@ internal static class AsmMateIntent
 
     /// <summary>
     /// The side a distance mate put <paramref name="a1"/> on (S50): its signed offset along the normal of the plane
-    /// <paramref name="b1"/> (a plane or a point of a; or, with b a point and a a plane, b's offset along a's normal), as a
+    /// <paramref name="b1"/> (a plane, a point or a line parallel to it of a; or, with b one of those and a a plane, b's offset along a's normal), as a
     /// check line; and a warning when that sign is not the one before the mate (<paramref name="a0"/>, <paramref name="b0"/>):
     /// the component crossed to the other side. With <paramref name="flip"/> asked the crossing is what was asked, and
     /// the warning says so rather than read as a fault (S83). Crossed: it changed sides (S191: then made again flipped when
@@ -623,9 +629,11 @@ internal static class AsmMateIntent
     public static (string Line, string? Warning, bool Crossed)? Side(AsmGeo a0, AsmGeo b0, AsmGeo a1, AsmGeo b1, string aLabel,
         string bLabel, bool flip = false)
     {
+        // A line has a side only while it is parallel to the plane (S243).
+        static bool Beside(AsmGeo g, AsmGeo plane) => IsPoint(g) || (IsLine(g) && Math.Abs(g.D.Dot(plane.D)) <= AngTol);
         double? Offset(AsmGeo a, AsmGeo b) =>
-            IsPlane(b) && (IsPlane(a) || IsPoint(a)) ? AsmMath.PointToPlane(b.P, b.D, a.P)
-            : IsPlane(a) && IsPoint(b) ? AsmMath.PointToPlane(a.P, a.D, b.P) : null;
+            IsPlane(b) && (IsPlane(a) || Beside(a, b)) ? AsmMath.PointToPlane(b.P, b.D, a.P)
+            : IsPlane(a) && Beside(b, a) ? AsmMath.PointToPlane(a.P, a.D, b.P) : null;
         if (Offset(a1, b1) is not double now) return null;
         bool alongB = IsPlane(b1);
         string what = alongB ? $"{aLabel} at {Mm(now)} mm along the normal of {bLabel} [{Dir(b1.D)}]"
@@ -677,6 +685,7 @@ internal static class AsmMateIntent
         if (Pick(a, b, IsPlane, IsPlane, out x, out y))
             return AsmMath.LineAngle(x.D, y.D) <= AngTol ? Math.Abs(AsmMath.PointToPlane(x.P, x.D, y.P)) : null;
         if (Pick(a, b, IsPlane, IsPoint, out x, out y)) return Math.Abs(AsmMath.PointToPlane(x.P, x.D, y.P));
+        if (Pick(a, b, IsPlane, IsLine, out x, out y)) return Math.Abs(x.D.Dot(y.D)) <= AngTol ? Math.Abs(AsmMath.PointToPlane(x.P, x.D, y.P)) : null;
         if (Pick(a, b, IsPoint, IsPoint, out x, out y)) return x.P.DistanceTo(y.P);
         if (Pick(a, b, IsLine, IsLine, out x, out y)) return AsmMath.LineAngle(x.D, y.D) <= AngTol ? AsmMath.PointToLine(x.P, x.D, y.P) : null;
         if (Pick(a, b, IsPoint, IsLine, out x, out y)) return AsmMath.PointToLine(y.P, y.D, x.P);

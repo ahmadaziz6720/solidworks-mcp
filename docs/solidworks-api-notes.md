@@ -645,6 +645,15 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - Component plane names: `"Front Plane@part-1@Assem1"`. A component inside a subassembly: the form
     `IComponent2.GetSelectByIDString()` gives, `"Top Plane@sub-1@Assem1/part-1@sub"`; `"Top Plane@sub-1/part-1@Assem1"`
     (its `Name2`) returns false and yet selects the plane. VERIFIED (2023 SP3).
+  - A round face's axis (its temporary axis), VERIFIED on 2023 SP3. The face itself gives no coincident or parallel mate with a
+    plane, a limit distance to its wall, and a cone no distance; the axis takes them all. It is picked by
+    `SelectByID2("", "AXIS", x, y, z)` at a point on it, only while `swDisplayTemporaryAxes` is on and
+    `swViewDisplayHideAllTypes` off (neither marks the document changed); `SelectByRay` picks none. The object is an
+    `IFeature` with no name, its `IRefAxis` in the part's coordinates; it is disconnected once deselected or hidden, the
+    selection staying when hidden. The pick goes through the view: of two axes on one line it gives either. Picked in the
+    part's own document and mapped (`IComponent2.GetCorresponding`) it is the component's; a part loaded only as a component
+    has no view until `Visible` was set true once. `AddMate5` takes it, limits included (its upper and lower values);
+    `CreateMate` refuses it (status "can't take this mate"). `ClosestDistance` reads a component's in the part's coordinates.
 - **Mate dimensions** (`"D1@Distance1"`) can be driven through `IParameter`.
 - **Advanced and mechanical mates** (VERIFIED 2026-10-23). Select the entities, then `IAssemblyDoc.CreateMateData(type)`,
   put the selected objects into the data and `IAssemblyDoc.CreateMate(data)`:

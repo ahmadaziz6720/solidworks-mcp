@@ -40,6 +40,11 @@ internal sealed class Resolved
         var sm = doc.Sel();
         var data = sm.CreateSelectData();
         data.Mark = mark;
+        if (Obj is FaceAxis axis)
+        {
+            using var shown = FaceAxis.Show(doc, this);
+            return axis.Select(doc, Component, append, mark);
+        }
         return Obj switch
         {
             IFeature f => f.Select2(append, mark),
@@ -84,6 +89,15 @@ internal static class EntityResolver
                 "Narrow the query or pass one id.");
         return all[0];
     }
+
+    /// <summary>
+    /// S243: as <see cref="Resolve"/>, and {type:'axis', at} is the axis of the cylindrical or conical face at the point (its
+    /// object a <see cref="FaceAxis"/>). A reference axis is still taken by its name, never by a point.
+    /// </summary>
+    public static Resolved ResolveOrFaceAxis(SwContext ctx, IModelDoc2 doc, EntityRef? r, string argName, params EntityKind[] allowed) =>
+        r is { At: not null, Where: null } && string.IsNullOrWhiteSpace(r.Id) && ParseKind(r.Type) == EntityKind.Axis
+            ? ByPoint(ctx, doc, r, argName, allowed, axis: true)
+            : Resolve(ctx, doc, r, argName, allowed);
 
     /// <summary>Resolves a list of references (a 'where' reference may expand to several entities).</summary>
     public static List<Resolved> ResolveAll(SwContext ctx, IModelDoc2 doc, IEnumerable<EntityRef>? refs, string argName,
@@ -222,11 +236,11 @@ internal static class EntityResolver
 
     private sealed record Hit(object Obj, double Dist, Vec3 LocalClosest, BodyScope Scope);
 
-    private static Resolved ByPoint(SwContext ctx, IModelDoc2 doc, EntityRef r, string argName, EntityKind[] allowed)
+    private static Resolved ByPoint(SwContext ctx, IModelDoc2 doc, EntityRef r, string argName, EntityKind[] allowed, bool axis = false)
     {
         // Only faces, edges, vertices and sketch points can be found by point: infer the type from what the parameter allows.
         var byPoint = allowed.Where(a => a is EntityKind.Face or EntityKind.Edge or EntityKind.Vertex or EntityKind.SketchPoint).ToArray();
-        var kind = ParseKind(r.Type)
+        var kind = (axis ? EntityKind.Face : ParseKind(r.Type))
                    ?? (InSketch(r) && r.At is { Length: 2 } ? EntityKind.SketchPoint : (EntityKind?)null)
                    ?? (byPoint.Length == 1 ? byPoint[0] : (EntityKind?)null)
                    ?? throw SwException.InvalidArgument($"'{argName}': 'at' needs a 'type' ({OrList(byPoint.Length > 0 ? byPoint.Select(KindName) : ["face", "edge", "vertex"])}) here.");
@@ -273,8 +287,19 @@ internal static class EntityResolver
         if (hits.Count == 0)
             throw new SwException(ErrorCodes.EntityNotFound, $"No {KindName(kind)} within {Units.Mm(loose)} mm of {where}.",
                 (partSpace && scopes.Count > 0 ? PointFrame.Missed("at", world, r.Component!, scopes[0].ToLocal) + " " : "") +
-                $"Use {(kind == EntityKind.Face ? "face_list" : kind == EntityKind.Edge ? "edge_list" : "vertex_list")} for ids and pick points.");
+                (axis ? AxisHint : $"Use {(kind == EntityKind.Face ? "face_list" : kind == EntityKind.Edge ? "edge_list" : "vertex_list")} for ids and pick points."));
 
+        if (axis)
+        {
+            // At a rim the flat face touches the point too: the round one is meant. Halves of one hole have one axis.
+            var round = hits.Where(h => h.Dist <= Math.Max(tol, hits[0].Dist)).Select(h => (Hit: h, Axis: FaceAxis.Of(ctx.App, (IFace2)h.Obj)))
+                .Where(x => x.Axis is not null).ToList();
+            if (round.Count == 0)
+                throw new SwException(ErrorCodes.InvalidArgument, $"'{argName}': the face at {where}, {Candidate(ctx, doc, kind, hits[0], partSpace)}, is " +
+                    $"a {Topology.SurfaceKind(((IFace2)hits[0].Obj).Surface())}, not a cylinder or a cone: it has no axis.", AxisHint);
+            var one = round.Where((x, i) => !round.Take(i).Any(y => ReferenceEquals(y.Hit.Scope, x.Hit.Scope) && y.Axis!.SameLine(x.Axis!))).Select(x => x.Hit).ToList();
+            hits = [.. one, .. hits.Where(h => h.Dist > tol && h.Dist > hits[0].Dist)];
+        }
         var best = hits[0];
         double eps = Math.Max(1e-9, 1e-3 * tol);
         var tied = hits.Where(h => h.Dist <= best.Dist + eps).ToList();
@@ -312,12 +337,23 @@ internal static class EntityResolver
         string id = ctx.Entities.IdFor(doc, best.Obj, Prefix(kind), KindName(kind),
             best.Obj switch { IFace2 f => Topology.SurfaceKind(f.Surface()), IEdge e => Topology.CurveKind(e.Curve()), _ => null },
             best.LocalClosest);
+        if (axis)
+        {
+            var line = FaceAxis.Of(ctx.App, (IFace2)best.Obj)!;
+            return new Resolved
+            {
+                Obj = line, Kind = EntityKind.Axis, Label = $"axis of face {id}",
+                Pick = best.Scope.ToWorld.ApplyPoint(line.Mid), Component = best.Scope.Component,
+            };
+        }
         return new Resolved
         {
             Obj = best.Obj, Kind = kind, Id = id, Label = $"{KindName(kind)} {id}",
             Pick = best.Scope.ToWorld.ApplyPoint(best.LocalClosest), Distance = best.Dist, Component = best.Scope.Component,
         };
     }
+
+    private const string AxisHint = "Give a point on the wall of the hole or shaft (its centre is not on it); a reference axis goes by its name: {name:'Axis1'}.";
 
     /// <summary>A candidate with its pick point, in the frame the reference's own point was given in (S178).</summary>
     private static string Candidate(SwContext ctx, IModelDoc2 doc, EntityKind kind, Hit h, bool partSpace)

@@ -759,6 +759,15 @@ public sealed partial class AssemblyService(SwSession session)
         MateRef? mc = q.C is null ? null : ResolveMateRef(ctx, d, asm, q.C, "c", false);
         MateRef? md = q.D is null ? null : ResolveMateRef(ctx, d, asm, q.D, "d", false);
         MateRef? mp = q.Plane is null ? null : ResolveMateRef(ctx, d, asm, q.Plane, "plane", false);
+        bool byData = AsmParse.ByData(typeName, spec.Limits);
+        bool axisLimits = false;
+        if (byData && new[] { a, b, mc, md, mp }.Any(x => x?.R.Obj is FaceAxis))
+        {
+            // S243: CreateMate takes no face's axis (VERIFIED: "entities that can't take this mate"). AddMate5 makes the limit
+            // mates of one; the other types run on the axis of a round face when given the face.
+            if (spec.Limits) (byData, axisLimits) = (false, true);
+            else (a, b, mc, md) = (ByFace(a)!, ByFace(b)!, ByFace(mc), ByFace(md));
+        }
         if (SameEntity(a, b)) throw SwException.InvalidArgument($"'a' and 'b' are the same entity ({a.Label}).");
         if (typeName == "width")
         {
@@ -800,7 +809,6 @@ public sealed partial class AssemblyService(SwSession session)
         if (mc is not null) refs.Add((mc, "c"));
         if (md is not null) refs.Add((md, "d"));
         if (mp is not null) refs.Add((mp, "plane"));
-        bool byData = AsmParse.ByData(typeName, spec.Limits);
         string label = $"{(spec.Limits ? "limit " : "")}{typeName} mate between {a.Label} and {b.Label}" +
                        (mc is not null ? $" ({mc.Label}, {md!.Label})" : "") + (mp is not null ? $" about {mp.Label}" : "");
 
@@ -823,6 +831,7 @@ public sealed partial class AssemblyService(SwSession session)
             string? alignNote = null;
             try
             {
+                using var shown = FaceAxis.Show(d, [.. refs.Select(x => x.R.R)]); // once for them all (S243)
                 foreach (var (r, arg) in refs) SelectForMate(ctx, d, r, refs[0].R != r, arg);
                 var sm = d.Sel();
                 int selected = sm.GetSelectedObjectCount2(-1);
@@ -836,7 +845,8 @@ public sealed partial class AssemblyService(SwSession session)
                 }
                 else
                 {
-                    api = asm.AddMate5(type, align, flip, spec.Dist, spec.Dist, spec.Dist, 0, 0, spec.Ang, spec.Ang, spec.Ang, false, false, 0, out status);
+                    var (maxD, minD, maxA, minA) = axisLimits ? (spec.MaxD, spec.MinD, spec.MaxA, spec.MinA) : (spec.Dist, spec.Dist, spec.Ang, spec.Ang);
+                    api = asm.AddMate5(type, align, flip, spec.Dist, maxD, minD, 0, 0, spec.Ang, maxA, minA, false, false, 0, out status);
                 }
             }
             finally
@@ -2939,7 +2949,7 @@ public sealed partial class AssemblyService(SwSession session)
         }
         // 'at' alone means a face (the usual mate entity); type edge or vertex picks those.
         var rr = r.At is not null && r.Type is null && r.Id is null && r.Where is null ? Copy(r, type: "face") : r;
-        var resolved = EntityResolver.Resolve(ctx, d, rr, arg, MateKinds);
+        var resolved = EntityResolver.ResolveOrFaceAxis(ctx, d, rr, arg, MateKinds);
         // What was found says its component first: a query's 'component' may be the subassembly that holds it (S220).
         IComponent2? owner = resolved.Component
             ?? (r.Component is not null ? EntityResolver.Component(asm, r.Component)
@@ -2947,6 +2957,14 @@ public sealed partial class AssemblyService(SwSession session)
         if (owner is not null && IsRootComponent(owner)) owner = null;
         string label = owner is null || resolved.Label.Contains(" of ", StringComparison.Ordinal) ? resolved.Label : $"{resolved.Label} of {owner.Name2}";
         return new MateRef(resolved, owner, LocalGeo(resolved, owner), label);
+    }
+
+    /// <summary>A mate entity given as a face's axis, as that face (S243); any other as it is.</summary>
+    private static MateRef? ByFace(MateRef? m)
+    {
+        if (m?.R.Obj is not FaceAxis x) return m;
+        var face = new Resolved { Obj = x.Face, Kind = m.R.Kind, Label = m.R.Label, Pick = m.R.Pick, Component = m.R.Component };
+        return m with { R = face, Local = LocalGeo(face, m.Comp) };
     }
 
     private static bool SameEntity(MateRef a, MateRef b)
@@ -2969,6 +2987,8 @@ public sealed partial class AssemblyService(SwSession session)
         {
             switch (r.Obj)
             {
+                case FaceAxis x:
+                    return new AsmGeo('l', x.Mid, x.Dir, 0, "axis");
                 case IFace2 f:
                 {
                     var g = Topology.Describe(f);
@@ -3090,9 +3110,17 @@ public sealed partial class AssemblyService(SwSession session)
                 $"{string.Join(", ", ids.Select(x => $"'{x}'"))} (EXTSKETCHPOINT) selected nothing.");
         }
         if (m.R.Select(d, append, mark) && Added()) return;
+        if (m.R.Obj is FaceAxis)
+        {
+            Undo();
+            throw new SwException(ErrorCodes.FeatureFailed, $"Could not select '{arg}' ({m.Label}) for the mate.", FaceAxisHint);
+        }
         throw new SwException(ErrorCodes.FeatureFailed, $"Could not select '{arg}' ({m.Label}) for the mate.",
             "Use a plane ({component:'part-1', name:'top'}) or a face picked in that part's coordinates ({component:'part-1', at:[x,y,z]}).");
     }
+
+    /// <summary>S243: what to do when the axis of a face could not be picked.</summary>
+    internal const string FaceAxisHint = "Add a reference axis on that face to the part (ref_axis kind 'cylinder') and give its name.";
 
     /// <summary>
     /// SelectByID2 names of a component's feature: "Front Plane@part-1@Assem1" (VERIFIED form), then GetSelectByIDString's form,

@@ -131,12 +131,12 @@ public sealed partial class MeasureService
 
     /// <summary>
     /// From an entity to a body. A component's plane reads in its part's own coordinates there (VERIFIED: 0 for a plane 55
-    /// away; its axes, points and coordinate systems read right), so the body is copied into that part's space for it.
+    /// away; its axes, points and coordinate systems read right), and so does the axis of its round face (S243), so the body is copied into that part's space for it.
     /// </summary>
     private static Near? ReadEntity(SwContext ctx, IModelDoc2 d, Resolved entity, PlacedBody b)
     {
-        object from = entity.Obj is IFeature f && f.Specific() is { } geometry ? geometry : entity.Obj;
-        if (entity is not { Kind: EntityKind.Plane, Component: IComponent2 owner })
+        if (ClosestOf(d, entity) is not { } from) return null;
+        if (entity is not { Component: IComponent2 owner } || !(entity.Kind == EntityKind.Plane || entity.Obj is FaceAxis))
             return ReadClosest(d, from, b.Body) is { } n && LiesOn(entity, n.P) ? n : null;
         var toDoc = new Xform(owner.AsmXformData());
         return Moved(ctx, b.Body, b.ToDoc, toDoc.Inverse()) is { } copy && ReadClosest(d, from, copy) is { } m

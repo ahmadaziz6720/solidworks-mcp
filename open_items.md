@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241 to S246, S250, S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S244 to S246, S250, S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1525,8 +1525,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-22 on the owner's word ("pindah sesi"): this session stops at S233, whose subagent the usage limit cut off; S183, S178, S220, S255 and S232 were done in it. The next session goes on from S233, SOLIDWORKS restarted first: it holds four test documents of S233's probe (`s233*`, in the temp folder, two of them dirty) and 5.5 GB private; none is the owner's. Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are. `run-1127\tick.py` and `run-1127\next.py`, run from the repo, tick a step and start the next one (`next.py` writes the date 2026-12-22: change it)
 - [x] S233: committed (the fault not reproduced in about 26 arrangements over two sessions, its cause unknown; the stale warning now also names closing and reopening the parent, which cleared it on 2026-12-19; no false warning for a suppressed instance; the stash run-1127-S233 no longer needed, left; no tool description changed; default model, second subagent 167k tokens, 28 min, 41 calls; 6022abc)
 - [x] S210 (b) and (d): committed ((d) each overlapping pair has its box from the overlap body's extremes, the frame named once, a pair that only touches its center alone; (b) not reproduced, touching pairs across a subassembly's boundary are listed, a guard test kept; the item moved whole; no tool description changed; default model, 176k tokens, 15.5 min, 28 calls; f0d22c1)
-- [x] S254: committed (not the alignment: CreateMate makes no symmetric mate of a reference plane in any; made on faces, changed to the planes, solved from where the parts stood; closest tries the other alignment once and says so, a given one never swapped; two entities of one component taken; a component with no planar face still refused; the other live tests that add mates left to the group's run; asm_mate_add's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 31 min, 61 calls)
-- [ ] S243: committed
+- [x] S254: committed (not the alignment: CreateMate makes no symmetric mate of a reference plane in any; made on faces, changed to the planes, solved from where the parts stood; closest tries the other alignment once and says so, a given one never swapped; two entities of one component taken; a component with no planar face still refused; the other live tests that add mates left to the group's run; asm_mate_add's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 31 min, 61 calls; f2f6f33)
+- [x] S243: committed (SOLIDWORKS' temporary axis, picked by a point on the wall and read back; in the part's own document where two axes lie on one line, given a window for that moment when it has none; asm_mate_add and model_measure only; a face not round refused, naming the wall and the reference axis by name; limit mates of an axis by AddMate5; made stricter: a distance mate of a line or axis and a plane is checked and keeps its side; not covered by a test: a part inside a subassembly, a cut made in the assembly; the other live tests that add mates left to the group's run; both descriptions changed, paid for in themselves, docs/tools.md updated; default model, 337k tokens, 33 min, 79 calls)
 - [ ] S259: probed
 - [ ] S244: committed
 - [ ] S186 (a) and (b): committed
@@ -4370,19 +4370,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S243 - A cylindrical face's axis cannot be a mate entity: `type:"axis"` with `at` is refused - OPEN 2026-12-18
-
-Sorted out of the entry of 2026-12-12 ("a printed part of 12 features with arcs", point 4),
-build `20261130-090728`. `asm_mate_add` with `{component, type:"axis", at:[...]}` on a hole's
-face: "'at' works for face, edge, vertex and sketch_point; use 'name' for axis". A reference
-axis per hole was added to the part, four calls.
-
-Proposed: `type:"axis"` with `at` on a cylinder or a cone resolves to its axis. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S244 - `asm_structure {kind:"form"}` fails its check and leaves the parts in an unsaved virtual subassembly - OPEN 2026-12-18
 
 Sorted out of the entry of 2026-12-13 (4), point 4, build `20261130-090728`. `form` of four
@@ -5924,4 +5911,57 @@ Decided 2026-12-22 by the run, not the owner: two entities of one component are 
 they are not, because SOLIDWORKS takes them and that hint would have been false.
 Decided 2026-12-22 by the run, not the owner: the other alignment is tried only for `closest` and only on this way
 through faces, because `closest` on faces was right in every case probed and a given alignment is the caller's.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S243 - A cylindrical face's axis cannot be a mate entity: `type:"axis"` with `at` is refused - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entry of 2026-12-12 ("a printed part of 12 features with arcs", point 4),
+build `20261130-090728`. `asm_mate_add` with `{component, type:"axis", at:[...]}` on a hole's
+face: "'at' works for face, edge, vertex and sketch_point; use 'name' for axis". A reference
+axis per hole was added to the part, four calls.
+
+Proposed: `type:"axis"` with `at` on a cylinder or a cone resolves to its axis. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-22, 2023 SP3 (a hole's face beside a reference axis on it, then the API calls alone): giving the face
+in the axis' place would not do. The face takes a distance to a plane, and it is the axis' distance; but no
+coincident or parallel mate with a plane, a limit distance to its wall, and a cone no distance at all. The reference
+axis takes them all. A measure of the face is to its wall (68 where the axis reads 73). So the entity is SOLIDWORKS'
+own temporary axis: picked by a point on it, only while temporary axes are shown, through the view.
+Cause: `at` resolved faces, edges, vertices and sketch points only.
+Fix: in `asm_mate_add` and `model_measure`, `{type:"axis", at}` with or without `component` finds the cylindrical or
+conical face at the point and takes its axis (`resolved` says "axis of face F3", type `axis`). At a rim, where a flat
+face touches the point too, the round one is meant. Temporary axes are shown for the call and hidden again, which
+leaves the document unmarked. What the pick took is read back, its line and its component: with two parts on one line
+a pick in the assembly gives either, so it is then made in the part's own document, given a window for that moment
+when it has none. Limit mates of an axis go through `AddMate5`, as `CreateMate` refuses a temporary axis; symmetric,
+width, hinge, gear and rack mates are given the round face, as before. A distance mate of an axis or line and a plane,
+a reference axis too, is now checked ("line 12 mm from the plane"; it read "not checked") and keeps its side as planes
+do (S191). A face that is not round: "the face at ... is a plane, not a cylinder or a cone: it has no axis"; that and
+a point on no wall (a hole's centre) name the wall and the reference axis by name. Other tools that take an axis
+refuse `at` as before. `docs/solidworks-api-notes.md` says how the temporary axis behaves. The descriptions of
+`asm_mate_add` and `model_measure` name the form, paid for by trimming in the two.
+Test before: `AssemblyLiveTests.A_distance_mate_takes_a_hole_s_axis_by_a_point_on_its_wall` (new): "'a': 'at' works for
+face, edge, vertex and sketch_point; use 'name' for axis."
+Tests after: it and three more new ones, 4/4 (`The_axis_of_a_round_face_takes_the_mates_the_face_does_not`, a cylinder
+and a cone, limits, two components at one place, the refusals; `..._is_measured_as_a_reference_axis_on_it_is`, against
+the reference axis' own readings; `The_axis_of_one_of_two_small_holes_close_together_is_the_one_asked`); 12 more live
+tests that add mates, S254's among them, and 14 that measure, 26/26; unit tests 566/566 (one new: a line's distance
+from a plane and its side); `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB); the catalog test 1/1. Not run:
+the other live tests that add mates.
+Not covered by a test: the axis of a part inside a subassembly, and of a cut made in the assembly. `{id, type:"axis"}`
+still gives the face, as before.
+Made stricter: a distance mate of a line or an axis and a plane that ends at another distance is refused, where it
+passed unchecked.
+Decided 2026-12-22 by the run, not the owner: by a point the round face's axis is taken, never a reference axis, which
+goes by its name as before (`at` never found one); where one lies on the same line SOLIDWORKS' pick may give either,
+and they are one line. Because a point on a wall names a face without doubt, and a search for axes near a point would
+be a new way to be ambiguous.
+Decided 2026-12-22 by the run, not the owner: the temporary axis itself, not the face under another name, because the
+face gives a wrong limit distance and refuses mates the axis takes.
+Decided 2026-12-22 by the run, not the owner: a part with no window is shown for the pick rather than the other
+component hidden, because hiding marks the assembly changed, even in a measure.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -2256,6 +2256,180 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_distance_mate_takes_a_hole_s_axis_by_a_point_on_its_wall()
+    {
+        // S243: {component, type:"axis", at} was refused: "'at' works for face, edge, vertex and sketch_point; use 'name' for axis".
+        var plate = await PlateAsync("axis_plate");
+        string asm = await NewAssemblyAsync("asm_axis_at");
+        string p = (await InsertAsync(asm, plate.Path, [50, 7, 3], fixedState: false)).Component.Name;
+        // The bore runs along y through the plate's origin; 12 mm is to its axis, not to its wall (r 5).
+        var m = await Mate(asm, "distance", new EntityRef { Component = p, Type = "axis", At = [5, 5, 0] }, new EntityRef { Name = "right" }, distanceMm: 12);
+        AssertPoint([12, 7, 3], m.Components.Single(c => c.Name == p).OriginMm);
+        Assert.Contains(m.Verified, v => v.Contains("line 12 mm from the plane"));
+        Assert.Equal("axis", m.Resolved!.Single(r => r.Input == "a").Type);
+        Assert.Single(m.Mate.Entities, x => x.Component == p);
+        // The other side is kept too (S191): the axis at -30 goes to -12.
+        await new FeatureManagementService(S).DeleteAsync(asm, [m.Mate.Name]);
+        await Move(new AsmMoveRequest { Doc = asm, Component = p, TranslateMm = [-42, 0, 0] });
+        m = await Mate(asm, "distance", new EntityRef { Component = p, Type = "axis", At = [5, 5, 0] }, new EntityRef { Name = "right" }, distanceMm: 12);
+        AssertPoint([-12, 7, 3], m.Components.Single(c => c.Name == p).OriginMm);
+    }
+
+    /// <summary>A 40 × 10 × 40 plate (y 0..10, centred) with one hole along y at x 3, z -4: r 5, or a cone r 5 at y 0.</summary>
+    private async Task<PartFile> OffsetHoleAsync(string name, bool cone)
+    {
+        string doc = await NewPartAsync(name);
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 40, HeightMm = 40 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [3, 4], RadiusMm = 5 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all", DraftDeg = cone ? 10 : null });
+        return await SaveAsync(doc, name);
+    }
+
+    [Fact]
+    public async Task The_axis_of_a_round_face_takes_the_mates_the_face_does_not()
+    {
+        // S243: the face itself gives no coincident or parallel mate with a plane, a limit distance to its wall, and a cone
+        // no distance; its axis takes them. The parts have no window of their own, as a component's usually has not.
+        var hole = await OffsetHoleAsync("axis_hole", cone: false);
+        var cone = await OffsetHoleAsync("axis_cone", cone: true);
+        foreach (var f in new[] { hole, cone }) await Docs.CloseAsync(f.Doc, save: false, discard: true);
+        string asm = await NewAssemblyAsync("asm_axis_mates");
+        var right = new EntityRef { Name = "right" };
+        foreach (var (part, wall) in new[] { (hole, 5.0), (cone, 5.0) })
+        {
+            double z = part == hole ? 0 : 100;
+            string n = (await InsertAsync(asm, part.Path, [70, 31, z], fixedState: false)).Component.Name;
+            // A rim point: the flat face there is not taken for the round one.
+            var axis = new EntityRef { Component = n, Type = "axis", At = [3 + wall, 0, -4] };
+            async Task<double> X(AsmMateRequest q, string check)
+            {
+                var m = await MateQ(q);
+                Assert.Null(m.Mate.Error);
+                Assert.True(m.Verified.Any(v => v.Contains(check)), $"'{check}' not in {string.Join(" / ", m.Verified)}");
+                double x = m.Components.Single(c => c.Name == n).OriginMm![0];
+                await new FeatureManagementService(S).DeleteAsync(asm, [m.Mate.Name]);
+                return x;
+            }
+            Assert.Equal(9, await X(new() { Doc = asm, Type = "distance", A = axis, B = right, DistanceMm = 12 }, "line 12 mm from the plane"), P);
+            Assert.Equal(9, await X(new() { Doc = asm, Type = "distance", A = axis, B = right, DistanceMm = 12, MinMm = 5, MaxMm = 20 }, "distance 12 mm, within the limits"), P);
+            Assert.Equal(-3, await X(new() { Doc = asm, Type = "coincident", A = axis, B = right }, "line lies in the plane"), P);
+            Assert.Equal(-3, await X(new() { Doc = asm, Type = "parallel", A = axis, B = right }, "line and plane parallel"), P);
+        }
+
+        // The types CreateMate makes: a limit angle of two axes, and the axes mirrored about a plane.
+        string s1 = (await InsertAsync(asm, hole.Path, [-40, 0, 200], fixedState: true)).Component.Name;
+        string s2 = (await InsertAsync(asm, hole.Path, [90, 0, 205], fixedState: false)).Component.Name;
+        EntityRef Hole(string comp) => new() { Component = comp, Type = "axis", At = [8, 5, -4] };
+        var turned = await MateQ(new() { Doc = asm, Type = "angle", A = Hole(s2), B = Hole(s1), AngleDeg = 30, MinDeg = 10, MaxDeg = 60 });
+        Assert.Contains(turned.Verified, v => v.Contains("within the limits 10..60°"));
+        await new FeatureManagementService(S).DeleteAsync(asm, [turned.Mate.Name]);
+        var mirror = await MateQ(new() { Doc = asm, Type = "symmetric", A = Hole(s1), B = Hole(s2), Plane = right });
+        Assert.Contains("the axes are mirror images in the symmetry plane", mirror.Verified);
+
+        // Two components at one place: the axis taken is the named one's, whichever a pick in the assembly would give, and a
+        // measure that has to look into the part leaves the assembly unchanged and the part without a window.
+        string fixedOne = (await InsertAsync(asm, hole.Path, [0, 0, 300], fixedState: true)).Component.Name;
+        string free = (await InsertAsync(asm, hole.Path, [0, 0, 300], fixedState: false)).Component.Name;
+        await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"axis_mates_{_tag}.sldasm"), overwrite: false);
+        foreach (string n in new[] { free, fixedOne })
+            Assert.Equal(3, (await new MeasureService(S).MeasureAsync(asm, Hole(n), right)).DistanceMm!.Value, P);
+        var open = await Docs.ListAsync();
+        Assert.False(open.Documents.Single(x => x.Handle == asm).Dirty);
+        foreach (var (a, b) in new[] { (free, fixedOne), (fixedOne, free) })
+        {
+            var m = await Mate(asm, "coincident", new EntityRef { Component = a, Type = "axis", At = [8, 5, -4] }, new EntityRef { Component = b, Type = "axis", At = [8, 5, -4] });
+            Assert.Equal(new[] { a, b }.Order(), m.Mate.Entities.Select(x => x.Component).OfType<string>().Order()); // SOLIDWORKS orders them
+            Assert.Contains("lines coincide", m.Verified);
+            await new FeatureManagementService(S).DeleteAsync(asm, [m.Mate.Name]);
+        }
+
+        // A flat face has no axis; the hole's centre is on no wall.
+        int mates = (await Asm.MateListAsync(asm)).Total;
+        var flat = await Assert.ThrowsAsync<SwException>(() => Mate(asm, "distance", new EntityRef { Component = free, Type = "axis", At = [15, 10, 15] }, right, distanceMm: 12));
+        Assert.Equal(ErrorCodes.InvalidArgument, flat.Code);
+        Assert.Contains("is a plane, not a cylinder or a cone", flat.Message);
+        Assert.Contains("wall", flat.Hint ?? "");
+        var centre = await Assert.ThrowsAsync<SwException>(() => Mate(asm, "distance", new EntityRef { Component = free, Type = "axis", At = [3, 5, -4] }, right, distanceMm: 12));
+        Assert.Equal(ErrorCodes.EntityNotFound, centre.Code);
+        Assert.Contains("wall", centre.Hint ?? "");
+        Assert.Equal(mates, (await Asm.MateListAsync(asm)).Total);
+    }
+
+    [Fact]
+    public async Task The_axis_of_a_round_face_is_measured_as_a_reference_axis_on_it_is()
+    {
+        // S243: the hole's wall reads its own distance (68), its axis the axis' (73), as the part's reference axis does.
+        var hole = await OffsetHoleAsync("axis_meas", cone: false);
+        await new ReferenceService(S).AxisAsync(hole.Doc, "cylinder", [new EntityRef { Type = "face", At = [8, 5, -4] }], null, "HoleAxis");
+        await Docs.SaveAsync(hole.Doc, "in_place", null, overwrite: false);
+        var cone = await OffsetHoleAsync("axis_measc", cone: true);
+        string asm = await NewAssemblyAsync("asm_axis_meas");
+        string a = (await InsertAsync(asm, hole.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string b = (await InsertAsync(asm, hole.Path, [70, 31, 9], fixedState: false)).Component.Name;
+        string c = (await InsertAsync(asm, cone.Path, [170, 31, 9], fixedState: false)).Component.Name;
+        var measure = new MeasureService(S);
+        EntityRef At(string comp) => new() { Component = comp, Type = "axis", At = [8, 0, -4] };
+        var named = new EntityRef { Component = b, Type = "axis", Name = "HoleAxis" };
+        var others = new (string What, EntityRef R)[]
+        {
+            ("plane", new() { Name = "right" }), ("face", new() { Component = a, Type = "face", At = [20, 5, 0] }),
+            ("vertex", new() { Component = a, Type = "vertex", At = [20, 10, 20] }), ("edge", new() { Component = a, Type = "edge", At = [20, 5, 20] }),
+            ("component", new() { Type = "component", Name = a }),
+        };
+        foreach (var (what, r) in others)
+        {
+            var want = await measure.MeasureAsync(asm, named, r);
+            var got = await measure.MeasureAsync(asm, At(b), r);
+            Assert.True(want.DistanceMm is double w && got.DistanceMm is double g && Math.Abs(w - g) <= P, $"{what}: {got.DistanceMm}, the reference axis {want.DistanceMm}");
+            Assert.Equal(want.AngleDeg, got.AngleDeg);
+            Assert.Equal(want.Parallel, got.Parallel);
+        }
+        var plane = await measure.MeasureAsync(asm, At(b), new EntityRef { Name = "right" });
+        Assert.Equal(73, plane.DistanceMm!.Value, P);
+        Assert.Equal(("axis", "assembly"), (plane.Resolved[0].Type, plane.Resolved[0].Frame));
+        Assert.Equal(173, (await measure.MeasureAsync(asm, new EntityRef { Name = "right" }, At(c))).DistanceMm!.Value, P);
+        // Both of them axes: 70 along x and 9 along z.
+        Assert.Equal(Math.Sqrt(70 * 70 + 81), (await measure.MeasureAsync(asm, At(a), At(b))).DistanceMm!.Value, P);
+        // In the part itself, no component named.
+        Assert.Equal(3, (await measure.MeasureAsync(cone.Doc, new EntityRef { Type = "axis", At = [8, 0, -4] }, new EntityRef { Name = "right" })).DistanceMm!.Value, P);
+        var flat = await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(cone.Doc, new EntityRef { Type = "axis", At = [15, 10, 15] }, new EntityRef { Name = "right" }));
+        Assert.Contains("is a plane, not a cylinder or a cone", flat.Message);
+    }
+
+    [Fact]
+    public async Task The_axis_of_one_of_two_small_holes_close_together_is_the_one_asked()
+    {
+        // S243: a pick goes through the screen; fitted to a 600 mm part, axes 2 mm apart fall within a pixel or two.
+        string doc = await NewPartAsync("axis_small");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 600, HeightMm = 40 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [.. new[] { 100.0, 102, 104 }.Select(x => new SketchEntity { Kind = "circle", Center = [x, 0], RadiusMm = 0.5 })]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" });
+        var part = await SaveAsync(doc, "axis_small");
+        var measure = new MeasureService(S);
+        foreach (int view in new[] { 5, 7 }) // top (end-on), isometric
+        {
+            await TestHooks.ShowViewAsync(S, doc, view);
+            foreach (double x in new[] { 100.0, 102, 104 })
+                Assert.Equal(x, (await measure.MeasureAsync(doc, new EntityRef { Type = "axis", At = [x + 0.5, 5, 0] }, new EntityRef { Name = "right" })).DistanceMm!.Value, P);
+        }
+        await Docs.CloseAsync(doc, save: false, discard: true);
+        string asm = await NewAssemblyAsync("asm_axis_small");
+        string n = (await InsertAsync(asm, part.Path, [0, 0, 0], fixedState: false)).Component.Name;
+        foreach (double x in new[] { 100.0, 102, 104 })
+        {
+            var m = await Mate(asm, "distance", new EntityRef { Component = n, Type = "axis", At = [x + 0.5, 5, 0] }, new EntityRef { Name = "right" }, distanceMm: 50);
+            Assert.Equal(50 - x, m.Components.Single(c => c.Name == n).OriginMm![0], P);
+            await new FeatureManagementService(S).DeleteAsync(asm, [m.Mate.Name]);
+        }
+    }
+
+    [Fact]
     public async Task Parallel_perpendicular_and_angle_mates_orient_the_component()
     {
         var a = await CubeAsync("angA");

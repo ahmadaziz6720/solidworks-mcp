@@ -15,6 +15,15 @@ internal static class TestHooks
         s.RunAsync("test_prefs", ctx =>
             SystemPrefIds.All.ToDictionary(p => $"{p.Kind}{p.Pref}", p => PreferenceScope.Read(ctx.App, p.Kind, p.Pref)));
 
+    /// <summary>Turns a document's view to a standard one (swStandardViews_e), fitted; a pick by a point goes through it.</summary>
+    public static Task ShowViewAsync(SwSession s, string doc, int view) =>
+        s.RunAsync("test_show_view", ctx =>
+        {
+            ctx.Doc.ShowNamedView2("", view);
+            ctx.Doc.ViewZoomtofit2();
+            return true;
+        }, RunOptions.Write(doc));
+
     /// <summary>Creates a part through the raw API, bypassing the registry, so the session treats it as the user's.</summary>
     public static Task<string> NewForeignPartAsync(SwSession s) =>
         s.RunAsync("test_foreign_part", ctx =>
