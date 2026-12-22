@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S221, S224 to S227, S230, S232, S234, S235, S241 to S246, S250, S254, S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241 to S246, S250, S254, S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1523,8 +1523,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S255: committed (`matesToChildren` beside `mates`; `pickMm` on each mate entity, renamed from `pointMm`, a plane's or axis' only where it lies on it; `frame` once per result, `asm_mate_add`'s and `asm_replace`'s too; `asm_mate_list` of 66 mates 4.2 s to 6.8 s, under the double allowed; no description changed; Sonnet, 172k tokens, 32 min, 46 calls; 334cc17)
 - [x] S232: probed (not reproduced: `fully` in 11 arrangements, in the entries' own sequence and on their build; a distance mate's flip is not counted; parked until met again, decided by the run; no code changed; default model, 179k tokens, 11 min, 28 calls; f87b610)
 - Added 2026-12-22 on the owner's word ("pindah sesi"): this session stops at S233, whose subagent the usage limit cut off; S183, S178, S220, S255 and S232 were done in it. The next session goes on from S233, SOLIDWORKS restarted first: it holds four test documents of S233's probe (`s233*`, in the temp folder, two of them dirty) and 5.5 GB private; none is the owner's. Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are. `run-1127\tick.py` and `run-1127\next.py`, run from the repo, tick a step and start the next one (`next.py` writes the date 2026-12-22: change it)
-- [x] S233: committed (the fault not reproduced in about 26 arrangements over two sessions, its cause unknown; the stale warning now also names closing and reopening the parent, which cleared it on 2026-12-19; no false warning for a suppressed instance; the stash run-1127-S233 no longer needed, left; no tool description changed; default model, second subagent 167k tokens, 28 min, 41 calls)
-- [ ] S210 (b) and (d): committed
+- [x] S233: committed (the fault not reproduced in about 26 arrangements over two sessions, its cause unknown; the stale warning now also names closing and reopening the parent, which cleared it on 2026-12-19; no false warning for a suppressed instance; the stash run-1127-S233 no longer needed, left; no tool description changed; default model, second subagent 167k tokens, 28 min, 41 calls; 6022abc)
+- [x] S210 (b) and (d): committed ((d) each overlapping pair has its box from the overlap body's extremes, the frame named once, a pair that only touches its center alone; (b) not reproduced, touching pairs across a subassembly's boundary are listed, a guard test kept; the item moved whole; no tool description changed; default model, 176k tokens, 15.5 min, 28 calls)
 - [ ] S254: committed
 - [ ] S243: committed
 - [ ] S259: probed
@@ -3924,31 +3924,6 @@ the appearance was not kept; the part's `MaterialPropertyValues` set after it re
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
 
-### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
-2; "a hole in a weldment part's plate widened", point 3) and 2026-12-11 ("a symmetric printed
-part", point 8; "a large assembly opened read-only to read component positions", point 6),
-build `20261130-090728`; near S152 (closed: a component inside a subassembly named, now warned
-of) and S190.
-(a) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
-(b) With `includeCoincident`, two new parts were listed touching each other but not touching
-parts inside a subassembly they rest on (a coincident mate on those faces); whether touching
-pairs across a subassembly's boundary are listed at all is not known.
-(c) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
-(d) No box of an overlap: what of one part stands through a plate took three `vba_run` calls
-(`GetBox` per component and per face, mapped by `Transform2` by hand), the interference bodies
-of `GetInterferences` not reachable late-bound.
-
-Proposed by the sessions: (b) a probe of touching across a subassembly's boundary; (d) each
-overlap's box in the result, beside the volume it already cross-checks. Local. Not decided.
-(e) done in the run of 2026-11-27, group 5, split out as S268 (Waiting). Its entry also noted
-that the same pair was listed once as an overlap and once as a 0 mm3 contact.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5 ((a), (c) and (e);
-(b) and (d) group 8). Decided 2026-12-18 in the plan, not the owner: the fix as its step there
-says, because it is the smallest change that makes the result true or names the way (`## Run
-2026-11-27`).
-
 ### S211 - A component loaded from a same-named document of another folder, and no result says so - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
@@ -5859,4 +5834,58 @@ Decided 2026-12-22 by the run, not the owner: the warning always names both ways
 rebuild leaves the subassembly dirty again, so the server cannot tell from it that the first was done.
 Decided 2026-12-22 by the run, not the owner: the tool does not close and reopen the parent itself,
 because a listing or a check must not save or close a document.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
+2; "a hole in a weldment part's plate widened", point 3) and 2026-12-11 ("a symmetric printed
+part", point 8; "a large assembly opened read-only to read component positions", point 6),
+build `20261130-090728`; near S152 (closed: a component inside a subassembly named, now warned
+of) and S190.
+(a) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
+(b) With `includeCoincident`, two new parts were listed touching each other but not touching
+parts inside a subassembly they rest on (a coincident mate on those faces); whether touching
+pairs across a subassembly's boundary are listed at all is not known.
+(c) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
+(d) No box of an overlap: what of one part stands through a plate took three `vba_run` calls
+(`GetBox` per component and per face, mapped by `Transform2` by hand), the interference bodies
+of `GetInterferences` not reachable late-bound.
+
+Proposed by the sessions: (b) a probe of touching across a subassembly's boundary; (d) each
+overlap's box in the result, beside the volume it already cross-checks. Local. Not decided.
+(e) done in the run of 2026-11-27, group 5, split out as S268 (Waiting). Its entry also noted
+that the same pair was listed once as an overlap and once as a 0 mm3 contact.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5 ((a), (c) and (e);
+(b) and (d) group 8). Decided 2026-12-18 in the plan, not the owner: the fix as its step there
+says, because it is the smallest change that makes the result true or names the way (`## Run
+2026-11-27`).
+
+(b) Probed 2026-12-22, 2023 SP3: not reproduced. SOLIDWORKS lists touching pairs across a subassembly's
+boundary: a part placed on a child by its transform and by a coincident mate, the subassembly turned
+135.7147 deg, the child two levels down, a shaft in a bore of its radius, children of two subassemblies
+against each other, a subassembly made flexible. The finding's call named its two new parts, and in its
+build several names kept only the pairs among them, the rest dropped unsaid (S208, fixed since): the
+likely cause, not run on that build. The same call now gives the pair with the child in `withOthers`.
+Not tried: the finding's own assembly.
+Cause (d): the overlap body was read for its center and volume only.
+Fix (d): each overlapping pair has `box` (`min`, `max`, `size`, assembly mm), from the overlap body's
+extremes (`TightBox`), and `centerMm` is that box's center; the result has `frame: "assembly"` once when a
+pair is given (`PointFrame`, S178). `docs/solidworks-api-notes.md` says the touching pairs and the overlap
+body's frame. No tool description changed.
+Test before: (d) `AssemblyLiveTests.Interference_gives_each_overlap_s_box_in_the_assembly_s_frame` (new):
+"no box of the overlap: {"components":[...],"volumeMm3":2550,"centerMm":[105,2.5,-1.5]}". (b) the probe's
+pairs were listed on the code before.
+Tests after: that test (two cubes, box [100, -5, -10] to [110, 10, 7]; a shaft in a turned subassembly, its
+box the round's extremes; no `frame` with no pair) and, kept as a guard,
+`Interference_lists_the_touching_pairs_across_a_subassembly_s_boundary` (new); with them every live test
+that calls `asm_interference` (`AssemblyLiveTests` 17, `HardwareLiveTests` 1) 18/18; unit tests 564/564;
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: a pair that only touches has no `box`, because a check with
+`includeCoincident` can list over a hundred of them and the item asks for the overlap's; its `centerMm` stays.
+Decided 2026-12-22 by the run, not the owner: (b) closed with no change to the check line, because the pairs
+are listed, and what is not checked (pairs inside a subassembly) is already said (S268).
+Decided 2026-12-22 by the run, not the owner: the item moves whole, with no new number, because (b) and (d)
+were its last points.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

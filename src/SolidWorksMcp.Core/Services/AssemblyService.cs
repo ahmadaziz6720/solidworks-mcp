@@ -317,6 +317,8 @@ public sealed class AsmInterference
     public double VolumeMm3 { get; init; }
     /// <summary>The center of the overlap's bounding box, assembly mm (when SOLIDWORKS gives the overlap body).</summary>
     public double[]? CenterMm { get; init; }
+    /// <summary>S210 (d): the overlap's box, assembly mm; absent for a pair that only touches, whose place is its center.</summary>
+    public BoxMm? Box { get; init; }
     /// <summary>
     /// S194: true when a body of the pair is hidden in its part, or a component of it (or a subassembly above it) is hidden in
     /// the assembly, so the overlap is of something not shown; absent otherwise.
@@ -348,6 +350,8 @@ public sealed class AsmInterferenceResult : ToolResult
     /// <summary>S208: with components named, what SOLIDWORKS listed in the whole assembly.</summary>
     public AsmInterferenceTotals? Whole { get; init; }
     public double TotalVolumeMm3 { get; init; }
+    /// <summary>The frame of the pairs' centers and boxes: assembly (S210 (d)); absent when no pair is given.</summary>
+    public string? Frame { get; init; }
     public required IReadOnlyList<AsmInterference> Interferences { get; init; }
     /// <summary>
     /// S208: with several components named, the pairs that involve only one of them (a named one against one not named),
@@ -1722,7 +1726,7 @@ public sealed partial class AssemblyService(SwSession session)
                     ctx.Warn($"SOLIDWORKS counted {expected} interference(s) (GetInterferenceCount, {recount} asked again) but listed {found.Count} " +
                              "(GetInterferences); the result is built from the pairs listed.");
                 int bodiesChecked = 0;
-                var pending = new List<(List<AsmInterference> Into, List<string> Names, List<IComponent2> Comps, double V, double[]? Center)>();
+                var pending = new List<(List<AsmInterference> Into, List<string> Names, List<IComponent2> Comps, double V, double[]? Center, BoxMm? Box)>();
                 foreach (var i in found)
                 {
                     double v = i.Volume;
@@ -1739,12 +1743,15 @@ public sealed partial class AssemblyService(SwSession session)
                         into = withOthers;
                     }
                     double[]? center = null;
+                    BoxMm? overlapBox = null;
                     try
                     {
                         if (i.AsmInterferenceBody() is IBody2 body)
                         {
-                            var box = body.Box();
-                            if (box.Length == 6) center = Units.Mm(new Vec3((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2));
+                            // The body is in the assembly's frame; its extremes, as every box here (S52), not GetBodyBox's loose bound.
+                            var (box, approx) = TightBox.Of([body]);
+                            if (box is not null && Units.Mm3(v) > 0) overlapBox = BoxMm.FromMeters(box, approx);
+                            if (box is not null) center = Units.Mm(new Vec3((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2));
                             var mp = body.MassOfBody();
                             if (mp.Length >= 4 && v > 0)
                             {
@@ -1758,7 +1765,7 @@ public sealed partial class AssemblyService(SwSession session)
                     {
                         /* the center is optional */
                     }
-                    pending.Add((into, names, comps, v, center));
+                    pending.Add((into, names, comps, v, center, overlapBox));
                 }
                 if (bodiesChecked > 0) checks.Add($"{bodiesChecked} overlap volume(s) cross-checked against the overlap bodies");
 
@@ -1777,7 +1784,7 @@ public sealed partial class AssemblyService(SwSession session)
                     if (visible.Count != again)
                         ctx.Warn($"SOLIDWORKS counted {again} interference(s) ignoring hidden bodies but listed {visible.Count}; which pairs hold a hidden body is read from the pairs listed.");
                 }
-                foreach (var (into, names, comps, v, center) in pending)
+                foreach (var (into, names, comps, v, center, box) in pending)
                 {
                     bool hidden = comps.Any(HiddenInAssembly);
                     if (!hidden && visible is not null && comps.Any(HasHiddenBodies))
@@ -1788,7 +1795,7 @@ public sealed partial class AssemblyService(SwSession session)
                         else visible.RemoveAt(at);
                     }
                     if (hidden) hiddenPairs++;
-                    into.Add(new AsmInterference { Components = names, VolumeMm3 = Units.Mm3(v), CenterMm = center, Hidden = hidden ? true : null });
+                    into.Add(new AsmInterference { Components = names, VolumeMm3 = Units.Mm3(v), CenterMm = center, Box = box, Hidden = hidden ? true : null });
                 }
             }
             finally
@@ -1832,6 +1839,7 @@ public sealed partial class AssemblyService(SwSession session)
                 Listed = listed, Overlapping = overlapping, Touching = includeCoincident ? listed - overlapping : null,
             },
             TotalVolumeMm3 = Math.Round(rows.Sum(r => r.VolumeMm3), 3),
+            Frame = rows.Count + withOthers.Count > 0 ? PointFrame.Assembly : null,
             Interferences = rows,
             WithOthers = among is { Count: > 1 } ? [.. withOthers.OrderByDescending(r => r.VolumeMm3)] : null,
             Among = among,

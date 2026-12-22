@@ -1460,6 +1460,92 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         .Single(e => e.GetProperty("components").EnumerateArray().Select(c => c.GetString()).Contains(other));
 
     [Fact]
+    public async Task Interference_lists_the_touching_pairs_across_a_subassembly_s_boundary()
+    {
+        // S210 (b): two new parts were listed touching each other, not touching the subassembly's part they rest on. SOLIDWORKS
+        // lists those pairs, at any depth and turned; with several names they are pairs with the rest, given apart (S208).
+        var a = await CubeAsync("s210bA");
+        var c = await CubeAsync("s210bC");
+        var d = await CubeAsync("s210bD");
+        string sub = await NewAssemblyAsync("s210b_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0], fixedState: true);
+        string subPath = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s210b_sub_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        string mid = await NewAssemblyAsync("s210b_mid");
+        await InsertAsync(mid, subPath, [0, 0, 0], fixedState: true);
+        string midPath = (await Docs.SaveAsync(mid, "as", Path.Combine(_dir, $"s210b_mid_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        string top = await NewAssemblyAsync("s210b_top");
+        string nm = (await InsertAsync(top, midPath, [0, 0, 0], Rot([0, 1, 0], 135.7147), fixedState: true)).Component.Name;
+        string na = $"{nm}/{Path.GetFileNameWithoutExtension(subPath)}-1/{a.Name}-1";
+        // C on the turned A's side face by three mates, D on C's far side.
+        async Task<string> Beside(PartFile p, string on, double[] at)
+        {
+            string n = (await InsertAsync(top, p.Path, at)).Component.Name;
+            await Mate(top, "coincident", new EntityRef { Component = n, Type = "face", At = [-10, 0, 0] },
+                new EntityRef { Component = on, Type = "face", At = [10, 0, 0] }, alignment: "anti_aligned");
+            await Mate(top, "coincident", Plane(n, "top"), Plane(on, "top"), alignment: "aligned");
+            await Mate(top, "coincident", Plane(n, "front"), Plane(on, "front"), alignment: "aligned");
+            return n;
+        }
+        string nc = await Beside(c, na, [-15, 0, -15]);
+        string nd = await Beside(d, nc, [-30, 0, -30]);
+
+        var all = await Asm.InterferenceAsync(top, null, includeCoincident: true);
+        string seen = ResultJson.Serialize(all);
+        static bool Pair(AsmInterference i, string x, string y) => i.VolumeMm3 == 0 && i.Components.Contains(x) && i.Components.Contains(y);
+        Assert.True(all.Count == 2 && all.Interferences.Any(i => Pair(i, na, nc)) && all.Interferences.Any(i => Pair(i, nc, nd)), seen);
+        // A touching pair has its center, 10 mm from A's origin, and no box.
+        var touch = all.Interferences.Single(i => Pair(i, na, nc));
+        Assert.True(touch.Box is null && touch.CenterMm is { Length: 3 } m && Math.Abs(Math.Sqrt(m.Sum(v => v * v)) - 10) < 0.01, seen);
+        var two = await Asm.InterferenceAsync(top, [nc, nd], includeCoincident: true);
+        Assert.True(two.Count == 1 && Pair(two.Interferences[0], nc, nd) && two.WithOthers is { Count: 1 } w && Pair(w[0], na, nc), ResultJson.Serialize(two));
+    }
+
+    [Fact]
+    public async Task Interference_gives_each_overlap_s_box_in_the_assembly_s_frame()
+    {
+        // S210 (d): a pair gave its volume and center only, so how far one part stands into or through another took three
+        // vba_run calls. Now each pair has its box, and the result names the frame once.
+        var a = await CubeAsync("s210A");
+        var b = await CubeAsync("s210B");
+        string asm = await NewAssemblyAsync("s210_asm");
+        await InsertAsync(asm, a.Path, [100, 0, 0], fixedState: true);
+        await InsertAsync(asm, b.Path, [110, 5, -3], fixedState: false);
+
+        // A x 90..110, y and z -10..10; B x 100..120, y -5..15, z -13..7.
+        var r = await Asm.InterferenceAsync(asm);
+        var j = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(r)).RootElement;
+        var row = Assert.Single(j.GetProperty("interferences").EnumerateArray());
+        Assert.Equal(2550, row.GetProperty("volumeMm3").GetDouble(), V);
+        Assert.True(row.TryGetProperty("box", out var box), $"no box of the overlap: {row.GetRawText()}");
+        double[] Of(string p) => [.. box.GetProperty(p).EnumerateArray().Select(v => v.GetDouble())];
+        AssertPoint([100, -5, -10], Of("min"));
+        AssertPoint([110, 10, 7], Of("max"));
+        Assert.Equal("assembly", j.TryGetProperty("frame", out var f) ? f.GetString() : null);
+
+        // A child of a turned subassembly, and a round overlap: the box is the assembly's, not a part's.
+        // The shaft (r 5, y 0..30 in its part) lies along z in the subassembly, turned 90° about x, 30° on about y in the top:
+        // its overlap with a cube of 100 at the origin of the shaft is the whole shaft, 30 long, turned.
+        var shaft = await ShaftAsync("s210S");
+        var big = await CubeAsync("s210Big", 100);
+        string sub = await NewAssemblyAsync("s210_sub");
+        await InsertAsync(sub, shaft.Path, [0, 0, 0], Rot([1, 0, 0], 90), fixedState: true);
+        string subPath = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s210_sub_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        string top = await NewAssemblyAsync("s210_top");
+        await InsertAsync(top, subPath, [200, 0, 0], Rot([0, 1, 0], 30), fixedState: true);
+        await InsertAsync(top, big.Path, [200, 0, 0], fixedState: true);
+        var turned = Assert.Single((await Asm.InterferenceAsync(top)).Interferences);
+        Assert.Equal(Math.PI * 25 * 30, turned.VolumeMm3, 0.05);
+        // Axis (sin 30, 0, cos 30), each end's circle reaching r·cos 30 in x and r·sin 30 in z.
+        double cx = 5 * Math.Cos(Math.PI / 6), cz = 2.5;
+        AssertBox(turned.Box, [200 - cx, -5, -cz], [200 + 15 + cx, 5, 30 * Math.Cos(Math.PI / 6) + cz]);
+        Assert.Null(turned.Box!.Approximate);
+
+        // Clear of each other: no pair, no frame.
+        await Move(new() { Doc = asm, Component = $"{b.Name}-1", TranslateMm = [50, 0, 0] });
+        Assert.Null((await Asm.InterferenceAsync(asm)).Frame);
+    }
+
+    [Fact]
     public async Task Interference_says_which_pairs_hold_a_component_hidden_in_the_assembly()
     {
         // S194: a component hidden in the assembly (asm_component_set {visible:false}) is listed in its pairs, with no word

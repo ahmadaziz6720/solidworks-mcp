@@ -620,6 +620,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   `InterferenceDetectionManager` while another document is active; one loaded only as a component of another
   (`IModelDoc2.Visible` false) gives null. With `TreatSubAssembliesAsComponents = true` the pairs inside one
   subassembly are not listed; pairs of its children with other top-level components are, named `sub-1/part-1`.
+  Touching pairs too (VERIFIED 2026-12-22, 2023 SP3): on a child two levels down, turned, flexible, or against a child
+  of another subassembly. `IInterference.GetInterferenceBody` is in the assembly's coordinates, turned components too.
 - **Insert** (VERIFIED). `IAssemblyDoc.AddComponent5(path, 0, "", false, "", x, y, z)` returns `Component2`.
   - **x, y, z place the component's bounding-box center, not its origin.** A plate whose box center was at y = 17.5 had its
     origin placed at y = −17.5. Correct it with `Component2.Transform2` (a `MathTransform` built from a 16-element array:
