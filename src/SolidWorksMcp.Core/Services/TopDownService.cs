@@ -306,11 +306,13 @@ public sealed class TopDownService(SwSession session)
             try
             {
                 if (feat is null) throw new SwException(ErrorCodes.FeatureFailed, "SOLIDWORKS made no Save Bodies feature.");
-                foreach (var f in files.Append(asmPath).OfType<string>().Where(File.Exists)) ToUnits(ctx, f, units);
+                // Read once (S241): what the two below open they close again.
+                var open = new DocumentRegistry.OpenIndex(ctx.App.Documents());
+                foreach (var f in files.Append(asmPath).OfType<string>().Where(File.Exists)) ToUnits(ctx, open, f, units);
                 for (int i = 0; i < files.Count; i++)
                 {
                     if (!File.Exists(files[i])) throw new SwException(ErrorCodes.VerifyFailed, $"'{files[i]}' was not written.");
-                    double v = FileVolume(ctx, files[i], swDocumentTypes_e.swDocPART, out _);
+                    double v = FileVolume(ctx, open, files[i], swDocumentTypes_e.swDocPART, out _);
                     if (Math.Abs(v - volumes[i]) > Rel * volumes[i] + 1e-12)
                         throw new SwException(ErrorCodes.VerifyFailed, $"'{Path.GetFileName(files[i])}' is {Math.Round(Units.Mm3(v), 3)} mm³, its body {Math.Round(Units.Mm3(volumes[i]), 3)} mm³.");
                     ctx.Paths.RecordWritten(files[i]);
@@ -320,7 +322,7 @@ public sealed class TopDownService(SwSession session)
                 if (asmPath is not null)
                 {
                     if (!File.Exists(asmPath)) throw new SwException(ErrorCodes.VerifyFailed, $"'{asmPath}' was not written.");
-                    double v = FileVolume(ctx, asmPath, swDocumentTypes_e.swDocASSEMBLY, out int comps);
+                    double v = FileVolume(ctx, open, asmPath, swDocumentTypes_e.swDocASSEMBLY, out int comps);
                     if (comps != files.Count || Math.Abs(v - volumes.Sum()) > Rel * volumes.Sum())
                         throw new SwException(ErrorCodes.VerifyFailed, $"The assembly has {comps} component(s) and {Math.Round(Units.Mm3(v), 3)} mm³, not {files.Count} and {Math.Round(Units.Mm3(volumes.Sum()), 3)}.");
                     ctx.Paths.RecordWritten(asmPath);
@@ -330,7 +332,8 @@ public sealed class TopDownService(SwSession session)
             finally
             {
                 // Documents the feature opened (new parts, the assembly) are closed again; the files stay.
-                foreach (var x in ctx.App.Documents().Where(x => !openBefore.Any(o => DocLocator.SameDoc(o, x))).ToList())
+                var were = new DocumentRegistry.OpenIndex(openBefore);
+                foreach (var x in ctx.App.Documents().Where(x => !were.Has(x)).ToList())
                     try { ctx.App.CloseDoc(x.GetTitle()); }
                     catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* left open */ }
             }
@@ -338,9 +341,9 @@ public sealed class TopDownService(SwSession session)
         }, RunOptions.Write(q.Doc) with { Timeout = TimeSpan.FromSeconds(Math.Max(180, session.Options.DefaultTimeout.TotalSeconds)) }, ct);
 
     /// <summary>The volume (m³) of a part or assembly file: open already, or opened silently read-only and closed again.</summary>
-    private static double FileVolume(SwContext ctx, string path, swDocumentTypes_e type, out int components)
+    private static double FileVolume(SwContext ctx, DocumentRegistry.OpenIndex docs, string path, swDocumentTypes_e type, out int components)
     {
-        var open = ctx.App.Documents().FirstOrDefault(x => string.Equals(DocumentRegistry.SafePath(x), path, StringComparison.OrdinalIgnoreCase));
+        var open = docs.Find(path, "");
         var d = open;
         if (d is null)
         {
@@ -383,7 +386,7 @@ public sealed class TopDownService(SwSession session)
         string src = ctx.Paths.ForRead(q.Path!, "path");
         if (!src.EndsWith(".sldprt", StringComparison.OrdinalIgnoreCase)) throw SwException.InvalidArgument("'path' must be a part (.sldprt).");
         if (string.Equals(src, DocumentRegistry.SafePath(d), StringComparison.OrdinalIgnoreCase)) throw SwException.InvalidArgument("A part can't be inserted into itself.");
-        double vSrc = FileVolume(ctx, src, swDocumentTypes_e.swDocPART, out _);
+        double vSrc = FileVolume(ctx, new DocumentRegistry.OpenIndex(ctx.App.Documents()), src, swDocumentTypes_e.swDocPART, out _);
         var (v0, n0) = Volume(part);
         int options = (int)(swInsertPartOptions_e.swInsertPartImportSolids | swInsertPartOptions_e.swInsertPartImportSurfaces | swInsertPartOptions_e.swInsertPartImportMaterial)
                       | (q.BreakLink ? (int)swInsertPartOptions_e.swInsertPartBreakLink : 0);
@@ -499,9 +502,9 @@ public sealed class TopDownService(SwSession session)
     }
 
     /// <summary>Gives a file this unit system (saved), open already or opened for it.</summary>
-    private static void ToUnits(SwContext ctx, string path, int units)
+    private static void ToUnits(SwContext ctx, DocumentRegistry.OpenIndex docs, string path, int units)
     {
-        var open = ctx.App.Documents().FirstOrDefault(x => string.Equals(DocumentRegistry.SafePath(x), path, StringComparison.OrdinalIgnoreCase));
+        var open = docs.Find(path, "");
         var d = open;
         if (d is null)
         {

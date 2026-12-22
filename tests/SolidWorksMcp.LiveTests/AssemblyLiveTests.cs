@@ -253,6 +253,82 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Opening_saving_and_closing_read_each_loaded_document_a_fixed_number_of_times()
+    {
+        // S241: doc_open compared the documents open after it with those before pair by pair, a path read over COM each time, and
+        // looked for the owned assembly of each part it loaded through all components of all of them.
+        const int parts = 60;
+        var cube = await CubeAsync("few");
+        var files = Enumerable.Range(0, parts).Select(i => Path.Combine(_dir, $"few{i:00}_{_tag}.sldprt")).ToList();
+        foreach (var f in files) File.Copy(cube.Path, f);
+        string small = await CopyOfAsync(cube, "small"), left = await CopyOfAsync(cube, "left"), right = await CopyOfAsync(cube, "right");
+        var pair = await SavedAssemblyAsync("pair", left, right);
+        await Docs.CloseAsync(pair.Doc, save: false, discard: true);
+        string step = await NestedStepFileAsync("fewstep");
+        string two = await NewPartAsync("two");
+        foreach (double x in new[] { 0.0, 50 })
+        {
+            await Sk.StartAsync(two, new EntityRef { Name = "front" }, false);
+            await Sk.AddAsync(two, [new SketchEntity { Kind = "rectangle", Center = [x, 0], WidthMm = 10, HeightMm = 10 }]);
+            await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = two, DepthMm = 10, Merge = false });
+        }
+        await SaveAsync(two, "two");
+        var frame = await SavedAssemblyAsync("frame", cube.Path);
+        string many = await NewAssemblyAsync("fewmany");
+        Assert.Equal(parts, await TestHooks.AddComponentsRawAsync(S, many, files));
+        int loaded = (await Docs.ListAsync()).Documents.Count;
+        Assert.InRange(loaded, parts + 4, parts + 8);
+
+        var rows = new List<string>();
+        var over = new List<string>();
+        async Task<T> Reads<T>(string what, int most, Func<Task<T>> call)
+        {
+            long before = SolidWorksMcp.Core.Documents.DocumentRegistry.DocReads;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var r = await call();
+            long reads = SolidWorksMcp.Core.Documents.DocumentRegistry.DocReads - before;
+            rows.Add($"{what}: {reads} reads, {watch.Elapsed.TotalSeconds:0.00} s");
+            if (reads > most * loaded) over.Add(rows[^1]);
+            return r;
+        }
+        Task<DocResult> Close(string doc) => Docs.CloseAsync(doc, save: false, discard: true);
+        var open = new OpenService(S);
+        var o = await Reads("doc_open of a part", 3, () => open.OpenAsync(small, false, null));
+        await Reads("doc_close of it", 8, () => Close(o.Document.Handle));
+        var p = await Reads("doc_open of two parts in an assembly", 4, () => open.OpenAsync(pair.Path, false, null));
+        await Reads("doc_close of it", 8, () => Close(p.Document.Handle));
+        var im = await Reads("doc_open of a STEP", 5, () => open.OpenAsync(step, false, null));
+        _asms.Add(im.Document.Handle);
+        await Reads("doc_close of it", 8, () => Close(im.Document.Handle));
+        var made = await Reads("asm_part_new", 10, () => new TopDownService(S).PartNewAsync(new AsmPartNewRequest { Doc = frame.Doc, Name = $"fewnew_{_tag}" }));
+        Track(made.PartDoc!);
+        await Reads("body_save", 6, () => new TopDownService(S).BodySaveAsync(new BodySaveRequest { Doc = two, Assembly = $"fewbodies_{_tag}" }));
+
+        // An assembly of the server's own parts, opened again: each of them is claimed (S62 d).
+        await TestHooks.OwnAllAsync(S);
+        string path = (await Reads("doc_save", 8, () => Docs.SaveAsync(many, "as", Path.Combine(_dir, $"fewmany_{_tag}.sldasm"), overwrite: false))).SavedTo!;
+        await RebuiltAsync(many); // every part unsaved now
+        var kept = await Reads("doc_save with references", 24, () => SaveManyAsync(many));
+        Assert.InRange(kept.Saved, parts, parts + 1);
+        await Reads("doc_close of the large assembly", 10, () => Close(many));
+        var again = await Reads("doc_open of the large assembly", 9, () => open.OpenAsync(path, false, null));
+        _asms.Add(again.Document.Handle);
+        Assert.Equal(parts, (await Docs.ListAsync()).Documents.Count(d => files.Contains(d.Path ?? "", StringComparer.OrdinalIgnoreCase) && d.Access == "owned"));
+        await Close(again.Document.Handle);
+        string top = await NewAssemblyAsync("fewtop");
+        await Reads("asm_insert of the large assembly", 8, () => InsertAsync(top, path, [0, 0, 0]));
+        Assert.Equal(parts, (await Docs.ListAsync()).Documents.Count(d => files.Contains(d.Path ?? "", StringComparer.OrdinalIgnoreCase) && d.Access == "owned"));
+        await Close(top);
+        // Loaded by something else than a tool of the server's (a macro), into an assembly of its own.
+        string raw = await NewAssemblyAsync("fewraw");
+        Assert.Equal(parts, await TestHooks.AddComponentsRawAsync(S, raw, files));
+        var listed = await Reads("doc_list of parts not met before", 14, () => Docs.ListAsync());
+        Assert.Equal(parts, listed.Documents.Count(d => files.Contains(d.Path ?? "", StringComparer.OrdinalIgnoreCase) && d.Access == "owned"));
+        TestContext.Current.SendDiagnosticMessage(string.Join(" | ", rows));
+        Assert.True(over.Count == 0, $"with {loaded} documents loaded, {over.Count} call(s) read too many titles and paths: {string.Join(" | ", over)}");
+    }
+
+    [Fact]
     public async Task Insert_puts_the_origin_at_originMm_not_the_box_center_and_reports_the_auto_fix()
     {
         var box = await BoxAsync("box");

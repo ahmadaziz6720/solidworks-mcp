@@ -191,12 +191,22 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     /// path or title whose own object is disconnected was closed and opened again outside the server, as in
     /// <see cref="Prune"/>: rebuilt here too, before the live object replaces the old one, whatever call met it first.
     /// </summary>
-    public Entry Track(IModelDoc2 doc)
+    public Entry Track(IModelDoc2 doc) => Track(doc, new LoaderFiles());
+
+    /// <summary>S241: tracks those of <paramref name="docs"/> not tracked yet; what may hold them is read once for all of them.</summary>
+    public void TrackNew(IEnumerable<IModelDoc2> docs)
+    {
+        var known = new HashSet<object>(_entries.Select(e => e.Doc), ReferenceEqualityComparer.Instance);
+        var loaders = new LoaderFiles();
+        foreach (var d in docs.Where(d => !known.Contains(d))) Track(d, loaders);
+    }
+
+    private Entry Track(IModelDoc2 doc, LoaderFiles loaders)
     {
         var e = Find(doc);
         if (e is not null && !ReferenceEquals(e.Doc, doc) && Disconnected(e.Doc))
         {
-            e = Reopened(e, doc, SafePath(doc));
+            e = Reopened(e, doc, SafePath(doc), loaders);
             Persist();
             return e;
         }
@@ -208,7 +218,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
             Remember(e);
             return e;
         }
-        e = Seen(doc, $"D{++_next}", SafePath(doc));
+        e = Seen(doc, $"D{++_next}", SafePath(doc), loaders);
         _entries.Add(e);
         if (e.Class == DocClass.Owned) Persist();
         return e;
@@ -223,9 +233,16 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     public void LoadedByCall(IEnumerable<IModelDoc2> open, IEnumerable<IModelDoc2> before, string? loader = null)
     {
         var known = new HashSet<object>(before, ReferenceEqualityComparer.Instance);
-        foreach (var d in open.Where(d => !known.Contains(d)))
+        LoadedByCall(open.Where(d => !known.Contains(d)), loader);
+    }
+
+    /// <summary>S306: tracks <paramref name="loaded"/>, documents this call loaded as references, as the server's own loading.</summary>
+    public void LoadedByCall(IEnumerable<IModelDoc2> loaded, string? loader)
+    {
+        var loaders = new LoaderFiles();
+        foreach (var d in loaded)
         {
-            var e = Track(d);
+            var e = Track(d, loaders);
             if (e.Class == DocClass.Foreign) e.LoadedBy ??= loader;
             LoadedByCall(e);
         }
@@ -244,13 +261,13 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     }
 
     /// <summary>A new entry for a document first seen: the user's (Foreign), unless S62 (d) or S306 claims it.</summary>
-    private Entry Seen(IModelDoc2 doc, string handle, string path)
+    private Entry Seen(IModelDoc2 doc, string handle, string path, LoaderFiles loaders)
     {
         var e = new Entry { Doc = doc, Handle = handle, Title = SafeTitle(doc), Path = path, Class = DocClass.Foreign, How = "seen" };
         // S62 (d), decided by the owner: a part an assembly of this server's loaded, from a file this server owned, is the
         // server's again, not "the user's document". S306: so is a file it only wrote (doc_save copy), and neither is once the
         // file was changed or replaced since.
-        if (OwnedLoaderOf(doc, e.Path) is Entry loader)
+        if (OwnedLoaderOf(doc, e.Path, loaders) is Entry loader)
         {
             e.Class = DocClass.Owned;
             e.How = $"loaded by {loader.Handle} from a file this server owned or wrote";
@@ -331,7 +348,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     /// The owned assembly that holds <paramref name="doc"/> as a component, when its file is one this server owned or wrote,
     /// unchanged since (S306), and it has no window of its own (only loaded as a reference: a document the user opened is visible). Else null.
     /// </summary>
-    private Entry? OwnedLoaderOf(IModelDoc2 doc, string path)
+    private Entry? OwnedLoaderOf(IModelDoc2 doc, string path, LoaderFiles loaders)
     {
         if (path.Length == 0 || !LeftByServer(path)) return null;
         try
@@ -339,15 +356,46 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
             if (doc.Visible) return null;
             foreach (var a in _entries)
             {
-                if (a.Class != DocClass.Owned || ReferenceEquals(a.Doc, doc) || a.Doc.GetType() != (int)swDocumentTypes_e.swDocASSEMBLY) continue;
+                if (a.Class != DocClass.Owned || ReferenceEquals(a.Doc, doc)) continue;
+                var (byFile, whole) = loaders.Of(a.Doc);
                 // S305: the component's own document, as the user's import of the same file has the same path.
-                if (((IAssemblyDoc)a.Doc).Components(false).Any(c => string.Equals(c.GetPathName(), path, StringComparison.OrdinalIgnoreCase) &&
-                                                                     ((object?)c.GetModelDoc2() is not IModelDoc2 m || ReferenceEquals(m, doc))))
+                if (byFile.TryGetValue(path, out var held) && held.Any(c => (object?)c.GetModelDoc2() is not IModelDoc2 m || ReferenceEquals(m, doc)))
                     return a;
+                if (!whole) return null;
             }
         }
         catch (COMException) { /* no claim when it cannot be read */ }
         return null;
+    }
+
+    /// <summary>
+    /// S241: an assembly's components (all levels) by file, each path read once for every document tracked in one go: read for
+    /// each of them, the 60 parts of an assembly opened again cost 1 800 COM reads. Not kept longer: a change to the assembly
+    /// would not show.
+    /// </summary>
+    private sealed class LoaderFiles
+    {
+        private readonly Dictionary<object, (Dictionary<string, List<IComponent2>> ByFile, bool Whole)> _read = new(ReferenceEqualityComparer.Instance);
+
+        /// <summary>Empty for a part or drawing; Whole is false when a component could not be read: those before it are there.</summary>
+        public (Dictionary<string, List<IComponent2>> ByFile, bool Whole) Of(IModelDoc2 doc)
+        {
+            if (_read.TryGetValue(doc, out var known)) return known;
+            var byFile = new Dictionary<string, List<IComponent2>>(StringComparer.OrdinalIgnoreCase);
+            bool whole = true;
+            try
+            {
+                if (doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
+                    foreach (var c in ((IAssemblyDoc)doc).Components(false))
+                    {
+                        string path = ComponentPath(c);
+                        if (byFile.TryGetValue(path, out var same)) same.Add(c);
+                        else byFile[path] = [c];
+                    }
+            }
+            catch (COMException) { whole = false; }
+            return _read[doc] = (byFile, whole);
+        }
     }
 
     public void SetClass(IModelDoc2 doc, DocClass cls, string how, bool readOnly = false)
@@ -410,8 +458,9 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     /// the same COM object, else the one with its path, else (both untitled) with its title. Runs before every call that
     /// needs a document. S193: an entry whose own object is disconnected (the document was closed) and whose path is open
     /// again was opened again outside the server: it keeps its handle, the rest rebuilt as for a document first seen.
+    /// Returns the open documents with the paths it read, for the caller's own matching (S241).
     /// </summary>
-    public void Prune(IReadOnlyCollection<IModelDoc2> openDocs)
+    public OpenIndex Prune(IReadOnlyCollection<IModelDoc2> openDocs)
     {
         int before = _entries.Count;
         var open = new OpenIndex(openDocs);
@@ -433,9 +482,11 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
             return false;
         });
         // After the pass, so that S62 (d)'s search for an owned loader reads every entry's live document.
-        foreach (var old in reopened) Reopened(old, old.Doc, old.Path);
+        var loaders = new LoaderFiles();
+        foreach (var old in reopened) Reopened(old, old.Doc, old.Path, loaders);
         if (Target is not null && !open.Holds(Target)) Target = null;
         if (_entries.Count != before || reopened.Count > 0) Persist();
+        return open;
     }
 
     /// <summary>
@@ -481,9 +532,9 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     }
 
     /// <summary>S193: <paramref name="old"/>'s handle kept for <paramref name="live"/>, the rest as for a document first seen.</summary>
-    private Entry Reopened(Entry old, IModelDoc2 live, string path)
+    private Entry Reopened(Entry old, IModelDoc2 live, string path, LoaderFiles loaders)
     {
-        var e = Seen(live, old.Handle, path);
+        var e = Seen(live, old.Handle, path, loaders);
         if (e.Access != old.Access) e.ReopenedFrom = e.ReopenedOutsideFrom = old.Access;
         _entries[_entries.IndexOf(old)] = e;
         return e;
@@ -505,7 +556,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     /// The open documents, each one's path read once and then matched in memory: compared pair by pair, an assembly of 120
     /// parts cost about 7 000 COM reads a call (S238).
     /// </summary>
-    private sealed class OpenIndex
+    internal sealed class OpenIndex
     {
         private readonly Dictionary<object, string> _paths = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<string, IModelDoc2> _byPath = new(StringComparer.OrdinalIgnoreCase);
@@ -524,6 +575,20 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
                 }
                 else _untitled.TryAdd(SafeTitle(d), d);
             }
+            Docs = docs;
+        }
+
+        public IReadOnlyCollection<IModelDoc2> Docs { get; }
+
+        /// <summary>
+        /// One of them is this document, by its COM object or as <see cref="DocLocator.SameDoc"/> compares two (S241: pair by pair
+        /// that is N² reads for the documents before and after a call).
+        /// </summary>
+        public bool Has(IModelDoc2 doc)
+        {
+            if (Holds(doc)) return true;
+            string path = SafePath(doc);
+            return Find(path, path.Length > 0 ? "" : SafeTitle(doc)) is not null;
         }
 
         /// <summary>More than one open document has this path (two imports of one file, neither saved).</summary>
@@ -589,7 +654,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
 
     // ------------------------------------------------------------------ safe accessors
 
-    /// <summary>Titles and paths read over COM so far, so that a live test can hold what one call reads (S238).</summary>
+    /// <summary>Titles and paths read over COM so far, components' included, so that a live test can hold what one call reads (S238, S241).</summary>
     internal static long DocReads;
 
     internal static string SafeTitle(IModelDoc2 doc)
@@ -604,5 +669,12 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         DocReads++;
         try { return doc.GetPathName() ?? ""; }
         catch { return ""; }
+    }
+
+    /// <summary>A component's file, counted with the documents' (S241); throws where the component does.</summary>
+    internal static string ComponentPath(IComponent2 c)
+    {
+        DocReads++;
+        return c.GetPathName() ?? "";
     }
 }

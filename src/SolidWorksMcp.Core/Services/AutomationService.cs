@@ -50,7 +50,7 @@ public sealed class AutomationService(SwSession session)
             int componentsBefore = Components(target);
             var names = VbaCode.UnsetNames(code); // S214 (d): the run says which of them the macro reads as empty
             // S230: every open document on record, so that one the run closes can be named after it.
-            foreach (var d in ctx.App.Documents()) ctx.Documents.Track(d);
+            ctx.Documents.TrackNew(ctx.App.Documents());
             try
             {
                 string docName = target is null ? "" : (DocumentRegistry.SafePath(target) is { Length: > 0 } p ? p : ctx.Title(target));

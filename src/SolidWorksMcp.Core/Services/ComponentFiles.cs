@@ -32,7 +32,7 @@ internal static class ComponentFiles
 
     private static List<StoredReferences.Other> Check(SwContext ctx, List<IComponent2> components, string top, List<string>? unread)
     {
-        var rows = components.Select(c => (Comp: c, Name: Safe(() => c.Name2) ?? "", Path: Safe(() => c.GetPathName()) ?? "")).ToList();
+        var rows = components.Select(c => (Comp: c, Name: Safe(() => c.Name2) ?? "", Path: Safe(() => DocumentRegistry.ComponentPath(c)) ?? "")).ToList();
         var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in rows) paths[r.Name] = r.Path;
         var stored = new Dictionary<string, IReadOnlyList<string>?>(StringComparer.OrdinalIgnoreCase);

@@ -173,6 +173,7 @@ public sealed class DocumentService(SwSession session)
     /// </summary>
     internal static List<DocInfo> Infos(SwContext ctx, List<IModelDoc2> docs, IModelDoc2? active, (bool Owned, bool Dirty)? keep)
     {
+        ctx.Documents.TrackNew(docs);
         if (keep is null) return docs.Select(d => Info(ctx, d, active)).ToList();
         var list = new List<DocInfo>();
         foreach (var d in docs)
@@ -479,7 +480,7 @@ public sealed class DocumentService(SwSession session)
         if (d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
             foreach (var c in ((IAssemblyDoc)d).Components(false))
             {
-                string p = Try(() => c.GetPathName()) ?? "";
+                string p = Try(() => DocumentRegistry.ComponentPath(c)) ?? "";
                 if (!known.Add(p)) continue;
                 if (Try(() => (object?)c.GetModelDoc2() as IModelDoc2) is { } m) refs.Add(m);
                 else refs.AddRange(byPath[p]);
@@ -530,7 +531,7 @@ public sealed class DocumentService(SwSession session)
         Check(DocumentRegistry.SafePath(doc), () => doc);
         if (doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
             foreach (var c in ((IAssemblyDoc)doc).Components(false))
-                Check(Try(() => c.GetPathName()) ?? "", () => (object?)c.GetModelDoc2() as IModelDoc2);
+                Check(Try(() => DocumentRegistry.ComponentPath(c)) ?? "", () => (object?)c.GetModelDoc2() as IModelDoc2);
         if (over.Count == 0) return;
         throw new SwException(ErrorCodes.IoError,
             $"Not saved: it would write the import's own part over {string.Join(", ", over.Take(5).Select(p => $"'{p}'"))}{(over.Count > 5 ? $" and {over.Count - 5} more" : "")}, " +
@@ -584,7 +585,7 @@ public sealed class DocumentService(SwSession session)
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in ((IAssemblyDoc)doc).Components(false))
         {
-            string p = Try(() => c.GetPathName()) ?? "";
+            string p = Try(() => DocumentRegistry.ComponentPath(c)) ?? "";
             if (p.Length == 0 || Try(() => c.IsVirtual) || !seen.Add(p) || File.Exists(p)) continue;
             yield return (c, p, Try(() => c.GetModelDoc2() as IModelDoc2));
         }

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S241, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308, S311.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308, S311.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1597,8 +1597,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S309: committed (a task dialog's buttons all have the control id 0, so Cancel and Don't Save sent by id acted as Save all; such a button, or one that shares its id, is clicked through its own window, the others as before; an answer that can't be told is refused with the buttons named, confirm goes by the caption really pressed, No needs it too where the text can't be read, next names the dialog that follows; a rule's refused answer ends the call with DIALOG_BLOCKING; gap: Yes never asks for confirm; two of the four live tests not run on the old code, the AP242 question left to the group's run; dialog_respond's descriptions changed, docs/tools.md updated; default model, 216k tokens and 16.5 min to its first report, 49 calls; ca9458b)
 - [x] S227, S242 and S216: committed (a refused batch of a part is put back, tried row by row for at most 20 s and put back again: the rows that hold, their order and those refused alone named; sqrt, a decimal with deg and rad get the form SOLIDWORKS takes, never S92's hint; a row above that reads the variable is named, though its refusal was not reproduced; the bare-number warning once a call and only for what stands for a length, a whole number alone on a new global no longer; a rollback checks faces and centre of mass too; S92's hint held by unit test only; equation_set's description changed, docs/tools.md updated; default model, 307k tokens, 29 min, 61 calls; 988f0c8)
 - [x] S185 (a) and (c): committed (S310: sketch_info and feature_info list a feature's external references with their status, model_review warns of a lost one by the feature that holds it, also where SOLIDWORKS reads no error, feature_delete names dry and real the features of other parts that refer to what goes; asm_part_new had the status names wrong, fixed; 60 components: 3 to 8 ms with none, 300 ms for a dry run with five, was 85; gaps: a face or edge is only named so, a non-English UI names no component, a closed assembly not looked at; a lead for (b) written into S185, UpdateExternalFileReferences locks and unlocks; three descriptions changed, docs/tools.md updated; default model, 323k tokens, 42.5 min, 82 calls; da76b8f)
-- [x] S256: probed (not reproduced: 271 batches of three dimensions in 22 arrangements, none past 2.4 s, and 41 on the finding's commit, one there stopped at 18 s with SOLIDWORKS busy, not idle; parked until met again, decided by the run; S311 filed, values with no solution, the next plan's; no code changed; default model, 235k tokens, 24.5 min, 47 calls)
-- [ ] S241: committed
+- [x] S256: probed (not reproduced: 271 batches of three dimensions in 22 arrangements, none past 2.4 s, and 41 on the finding's commit, one there stopped at 18 s with SOLIDWORKS busy, not idle; parked until met again, decided by the run; S311 filed, values with no solution, the next plan's; no code changed; default model, 235k tokens, 24.5 min, 47 calls; 3587538)
+- [x] S241: committed (doc_open and body_save matched the documents after them with those before pair by pair, two paths a pair; they match through OpenIndex now, and the components of the server's assemblies are read once a step for all documents tracked in it: with 64 documents loaded a small doc_open 4615 to 141 path reads, 1.6 to 1.9 s to 1.1 to 1.35 s, body_save 5085 to 279, doc_close unchanged at 0.8 s; whose a document is stays decided as before; S230's and S211's helpers read in the code, not counted; no tool description changed; default model, 295k tokens, 35 min, 56 calls)
 - [ ] S298: committed
 - [ ] S299: committed
 - [ ] S300: committed
@@ -4066,21 +4066,6 @@ point and component. Local, a new tool. Not decided.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
 
-### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - OPEN 2026-12-17
-
-Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 4, build
-`20261217-164952`. With about 184 documents loaded, `doc_open` of a small part or a two-part
-assembly took 5.2 to 6.4 s, where the other calls on that part took 0.4 to 1.3 s and a STEP
-import 1.9 s. S238 (closed) left `OwnedLoaderOf` (`DocumentRegistry.cs`), `OpenService` and
-`TopDownService` comparing new documents with the open ones pair by pair; that this is the cause
-is not measured.
-
-Proposed: those three matched through S238's `OpenIndex`, after a count of the reads `doc_open`
-makes. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S245 - `view_screenshot` does not say how the view is turned, and has no zoom to a component, free angle or named view - OPEN 2026-12-18
 
 Sorted out of the entries of 2026-12-13 (5), point 1 (build `20261130-090728`), 2026-12-15 ("a
@@ -6088,4 +6073,55 @@ Decided 2026-12-23 by the run, not the owner: `dangling` for SOLIDWORKS' 4 too o
 Decided 2026-12-23 by the run, not the owner: a reference broken on purpose is an info in `model_review`, not a warning, because the user
 asked SOLIDWORKS to cut it and the model is sound; one out of context only because its assembly is closed is no issue, only counted.
 Decided 2026-12-23 by the run, not the owner: a locked or broken reference is not named by a delete, because it follows nothing.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 4, build
+`20261217-164952`. With about 184 documents loaded, `doc_open` of a small part or a two-part
+assembly took 5.2 to 6.4 s, where the other calls on that part took 0.4 to 1.3 s and a STEP
+import 1.9 s. S238 (closed) left `OwnedLoaderOf` (`DocumentRegistry.cs`), `OpenService` and
+`TopDownService` comparing new documents with the open ones pair by pair; that this is the cause
+is not measured.
+
+Proposed: those three matched through S238's `OpenIndex`, after a count of the reads `doc_open`
+makes. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause, counted 2026-12-23 on 2023 SP3 with 64 documents loaded (60 of them parts of one assembly): `doc_open` compared each document open
+after it with those open before pair by pair, two paths a pair: N² reads, 4615 for a small part, 0.14 ms each. At 184 documents that is about
+38 000 reads, 5.4 s: the finding's time. `body_save` did the same for the documents its feature opened. For an assembly of the server's own
+parts opened again, `OwnedLoaderOf` (S62 d) read the components of every owned assembly anew for each part it loaded.
+Fix: `DocumentRegistry.Prune` gives back the `OpenIndex` it reads (S238), and `doc_open`, a STEP import and the import's `Claim` (S305) match
+in it; `body_save` in one of its own, read once for its files too. `LoaderFiles` (new) reads each owned assembly's components once for all the
+documents one step tracks: what a call loaded (S306, S230), what `Prune` finds opened again (S193), and, by `TrackNew` (new), the documents
+`doc_list`, `sw_status` and `vba_run` meet for the first time. The rules are as they were: the same assemblies in the same order, by the
+component's own document, no claim where a component cannot be read. The count takes in components' paths too, not only documents'.
+
+Reads and time, 64 documents loaded, before and after:
+- `doc_open` of a part: 4615 reads, 1.63 to 1.92 s; after 141, 1.09 to 1.35 s. Its `doc_close`: 402 reads, 0.77 to 0.82 s; after 402, 0.80 to 0.91 s.
+- `doc_open` of a two-part assembly: 5017, 2.07 s; after 219, 1.50 to 1.68 s. Its `doc_close`: 414 both, 0.72 s; after 0.73 to 0.81 s.
+- `doc_open` of a STEP assembly: 518, 1.89 s; after 252, 1.94 s. `body_save` of two bodies: 5085, 9.3 s; after 279, 8.8 to 9.2 s.
+- `doc_open` of the 60-part assembly, its parts the server's: 2969, 4.5 s; after 503, 4.0 to 4.3 s. `asm_insert` of it: 2360, 6.2 s; after 410, 5.9 to 6.2 s.
+- `doc_list` meeting 60 of the server's parts for the first time: 4369, 2.2 s; after 831, 2.0 s.
+Looked at and left, no read per pair in the count: `asm_part_new` (564 reads over its four calls: `TopDownService`'s pairs were `body_save`'s),
+`doc_close` with S137's `Users`, S187's save plan (1420 reads for 61 documents saved, about 16 each). Read in the code, not counted apart:
+S230's `LeftLoaded`, `ByPath` and `References`, and S211's `ComponentFiles`, which read each document and each assembly's component once.
+Test before (live, new): `AssemblyLiveTests.Opening_saving_and_closing_read_each_loaded_document_a_fixed_number_of_times`: "with 64 documents
+loaded, 8 call(s) read too many titles and paths: doc_open of a part: 4615 reads, 1,92 s | ...". Its limits were then set closer to the new
+counts, and its save made one of 61 unsaved documents; the `doc_list` part, added with the fix half made, failed with the 4369.
+Tests after: that test and S238's `A_call_reads_each_loaded_document_a_fixed_number_of_times` 2/2; the live tests of S305, S306, S230, S137,
+S187, S193 and S211 and others that open, import, close, save or make parts top down, 51 passed, `A_vba_run_that_closes_everything_...` among
+them run alone, as it asks for no document open. `A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again` failed twice
+on Double2 only (S158), once on a fresh SOLIDWORKS, and passed alone after. Unit tests 732/732; `check_repo` ok; `--check-catalog` ok
+(165 tools, 247.7 KB).
+Made stricter: none.
+Known gaps: the 184 documents of the finding were not loaded again, their time is worked out from the 64. `doc_open` of a small part still takes
+about 1.1 s with 64 loaded, not from path reads. An import that fails with no bodies still reads every title for each document it closes.
+Decided 2026-12-23 by the run, not the owner: the update stamps S187's save plan reads of every other document for each one it saves stay as
+they are, because they are no path reads, took 0.14 s of 10.6 s for 61 documents saved, and tell the user's changes from the server's.
+Decided 2026-12-23 by the run, not the owner: what `LoaderFiles` read is dropped after each step, not kept between calls, because a component
+added or replaced since would otherwise change whose a document is.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

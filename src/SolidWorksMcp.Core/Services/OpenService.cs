@@ -131,8 +131,9 @@ public sealed class OpenService(SwSession session)
     {
         try
         {
-            return ctx.Documents.FindHandle(handle) is { } e &&
-                   ctx.App.Documents().Any(d => ReferenceEquals(d, e.Doc) || DocLocator.SameDoc(d, e.Doc));
+            if (ctx.Documents.FindHandle(handle) is not { } e) return false;
+            var open = ctx.App.Documents();
+            return open.Any(d => ReferenceEquals(d, e.Doc)) || open.Any(d => DocLocator.SameDoc(d, e.Doc));
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException) { return true; }
     }
@@ -142,8 +143,8 @@ public sealed class OpenService(SwSession session)
     {
         try
         {
-            return ctx.App.Documents()
-                .Where(d => !before.Any(b => ReferenceEquals(b, d) || DocLocator.SameDoc(b, d)))
+            var were = new DocumentRegistry.OpenIndex(before);
+            return ctx.App.Documents().Where(d => !were.Has(d))
                 .Select(d => $"{ctx.Documents.Track(d).Handle} '{ctx.Title(d)}' ({SwContext.TypeName(d.GetType())})")
                 .ToList();
         }
@@ -152,10 +153,9 @@ public sealed class OpenService(SwSession session)
 
     private static OpenResult Open(SwContext ctx, string full, OpenKind kind, bool readOnly, string? config)
     {
-        var open = ctx.App.Documents();
-        ctx.Documents.Prune(open);
+        var open = ctx.Documents.Prune(ctx.App.Documents());
         // Imports never match: an imported part has no file of its own until it is saved.
-        var existing = open.FirstOrDefault(d => string.Equals(DocumentRegistry.SafePath(d), full, StringComparison.OrdinalIgnoreCase));
+        var existing = open.Find(full, "");
         if (existing is null && kind.Native is not null && ctx.App.OpenDocNamed(full) is IModelDoc2 named &&
             string.Equals(DocumentRegistry.SafePath(named), full, StringComparison.OrdinalIgnoreCase))
             existing = named;
@@ -210,7 +210,7 @@ public sealed class OpenService(SwSession session)
     // ------------------------------------------------------------------ native documents
 
     private static OpenResult OpenNative(SwContext ctx, string full, swDocumentTypes_e type, bool readOnly, string? config,
-        IReadOnlyList<IModelDoc2> before)
+        DocumentRegistry.OpenIndex before)
     {
         string name = Path.GetFileName(full);
         if (config is not null)
@@ -245,7 +245,7 @@ public sealed class OpenService(SwSession session)
                 LoadFlags.Hint(errors, ctx.Session.Revision));
 
         var notes = LoadFlags.Notes(errors, warnings);
-        bool wasOpen = before.Any(d => ReferenceEquals(d, doc) || DocLocator.SameDoc(d, doc)) ||
+        bool wasOpen = before.Has(doc) ||
                        (warnings & (int)swFileLoadWarning_e.swFileLoadWarning_AlreadyOpen) != 0 ||
                        (errors & (int)swFileLoadError_e.swFileAlreadyOpenWarn) != 0;
         if (wasOpen) return AlreadyOpen(ctx, doc, readOnly, config, notes); // never claim a document someone else opened
@@ -257,13 +257,7 @@ public sealed class OpenService(SwSession session)
         ctx.FlagSetBy(doc, SaveFlag.Opened); // S251: an assembly with a component file missing opens dirty
         // The documents it loaded as references (a drawing's model, an assembly's parts) show in doc_list as foreign: say
         // which document brought them in, and doc_close of it may close them too (S27).
-        foreach (var r in ctx.App.Documents().Where(x => !ReferenceEquals(x, doc) && !DocLocator.SameDoc(x, doc) &&
-                                                      !before.Any(b => ReferenceEquals(b, x) || DocLocator.SameDoc(b, x))))
-        {
-            var re = ctx.Documents.Track(r);
-            if (re.Class == DocClass.Foreign) re.LoadedBy ??= opened.Handle;
-            DocumentRegistry.LoadedByCall(re); // S306
-        }
+        ctx.Documents.LoadedByCall(ctx.App.Documents().Where(x => !before.Has(x) && !DocLocator.SameDoc(x, doc)), opened.Handle); // S306
 
         // Read back what was asked for.
         string got = DocumentRegistry.SafePath(doc);
@@ -328,7 +322,7 @@ public sealed class OpenService(SwSession session)
 
     // ------------------------------------------------------------------ neutral formats (import)
 
-    private static OpenResult Import(SwContext ctx, string full, OpenKind kind, bool readOnly, IReadOnlyList<IModelDoc2> before)
+    private static OpenResult Import(SwContext ctx, string full, OpenKind kind, bool readOnly, DocumentRegistry.OpenIndex before)
     {
         string name = Path.GetFileName(full);
         string format = kind.Neutral!;
@@ -371,14 +365,14 @@ public sealed class OpenService(SwSession session)
                 errors == 0 ? $"Check that it is a valid {kind.Label} file (open it in SOLIDWORKS to see the translator's messages)." : LoadFlags.Hint(errors, ctx.Session.Revision));
 
         var notes = LoadFlags.Notes(errors, 0);
-        var created = ctx.App.Documents().Where(d => !before.Any(b => ReferenceEquals(b, d))).ToList();
+        var created = ctx.App.Documents().Where(d => !before.Holds(d)).ToList();
         if (!created.Any(d => ReferenceEquals(d, doc)))
             return AlreadyOpen(ctx, doc, false, null, notes); // SOLIDWORKS handed back a document that was open before
 
         // 3D Interconnect titles every import "<file>.SLDPRT", also when that title is taken; an unsaved document is known by
         // its title (DocumentRegistry, doc_close), so it is changed before anything tracks it. SOLIDWORKS numbers a taken one.
         string importTitle = ctx.Title(doc);
-        if (interconnect && before.Any(b => string.Equals(ctx.Title(b), importTitle, StringComparison.OrdinalIgnoreCase)) &&
+        if (interconnect && before.Docs.Any(b => string.Equals(ctx.Title(b), importTitle, StringComparison.OrdinalIgnoreCase)) &&
             !doc.SetTitle2(Path.GetFileNameWithoutExtension(full)))
             ctx.Warn($"Another open document is titled '{importTitle}' too, and this one could not be renamed.");
 
@@ -446,7 +440,7 @@ public sealed class OpenService(SwSession session)
         if (doc.GetType() != (int)swDocumentTypes_e.swDocASSEMBLY) return docs;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in ((IAssemblyDoc)doc).Components(false))
-            if (seen.Add(c.GetPathName() ?? "") && (object?)c.GetModelDoc2() is IModelDoc2 m) docs.Add(m);
+            if (seen.Add(DocumentRegistry.ComponentPath(c)) && (object?)c.GetModelDoc2() is IModelDoc2 m) docs.Add(m);
         return docs;
     }
 
@@ -455,16 +449,16 @@ public sealed class OpenService(SwSession session)
     /// one whose file is on disk (an import writes none, so it was there before) or whose path a document open before has, a
     /// component's included (the user's import of the same file: a path does not tell the two apart): those stay foreign.
     /// </summary>
-    private static void Claim(SwContext ctx, IModelDoc2 doc, List<IModelDoc2> created, List<IModelDoc2> parts, IReadOnlyList<IModelDoc2> before,
+    private static void Claim(SwContext ctx, IModelDoc2 doc, List<IModelDoc2> created, List<IModelDoc2> parts, DocumentRegistry.OpenIndex before,
         string howDoc, string howPart)
     {
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (parts.Count > 0)
-            foreach (var b in before)
+            foreach (var b in before.Docs)
             {
-                taken.Add(DocumentRegistry.SafePath(b));
+                taken.Add(before.PathOf(b));
                 if (b.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
-                    foreach (var c in ((IAssemblyDoc)b).Components(false)) taken.Add(c.GetPathName() ?? "");
+                    foreach (var c in ((IAssemblyDoc)b).Components(false)) taken.Add(DocumentRegistry.ComponentPath(c));
             }
         var shared = new List<string>();
         foreach (var c in created.Concat(parts.Where(p => !created.Any(d => ReferenceEquals(d, p)))))
