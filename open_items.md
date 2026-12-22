@@ -1508,8 +1508,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-21 by the sort of group 7's third check: S262 and S291 held on build `20261221-102904`, so group 7 is done. S292, a small point of S291's kind found by the same check, goes into group 8, before its live tests (decided by the run, not the owner)
 - For the report, from group 7 (2026-12-21): group 7's first check (session 00027b37) opened a blank tab in the owner's Notepad window and left it there; test files left on disk, none in the repo: `Documents\solidworks-mcp\s284` (S284's subagent), `Documents\solidworks-mcp\uji-072222` and `uji-102904` (the second and third checks' saved parts); the third check's sort subagent cost 129k tokens, 3 min, 30 calls; group 7 took three builds (040058, 072222, 102904), S262 three fixes (the circles counted per centre, then the marks read in the view's own axes)
 - [x] S265: committed (the least over the faces now from `IModelDoc2.ClosestDistance`, 0 where they cross or touch, Measure read once on the nearest face; the same fault held for an axis, a line and a point; no description changed; default model, 175k tokens, 10 min, 29 calls; a4ea29a)
-- [x] S266: committed (Measure gives the center distance only for an arc on a plane square to a full cylinder's axis; a curve against a face now read by `ClosestDistance`, or sampled over its span; `ClosestDistance` reads center to center for coplanar circles and parallel cylinders, which S265's fix had taken (a pin's body 3 for 5.083), corrected here; no description changed; default model, 192k tokens, 17 min, 36 calls)
-- [ ] S197 (a): committed
+- [x] S266: committed (Measure gives the center distance only for an arc on a plane square to a full cylinder's axis; a curve against a face now read by `ClosestDistance`, or sampled over its span; `ClosestDistance` reads center to center for coplanar circles and parallel cylinders, which S265's fix had taken (a pin's body 3 for 5.083), corrected here; no description changed; default model, 192k tokens, 17 min, 36 calls; 6e8d84d)
+- [x] S197 (a): committed (S293; faces on two planes already read right; two on one plane had no `normalDistanceMm`, two touching no distance either, now filled from the planes and `ClosestDistance`; no description changed; Sonnet, 144k tokens, 9 min, 33 calls)
 - [ ] S197 (b) and S203: committed
 - [ ] S196: committed
 - [ ] S183: committed
@@ -4014,6 +4014,7 @@ second upright placed", point 4; 2026-12-15, "a read-only check of a large assem
 builds `20261130-090728`, `20261214-135811` and `20261217-164952`: (a) parallel faces with no
 distance; in one case `normalDistanceMm` was given beside the nearest points' distance, the
 useful pair. (b) no least distance between two components.
+(a) is done 2026-12-22, moved to S293 under Waiting; this item stays Open for (b).
 
 ### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - OPEN 2026-12-11
 
@@ -5485,5 +5486,38 @@ Decided 2026-12-22 by the run, not the owner: `deltaMm` of a replaced distance i
 Measure gives it so in either order.
 Decided 2026-12-22 by the run, not the owner: two faces that touch, a cylinder's wall and the face
 it ends on, stay refused as before, because the step is an arc's distance.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S293 - `model_measure` of two parallel faces on one plane or touching gives no normal distance - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Split out of S197, its (a): two parallel planar faces of two components read `angleDeg: 0,
+parallel: true` and no distance.
+
+Probed 2026-12-22 (two 20 mm cubes as components, one turned 90°, and two blocks in one part;
+each pair in both orders). On the code before, pairs on two different planes read right, facing
+or looking the same way, faces overlapping or not: `normalDistanceMm` the plane gap,
+`distanceMm` the least between the faces (30 and 36.0555 for faces offset sideways). Faces on
+one plane gave no `normalDistanceMm` (`distanceMm` read where they are apart), and touching
+faces, as a coincident mate leaves them, gave neither.
+Cause: SOLIDWORKS' Measure reports -1, not applicable, for both fields there.
+Fix: for two parallel planar faces (their normals in document space), `normalDistanceMm` is
+filled from the planes where Measure gives none, and `distanceMm` (with `deltaMm`) from
+`ClosestDistance` between the faces, held to its two points (`PlaneGap`, `Closest`). Measure's
+own values are kept where it gives them. No description changed.
+Test before: live `AssemblyLiveTests.Parallel_faces_of_two_components_give_their_normal_distance`
+failed: "Expected: "coplanar: parallel True, normal 0, distance 30" Actual: "coplanar: parallel
+True, normal , distance 30""; the touching pair read "normal , distance ". New
+`AssemblyLiveTests.Parallel_faces_of_two_bodies_of_a_part_give_their_normal_distance` failed the
+same way on its coplanar pair.
+Tests after: both pass; with the other live tests that call `model_measure` 22/22; unit tests
+557/557; `check_repo` ok.
+Made stricter: none.
+Decided 2026-12-22 by the run, not the owner: `distanceMm` stays the least distance between the
+bounded faces and the plane gap is `normalDistanceMm` only, because faces offset sideways are
+farther apart than their planes.
+Decided 2026-12-22 by the run, not the owner: faces count as parallel within 1e-7 rad, because a
+solved mate leaves rounding of that order at most and a wider limit would give a tilted pair one
+gap.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

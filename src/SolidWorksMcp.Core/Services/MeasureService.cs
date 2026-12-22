@@ -44,7 +44,8 @@ public sealed class MeasureResult : ToolResult
     /// <summary>Two entities: their distance (arcs/circles per <see cref="ArcOption"/>).</summary>
     public double? DistanceMm { get; set; }
 
-    public double? NormalDistanceMm { get; init; }
+    /// <summary>Two parallel planes: the distance between them, whether or not the faces overlap (0 on one plane).</summary>
+    public double? NormalDistanceMm { get; set; }
     public double? CenterDistanceMm { get; init; }
 
     /// <summary>Two cylinders, cones or circles: the shortest distance between their axes (0 when coaxial).</summary>
@@ -75,7 +76,7 @@ public sealed class MeasureResult : ToolResult
     /// Two entities with an angle (planes, lines), as SOLIDWORKS reports it; two cylinders, cones or circles, from their
     /// axes; otherwise omitted (Measure reads false there whatever the geometry, S145).
     /// </summary>
-    public bool? Parallel { get; init; }
+    public bool? Parallel { get; set; }
 
     public bool? Perpendicular { get; init; }
 
@@ -297,6 +298,22 @@ public sealed class MeasureService(SwSession session)
         return r;
     }
 
+    /// <summary>The distance (m) between the planes of two parallel planar faces, in document space; null for any other pair.</summary>
+    private static double? PlaneGap(Resolved a, Resolved b)
+    {
+        if (a.Obj is not IFace2 fa || b.Obj is not IFace2 fb) return null;
+        try
+        {
+            if (Topology.Describe(fa) is not { Surface: "plane", Normal: Vec3 na } ||
+                Topology.Describe(fb) is not { Surface: "plane", Normal: Vec3 nb }) return null;
+            var (xa, xb) = (ReferenceService.ToDoc(a), ReferenceService.ToDoc(b));
+            var n = xa.ApplyVector(na).Normalized();
+            if (n.Cross(xb.ApplyVector(nb).Normalized()).Length > 1e-7) return null;
+            return Math.Abs((xb.ApplyPoint(Topology.InteriorPoint(fb)) - xa.ApplyPoint(Topology.InteriorPoint(fa))).Dot(n));
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
+
     /// <summary>
     /// The least distance (m) from an entity to a face within its bounds, 0 where they meet, and the vector between the
     /// closest points; planes and axes are unbounded. Null when SOLIDWORKS doesn't read the pair (-1), or gives the distance
@@ -435,6 +452,19 @@ public sealed class MeasureService(SwSession session)
             ArcOption = IsArcLike(ra) || (rb is not null && IsArcLike(rb)) ? ArcOptionName(m.ArcOption) : null,
             Resolved = resolved,
         };
+        // S197: Measure gives two faces on one plane no normal distance, and two that touch no distance either.
+        if (two && PlaneGap(ra, rb!) is double gap)
+        {
+            r.Parallel = true;
+            r.NormalDistanceMm ??= gap <= MeetTol ? 0 : Mm(gap);
+            if (r.DistanceMm is null && Closest(d, ra, rb!) is { } near)
+            {
+                bool meet = near.Distance <= MeetTol;
+                r.DistanceMm = meet ? 0 : Mm(near.Distance);
+                // Unsigned, as Measure gives them.
+                r.DeltaMm ??= meet ? [0, 0, 0] : [Mm(Math.Abs(near.Delta.X)), Mm(Math.Abs(near.Delta.Y)), Mm(Math.Abs(near.Delta.Z))];
+            }
+        }
         if (r.DistanceMm is null && r.NormalDistanceMm is null && r.CenterDistanceMm is null && r.AngleDeg is null && r.DeltaMm is null &&
             r.LengthMm is null && r.AreaMm2 is null && r.PerimeterMm is null && r.RadiusMm is null && r.ArcLengthMm is null && r.PointMm is null)
         {

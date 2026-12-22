@@ -994,6 +994,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   to the Top Plane under it read 20.62 (center to the hole's bottom circle on that plane), 1 = minimum gave the true 20,
   2 = maximum 22.36. Set `ArcOption = 1` before `Calculate` for "the distance".
 - **Touching faces** (VERIFIED): `Distance` is -1 (not applicable); `Angle` (rad) and `IsPerpendicular` still read.
+  Two parallel planar faces on one plane get no `NormalDistance` (-1), touching or apart (VERIFIED 2026-12-22, 2023,
+  S293); on two planes they read right, overlapping or not.
 - **Closest distance** (VERIFIED 2026-12-22, 2023, S265). `IModelDoc2.ClosestDistance(a, b, out p, out q)` gives the true
   least distance (m) between trimmed geometry and its two points, 0 where they cross or touch: a face or a body against a
   face, edge, vertex, sketch segment (an arc over its own span), `IRefPlane`, `IRefAxis` (both unbounded), `IRefPoint` or

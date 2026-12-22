@@ -380,6 +380,72 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Parallel_faces_of_two_components_give_their_normal_distance()
+    {
+        // S197 (a): Measure gave angle 0 and parallel, no distance. Cube b is turned 90° about +y (its -z face looks -x)
+        // and stands 30 mm off a's +x face; c is offset sideways so that the faces do not overlap.
+        var cube = await CubeAsync("cube_par");
+        string asm = await NewAssemblyAsync("asm_par");
+        string a = (await InsertAsync(asm, cube.Path, [0, 0, 0])).Component.Name;
+        string b = (await InsertAsync(asm, cube.Path, [50, 0, 0], Rot([0, 1, 0], 90))).Component.Name;
+        string c = (await InsertAsync(asm, cube.Path, [50, 40, 0], Rot([0, 1, 0], 90))).Component.Name;
+        string d = (await InsertAsync(asm, cube.Path, [20, 0, 0], Rot([0, 1, 0], 90))).Component.Name; // touches a
+        string e = (await InsertAsync(asm, cube.Path, [20, 30, 0], Rot([0, 1, 0], 90))).Component.Name; // on that plane, apart
+        var measure = new MeasureService(S);
+        var seen = new List<string>();
+        var want = new List<string>();
+        async Task Read(string what, EntityRef one, EntityRef two, double normal, double least)
+        {
+            foreach (var (order, x, y) in new[] { ("", one, two), (" reversed", two, one) })
+            {
+                var r = await measure.MeasureAsync(asm, x, y);
+                want.Add($"{what}{order}: parallel True, normal {normal:0.####}, distance {least:0.####}");
+                seen.Add($"{what}{order}: parallel {r.Parallel}, normal {r.NormalDistanceMm:0.####}, distance {r.DistanceMm:0.####}");
+            }
+        }
+        EntityRef On(string comp, double x, double y, double z) => new() { Type = "face", Component = comp, At = [x, y, z] };
+        var right = On(a, 10, 0, 0);
+        await Read("facing", right, On(b, 0, 0, -10), 30, 30);
+        await Read("offset", right, On(c, 0, 0, -10), 30, Math.Sqrt(30 * 30 + 20 * 20));
+        await Read("coplanar", On(a, 0, 10, 0), On(b, 0, 10, 0), 0, 30);
+        await Read("touching", right, On(d, 0, 0, -10), 0, 0);
+        await Read("one plane, apart", right, On(e, 0, 0, -10), 0, 10);
+        await Read("same way", right, On(b, 0, 0, 10), 50, 50);
+        Assert.Equal(string.Join("\n", want), string.Join("\n", seen));
+    }
+
+    [Fact]
+    public async Task Parallel_faces_of_two_bodies_of_a_part_give_their_normal_distance()
+    {
+        // S197 (a) in a part: two 10 mm cubes, x 0..10 / z 0..10 and x 40..50 / z 30..40.
+        string doc = await NewPartAsync("two_blocks");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [
+            new SketchEntity { Kind = "polyline", Closed = true, Points = [[0, 0, 0], [10, 0, 0], [10, 0, 10], [0, 0, 10]] },
+            new SketchEntity { Kind = "polyline", Closed = true, Points = [[40, 0, 30], [50, 0, 30], [50, 0, 40], [40, 0, 40]] },
+        ]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        var measure = new MeasureService(S);
+        EntityRef At(double x, double y, double z) => new() { Type = "face", At = [x, y, z] };
+        double diagonal = Math.Sqrt(30 * 30 + 20 * 20);
+        var seen = new List<string>();
+        var want = new List<string>();
+        async Task Read(string what, EntityRef one, EntityRef two, double normal, double least)
+        {
+            foreach (var (order, x, y) in new[] { ("", one, two), (" reversed", two, one) })
+            {
+                var r = await measure.MeasureAsync(doc, x, y);
+                want.Add($"{what}{order}: parallel True, normal {normal:0.####}, distance {least:0.####}");
+                seen.Add($"{what}{order}: parallel {r.Parallel}, normal {r.NormalDistanceMm:0.####}, distance {r.DistanceMm:0.####}");
+            }
+        }
+        await Read("offset", At(10, 5, 5), At(40, 5, 35), 30, diagonal);
+        await Read("coplanar", At(5, 10, 5), At(45, 10, 35), 0, diagonal);
+        await Read("overlapping", At(5, 10, 5), At(5, 0, 5), 10, 10);
+        Assert.Equal(string.Join("\n", want), string.Join("\n", seen));
+    }
+
+    [Fact]
     public async Task A_tilted_component_s_box_is_its_body_s_extremes()
     {
         // S52 (b): a shaft r 5 along +y (y 0..30) turned 45° about [1, 1, 0]. Its box was the part's box turned and
