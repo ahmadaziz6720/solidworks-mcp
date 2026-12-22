@@ -69,6 +69,12 @@ public sealed class MeasureResult : ToolResult
     /// <summary>A body measured against an entity: the id of the body's face the distance is to (the minimum over its faces).</summary>
     public string? NearestFace { get; set; }
 
+    /// <summary>Two components or bodies: the ids of the faces the closest points lie on, a's then b's.</summary>
+    public IReadOnlyList<string>? NearestFaces { get; set; }
+
+    /// <summary>With a subassembly: the components the distance is between (its nearest part), in the order asked.</summary>
+    public IReadOnlyList<string>? NearestComponents { get; set; }
+
     /// <summary>One vertex or point: its coordinates.</summary>
     public double[]? PointMm { get; init; }
 
@@ -158,7 +164,7 @@ public sealed class ModelCheckResult : ToolResult
 /// the verified way (select, then IMeasure.Calculate on the selection); in documents the server doesn't own, the user's
 /// selection is suspended and restored around it.
 /// </summary>
-public sealed class MeasureService(SwSession session)
+public sealed partial class MeasureService(SwSession session)
 {
     private const double NotApplicable = -1; // what IMeasure reports for a value that doesn't apply
 
@@ -166,6 +172,7 @@ public sealed class MeasureService(SwSession session)
     [
         EntityKind.Face, EntityKind.Edge, EntityKind.Vertex, EntityKind.Plane, EntityKind.Axis, EntityKind.Point,
         EntityKind.SketchSegment, EntityKind.SketchPoint, EntityKind.Origin, EntityKind.CoordSys, EntityKind.Body,
+        EntityKind.Component,
     ];
 
     // ------------------------------------------------------------------ body_list
@@ -221,19 +228,21 @@ public sealed class MeasureService(SwSession session)
             if (rb is not null) resolved.Add(rb.Info("b"));
             bool two = rb is not null;
             // S172: a body is the entity at the other end of a distance; its faces are measured one by one.
-            if (ra.Kind == EntityKind.Body || rb?.Kind == EntityKind.Body)
+            bool part = d.GetType() == (int)swDocumentTypes_e.swDocPART;
+            bool bodies = IsBodies(ra) || (rb is not null && IsBodies(rb));
+            if (bodies)
             {
                 if (!two)
-                    throw SwException.InvalidArgument($"{ra.Label} alone has no Measure reading.",
-                        "model_mass gives a body's volume and mass, body_list its area and box; or give 'b' to measure the distance to it.");
-                if (ra.Kind == EntityKind.Body && rb!.Kind == EntityKind.Body)
+                    throw SwException.InvalidArgument($"{ra.Label} alone has no Measure reading.", part
+                        ? "model_mass gives a body's volume and mass, body_list its area and box; or give 'b' to measure the distance to it."
+                        : "asm_component_list gives a component's box; or give 'b' to measure the distance to it.");
+                if (part && ra.Kind == EntityKind.Body && rb!.Kind == EntityKind.Body)
                     throw SwException.InvalidArgument("'a' and 'b' are both bodies.", "Measure one body against a face, an edge or a point of the other.");
-                if (d.GetType() != (int)swDocumentTypes_e.swDocPART)
-                    throw SwException.InvalidArgument("A body is measured in a part.", "In an assembly, measure faces of its components.");
             }
 
             return WithSelection(ctx, d, sel =>
             {
+                if (bodies && !part) return MeasureBodies(ctx, d, sel, ra, rb!, resolved); // S197 (b), S203
                 if (ra.Kind == EntityKind.Body || rb?.Kind == EntityKind.Body)
                     return NearestFace(ctx, d, sel, ra.Kind == EntityKind.Body ? rb! : ra, ra.Kind == EntityKind.Body ? ra : rb!, ra.Kind == EntityKind.Body, resolved);
                 return MeasurePair(ctx, d, sel, ra, rb, resolved);
@@ -289,13 +298,17 @@ public sealed class MeasureService(SwSession session)
             ctx.Warn($"{unread.Count} face(s) of {body.Label} gave no distance ({string.Join(", ", unread.Take(5))}{(unread.Count > 5 ? ", …" : "")}): " +
                      "distanceMm is the least over the others, and the body may be nearer.");
         var r = b.Pair ?? (b.Face.Id == entity.Id ? null : Pair(b.Face)) ?? new MeasureResult { Doc = ctx.Title(d), Resolved = resolved };
-        if (r.DistanceMm is not double read || Math.Abs(read - b.Mm) > 1e-5)
-        {
-            r.DistanceMm = b.Mm;
-            r.DeltaMm = b.Delta is Vec3 v ? [Mm(v.X), Mm(v.Y), Mm(v.Z)] : null;
-        }
+        SetLeast(r, b.Mm, b.Delta);
         r.NearestFace = b.Face.Id;
         return r;
+    }
+
+    /// <summary>The least distance found, in place of a pair's reading that differs from it.</summary>
+    private static void SetLeast(MeasureResult r, double mm, Vec3? delta)
+    {
+        if (r.DistanceMm is double read && Math.Abs(read - mm) <= 1e-5) return;
+        r.DistanceMm = mm;
+        r.DeltaMm = delta is Vec3 v ? [Mm(v.X), Mm(v.Y), Mm(v.Z)] : null;
     }
 
     /// <summary>The distance (m) between the planes of two parallel planar faces, in document space; null for any other pair.</summary>
@@ -321,6 +334,8 @@ public sealed class MeasureService(SwSession session)
     /// </summary>
     private static (double Distance, Vec3 Delta)? Closest(IModelDoc2 d, Resolved entity, Resolved face)
     {
+        // S197 (b): a component's plane is read in its part's own coordinates here; Measure reads it where it stands.
+        if (entity is { Kind: EntityKind.Plane, Component: not null }) return null;
         try
         {
             object from = entity.Obj is IFeature f && f.Specific() is { } geometry ? geometry : entity.Obj;
@@ -995,7 +1010,7 @@ public sealed class MeasureService(SwSession session)
             new EntityRef { At = r.At, Type = "face", TolMm = r.TolMm, Strict = r.Strict, Component = r.Component }, arg, EntityKind.Face);
         var b = ((IFace2)face.Obj).Body() ?? throw new SwException(ErrorCodes.EntityNotFound, $"{face.Label} belongs to no body.");
         string id = ctx.Entities.IdFor(d, b, 'B', "body");
-        return new Resolved { Obj = b, Kind = EntityKind.Body, Id = id, Label = $"body '{b.Name}' ({id})", Pick = face.Pick, Distance = face.Distance };
+        return new Resolved { Obj = b, Kind = EntityKind.Body, Id = id, Label = $"body '{b.Name}' ({id})", Pick = face.Pick, Distance = face.Distance, Component = face.Component };
     }
 
     private static double Mm(double m) => Clean(Units.Mm(m));

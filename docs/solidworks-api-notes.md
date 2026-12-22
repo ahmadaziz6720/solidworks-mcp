@@ -1007,6 +1007,14 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   the entities (`IFace2.GetClosestPointOn`). Measure reads those pairs right with `ArcOption = 1`, except an arc (a sketch
   arc, a partial circular edge) on a plane square to a full cylinder's axis: the center distance again, and a circle there
   that crosses the wall gets no `Distance` (-1). Sample the curve over its span against the face.
+- **Closest distance between bodies** (VERIFIED 2026-12-22, 2023, S197). Between two components' `IBody2`s, or an edge and
+  a body, `ClosestDistance` is exact in assembly space, both orders, parallel cylinders and arcs included, and fast (two
+  bodies of 150 faces: 15 ms, against 22 500 face pairs). It reads 0 for touching and overlapping bodies alike, and the gap
+  between the skins for a body wholly inside another: intersect copies (`Copy`, `ApplyTransform` with the component's
+  transform, `Operations2`) to tell. `IComponent2` works as an argument, but a subassembly's gives -1. **A component's
+  `IRefPlane` reads in its part's coordinates** (0 for a plane 55 away), unlike its axis, point, origin and coordinate
+  system: move a copy of the body into that part's space. `IComponent2.GetBodies3` lists the bodies hidden in the part too
+  (`IBody2.Visible` false); a hidden component's bodies read visible.
 
 ## 13. Display, views, images
 - **Named views.** `IModelDoc2.ShowNamedView2("*Isometric", -1)`, then `ViewZoomtofit2()`.

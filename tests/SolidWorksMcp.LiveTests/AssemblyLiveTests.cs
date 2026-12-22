@@ -445,6 +445,240 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(string.Join("\n", want), string.Join("\n", seen));
     }
 
+    private static EntityRef Comp(string name) => new() { Type = "component", Name = name };
+
+    private static EntityRef BodyOf(string component, string name) => new() { Type = "body", Component = component, Name = name };
+
+    private static System.Text.Json.JsonElement Json(MeasureResult r) => System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(r)).RootElement;
+
+    private static string Warned(MeasureResult r) => string.Join(" ", r.Warnings ?? []);
+
+    [Fact]
+    public async Task Two_components_measure_the_least_distance_over_their_bodies()
+    {
+        // S197 (b): a component was refused ("resolved to component"). Cube b is turned 45° about z, an edge toward a: its
+        // nearest point is 10√2 from its axis. Shafts r 5 along +y, 30 apart, are 20 apart at their walls, not 30.
+        var cube = await CubeAsync("cmp_cube");
+        var shaft = await ShaftAsync("cmp_shaft");
+        string body = (await new MeasureService(S).BodyListAsync(cube.Doc)).Bodies.Single().Name;
+        string asm = await NewAssemblyAsync("asm_cmp");
+        string a = (await InsertAsync(asm, cube.Path, [0, 0, 0])).Component.Name;
+        string b = (await InsertAsync(asm, cube.Path, [50, 0, 0], Rot([0, 0, 1], 45))).Component.Name;
+        string c = (await InsertAsync(asm, cube.Path, [0, 0, 70])).Component.Name;
+        string s1 = (await InsertAsync(asm, shaft.Path, [0, 200, 0])).Component.Name;
+        string s2 = (await InsertAsync(asm, shaft.Path, [30, 200, 0])).Component.Name;
+        var measure = new MeasureService(S);
+        var seen = new List<string>();
+        var want = new List<string>();
+        async Task Read(string what, EntityRef one, EntityRef two, double least)
+        {
+            foreach (var (order, x, y) in new[] { ("", one, two), (" reversed", two, one) })
+            {
+                var r = await measure.MeasureAsync(asm, x, y);
+                want.Add($"{what}{order}: {least:0.####}");
+                seen.Add($"{what}{order}: {r.DistanceMm:0.####}");
+                Assert.True(r.Warnings is null or { Count: 0 }, $"{what}{order}: {Warned(r)}");
+            }
+        }
+        double edge = 40 - 10 * Math.Sqrt(2);
+        await Read("component, component", Comp(a), Comp(b), edge);
+        await Read("component, named body", Comp(a), BodyOf(b, body), edge);
+        await Read("named body, named body", BodyOf(a, body), BodyOf(b, body), edge);
+        await Read("component, face", Comp(b), new EntityRef { Type = "face", Component = a, At = [10, 0, 0] }, edge);
+        await Read("named body, face", BodyOf(b, body), new EntityRef { Type = "face", Component = a, At = [10, 0, 0] }, edge);
+        // b's own planes are read where b stands: its right plane passes (50, 0, 0) square to (1, 1, 0)/√2.
+        await Read("component, turned component's plane", Comp(a), Plane(b, "right"), (50 - 20) / Math.Sqrt(2));
+        await Read("component, assembly's plane", Comp(b), new EntityRef { Name = "right" }, 50 - 10 * Math.Sqrt(2));
+        await Read("component, component's origin", Comp(a), new EntityRef { Type = "origin", Component = b }, 40);
+        await Read("component, vertex", Comp(a), new EntityRef { Type = "vertex", Component = b, At = [-10, 10, 10] }, edge);
+        await Read("shaft, circular edge", Comp(s1), new EntityRef { Type = "edge", Component = s2, At = [-5, 30, 0] }, 20);
+        await Read("parallel shafts", Comp(s1), Comp(s2), 20);
+        await Read("parallel cubes", Comp(a), Comp(c), 50);
+        Assert.Equal(string.Join("\n", want), string.Join("\n", seen));
+
+        // The nearest faces are named in the order asked, with the planes' distance when they face each other.
+        var j = Json(await measure.MeasureAsync(asm, Comp(c), Comp(a)));
+        string Face(MeasureResult f) => f.Resolved[0].Id!;
+        string ofC = Face(await measure.MeasureAsync(asm, new EntityRef { Type = "face", Component = c, At = [0, 0, -10] }, null));
+        string ofA = Face(await measure.MeasureAsync(asm, new EntityRef { Type = "face", Component = a, At = [0, 0, 10] }, null));
+        Assert.Equal([ofC, ofA], j.GetProperty("nearestFaces").EnumerateArray().Select(e => e.GetString()!));
+        Assert.Equal(50, j.GetProperty("normalDistanceMm").GetDouble(), P);
+        Assert.Equal([0, 0, -50], j.GetProperty("deltaMm").EnumerateArray().Select(e => Math.Round(e.GetDouble(), 6)));
+        var f1 = Json(await measure.MeasureAsync(asm, Comp(c), new EntityRef { Type = "face", Component = a, At = [0, 0, 10] }));
+        Assert.Equal(ofC, f1.GetProperty("nearestFace").GetString());
+
+        // A component alone, and a component against what is its own, have no distance to give.
+        foreach (var (x, y) in new (EntityRef, EntityRef?)[]
+        {
+            (Comp(a), null), (Comp(a), BodyOf(a, body)), (new EntityRef { Type = "face", Component = a, At = [10, 0, 0] }, Comp(a)),
+        })
+            Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(asm, x, y))).Code);
+        // Without 'component' the name is a body of each cube.
+        Assert.Equal(ErrorCodes.EntityAmbiguous, (await Assert.ThrowsAsync<SwException>(() =>
+            measure.MeasureAsync(asm, new EntityRef { Type = "body", Name = body }, Comp(s1)))).Code);
+        // A hidden component is measured where it stands, and said to be hidden.
+        await Set(new() { Doc = asm, Component = c, Visible = false });
+        var hid = await measure.MeasureAsync(asm, Comp(a), Comp(c));
+        Assert.Equal(50, hid.DistanceMm!.Value, P);
+        Assert.Contains("hidden", Warned(hid));
+    }
+
+    [Fact]
+    public async Task A_component_s_body_is_measured_by_its_name_and_a_hidden_one_left_out()
+    {
+        // S203: {type:'body', component, name} was refused as the component's feature of that name. The part has the cubes
+        // x -10..10 and x 30..50, at x + 100 in the assembly; the probe cube is at x -10..10.
+        string doc = await NewPartAsync("two_named");
+        foreach (double x in new double[] { 0, 40 })
+        {
+            await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+            await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [x, 0], WidthMm = 20, HeightMm = 20 }]);
+            await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, End = "mid_plane", DepthMm = 20, Merge = false });
+        }
+        var measure = new MeasureService(S);
+        var rows = (await measure.BodyListAsync(doc)).Bodies.OrderBy(b => b.Box!.Min[0]).ToList();
+        string left = rows[0].Name, right = rows[1].Name;
+        var two = await SaveAsync(doc, "two_named");
+        var cube = await CubeAsync("named_probe");
+        string asm = await NewAssemblyAsync("asm_named");
+        string t = (await InsertAsync(asm, two.Path, [100, 0, 0])).Component.Name;
+        string near = (await InsertAsync(asm, cube.Path, [0, 0, 0])).Component.Name;
+        string far = (await InsertAsync(asm, cube.Path, [200, 0, 0])).Component.Name;
+        var face = new EntityRef { Type = "face", Component = near, At = [10, 0, 0] };
+        Assert.Equal(80, (await measure.MeasureAsync(asm, BodyOf(t, left), face)).DistanceMm!.Value, P);
+        Assert.Equal(120, (await measure.MeasureAsync(asm, face, BodyOf(t, right))).DistanceMm!.Value, P);
+        Assert.Equal(20, (await measure.MeasureAsync(asm, BodyOf(t, left), BodyOf(t, right))).DistanceMm!.Value, P);
+        var byId = await measure.MeasureAsync(asm, BodyOf(t, right), Comp(near));
+        Assert.Equal(120, byId.DistanceMm!.Value, P);
+        Assert.Equal(120, (await measure.MeasureAsync(asm, new EntityRef { Id = byId.Resolved[0].Id }, Comp(near))).DistanceMm!.Value, P);
+        Assert.Equal(40, (await measure.MeasureAsync(asm, Comp(t), Comp(far))).DistanceMm!.Value, P);
+        // Without the type the name is the feature's: the refusal names the form that reaches the body.
+        var untyped = await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(asm, new EntityRef { Component = t, Name = left }, face));
+        Assert.Contains("type:'body'", untyped.Hint ?? "");
+        var none = await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(asm, BodyOf(t, "no such body"), face));
+        Assert.Equal(ErrorCodes.EntityNotFound, none.Code);
+        Assert.Contains(left, none.Hint ?? "");
+
+        // A body hidden in its part is no longer reached by name, as in a part (S172), and is left out of the component, said.
+        Assert.Equal(1, await TestHooks.HideLastBodyRawAsync(S, doc));
+        Assert.Equal(ErrorCodes.EntityNotFound, (await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(asm, BodyOf(t, right), face))).Code);
+        var shown = await measure.MeasureAsync(asm, Comp(t), Comp(far));
+        Assert.Equal(80, shown.DistanceMm!.Value, P);
+        Assert.Contains("hidden", Warned(shown));
+    }
+
+    [Fact]
+    public async Task Touching_components_read_0_and_overlapping_ones_say_they_interfere()
+    {
+        // S197 (b): cubes 20: b touches a's +x face, c overlaps a by 20 × 20 × 5, the 6 mm cube lies wholly inside a, its skin
+        // 7 from a's; a rod r 4 stands in a bore r 5, inside the plate's box and clear of it by 1.
+        var cube = await CubeAsync("tch_cube");
+        var small = await CubeAsync("tch_small", 6);
+        var plate = await PlateAsync("tch_plate");
+        string rodDoc = await NewPartAsync("tch_rod");
+        await Sk.StartAsync(rodDoc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(rodDoc, [new SketchEntity { Kind = "circle", Center = [0, 0], RadiusMm = 4 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = rodDoc, DepthMm = 10 });
+        var rod = await SaveAsync(rodDoc, "tch_rod");
+        string asm = await NewAssemblyAsync("asm_tch");
+        string a = (await InsertAsync(asm, cube.Path, [0, 0, 0])).Component.Name;
+        string b = (await InsertAsync(asm, cube.Path, [20, 0, 0])).Component.Name;
+        string c = (await InsertAsync(asm, cube.Path, [0, 15, 0])).Component.Name;
+        string d = (await InsertAsync(asm, small.Path, [0, 0, 0])).Component.Name;
+        string p = (await InsertAsync(asm, plate.Path, [200, 0, 0])).Component.Name;
+        string r = (await InsertAsync(asm, rod.Path, [200, 0, 0])).Component.Name;
+        var measure = new MeasureService(S);
+        foreach (var (x, y) in new[] { (a, b), (b, a) })
+        {
+            var touch = await measure.MeasureAsync(asm, Comp(x), Comp(y));
+            Assert.Equal(0, touch.DistanceMm!.Value, P);
+            Assert.DoesNotContain("overlap", Warned(touch));
+            Assert.Equal(0, touch.NormalDistanceMm!.Value, P);
+        }
+        foreach (var (x, y, volume) in new[] { (a, c, "2000"), (c, a, "2000"), (a, d, "216"), (d, a, "216") })
+        {
+            var over = await measure.MeasureAsync(asm, Comp(x), Comp(y));
+            Assert.Equal(0, over.DistanceMm!.Value, P);
+            Assert.Contains("overlap", Warned(over));
+            Assert.Contains($"{volume} mm³", Warned(over));
+        }
+        // A face of the inner cube is 7 from the outer one's skin, which is no clearance either.
+        Assert.Contains("overlap", Warned(await measure.MeasureAsync(asm, new EntityRef { Type = "face", Component = d, At = [3, 0, 0] }, Comp(a))));
+        foreach (var (x, y) in new[] { (p, r), (r, p) })
+        {
+            var clear = await measure.MeasureAsync(asm, Comp(x), Comp(y));
+            Assert.Equal(1, clear.DistanceMm!.Value, P);
+            Assert.DoesNotContain("overlap", Warned(clear));
+        }
+    }
+
+    [Fact]
+    public async Task A_subassembly_measures_over_its_parts_and_a_component_without_geometry_is_refused()
+    {
+        // S197 (b): the subassembly holds cubes at x 0 and 30, y 100; the probe cube stands at x 80, so the second is nearest,
+        // 30 away, and once that is suppressed the first, 60 away.
+        var cube = await CubeAsync("sub_cube");
+        var light = await CubeAsync("sub_light");
+        await Docs.CloseAsync(light.Doc, save: false, discard: true); // only a part with no window of its own goes lightweight
+        string sub = await NewAssemblyAsync("sub_m");
+        await InsertAsync(sub, cube.Path, [0, 0, 0]);
+        await InsertAsync(sub, cube.Path, [30, 0, 0]);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"sub_m_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("top_m");
+        string s = (await InsertAsync(top, saved.SavedTo!, [0, 100, 0])).Component.Name;
+        string one = (await InsertAsync(top, cube.Path, [80, 100, 0])).Component.Name;
+        string l = (await InsertAsync(top, light.Path, [200, 100, 0])).Component.Name;
+        var measure = new MeasureService(S);
+        foreach (var (x, y) in new[] { (s, one), (one, s) })
+        {
+            var r = await measure.MeasureAsync(top, Comp(x), Comp(y));
+            Assert.Equal(30, r.DistanceMm!.Value, P);
+            string second = $"{s}/{cube.Name}-2";
+            Assert.Equal(x == s ? [second, one] : [one, second], Json(r).GetProperty("nearestComponents").EnumerateArray().Select(e => e.GetString()!));
+        }
+        Assert.Equal(90, (await measure.MeasureAsync(top, Comp(s), new EntityRef { Name = "top" })).DistanceMm!.Value, P);
+        // A part inside it is a component like any other; against the subassembly that holds it there is no distance.
+        Assert.Equal(60, (await measure.MeasureAsync(top, Comp($"{s}/{cube.Name}-1"), Comp(one))).DistanceMm!.Value, P);
+        Assert.Equal(ErrorCodes.InvalidArgument,
+            (await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(top, Comp($"{s}/{cube.Name}-1"), Comp(s)))).Code);
+
+        await Set(new() { Doc = top, Component = $"{s}/{cube.Name}-2", Suppressed = true });
+        Assert.Equal(60, (await measure.MeasureAsync(top, Comp(s), Comp(one))).DistanceMm!.Value, P);
+        await Set(new() { Doc = top, Component = s, Suppressed = true });
+        var gone = await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(top, Comp(s), Comp(one)));
+        Assert.Contains("suppressed", gone.Message);
+
+        Assert.Equal(100, (await measure.MeasureAsync(top, Comp(l), Comp(one))).DistanceMm!.Value, P);
+        await Set(new() { Doc = top, Component = l, Resolved = false });
+        var unread = await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(top, Comp(l), Comp(one)));
+        Assert.Contains("lightweight", unread.Message);
+    }
+
+    [Fact]
+    public async Task Components_of_many_faces_measure_within_a_call()
+    {
+        // S197 (b): two plates of 150 faces (22 500 pairs), 25 apart, then turned 70° about x.
+        string doc = await NewPartAsync("grid");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        var es = new List<SketchEntity> { new() { Kind = "rectangle", Corners = [[0, 0], [120, 120]] } };
+        for (int i = 0; i < 12; i++)
+            for (int k = 0; k < 12; k++)
+                es.Add(new() { Kind = "circle", Center = [5 + 10 * i, 5 + 10 * k], DiameterMm = 4 });
+        await Sk.AddAsync(doc, [.. es]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5 });
+        var grid = await SaveAsync(doc, "grid");
+        string asm = await NewAssemblyAsync("asm_grid");
+        string a = (await InsertAsync(asm, grid.Path, [0, 0, 0])).Component.Name;
+        string b = (await InsertAsync(asm, grid.Path, [5, 30, 3])).Component.Name;
+        string c = (await InsertAsync(asm, grid.Path, [5, 200, 3], Rot([1, 0, 0], 70))).Component.Name;
+        var measure = new MeasureService(S);
+        var w = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(25, (await measure.MeasureAsync(asm, Comp(a), Comp(b))).DistanceMm!.Value, P);
+        Assert.Equal(25, (await measure.MeasureAsync(asm, Comp(a), new EntityRef { Type = "face", Component = b, At = [1, 0, -1] })).DistanceMm!.Value, P);
+        Assert.Equal(Math.Sqrt(195 * 195 + 3 * 3), (await measure.MeasureAsync(asm, Comp(c), Comp(a))).DistanceMm!.Value, P);
+        Assert.True(w.Elapsed.TotalSeconds < 20, $"three measures took {w.Elapsed.TotalSeconds:0.0} s");
+    }
+
     [Fact]
     public async Task A_tilted_component_s_box_is_its_body_s_extremes()
     {

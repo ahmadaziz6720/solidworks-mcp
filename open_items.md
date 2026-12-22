@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1509,8 +1509,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - For the report, from group 7 (2026-12-21): group 7's first check (session 00027b37) opened a blank tab in the owner's Notepad window and left it there; test files left on disk, none in the repo: `Documents\solidworks-mcp\s284` (S284's subagent), `Documents\solidworks-mcp\uji-072222` and `uji-102904` (the second and third checks' saved parts); the third check's sort subagent cost 129k tokens, 3 min, 30 calls; group 7 took three builds (040058, 072222, 102904), S262 three fixes (the circles counted per centre, then the marks read in the view's own axes)
 - [x] S265: committed (the least over the faces now from `IModelDoc2.ClosestDistance`, 0 where they cross or touch, Measure read once on the nearest face; the same fault held for an axis, a line and a point; no description changed; default model, 175k tokens, 10 min, 29 calls; a4ea29a)
 - [x] S266: committed (Measure gives the center distance only for an arc on a plane square to a full cylinder's axis; a curve against a face now read by `ClosestDistance`, or sampled over its span; `ClosestDistance` reads center to center for coplanar circles and parallel cylinders, which S265's fix had taken (a pin's body 3 for 5.083), corrected here; no description changed; default model, 192k tokens, 17 min, 36 calls; 6e8d84d)
-- [x] S197 (a): committed (S293; faces on two planes already read right; two on one plane had no `normalDistanceMm`, two touching no distance either, now filled from the planes and `ClosestDistance`; no description changed; Sonnet, 144k tokens, 9 min, 33 calls)
-- [ ] S197 (b) and S203: committed
+- [x] S197 (a): committed (S293; faces on two planes already read right; two on one plane had no `normalDistanceMm`, two touching no distance either, now filled from the planes and `ClosestDistance`; no description changed; Sonnet, 144k tokens, 9 min, 33 calls; 876a6d8)
+- [x] S197 (b) and S203: committed (a component stands for its bodies, a subassembly for its parts', read whole body to whole body by `ClosestDistance`; a shared volume reads 0 with a warning that they interfere; `{type:"body", component, name}` is that component's body; not tested live: the 20 s pair budget, a lightweight part in a subassembly, surface bodies; model_measure's description changed, paid for in itself, `docs/tools.md` regenerated; default model, 281k tokens, 26 min, 58 calls)
 - [ ] S196: committed
 - [ ] S183: committed
 - [ ] S178: committed
@@ -3990,47 +3990,6 @@ plane failed over-defined with the same hint, no existing mate conflicting; with
 subassembly made rigid and a forced rebuild it held and drove the tilt at 30°, 40° and 50°.
 Proposed by the session: the hint names a flexible subassembly among the mate's components.
 
-### S197 - `model_measure` between two components: no distance for parallel planes, no component or component's body taken - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-03 ("an assembly edited: components deleted", point 5)
-and 2026-12-04 ("shortening a frame's legs", point 2), build `20261130-090728`; bears on S145 and S172
-(closed). (a) Two parallel planar faces of two components: `angleDeg: 0, parallel: true` and no
-distance; the normal distance was expected. (b) Two components: refused "'a' resolved to
-component …, but this parameter needs face or edge or … body"; `{type:"body", component,
-id:"B1"}` refused as an unknown id (no tool gives a component's body ids in an assembly).
-Workaround, 3 calls: `face_list {component, near, withinMm}` for the faces facing each other,
-then face to face.
-
-Proposed by the sessions: the normal distance of parallel planes; a component taken as an
-entity (the least distance over its bodies), or a component's body by its name. Local. Not
-decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7, in two steps. Decided 2026-12-05 in the plan, not the owner: (a) the normal distance of parallel planes; (b) a component as an entity and a component's body by name, no new option, because S172 already does the same for a part's body (`## Run 2026-11-27`).
-Met again 2026-12-08 (findings 2026-12-08, "an assembly of 18 parts placed by transforms",
-point 4), build `20261130-090728`: `model_measure` with two components (`type:"component"`)
-refused; clearances worked from `asm_component_list`'s boxes.
-Met again 2026-12-12 to 12-17 (findings 2026-12-12, "a two-part subassembly made", point 2; "a
-second upright placed", point 4; 2026-12-15, "a read-only check of a large assembly", point 7;
-"a second read-only check", points 3 and 15; 2026-12-17, "two small printed parts", point 3),
-builds `20261130-090728`, `20261214-135811` and `20261217-164952`: (a) parallel faces with no
-distance; in one case `normalDistanceMm` was given beside the nearest points' distance, the
-useful pair. (b) no least distance between two components.
-(a) is done 2026-12-22, moved to S293 under Waiting; this item stays Open for (b).
-
-### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - OPEN 2026-12-11
-
-Split out of S174 (its "Met again" paragraph, findings 2026-12-03, "a printed sloped cover edited",
-point 4), build `20261130-090728`: `model_measure {a:{type:"body", name:"<body>", component}}` in an
-assembly refused "'a' resolved to feature '<body>' ... but this parameter needs body" with
-`type:"body"` given, the body named after the feature that made it. With `component` the
-resolver's name path (`EntityResolver.ByName` -> `InComponent`) takes the name for the component's
-feature whatever the type, and `BodyByName` never sees a component. A body is measured in a part
-only (S172: "In an assembly, measure faces of its components"), so the call is refused either way;
-the refusal names the wrong cause, and S174's hint stays off a reference with a `type` or a
-`component`. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
@@ -5519,5 +5478,116 @@ farther apart than their planes.
 Decided 2026-12-22 by the run, not the owner: faces count as parallel within 1e-7 rad, because a
 solved mate leaves rounding of that order at most and a wider limit would give a tilted pair one
 gap.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S197 - `model_measure` between two components: no distance for parallel planes, no component or component's body taken - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entries of 2026-12-03 ("an assembly edited: components deleted", point 5)
+and 2026-12-04 ("shortening a frame's legs", point 2), build `20261130-090728`; bears on S145 and S172
+(closed). (a) Two parallel planar faces of two components: `angleDeg: 0, parallel: true` and no
+distance; the normal distance was expected. (b) Two components: refused "'a' resolved to
+component …, but this parameter needs face or edge or … body"; `{type:"body", component,
+id:"B1"}` refused as an unknown id (no tool gives a component's body ids in an assembly).
+Workaround, 3 calls: `face_list {component, near, withinMm}` for the faces facing each other,
+then face to face.
+
+Proposed by the sessions: the normal distance of parallel planes; a component taken as an
+entity (the least distance over its bodies), or a component's body by its name. Local. Not
+decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7, in two steps. Decided 2026-12-05 in the plan, not the owner: (a) the normal distance of parallel planes; (b) a component as an entity and a component's body by name, no new option, because S172 already does the same for a part's body (`## Run 2026-11-27`).
+Met again 2026-12-08 (findings 2026-12-08, "an assembly of 18 parts placed by transforms",
+point 4), build `20261130-090728`: `model_measure` with two components (`type:"component"`)
+refused; clearances worked from `asm_component_list`'s boxes.
+Met again 2026-12-12 to 12-17 (findings 2026-12-12, "a two-part subassembly made", point 2; "a
+second upright placed", point 4; 2026-12-15, "a read-only check of a large assembly", point 7;
+"a second read-only check", points 3 and 15; 2026-12-17, "two small printed parts", point 3),
+builds `20261130-090728`, `20261214-135811` and `20261217-164952`: (a) parallel faces with no
+distance; in one case `normalDistanceMm` was given beside the nearest points' distance, the
+useful pair. (b) no least distance between two components.
+(a) is done 2026-12-22, S293 under Waiting; what follows is (b).
+
+Probed 2026-12-22 (14 poses of two components, both orders, and a component against edges, planes,
+an axis, a point and a coordinate system). `IModelDoc2.ClosestDistance` between two whole bodies is
+exact, its points on both, 1 to 15 ms (two plates of 150 faces: 15 ms), parallel cylinders and arc
+edges included, where face against face it reads center to center (S266). Touching and overlapping
+bodies both read 0, and a body wholly inside another the gap between the skins (7). A subassembly
+has no bodies of its own (-1), its parts have them; a suppressed component has none. A body hidden
+in its part is still among a component's. A component's plane is read in its part's own coordinates
+(0 for a plane 55 away); its axis, point and coordinate system read right.
+Cause: a component was no kind the tool took, and a body in an assembly was refused.
+Fix: `MeasureService.Components.cs` (new). A component stands for its bodies, a subassembly for its
+parts', and each pair is read by `ClosestDistance`, nearest boxes first; a pair whose boxes are
+farther apart than the least found is not read. The points must lie on both bodies. Solids whose
+boxes overlap, and that read 0 or have one box inside the other, are intersected as moved copies
+(20 to 40 ms): a shared volume gives `distanceMm` 0 and a warning with the volume, that they
+interfere and that 0 is no clearance. Against a face, edge, vertex, plane, axis or point the
+nearest face's own pair reading comes with it, as S172's, and a face, edge or vertex of a component
+that overlaps the other gives the same warning. A component's plane is read against a copy of the
+body moved into its part's space. New result fields: `nearestFaces` (two bodies: a's face, then
+b's), with `normalDistanceMm` when the two are planes facing each other, and `nearestComponents`
+(with a subassembly: the parts it is between). After 20 s of pairs the rest is left out with a
+warning.
+Description changed: `model_measure` gains "{type:'component',name} against any"; paid for in the
+same description ("point coordinates" to "point", "one of them: the least over its faces" to "one:
+the least"). `--check-catalog` ok (165 tools, 247.6 KB), `docs/tools.md` regenerated,
+`ContractTests.Tool_catalog_follows_the_conventions` passes. `docs/solidworks-api-notes.md`,
+section 12, added to.
+Test before: live `AssemblyLiveTests.Two_components_measure_the_least_distance_over_their_bodies`
+failed: "'a' resolved to component cmp_cube_faae4e-1, but this parameter needs face or edge or
+vertex or plane or axis or point or sketch_segment or sketch_point or origin or coordsys or body.";
+the same for `Touching_components_read_0_and_overlapping_ones_say_they_interfere`,
+`A_subassembly_measures_over_its_parts_and_a_component_without_geometry_is_refused` and
+`Components_of_many_faces_measure_within_a_call`.
+Tests after: the four and S203's pass, 5/5; the other live tests that call `model_measure`, 22/22;
+unit tests 557/557; `check_repo` ok.
+Made stricter: `{type:'body', name}` in an assembly without `component`, where several components
+have a body of that name, is refused `ENTITY_AMBIGUOUS` (the first was taken).
+Decided 2026-12-22 by the run, not the owner: two components that interfere read `distanceMm` 0
+with a warning, not a refusal or a negative depth, because 0 is the least distance and the volume
+says what it hides; an entity against a component keeps its distance to the skin, with the warning.
+Decided 2026-12-22 by the run, not the owner: a body hidden in its part is left out, with a
+warning, and not found by name, as S172 has it in a part; a component hidden in the assembly is
+measured where it stands and said to be hidden, because the call named it or the subassembly
+holding it.
+Decided 2026-12-22 by the run, not the owner: a suppressed or lightweight component is refused with
+the way to load it; a subassembly's lightweight parts are left out with a warning, its suppressed
+ones without one, because those are not in the model.
+Decided 2026-12-22 by the run, not the owner: a component against itself, a component it holds, or
+its own body, face, edge or vertex is refused, because it is 0 whatever the geometry.
+Decided 2026-12-22 by the run, not the owner: two bodies of one part stay refused in the part's own
+document (S172), because the step is components; `distanceMm` between two of a component's bodies
+reads in the assembly.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Split out of S174 (its "Met again" paragraph, findings 2026-12-03, "a printed sloped cover edited",
+point 4), build `20261130-090728`: `model_measure {a:{type:"body", name:"<body>", component}}` in an
+assembly refused "'a' resolved to feature '<body>' ... but this parameter needs body" with
+`type:"body"` given, the body named after the feature that made it. With `component` the
+resolver's name path (`EntityResolver.ByName` -> `InComponent`) takes the name for the component's
+feature whatever the type, and `BodyByName` never sees a component. A body is measured in a part
+only (S172: "In an assembly, measure faces of its components"), so the call is refused either way;
+the refusal names the wrong cause, and S174's hint stays off a reference with a `type` or a
+`component`. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: as above: `InComponent` looked the name up among the component's features, whatever the
+type.
+Fix, with S197 (b): a reference with `type:"body"` goes to `BodyByName` first, which now takes the
+component, and `model_measure` reads a component's body (S197). The refusal of a name without a
+type names the form with its component (S174's hint), an unknown name lists the component's bodies,
+and the body's id in `resolved` is taken as `{id}`.
+Test before: live
+`AssemblyLiveTests.A_component_s_body_is_measured_by_its_name_and_a_hidden_one_left_out` failed:
+"'a' resolved to feature 'Boss-Extrude1' of two_named_4b1d23-1, but this parameter needs body."
+Tests after: it passes, with those of S197.
+Made stricter: none beyond S197's.
+Decided 2026-12-22 by the run, not the owner: a component's body hidden in its part is not found by
+name, because a part's own list leaves it out too (S172).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

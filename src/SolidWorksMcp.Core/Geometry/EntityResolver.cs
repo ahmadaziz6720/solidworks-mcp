@@ -123,11 +123,13 @@ internal static class EntityResolver
     private static string? BodyFormHint(SwContext ctx, IModelDoc2 doc, EntityRef r, Resolved x, EntityKind[] allowed)
     {
         if (x.Kind != EntityKind.Feature || !allowed.Contains(EntityKind.Body) || string.IsNullOrWhiteSpace(r.Name) ||
-            !string.IsNullOrWhiteSpace(r.Type) || r.Component is not null || doc.GetType() != (int)swDocumentTypes_e.swDocPART)
+            !string.IsNullOrWhiteSpace(r.Type) || (r.Component is null && doc.GetType() != (int)swDocumentTypes_e.swDocPART))
             return null;
         string name = r.Name!.Trim();
-        var body = TopoQuery.Scopes(ctx, doc).Select(s => s.Body.Name).FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
-        return body is null ? null : $"A body of that name exists: pass {{type:'body', name:'{body}'}}.";
+        var body = TopoQuery.Scopes(ctx, doc, r.Component).Where(s => s.Body.Visible).Select(s => s.Body.Name)
+            .FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+        string component = r.Component is null ? "" : $", component:'{r.Component}'";
+        return body is null ? null : $"A body of that name exists: pass {{type:'body', name:'{body}'{component}}}.";
     }
 
     public static string KindName(EntityKind k) => k switch
@@ -428,7 +430,10 @@ internal static class EntityResolver
                    ?? (InSketch(r) && !name.Equals("origin", StringComparison.OrdinalIgnoreCase) ? EntityKind.SketchSegment : (EntityKind?)null)
                    ?? (allowed.Length == 1 ? allowed[0] : null);
 
-        if (r.Component is not null && doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY && kind != EntityKind.Component)
+        bool inComponent = r.Component is not null && doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY;
+        // S203: SOLIDWORKS names a body after its feature; asked for as a body, it is the component's body.
+        if (kind == EntityKind.Body) return BodyByName(ctx, doc, name, inComponent ? r.Component : null);
+        if (inComponent && kind != EntityKind.Component)
             return InComponent(ctx, doc, r, name, kind);
 
         if (kind == EntityKind.Component)
@@ -436,7 +441,6 @@ internal static class EntityResolver
             var comp = Component(ctx.Assembly(doc), name);
             return new Resolved { Obj = comp, Kind = EntityKind.Component, Label = $"component {comp.Name2}" };
         }
-        if (kind == EntityKind.Body) return BodyByName(ctx, doc, name);
         if (kind == EntityKind.SketchSegment) return SegmentByName(ctx, doc, r, name);
         if (kind == EntityKind.Origin || (kind is null && name.Equals("origin", StringComparison.OrdinalIgnoreCase)))
             return OriginOf(ctx, doc, null);
@@ -522,15 +526,25 @@ internal static class EntityResolver
         return idx < planes.Count ? planes[idx] : null;
     }
 
-    private static Resolved BodyByName(SwContext ctx, IModelDoc2 doc, string name)
+    private static Resolved BodyByName(SwContext ctx, IModelDoc2 doc, string name, string? component = null)
     {
-        var scopes = TopoQuery.Scopes(ctx, doc);
-        foreach (var s in scopes)
-            if (string.Equals(s.Body.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                string id = ctx.Entities.IdFor(doc, s.Body, 'B', "body");
-                return new Resolved { Obj = s.Body, Kind = EntityKind.Body, Id = id, Label = $"body '{s.Body.Name}' ({id})" };
-            }
+        // A component lists the bodies hidden in its part too; a part's list has the visible ones only.
+        var scopes = TopoQuery.Scopes(ctx, doc, component).Where(s => s.Component is null || s.Body.Visible).ToList();
+        var found = scopes.Where(s => string.Equals(s.Body.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (found.Count > 1 && found[0].Component is not null)
+            throw new SwException(ErrorCodes.EntityAmbiguous, $"{found.Count} components have a body named '{name}': " +
+                $"{string.Join(", ", found.Take(8).Select(s => s.ComponentName))}{(found.Count > 8 ? ", …" : "")}.", "Give 'component' too.");
+        if (found.Count > 0)
+        {
+            var s = found[0];
+            string id = ctx.Entities.IdFor(doc, s.Body, 'B', "body");
+            string of = s.Component is null ? "" : $" of {s.ComponentName}";
+            return new Resolved { Obj = s.Body, Kind = EntityKind.Body, Id = id, Label = $"body '{s.Body.Name}' ({id}){of}", Component = s.Component };
+        }
+        if (component is not null)
+            throw new SwException(ErrorCodes.EntityNotFound, $"No visible body named '{name}' in component '{component}'.",
+                scopes.Count == 0 ? "It has none of its own (a subassembly's bodies are its parts', named 'sub-1/part-1'; a suppressed component has none)."
+                    : $"Bodies: {string.Join(", ", scopes.Select(s => s.Body.Name))}.");
         throw new SwException(ErrorCodes.EntityNotFound, $"No body named '{name}'.",
             scopes.Count == 0 ? "The model has no bodies yet." : $"Bodies: {string.Join(", ", scopes.Select(s => s.Body.Name))} (names change when features modify a body; body_list gives stable ids).");
     }

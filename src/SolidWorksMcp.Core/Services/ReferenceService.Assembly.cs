@@ -17,7 +17,7 @@ public sealed partial class ReferenceService
     private static bool IsAssembly(IModelDoc2 d) => d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY;
 
     /// <summary>The component a resolved reference belongs to, or null (a part, or the assembly's own feature).</summary>
-    private static IComponent2? OwnerOf(Resolved r)
+    internal static IComponent2? OwnerOf(Resolved r)
     {
         IComponent2? c = r.Component;
         if (c is null && r.Obj is IFace2 or IEdge or IVertex)
