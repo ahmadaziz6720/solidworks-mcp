@@ -184,6 +184,55 @@ public class AssemblyMathTests
     }
 
     [Fact]
+    public void An_over_defined_hint_tells_an_existing_conflict_from_one_with_the_new_mate()
+    {
+        // S196.
+        static AsmMath.BrokenMate B(string name, bool touches, bool? still) => new(name, ["M-1", "F-1"], touches, still);
+        static string Hint(IReadOnlyList<AsmMath.BrokenMate> broke, bool anyFree = true, string[]? before = null, string[]? holding = null, bool flexible = false) =>
+            AsmMath.OverDefinedHint(anyFree, broke, before ?? [], [("X-1", holding ?? [])], flexible ? [("sub-1/X-1", "sub-1")] : []);
+        const string likely = "A conflict among existing mates is likely";
+
+        // Two that stay in error without the new mate, one that held X and holds again.
+        string h = Hint([B("C1", false, true), B("C2", false, true), B("D1", true, false)]);
+        Assert.StartsWith("3 other mate(s) went into error with it: 'C1' (M-1, F-1), 'C2' (M-1, F-1), 'D1' (M-1, F-1). " + likely, h, StringComparison.Ordinal);
+        Assert.Contains("('C1', 'C2' stay in error without the new mate)", h, StringComparison.Ordinal);
+        // The new mate kept: known only by what the mates hold.
+        Assert.Contains(likely + " (none of them holds a component the new mate could move)", Hint([B("C1", false, null)]), StringComparison.Ordinal);
+        Assert.DoesNotContain(likely, Hint([B("C1", true, null)]), StringComparison.Ordinal);
+        // All hold again: the new mate is the conflict, though none holds its component.
+        h = Hint([B("C1", false, false), B("C2", true, false)]);
+        Assert.Contains("They hold again without the new mate", h, StringComparison.Ordinal);
+        Assert.DoesNotContain(likely, h, StringComparison.Ordinal);
+        // In error before the call: apart from what it put in error.
+        h = Hint([], before: ["C1", "C2"]);
+        Assert.Contains("'C1', 'C2' were in error before this call", h, StringComparison.Ordinal);
+        Assert.DoesNotContain("went into error", h, StringComparison.Ordinal);
+        // No other mate in error: what holds the component, and a flexible subassembly around it.
+        h = Hint([], holding: ["C3", "C4"], flexible: true);
+        Assert.Contains("Mates already hold 'X-1' (C3, C4)", h, StringComparison.Ordinal);
+        Assert.Contains("inside the flexible subassembly 'sub-1'", h, StringComparison.Ordinal);
+        Assert.DoesNotContain("both sides are fixed", h, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing can move to satisfy it: both sides are fixed.", Hint([], anyFree: false), StringComparison.Ordinal);
+        // Ten are named, the rest counted.
+        Assert.Contains("'C10' (M-1, F-1) and 2 more", Hint([.. Enumerable.Range(1, 12).Select(i => B($"C{i}", false, true))]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Where_a_component_stands_is_told_beside_where_it_was()
+    {
+        double[] at0 = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.045, 1, 0, 0, 0];
+        double[] at1 = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.061, 1, 0, 0, 0];
+        double[] turned = [0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0.06, 0.045, 1, 0, 0, 0];
+        Assert.Equal("its origin at [0, 60, 61] mm (was [0, 60, 45])", AsmMath.StandsAt(at0, at1));
+        Assert.Equal("its origin at [0, 60, 45] mm as before, turned 90°", AsmMath.StandsAt(at0, turned));
+        Assert.Equal("its placement cannot be read", AsmMath.StandsAt(at0, []));
+        // The tolerance of a reading after a solve: 0.0005 mm is not a move at 1e-6 m, and is at the default.
+        double[] near = [.. at0]; near[11] += 5e-7;
+        Assert.True(AsmMath.Changed(at0, near));
+        Assert.False(AsmMath.Changed(at0, near, 1e-6));
+    }
+
+    [Fact]
     public void Distances_and_angles()
     {
         Assert.Equal(-2, AsmMath.PointToPlane(new Vec3(0, 1, 0), Vec3.UnitY, new Vec3(5, -1, 7)), 12);

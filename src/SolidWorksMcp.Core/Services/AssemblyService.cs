@@ -750,8 +750,8 @@ public sealed partial class AssemblyService(SwSession session)
 
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
-        var rawBefore = RawTransforms(asm);
-        var placed0 = Placements(asm).ToDictionary(x => x.Name, x => (x.Parent, x.Raw), StringComparer.OrdinalIgnoreCase);
+        var placed0 = PlacementMap(asm);
+        var errorsBefore = MateErrors(d);
         Frame? fa0 = a.Comp is null ? null : FrameOf(ctx, a.Comp);
         Frame? fb0 = b.Comp is null ? null : FrameOf(ctx, b.Comp);
         // S191: distance and angle mates keep the side the component is on; its place is read before the mate is made.
@@ -767,6 +767,12 @@ public sealed partial class AssemblyService(SwSession session)
         bool byData = AsmParse.ByData(typeName, spec.Limits);
         string label = $"{(spec.Limits ? "limit " : "")}{typeName} mate between {a.Label} and {b.Label}" +
                        (mc is not null ? $" ({mc.Label}, {md!.Label})" : "") + (mp is not null ? $" about {mp.Label}" : "");
+
+        // S196: over-defined, the hint names the mates that went into error; read after the rollback for which stay so.
+        string Hint(int status, bool overDefined, List<MateFeat> broke, List<MateFeat> kept) =>
+            overDefined || status == (int)swAddMateError_e.swAddMateError_OverDefinedAssembly || refs.All(x => CannotMove(x.R.Comp))
+                ? OverDefinedHint(d, refs.Select(x => x.R.Comp).OfType<IComponent2>().ToList(), broke, errorsBefore, kept)
+                : MateHint(typeName);
 
         // One try: the mate made with the given flip, then judged (nothing warned yet: a try may be undone).
         MateTry Make(bool flip)
@@ -801,12 +807,12 @@ public sealed partial class AssemblyService(SwSession session)
             var created = Mates(d).Where(m => !before.Contains(m.Name)).ToList();
             if (created.Count == 0)
             {
-                var back = RestoreMoved(ctx, asm, rawBefore);
+                string back = RestoreMoved(ctx, d, asm, placed0);
                 throw new SwException(ErrorCodes.FeatureFailed,
                     $"asm_mate_add: SOLIDWORKS created no {label}" +
                     (status != (int)swAddMateError_e.swAddMateError_NoError ? $" (it reported {AsmParse.MateStatus(status)})" : api is null ? " (the API returned nothing)" : "") +
                     (attempts.Count > 0 ? $" [{string.Join("; ", attempts)}]" : "") +
-                    (back.Count > 0 ? $"; moved {string.Join(", ", back)} back." : "."), MateHint(typeName, status, a, b));
+                    $".{back}", Hint(status, false, NewlyBroken(d, errorsBefore, []), []));
             }
 
             var t = new MateTry(created, created.FirstOrDefault(m => Safe(() => m.Mate.Type, -1) == type) ?? created[0], status);
@@ -864,7 +870,7 @@ public sealed partial class AssemblyService(SwSession session)
         if (q.Flip is null && made.Problem is null && made.Side is { Crossed: true } crossed)
         {
             // S191: flip not given, and the solve put the component on the other side: made again flipped, once.
-            RollbackMate(ctx, d, asm, made.Created, rawBefore);
+            RollbackMate(ctx, d, asm, made.Created, placed0);
             string? failed;
             try
             {
@@ -875,7 +881,7 @@ public sealed partial class AssemblyService(SwSession session)
                     again.Checks.Add($"made again with flip, to keep the side it was on (without flip: {crossed.Line})");
                     made = again;
                 }
-                else RollbackMate(ctx, d, asm, again.Created, rawBefore);
+                else RollbackMate(ctx, d, asm, again.Created, placed0);
             }
             catch (SwException e)
             {
@@ -908,14 +914,22 @@ public sealed partial class AssemblyService(SwSession session)
                 code = (ex as SwException)?.Code ?? ErrorCodes.Internal;
             }
         }
-        string hint = MateHint(typeName, made.Status, a, b);
         if (problem is not null)
         {
-            string tail = q.KeepOnFailure ? "The mate was kept (keepOnFailure)." : RollbackMate(ctx, d, asm, created, rawBefore);
+            var broke = NewlyBroken(d, errorsBefore, created);
+            string tail = q.KeepOnFailure ? "The mate was kept (keepOnFailure)." : RollbackMate(ctx, d, asm, created, placed0);
             string what = code == ErrorCodes.VerifyFailed ? "doesn't match the request" : "failed";
-            throw new SwException(code, $"asm_mate_add: the {label} {what}: {problem}. {tail}", hint);
+            bool overDefined = code == ErrorCodes.RebuildError && made.Status == (int)swAddMateError_e.swAddMateError_NoError;
+            throw new SwException(code, $"asm_mate_add: the {label} {what}: {problem}. {tail}",
+                Hint(made.Status, overDefined, broke, q.KeepOnFailure ? created : []));
         }
 
+        // S196: SOLIDWORKS can take the mate, status and all, and put an existing one in error instead.
+        var lost = NewlyBroken(d, errorsBefore, created);
+        if (lost.Count > 0)
+            ctx.Warn($"The mate holds, but {lost.Count} other mate(s) went into error with it: " +
+                     $"{string.Join(", ", lost.Take(10).Select(m => $"'{m.Name}' ({string.Join(", ", MateComponents(m.Mate).Distinct(StringComparer.OrdinalIgnoreCase))})"))}" +
+                     $"{(lost.Count > 10 ? $" and {lost.Count - 10} more" : "")}. They no longer hold; delete or correct what conflicts (asm_mate_list).");
         var moved = AsmMath.Moved(placed0, Placements(asm));
         var counts = MateCounts(d);
         var infos = new List<AsmComponentInfo>();
@@ -1121,20 +1135,53 @@ public sealed partial class AssemblyService(SwSession session)
         else checks.Add($"{what} {Show(got)} {unit} read back");
     }
 
-    private static string MateHint(string typeName, int status, MateRef a, MateRef b)
+    private static string MateHint(string typeName) => typeName switch
     {
-        if (status == (int)swAddMateError_e.swAddMateError_OverDefinedAssembly || (FixedOrNone(a.Comp) && FixedOrNone(b.Comp)))
-            return "Nothing can move to satisfy it: both sides are fixed or already constrained. Float one (asm_component_set fixed=false) " +
-                   "or delete a conflicting mate (asm_mate_list).";
-        return typeName switch
-        {
-            "concentric" => "Concentric needs round geometry: cylindrical or conical faces, circular edges or axes, e.g. {component:'shaft-1', at:[r,0,0]}.",
-            "tangent" => "Tangent needs a curved face (cylinder, sphere, cone) against a plane or another curved face.",
-            "lock" => "Lock takes two components: a:{name:'base-1'}, b:{name:'lid-1'}.",
-            _ => "Planes: {component:'part-1', name:'top'}; faces: {component:'part-1', at:[x,y,z]} in that part's mm (type edge or vertex for others). " +
-                 "The two entities must be able to take this mate type.",
-        };
+        "concentric" => "Concentric needs round geometry: cylindrical or conical faces, circular edges or axes, e.g. {component:'shaft-1', at:[r,0,0]}.",
+        "tangent" => "Tangent needs a curved face (cylinder, sphere, cone) against a plane or another curved face.",
+        "lock" => "Lock takes two components: a:{name:'base-1'}, b:{name:'lid-1'}.",
+        _ => "Planes: {component:'part-1', name:'top'}; faces: {component:'part-1', at:[x,y,z]} in that part's mm (type edge or vertex for others). " +
+             "The two entities must be able to take this mate type.",
+    };
+
+    /// <summary>S196: the facts of <see cref="AsmMath.OverDefinedHint"/>, read after the rollback (or with the failed mate <paramref name="kept"/>).</summary>
+    private static string OverDefinedHint(IModelDoc2 d, List<IComponent2> sides, List<MateFeat> broke,
+        Dictionary<string, (int Error, bool Warning)> errorsBefore, List<MateFeat> kept)
+    {
+        var free = sides.Where(c => !CannotMove(c)).ToList();
+        var bodies = free.Select(c => MovingBody(c).Name2).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var now = Mates(d).Where(m => !kept.Any(k => Eq(k.Name, m.Name))).ToList();
+        List<string> BodiesOf(MateFeat m) => MateEntities(m.Mate).Select(EntityComponent).OfType<IComponent2>().Select(c => MovingBody(c).Name2).ToList();
+        var on = now.Select(m => (m.Name, Bodies: BodiesOf(m))).ToList();
+        return AsmMath.OverDefinedHint(free.Count > 0,
+            [.. broke.Select(m => new AsmMath.BrokenMate(m.Name, [.. MateComponents(m.Mate).Distinct(StringComparer.OrdinalIgnoreCase)],
+                BodiesOf(m).Any(b => bodies.Any(x => Eq(x, b))), kept.Count > 0 ? null : MateError(m).Error != 0))],
+            [.. errorsBefore.Keys],
+            [.. bodies.Select(b => (b, (IReadOnlyList<string>)[.. on.Where(m => m.Bodies.Any(x => Eq(x, b))).Select(m => m.Name)]))],
+            [.. free.Select(MovingBody).Where(c => ParentOf(c) is not null).DistinctBy(c => c.Name2).Select(c => (c.Name2, ParentOf(c)!.Name2))]);
     }
+
+    /// <summary>S196: the mates in error or warning that were not so in <paramref name="before"/>, without the ones just made.</summary>
+    private static List<MateFeat> NewlyBroken(IModelDoc2 d, Dictionary<string, (int Error, bool Warning)> before, List<MateFeat> made) =>
+        Mates(d).Where(m => !made.Any(c => Eq(c.Name, m.Name)) && MateError(m).Error != 0 && !before.ContainsKey(m.Name)).ToList();
+
+    /// <summary>
+    /// The component that moves as one with <paramref name="c"/>: the outermost subassembly solved as rigid that holds it,
+    /// or itself at the top level or with only flexible subassemblies above it.
+    /// </summary>
+    private static IComponent2 MovingBody(IComponent2 c)
+    {
+        var body = c;
+        for (var p = ParentOf(c); p is not null; p = ParentOf(p))
+            if (!IsFlexible(p)) body = p;
+        return body;
+    }
+
+    /// <summary>
+    /// True for no component (an assembly-level entity) and for one that is fixed or moves with a fixed subassembly. A child
+    /// of a flexible subassembly reads IsFixed whether it can move or not (VERIFIED), so it is not taken as fixed.
+    /// </summary>
+    private static bool CannotMove(IComponent2? c) => c is null || (MovingBody(c) is var body && ParentOf(body) is null && IsFixedComponent(body));
 
     /// <summary>Tier B of a lock mate: the two components keep their relative position.</summary>
     private static List<string> LockIntent(SwContext ctx, MateRef a, MateRef b, Frame? fa0, Frame? fb0, List<string> checks)
@@ -1155,8 +1202,12 @@ public sealed partial class AssemblyService(SwSession session)
         return [];
     }
 
-    /// <summary>Deletes the mates a failed call created and moves the components back to where they were.</summary>
-    private static string RollbackMate(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm, List<MateFeat> created, Dictionary<string, double[]> rawBefore)
+    /// <summary>
+    /// Deletes the mates a failed call created and moves the components back to where they were, as far as the mates that
+    /// stay let them (S196). Returns what was done, in words.
+    /// </summary>
+    private static string RollbackMate(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm, List<MateFeat> created,
+        Dictionary<string, (string? Parent, double[] Raw)> placed0)
     {
         d.ClearSelection2(true);
         foreach (var m in created) Safe(() => m.Feature.Select2(true, 0), false);
@@ -1165,11 +1216,10 @@ public sealed partial class AssemblyService(SwSession session)
         // Re-solve without the deleted mate (clears the error flags it caused on the others), then restore the exact placements.
         Safe(() => d.EditRebuild3(), false);
         var left = Mates(d).Where(m => created.Any(c => Eq(c.Name, m.Name))).Select(m => m.Name).ToList();
-        var back = RestoreMoved(ctx, asm, rawBefore);
+        string back = RestoreMoved(ctx, d, asm, placed0);
         d.GraphicsRedraw2();
-        if (left.Count > 0) return $"Rollback incomplete: {string.Join(", ", left)} could not be deleted (asm_mate_list shows it).";
-        return $"Rolled back: deleted {string.Join(", ", created.Select(m => m.Name))}" +
-               (back.Count > 0 ? $" and moved {string.Join(", ", back)} back." : ".");
+        if (left.Count > 0) return $"Rollback incomplete: {string.Join(", ", left)} could not be deleted (asm_mate_list shows it).{back}";
+        return $"Rolled back: deleted {string.Join(", ", created.Select(m => m.Name))}.{back}";
     }
 
     // ================================================================== asm_mate_list
@@ -2005,30 +2055,45 @@ public sealed partial class AssemblyService(SwSession session)
         return !AsmMath.Changed(raw, Safe(() => c.AsmXformData(), Array.Empty<double>()));
     }
 
-    /// <summary>ArrayData of every top-level component, by name (for moved-component detection and exact restore).</summary>
-    private static Dictionary<string, double[]> RawTransforms(IAssemblyDoc asm)
-    {
-        var map = new Dictionary<string, double[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in asm.Components(true)) map[c.Name2] = Safe(() => c.AsmXformData(), Array.Empty<double>());
-        return map;
-    }
-
     /// <summary>ArrayData of every component at every level, by full name, with its parent's full name (S78 a).</summary>
     private static List<(string Name, string? Parent, double[] Raw)> Placements(IAssemblyDoc asm) =>
         asm.Components(false).Select(c => (c.Name2, ParentOf(c)?.Name2, Safe(() => c.AsmXformData(), Array.Empty<double>()))).ToList();
 
-    /// <summary>Puts every top-level component that moved since <paramref name="rawBefore"/> back (exact ArrayData round trip).</summary>
-    private static List<string> RestoreMoved(SwContext ctx, IAssemblyDoc asm, Dictionary<string, double[]> rawBefore)
+    /// <summary>
+    /// <see cref="Placements"/> by full name, the reading before a change that <see cref="AsmMath.Moved"/> compares a later one
+    /// with to name every component that moved (S78, S196).
+    /// </summary>
+    private static Dictionary<string, (string? Parent, double[] Raw)> PlacementMap(IAssemblyDoc asm) =>
+        Placements(asm).ToDictionary(x => x.Name, x => (x.Parent, x.Raw), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Puts every component, at every level, that moved since <paramref name="placed0"/> back (exact ArrayData round trip),
+    /// parents before their children, then rebuilds: a component the mates that stay hold elsewhere goes where they place it,
+    /// here and not at the next rebuild, and is named with that place (S196). A fixed component is not touched. Returns
+    /// sentences that start with a space, or "" when nothing had moved.
+    /// </summary>
+    private static string RestoreMoved(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm, Dictionary<string, (string? Parent, double[] Raw)> placed0)
     {
-        var back = new List<string>();
-        foreach (var c in asm.Components(true))
+        var moved = AsmMath.Moved(placed0, Placements(asm));
+        if (moved.Count == 0) return "";
+        var comps = asm.Components(false).GroupBy(c => c.Name2, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string name in moved.OrderBy(n => n.Count(ch => ch == '/')))
         {
-            if (!rawBefore.TryGetValue(c.Name2, out var r0) || r0.Length < 13) continue;
-            if (!AsmMath.Changed(r0, Safe(() => c.AsmXformData(), r0))) continue;
-            if (ctx.Math.AsmTransform(r0) is MathTransform xf && TrySet(c, xf, r0)) back.Add(c.Name2);
-            else ctx.Warn($"'{c.Name2}' could not be moved back to where it was.");
+            var r0 = placed0[name].Raw;
+            if (r0.Length < 13 || !comps.TryGetValue(name, out var c) || (ParentOf(c) is null && IsFixedComponent(c))) continue;
+            if (ctx.Math.AsmTransform(r0) is MathTransform xf && Safe(() => TrySet(c, xf, r0), false)) taken.Add(name);
         }
-        return back;
+        Safe(() => d.EditRebuild3(), false);
+        var now = Placements(asm);
+        var left = AsmMath.Moved(placed0, now, PosTol);
+        var back = moved.Where(n => !left.Any(l => Eq(l, n))).ToList();
+        string text = back.Count > 0 ? $" Moved {string.Join(", ", back)} back." : "";
+        if (left.Count == 0) return text;
+        return text + " Not back where it was: " +
+               string.Join("; ", left.Take(5).Select(n => $"'{n}' stands with {AsmMath.StandsAt(placed0[n].Raw, now.First(x => Eq(x.Name, n)).Raw)}, " +
+                   (taken.Contains(n) || !moved.Any(m => Eq(m, n)) ? "where the rebuild with the other mates puts it" : "SOLIDWORKS did not take its old place"))) +
+               (left.Count > 5 ? $"; and {left.Count - 5} more (asm_component_list)" : "") + ".";
     }
 
     /// <summary>
@@ -2181,9 +2246,6 @@ public sealed partial class AssemblyService(SwSession session)
     /// <summary>The subassembly a component sits in, or null for a top-level component.</summary>
     private static IComponent2? ParentOf(IComponent2 c) =>
         Safe<IComponent2?>(() => c.GetParent(), null) is IComponent2 p && !IsRootComponent(p) ? p : null;
-
-    /// <summary>True for no component (an assembly-level entity) or a fixed one: that side can't move.</summary>
-    private static bool FixedOrNone(IComponent2? c) => c is null || IsFixedComponent(c);
 
     private static bool IsFixedComponent(IComponent2 c) => Safe(() => c.IsFixed(), false);
 

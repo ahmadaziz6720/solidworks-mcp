@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1298,6 +1298,11 @@ the run stands* is the order.
   state and the main thread's wait reason; an import that sleeps with no dialog is tried in
   the foreground first. S285 took 34 min against a group median of about 8.5, 12 of them in
   hangs and four restarts (2026-12-21).
+- SOLIDWORKS' private memory grows over a session of live tests: at 12.4 GB, after about 50 min,
+  it hung in `doc_rebuild` and crashed. It is restarted between steps, and within a step after
+  about 30 min of tests, no document but test ones open. After a call that passed 180 s and went
+  to the background, the next batch waits for it: started beside it, 7 fixtures failed. S196 took
+  38 min against a group median of about 17 (2026-12-22).
 
 ### Opening answer
 
@@ -1510,8 +1515,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S265: committed (the least over the faces now from `IModelDoc2.ClosestDistance`, 0 where they cross or touch, Measure read once on the nearest face; the same fault held for an axis, a line and a point; no description changed; default model, 175k tokens, 10 min, 29 calls; a4ea29a)
 - [x] S266: committed (Measure gives the center distance only for an arc on a plane square to a full cylinder's axis; a curve against a face now read by `ClosestDistance`, or sampled over its span; `ClosestDistance` reads center to center for coplanar circles and parallel cylinders, which S265's fix had taken (a pin's body 3 for 5.083), corrected here; no description changed; default model, 192k tokens, 17 min, 36 calls; 6e8d84d)
 - [x] S197 (a): committed (S293; faces on two planes already read right; two on one plane had no `normalDistanceMm`, two touching no distance either, now filled from the planes and `ClosestDistance`; no description changed; Sonnet, 144k tokens, 9 min, 33 calls; 876a6d8)
-- [x] S197 (b) and S203: committed (a component stands for its bodies, a subassembly for its parts', read whole body to whole body by `ClosestDistance`; a shared volume reads 0 with a warning that they interfere; `{type:"body", component, name}` is that component's body; not tested live: the 20 s pair budget, a lightweight part in a subassembly, surface bodies; model_measure's description changed, paid for in itself, `docs/tools.md` regenerated; default model, 281k tokens, 26 min, 58 calls)
-- [ ] S196: committed
+- [x] S197 (b) and S203: committed (a component stands for its bodies, a subassembly for its parts', read whole body to whole body by `ClosestDistance`; a shared volume reads 0 with a warning that they interfere; `{type:"body", component, name}` is that component's body; not tested live: the 20 s pair budget, a lightweight part in a subassembly, surface bodies; model_measure's description changed, paid for in itself, `docs/tools.md` regenerated; default model, 281k tokens, 26 min, 58 calls; 360774d)
+- [x] S196: committed (the hint names the mates the call put in error and tells a conflict among existing mates from one with the new mate; the rollback puts back every component at every level, rebuilds, and names one its other mates hold elsewhere; an accepted mate that puts an existing one in error now warns; about 8 other live tests that add mates left to the group's run; `PlacementMap`, `Placements` and `AsmMath.Moved` ready for S183; SOLIDWORKS crashed once at 12.4 GB, lesson written; no description changed; default model, 235k tokens, 38 min, 60 calls)
 - [ ] S183: committed
 - [ ] S178: committed
 - [ ] S220: committed
@@ -3962,34 +3967,6 @@ the appearance was not kept; the part's `MaterialPropertyValues` set after it re
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
 
-### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-12-03 ("an assembly edited: components deleted", points 1 and
-2), build `20261130-090728`. (a) A `concentric`, then a plain `parallel` of two planes, to a floating
-subassembly in a parent of about 25 mates: `REBUILD_ERROR` "SOLIDWORKS reported an over-defined
-assembly", hint "Nothing can move to satisfy it: both sides are fixed or already constrained".
-The cause was elsewhere: two existing mates on other components (an in-place mate of a virtual
-part and a coincident to a bracket) disagreed by 21.74 mm. A forced `doc_rebuild` read clean
-until a new mate made SOLIDWORKS solve the whole set; then 8 to 10 mates with no part in the new
-one went to error 51. Found by suppressing one of the pair and reading which components moved.
-(b) The failed concentric's rollback said "Rolled back: deleted Concentric3" and left the
-subassembly moved 21.74 mm (origin z 37.587 to 59.326), with no word of it; a failed distance
-mate in the same session said "moved back". Reported as failed, rightly.
-
-Proposed by the session: on over-defined, the hint lists the other mates that went into error
-and says a conflict among existing mates is likely when none of them touches the new mate's
-components; the rollback puts the component back, or says it did not. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-05 in the plan, not the owner: the hint lists the other mates in error, and the rollback restores the component's place read before the call or says it did not, because a failed distance mate already moves back and the concentric should not differ (`## Run 2026-11-27`).
-Met again 2026-12-09 and 12-10 (findings 2026-12-09, "four subassemblies placed", point 4;
-2026-12-10, "a broken rebuild warning traced", point 3), build `20261130-090728`. A distance
-mate from a Z-up subassembly's Front plane, horizontal in that placement and parallel to a
-coincident already holding it, failed over-defined with the hint "Nothing can move ... both
-sides are fixed or already constrained"; the plane across was its Top; rolled back cleanly. A
-new case: an `angle` mate between a plane of a part inside a flexible subassembly and a parent
-plane failed over-defined with the same hint, no existing mate conflicting; with the
-subassembly made rigid and a forced rebuild it held and drove the tilt at 30°, 40° and 50°.
-Proposed by the session: the hint names a flexible subassembly among the mate's components.
-
 ### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
@@ -5589,5 +5566,80 @@ Tests after: it passes, with those of S197.
 Made stricter: none beyond S197's.
 Decided 2026-12-22 by the run, not the owner: a component's body hidden in its part is not found by
 name, because a part's own list leaves it out too (S172).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entry of 2026-12-03 ("an assembly edited: components deleted", points 1 and
+2), build `20261130-090728`. (a) A `concentric`, then a plain `parallel` of two planes, to a floating
+subassembly in a parent of about 25 mates: `REBUILD_ERROR` "SOLIDWORKS reported an over-defined
+assembly", hint "Nothing can move to satisfy it: both sides are fixed or already constrained".
+The cause was elsewhere: two existing mates on other components (an in-place mate of a virtual
+part and a coincident to a bracket) disagreed by 21.74 mm. A forced `doc_rebuild` read clean
+until a new mate made SOLIDWORKS solve the whole set; then 8 to 10 mates with no part in the new
+one went to error 51. Found by suppressing one of the pair and reading which components moved.
+(b) The failed concentric's rollback said "Rolled back: deleted Concentric3" and left the
+subassembly moved 21.74 mm (origin z 37.587 to 59.326), with no word of it; a failed distance
+mate in the same session said "moved back". Reported as failed, rightly.
+
+Proposed by the session: on over-defined, the hint lists the other mates that went into error
+and says a conflict among existing mates is likely when none of them touches the new mate's
+components; the rollback puts the component back, or says it did not. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-05 in the plan, not the owner: the hint lists the other mates in error, and the rollback restores the component's place read before the call or says it did not, because a failed distance mate already moves back and the concentric should not differ (`## Run 2026-11-27`).
+Met again 2026-12-09 and 12-10 (findings 2026-12-09, "four subassemblies placed", point 4;
+2026-12-10, "a broken rebuild warning traced", point 3), build `20261130-090728`. A distance
+mate from a Z-up subassembly's Front plane, horizontal in that placement and parallel to a
+coincident already holding it, failed over-defined with the hint "Nothing can move ... both
+sides are fixed or already constrained"; the plane across was its Top; rolled back cleanly. A
+new case: an `angle` mate between a plane of a part inside a flexible subassembly and a parent
+plane failed over-defined with the same hint, no existing mate conflicting; with the
+subassembly made rigid and a forced rebuild it held and drove the tilt at 30°, 40° and 50°.
+Proposed by the session: the hint names a flexible subassembly among the mate's components.
+
+Cause: (a) any over-defined status gave one fixed hint; no mate's error was read. (b) After the
+delete and its rebuild, each top-level component was set back to its old transform with no
+rebuild after it. Where the mates that stay hold it elsewhere (two faces moved by a part edit
+the assembly had not solved yet), the result said "moved back" and the next rebuild moved it
+again; and a child of a flexible subassembly was never looked at, so it stayed moved with no
+word of it.
+Fix: the mates in error are read before the call, after the failed mate and after the rollback.
+The hint names those the call put in error with their components, says a conflict among existing
+mates is likely when some stay in error without the new mate (or, with the mate kept, when they
+hold none of the components it could move), says the conflict is with the new mate when all hold
+again, and names apart those in error before the call. "Both sides are fixed" is said only when
+they are. With no other mate in error it names the mates on the components, and a flexible
+subassembly around one. The rollback compares every component at every level, puts back those
+that moved, rebuilds, and reads again: `Moved <names> back.`, or `Not back where it was:` with
+each one's place now and before. `PlacementMap`, `Placements` and `AsmMath.Moved` are the readers
+before and after, for S183.
+Also: SOLIDWORKS can accept a mate with status 1 and put an existing one in error instead (met in
+the probe); `asm_mate_add` then answers `ok` with a warning that names it.
+No tool description changed. `docs/solidworks-api-notes.md` added to.
+Test before: live
+`AssemblyLiveTests.An_over_defined_mate_names_the_existing_mates_that_conflict_and_where_the_component_stands`
+failed: "X [0, 60, 45] after the call, [0, 60, 61] after a rebuild; ... Rolled back: deleted
+Coincident3 and moved ovF_7c64d9-4 back. Hint: Nothing can move to satisfy it: both sides are fixed
+or already constrained."; `A_failed_mate_puts_back_a_component_inside_a_flexible_subassembly`: "B at
+[40, 0, 150]; ... Rolled back: deleted Coincident2." (it was at [40, 0, 100]);
+`An_over_defined_mate_of_its_own_making_does_not_blame_the_existing_mates_and_puts_every_component_back`:
+the same hint.
+Tests after: the three pass, 3/3; 29 other live tests of the assembly area, most of them calling
+`asm_mate_add`, pass. One of the 29,
+`Moves_and_rebuilds_in_a_limit_mate_configuration_of_a_subassembly_open_beside_its_parent_keep_the_connection`,
+first hung in `doc_rebuild` and SOLIDWORKS crashed, at 12.4 GB of private memory after about 50
+minutes of tests; alone after a restart it passed in 30 s. Unit tests 559/559; `check_repo` ok.
+Made stricter: none; a mate accepted before is accepted now.
+Not reproduced: the failed concentric of (b) on a floating subassembly itself; the test makes the
+same result with a part. The `angle` mate to a part in a flexible subassembly (met 2026-12-10) was
+not made either: its hint is tested offline.
+Decided 2026-12-22 by the run, not the owner: whether a mate stays in error without the new one
+decides before whether it holds the new mate's components, because it is a reading and the other a
+guess.
+Decided 2026-12-22 by the run, not the owner: the rollback rebuilds after it puts components back,
+and a component its mates hold elsewhere is left there and named, because a place its mates refuse
+lasts only to the next rebuild.
+Decided 2026-12-22 by the run, not the owner: a mate accepted while an existing one goes into error
+stays `ok` with a warning, not a refusal, because the new mate holds as asked.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

@@ -587,6 +587,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   gives the other. An angle mate of 30°, anti-aligned, turned a component set at +10° about y to 210°, not 150°; aligned
   it kept the sense. So neither value keeps the side by itself: `asm_mate_add` reads it after the solve and makes the
   mate again flipped when flip is not given (S191).
+- **Mates that conflict after a part edit** (VERIFIED 2026-12-22, 2023 SP3). Two coincident mates on faces of a part whose
+  thickness was changed in its own document read `GetErrorCode2` 0 until the assembly solves; the next `AddMate5` plus
+  `EditRebuild3` puts both at 51, one as a warning. A mate on another component can then come back over-defined,
+  or with status 1 and an existing mate in error in its place, so the other mates have to be read either way.
+  A `Transform2` set to a place the mates refuse reads back as set and lasts only to the next rebuild (S196).
 - **Limit mates and constrained status** (VERIFIED 2026-11-13). A component held by concentric, coincident and a limit
   angle mate (30..50°) reads `GetConstrainedStatus` 3 (fully) and loses its "(-)" in the tree, a part as a subassembly,
   though it can still turn 20°: SOLIDWORKS counts a limit mate as fixing its degree of freedom.

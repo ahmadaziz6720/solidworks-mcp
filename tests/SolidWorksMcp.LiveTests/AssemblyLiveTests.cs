@@ -2166,6 +2166,119 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         AssertPoint([0, 0, 0], (await ComponentAsync(asm, nb)).OriginMm);
     }
 
+    [Fact]
+    public async Task An_over_defined_mate_names_the_existing_mates_that_conflict_and_where_the_component_stands()
+    {
+        // S196: M's thickness 20 -> 36 in its own document makes the two mates that hold its faces disagree by 16; the
+        // assembly has not solved them yet, so none reads in error. X follows M's face by a distance mate. A mate of X to G
+        // then fails over-defined: the hint blamed X and G ("both sides are fixed"), and the rollback said X was moved
+        // back to a place its own distance mate refuses, so the next rebuild moved it.
+        var f = await CubeAsync("ovF");
+        var m = await BoxAsync("ovM");
+        string asm = await NewAssemblyAsync("asm_ov");
+        string nf = (await InsertAsync(asm, f.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string nr = (await InsertAsync(asm, f.Path, [0, 0, 20], fixedState: true)).Component.Name;
+        string nm = (await InsertAsync(asm, m.Path, [0, 60, 0], fixedState: false)).Component.Name;
+        string ng = (await InsertAsync(asm, f.Path, [200, 0, 0], fixedState: true)).Component.Name;
+        string nx = (await InsertAsync(asm, f.Path, [0, 60, 45], fixedState: false)).Component.Name;
+        string m1 = (await Mate(asm, "coincident", Plane(nm, "front"), Plane(nf, "front"))).Mate.Name;
+        string m2 = (await Mate(asm, "coincident", Face(nm, 20, 5, 20), Plane(nr, "front"))).Mate.Name;
+        string held = (await Mate(asm, "distance", Plane(nx, "front"), Face(nm, 20, 5, 20), distanceMm: 25)).Mate.Name;
+        await TestHooks.SetDimensionRawAsync(S, m.Doc, "D1@Boss-Extrude1", 36);
+        Assert.Equal(0, (await Asm.MateListAsync(asm)).InError);
+        AssertPoint([0, 60, 45], (await ComponentAsync(asm, nx)).OriginMm);
+
+        async Task<SwException> Refused(EntityRef to, double? distanceMm = null)
+        {
+            var e = await Assert.ThrowsAsync<SwException>(() => Mate(asm, distanceMm is null ? "coincident" : "distance", Plane(nx, "front"), to, distanceMm));
+            Assert.Contains("over-defined", e.Message);
+            Assert.Equal(3, (await Asm.MateListAsync(asm)).Total);
+            return e;
+        }
+        var ex = await Refused(Plane(ng, "front"));
+        var told = (await ComponentAsync(asm, nx)).OriginMm!;
+        await new FeatureManagementService(S).RebuildAsync(asm, force: true);
+        var stands = (await ComponentAsync(asm, nx)).OriginMm!;
+        string seen = $"X [{string.Join(", ", told)}] after the call, [{string.Join(", ", stands)}] after a rebuild; {ex.ToAgentText()}";
+        // The hint: the two mates by name, as an existing conflict, apart from X's own mate, which holds again; not the new mate's sides.
+        Assert.True(ex.Hint!.Contains($"'{m1}'") && ex.Hint.Contains($"'{m2}'") && ex.Hint.Contains("conflict among existing mates") &&
+                    ex.Hint.Contains($"('{m1}', '{m2}' stay in error without the new mate)") && ex.Hint.Contains($"'{held}'") && !ex.Hint.Contains("both sides are fixed"), seen);
+        // The rollback: X stands where its distance mate has it (61 = 36 + 25), and the result says so.
+        AssertPoint([0, 60, 61], stands);
+        Assert.True(told.Zip(stands).All(p => Math.Abs(p.First - p.Second) < P), seen);
+        Assert.True(ex.Message.Contains($"'{nx}'") && ex.Message.Contains("[0, 60, 61]") && ex.Message.Contains("[0, 60, 45]") &&
+                    !ex.Message.Contains($"Moved {nx} back"), seen);
+
+        // Another: the two were in error before this call, and are told apart from what it put in error.
+        var again = await Refused(Face(nm, 20, 5, 36), 30);
+        Assert.True(again.Hint!.Contains($"'{m1}', '{m2}' were in error before this call") && !again.Hint.Contains($"'{m1}' (") &&
+                    !again.Hint.Contains("both sides are fixed"), again.ToAgentText());
+        AssertPoint([0, 60, 61], (await ComponentAsync(asm, nx)).OriginMm);
+        Assert.DoesNotContain("Not back", again.Message);
+
+        // The mate to G once more: SOLIDWORKS now takes it, and puts X's distance mate in error; the result says so.
+        var taken = await Mate(asm, "coincident", Plane(nx, "front"), Plane(ng, "front"));
+        Assert.Equal(held, Assert.Single((await Asm.MateListAsync(asm)).Mates, x => x.Error is not null && x.Name != m1 && x.Name != m2).Name);
+        Assert.True(taken.Warnings?.Any(w => w.Contains("went into error") && w.Contains($"'{held}'") && !w.Contains($"'{m1}'")) == true,
+            string.Join(" | ", taken.Warnings ?? ["no warning"]));
+    }
+
+    [Fact]
+    public async Task An_over_defined_mate_of_its_own_making_does_not_blame_the_existing_mates_and_puts_every_component_back()
+    {
+        // S196: B held on the fixed A by three planes, C on B by three: nothing wrong among them. A mate of C that asks for
+        // another place fails, B and C stand where they were (a rebuild included), and no existing conflict is claimed.
+        var f = await CubeAsync("onF");
+        string asm = await NewAssemblyAsync("asm_own");
+        string na = (await InsertAsync(asm, f.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string nb = (await InsertAsync(asm, f.Path, [50, 0, 0], fixedState: false)).Component.Name;
+        string nc = (await InsertAsync(asm, f.Path, [0, 50, 0], fixedState: false)).Component.Name;
+        string ng = (await InsertAsync(asm, f.Path, [200, 0, 0], fixedState: true)).Component.Name;
+        foreach (var p in new[] { "front", "top", "right" })
+        {
+            await Mate(asm, "coincident", Plane(nb, p), Plane(na, p));
+            await Mate(asm, "coincident", Plane(nc, p), Plane(nb, p));
+        }
+        var ex = await Assert.ThrowsAsync<SwException>(() => Mate(asm, "distance", Plane(nc, "front"), Plane(ng, "front"), distanceMm: 30));
+        Assert.Contains("over-defined", ex.Message);
+        Assert.False(ex.Hint!.Contains("conflict among existing mates") || ex.Hint.Contains("both sides are fixed"), ex.ToAgentText());
+        Assert.True(ex.Hint.Contains(nc) && ex.Hint.Contains("again without the new mate"), ex.ToAgentText());
+        Assert.DoesNotContain("stands at", ex.Message);
+        await new FeatureManagementService(S).RebuildAsync(asm, force: true);
+        Assert.Equal(0, (await Asm.MateListAsync(asm)).InError);
+        foreach (string n in new[] { nb, nc }) AssertPoint([0, 0, 0], (await ComponentAsync(asm, n)).OriginMm);
+    }
+
+    [Fact]
+    public async Task A_failed_mate_puts_back_a_component_inside_a_flexible_subassembly()
+    {
+        // S196: B, a child of a flexible subassembly, is held at y 0; a mate of its edge along x with G's along y cannot
+        // hold, and the solve leaves B elsewhere. The rollback looked at the top-level components only.
+        var a = await CubeAsync("neA");
+        var b = await CubeAsync("neB");
+        string sub = await NewAssemblyAsync("ne_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0]);
+        await InsertAsync(sub, b.Path, [40, 0, 0], fixedState: false);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"ne_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("ne_top");
+        string ns = (await InsertAsync(top, saved.SavedTo!, [0, 0, 100], fixedState: true)).Component.Name;
+        string ng = (await InsertAsync(top, a.Path, [90, 30, 150], fixedState: true)).Component.Name;
+        string nb = $"{ns}/{b.Name}-1";
+        await Set(new() { Doc = top, Component = ns, Flexible = true });
+        await Mate(top, "coincident", Plane(nb, "top"), new EntityRef { Name = "top" });
+        async Task<double[]> At() => (await Asm.ComponentListAsync(top, allLevels: true)).Components.Single(c => c.Name == nb).OriginMm!;
+        AssertPoint([40, 0, 100], await At());
+
+        var ex = await Assert.ThrowsAsync<SwException>(() => Mate(top, "coincident",
+            new EntityRef { Component = nb, Type = "edge", At = [0, 10, 10] }, new EntityRef { Component = ng, Type = "edge", At = [10, 0, 10] }));
+        Assert.Contains("over-defined", ex.Message);
+        var now = await At();
+        Assert.True(new[] { 40.0, 0, 100 }.Zip(now).All(p => Math.Abs(p.First - p.Second) < P), $"B at [{string.Join(", ", now)}]; {ex.ToAgentText()}");
+        Assert.True(ex.Message.Contains($"Moved {nb} back.") && !ex.Message.Contains("Not back"), ex.ToAgentText());
+        await new FeatureManagementService(S).RebuildAsync(top, force: true);
+        AssertPoint([40, 0, 100], await At());
+    }
+
     // ------------------------------------------------------------------ asm_component_set
 
     [Fact]

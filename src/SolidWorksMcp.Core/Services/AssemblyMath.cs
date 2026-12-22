@@ -89,12 +89,12 @@ internal static class AsmMath
         return (Multiply(rt, rb), Apply(rt, tb - ta));
     }
 
-    /// <summary>True when two ArrayData differ in rotation, translation or scale (elements 0..12).</summary>
-    public static bool Changed(double[] a, double[] b)
+    /// <summary>True when two ArrayData differ in rotation, translation (m) or scale (elements 0..12) by more than <paramref name="tol"/>.</summary>
+    public static bool Changed(double[] a, double[] b, double tol = 1e-9)
     {
         if (a.Length < 13 || b.Length < 13) return a.Length != b.Length;
         for (int i = 0; i < 13; i++)
-            if (Math.Abs(a[i] - b[i]) > 1e-9) return true;
+            if (Math.Abs(a[i] - b[i]) > tol) return true;
         return false;
     }
 
@@ -102,10 +102,10 @@ internal static class AsmMath
     /// The components that moved between two readings of every component's ArrayData, each read in the top assembly and
     /// keyed by its full name with its parent's (null at the top level) (S78 a): a top-level one when its placement
     /// changed, a nested one when its placement in its parent changed, so the children a subassembly carries along are
-    /// not listed besides it. In the order of <paramref name="after"/>.
+    /// not listed besides it. In the order of <paramref name="after"/>; <paramref name="tol"/> in m and per unit axis.
     /// </summary>
     public static List<string> Moved(IReadOnlyDictionary<string, (string? Parent, double[] Raw)> before,
-        IReadOnlyList<(string Name, string? Parent, double[] Raw)> after)
+        IReadOnlyList<(string Name, string? Parent, double[] Raw)> after, double tol = 1e-9)
     {
         var now = after.ToDictionary(x => x.Name, x => x.Raw, StringComparer.OrdinalIgnoreCase);
         var moved = new List<string>();
@@ -114,11 +114,82 @@ internal static class AsmMath
             if (!before.TryGetValue(name, out var b0)) continue;
             bool changed = parent is not null && b0.Parent is not null && before.TryGetValue(parent, out var p0) && now.TryGetValue(parent, out var p1) &&
                            p0.Raw.Length >= 13 && p1.Length >= 13 && b0.Raw.Length >= 13 && raw.Length >= 13
-                ? InParent(b0.Raw, p0.Raw).Zip(InParent(raw, p1)).Any(x => x.First.DistanceTo(x.Second) > 1e-9)
-                : Changed(b0.Raw, raw);
+                ? InParent(b0.Raw, p0.Raw).Zip(InParent(raw, p1)).Any(x => x.First.DistanceTo(x.Second) > tol)
+                : Changed(b0.Raw, raw, tol);
             if (changed) moved.Add(name);
         }
         return moved;
+    }
+
+    /// <summary>S196: where a component stands beside where it was, from two readings of its ArrayData, in words (mm, degrees).</summary>
+    public static string StandsAt(double[] was, double[] now)
+    {
+        if (was.Length < 13 || now.Length < 13) return "its placement cannot be read";
+        static string At(double[] r) =>
+            "[" + string.Join(", ", r[9..12].Select(v => (Math.Round(v * 1000, 3) + 0.0).ToString(CultureInfo.InvariantCulture))) + "]";
+        double turned = Math.Round(AngleOf(Multiply(now[..9], Transpose(was[..9]))) * 180 / Math.PI, 3);
+        string turn = turned > 0 ? $", turned {turned.ToString(CultureInfo.InvariantCulture)}°" : "";
+        return At(was) == At(now) && turn.Length > 0 ? $"its origin at {At(now)} mm as before{turn}" : $"its origin at {At(now)} mm (was {At(was)}){turn}";
+    }
+
+    /// <summary>
+    /// S196: a mate that went into error with a failed new one. <paramref name="Touches"/>: it holds a component the new
+    /// mate could move; <paramref name="Still"/>: it is in error with the new mate deleted too (null: not known, the mate was kept).
+    /// </summary>
+    public sealed record BrokenMate(string Name, IReadOnlyList<string> Components, bool Touches, bool? Still);
+
+    /// <summary>
+    /// S196: the hint for an over-defined new mate. A mate still in error without the new one conflicts with other existing
+    /// mates; where that is not known, one that holds none of the components the new mate could move likely does.
+    /// </summary>
+    /// <param name="anyFree">False when every side of the new mate is fixed or the assembly's own.</param>
+    /// <param name="broke">The mates the call put in error.</param>
+    /// <param name="errorsBefore">The mates in error before the call.</param>
+    /// <param name="holding">The components the new mate could move, with the other mates on each.</param>
+    /// <param name="flexible">The new mate's components inside a flexible subassembly, with that subassembly.</param>
+    public static string OverDefinedHint(bool anyFree, IReadOnlyList<BrokenMate> broke, IReadOnlyList<string> errorsBefore,
+        IReadOnlyList<(string Component, IReadOnlyList<string> Mates)> holding, IReadOnlyList<(string Component, string Subassembly)> flexible)
+    {
+        static string List(IEnumerable<string> items)
+        {
+            var all = items.ToList();
+            return string.Join(", ", all.Take(10)) + (all.Count > 10 ? $" and {all.Count - 10} more" : "");
+        }
+        static string Quoted(IEnumerable<string> names) => List(names.Select(n => $"'{n}'"));
+
+        var s = new List<string>();
+        if (!anyFree)
+            s.Add("Nothing can move to satisfy it: both sides are fixed. Float one (asm_component_set fixed=false).");
+        if (broke.Count > 0)
+            s.Add($"{broke.Count} other mate(s) went into error with it: " +
+                  List(broke.Select(b => $"'{b.Name}' ({(b.Components.Count > 0 ? string.Join(", ", b.Components) : "assembly references")})")) + ".");
+        var existing = broke.Where(b => b.Still ?? !b.Touches).ToList();
+        if (existing.Count > 0)
+        {
+            string which = existing.Count == broke.Count ? "they" : Quoted(existing.Select(b => b.Name));
+            var why = new List<string>();
+            if (existing.All(b => b.Still == true)) why.Add($"{which} stay in error without the new mate");
+            if (broke.All(b => !b.Touches)) why.Add("none of them holds a component the new mate could move");
+            s.Add($"A conflict among existing mates is likely{(why.Count > 0 ? $" ({string.Join(", and ", why)})" : "")}: " +
+                  "correct, suppress or delete one of those, then add this mate again.");
+        }
+        else if (broke.Count > 0 && broke.All(b => b.Still == false))
+            s.Add($"{(broke.Count == 1 ? "It holds" : "They hold")} again without the new mate, so the conflict is with the new mate: " +
+                  $"change it, or delete {(broke.Count == 1 ? "that one" : "one of those")}.");
+        if (errorsBefore.Count > 0)
+            s.Add($"{Quoted(errorsBefore)} {(errorsBefore.Count == 1 ? "was" : "were")} in error before this call; mates in error can make a new one fail: correct them first.");
+        if (anyFree && broke.Count == 0)
+        {
+            if (holding.Any(h => h.Mates.Count > 0))
+                s.Add($"Mates already hold {string.Join("; ", holding.Where(h => h.Mates.Count > 0).Select(h => $"'{h.Component}' ({List(h.Mates)})"))}: " +
+                      "change the new mate to what they allow, or delete the one it conflicts with.");
+            foreach (var (component, sub) in flexible)
+                s.Add($"'{component}' is inside the flexible subassembly '{sub}', whose own mates may hold it; rigid " +
+                      "(asm_component_set flexible=false) the subassembly moves as one.");
+        }
+        if (s.Count == 0) s.Add("Its components cannot take the place it asks for.");
+        s.Add("asm_mate_list shows the mates.");
+        return string.Join(" ", s);
     }
 
     /// <summary>A placement seen from its parent's: its origin and the ends of its unit axes (m) in the parent's space.</summary>
