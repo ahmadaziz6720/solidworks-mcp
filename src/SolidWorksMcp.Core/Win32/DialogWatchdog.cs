@@ -74,6 +74,7 @@ public sealed class DialogWatchdog : IDisposable
                 {
                     _log.LogWarning(ex, "Watchdog could not answer dialog {Dialog}", dialog.Describe());
                     ctx.RecordSeen(dialog);
+                    ctx.RecordUnanswered(dialog.Handle); // so the call ends with DIALOG_BLOCKING, not at its time limit (S309)
                 }
             }
         }

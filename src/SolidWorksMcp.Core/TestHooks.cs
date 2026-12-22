@@ -27,18 +27,63 @@ internal static class TestHooks
             return true;
         }, IntPtr.Zero);
         if (editor == IntPtr.Zero) return false;
-        const uint WM_CLOSE = 0x0010, BM_CLICK = 0x00F5;
-        NativeMethods.PostMessage(editor, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+        NativeMethods.PostMessage(editor, NativeMethods.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
         for (int i = 0; i < 50; i++)
         {
             await Task.Delay(100);
             if (Dialogs.List(pid).FirstOrDefault(d => d.Buttons.Any(b => b.Caption == "Don't Save")) is not { } ask) continue;
-            // A task dialog: its buttons have no control id, so Dialogs.Press's WM_COMMAND took "Save all" for "Cancel" (seen live).
-            NativeMethods.PostMessage(ask.Buttons.First(b => b.Caption == "Cancel").Handle, BM_CLICK, IntPtr.Zero, IntPtr.Zero);
+            Dialogs.Press(ask, "Cancel");
             for (int k = 0; k < 50 && Dialogs.IsOpen(ask.Handle); k++) await Task.Delay(100);
             break;
         }
         return true;
+    }
+
+    /// <summary>
+    /// S309: closes a document's own window by its close button's message, as the user would, so that SOLIDWORKS puts up its
+    /// question about unsaved work ("Save all / Don't Save / Cancel", a task dialog). No COM call waits on it.
+    /// </summary>
+    public static async Task<DialogInfo> AskToSaveAsync(SwSession s, string doc)
+    {
+        var window = await s.RunAsync("test_document_window", ctx =>
+        {
+            var h = (IntPtr)((SolidWorks.Interop.sldworks.IModelView)(object)ctx.Doc.ActiveView).GetViewHWnd();
+            while (h != IntPtr.Zero && NativeMethods.GetClass(NativeMethods.GetParent(h)) != "swMdiClient") h = NativeMethods.GetParent(h);
+            return h != IntPtr.Zero ? h : throw new SwException(ErrorCodes.EntityNotFound, "The document has no window of its own.");
+        }, RunOptions.Read(doc));
+        NativeMethods.PostMessage(window, NativeMethods.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+        for (int i = 0; i < 100; i++)
+        {
+            if (s.ListDialogs().FirstOrDefault(d => d.Buttons.Any(b => b.Caption == "Don't Save")) is { } ask) return ask;
+            await Task.Delay(100);
+        }
+        throw new SwException(ErrorCodes.Timeout, "SOLIDWORKS did not ask about the unsaved document.");
+    }
+
+    /// <summary>
+    /// S309: adds a dimension to the open sketch's Line1 with SOLIDWORKS' option on that asks for its value, so its Modify box
+    /// (which names no button) comes up and the call's rule answers it.
+    /// </summary>
+    public static Task<Services.DialogListResult> DimensionWithModifyBoxAsync(SwSession s, string doc) =>
+        s.RunAsync("test_modify_box", ctx =>
+        {
+            using var prefs = ctx.SystemPrefs();
+            prefs.Toggle(SystemPrefIds.InputDimValOnCreate, true);
+            ctx.Doc.ClearSelection2(true);
+            if (!ctx.Doc.Extension.SelectByID2("Line1", "SKETCHSEGMENT", 0, 0, 0, false, 0, null, 0) || (object?)ctx.Doc.AddDimension2(0.02, 0.02, 0) is null)
+                throw new SwException(ErrorCodes.FeatureFailed, "No dimension was added.");
+            ctx.Doc.SetPickMode(); // ends the Dimension command the box leaves running
+            return new Services.DialogListResult { Dialogs = [] }; // carries what the watchdog answered
+        }, RunOptions.Write(doc) with { DialogRules = [DialogRules.ModifyDimension], Timeout = TimeSpan.FromSeconds(30) });
+
+    /// <summary>S309: cancels every open dialog by the id of Cancel, which the save question and Save As both take (seen live).</summary>
+    public static async Task CancelDialogsAsync(SwSession s)
+    {
+        for (int i = 0; i < 30 && s.ListDialogs() is { Count: > 0 } open; i++)
+        {
+            foreach (var d in open) NativeMethods.PostMessage(d.Handle, NativeMethods.WM_COMMAND, NativeMethods.IDCANCEL, IntPtr.Zero);
+            await Task.Delay(1000);
+        }
     }
 
     /// <summary>The allow-listed system preferences, read directly.</summary>

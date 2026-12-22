@@ -26,6 +26,8 @@ public sealed class DialogRespondResult : ToolResult
     public required string Dialog { get; init; }
     public required string Pressed { get; init; }
     public bool Closed { get; init; }
+    /// <summary>S309: the dialogs that came up after the answer (Save As after "Save all"): it led on to them, they wait for one.</summary>
+    public IReadOnlyList<DialogRow>? Next { get; init; }
 }
 
 public sealed class StatusResult : ToolResult
@@ -286,9 +288,16 @@ public sealed class SessionService(SwSession session)
         };
     }
 
-    private static readonly string[] Destructive = ["don't save", "dont save", "do not save", "discard", "delete", "replace", "overwrite", "no to all"];
+    /// <summary>
+    /// How long a dialog that follows an answer is waited for, and the most while SOLIDWORKS stays blocked with none shown:
+    /// Save As came up 0.5 to 0.7 s after "Save all", the main window enabled for the first 0.07 s (2023 SP3, S309).
+    /// </summary>
+    private static readonly TimeSpan NextDialogWait = TimeSpan.FromSeconds(1), NextDialogLimit = TimeSpan.FromSeconds(3);
 
-    /// <summary>Presses a button on a dialog by handle. Destructive answers need <paramref name="confirm"/>.</summary>
+    /// <summary>
+    /// Presses a button on a dialog by handle. Destructive answers need <paramref name="confirm"/>, by the caption of the
+    /// button that is really pressed.
+    /// </summary>
     public async Task<DialogRespondResult> RespondAsync(string handle, string button, bool confirm, CancellationToken ct = default)
     {
         if (session.ProcessId is not int pid) throw new SwException(ErrorCodes.NotConnected, "SOLIDWORKS is not running.");
@@ -296,16 +305,22 @@ public sealed class SessionService(SwSession session)
         var target = dialogs.FirstOrDefault(x => string.Equals(x.HandleHex, handle.Trim(), StringComparison.OrdinalIgnoreCase))
                      ?? throw new SwException(ErrorCodes.EntityNotFound, $"No visible SOLIDWORKS dialog with handle {handle}.",
                          dialogs.Count == 0 ? "No dialogs are open." : $"Open dialogs: {string.Join("; ", dialogs.Select(x => $"{x.HandleHex} '{x.Title}'"))}.");
-        string want = button.Replace("&", "").Trim().ToLowerInvariant();
-        bool isDestructive = Destructive.Any(want.Contains) ||
-                             (want is "no" && (target.Text.Contains("save", StringComparison.OrdinalIgnoreCase)));
-        if (isDestructive && !confirm)
-            throw new SwException(ErrorCodes.InvalidArgument,
-                $"'{button}' on '{target.Title}' can discard the user's work (dialog says: \"{Clip(target.Text, 200)}\").",
-                "Ask the user first; pass confirm=true only with their approval.");
-        string pressed = Dialogs.Press(target, button);
+        var press = Dialogs.Choose(target, button);
+        if (!confirm) Dialogs.RefuseWithoutConfirm(target, press.Caption);
+        string pressed = Dialogs.Press(target, press);
         for (int i = 0; i < 20 && Dialogs.IsOpen(target.Handle); i++) await Task.Delay(100, ct).ConfigureAwait(false);
-        return new DialogRespondResult { Dialog = target.Title, Pressed = pressed, Closed = !Dialogs.IsOpen(target.Handle) };
+        var known = dialogs.Select(d => d.Handle).ToHashSet();
+        IReadOnlyList<DialogInfo> next;
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); ; await Task.Delay(100, ct).ConfigureAwait(false))
+        {
+            next = Dialogs.Named(Dialogs.List(pid).Where(d => !known.Contains(d.Handle)));
+            bool blockedByNone = session.IsUiBlocked && !dialogs.Any(d => Dialogs.IsOpen(d.Handle));
+            if (next.Count > 0 || since.Elapsed > (blockedByNone ? NextDialogLimit : NextDialogWait)) break;
+        }
+        return new DialogRespondResult
+        {
+            Dialog = target.Title, Pressed = pressed, Closed = !Dialogs.IsOpen(target.Handle), Next = next.Count == 0 ? null : Rows(next),
+        };
     }
 
     private static List<DialogRow> Rows(IEnumerable<DialogInfo> dialogs) => dialogs.Select(d => new DialogRow

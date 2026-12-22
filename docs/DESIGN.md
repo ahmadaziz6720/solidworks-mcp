@@ -240,7 +240,10 @@ call. They come back in `warnings[]`.
   `DIALOG_BLOCKING` and issues no COM call.
 - **Auto-answers** come only from the running operation's rules: a title regex, a text regex and an exact button
   caption, pressed with `PostMessage(WM_COMMAND, ctrlId)`. A failed post is reported; GetLastError 5 means an
-  elevation mismatch.
+  elevation mismatch. A button whose control id is 0 (every button of a task dialog) or another button's too is clicked
+  through its own window, `PostMessage(BM_CLICK)`: by id, "Cancel" acted as "Save all" (S309). An answer that can't be told
+  (two buttons of one caption, "ok" or "cancel" on a dialog that names other buttons, buttons the dialog draws itself) is
+  refused, for a rule of an operation too: the dialog then ends the call with `DIALOG_BLOCKING`.
 
 | Dialog | Operation | Answer |
 |---|---|---|
@@ -256,6 +259,8 @@ call. They come back in `warnings[]`.
   (sheet-format dialog), 77 (errors at every rebuild), 70 (the STL info box). Open uses `swOpenDocOptions_Silent`.
 - **`dialog_respond`** targets a handle from `dialog_list`. On dialogs the server didn't cause, it refuses buttons that
   discard, overwrite or delete (Don't Save, No on save prompts, Discard, Delete, Replace) unless `confirm:true` is given.
+  "No" needs it too where the dialog's text can't be read (a task dialog), as the question is then not known.
+  The caption of the button really pressed decides. A dialog that the answer led on to is named in `next`.
   Its description tells the agent to ask the user first.
 
 ### 3.7 Documents: target and ownership

@@ -37,10 +37,10 @@ public sealed class SessionTools(SwSession session)
     [McpServerTool(Name = "dialog_respond", Title = "Answer a SOLIDWORKS dialog", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
     [Description("Presses a button on a SOLIDWORKS dialog by its handle (from dialog_list). Use it only for dialogs your own call caused, " +
                  "or when the user told you how to answer. Answers that can discard work (Don't Save, Discard, Delete, Replace, No on a save " +
-                 "prompt) need confirm=true, which requires the user's approval. Works while SOLIDWORKS is blocked.")]
+                 "prompt or an unreadable one) need confirm=true, which requires the user's approval. Works while SOLIDWORKS is blocked.")]
     public async Task<string> DialogRespond(
         [Description("Dialog handle from dialog_list, e.g. \"0x1A2B3C\".")] string handle,
-        [Description("Button caption as shown (e.g. \"OK\", \"Cancel\", \"End\", \"Yes\"); \"ok\"/\"cancel\" also work on dialogs without that caption.")] string button,
+        [Description("Button caption as shown (e.g. \"End\", \"Yes\"); \"ok\"/\"cancel\" also work on dialogs that name no buttons.")] string button,
         [Description("Required for answers that can discard work; only with the user's approval.")] bool confirm = false,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.RespondAsync(handle, button, confirm, cancellationToken));

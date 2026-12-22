@@ -65,6 +65,14 @@ internal sealed class OperationContext
 
     internal void RecordSeen(DialogInfo dialog) => _seen[dialog.Handle] = dialog;
 
+    private readonly ConcurrentDictionary<IntPtr, byte> _unanswered = new();
+
+    /// <summary>S309: a dialog a rule covers whose answer could not be given, so it waits for the user as any other.</summary>
+    internal void RecordUnanswered(IntPtr handle) => _unanswered[handle] = 0;
+
+    /// <summary>True for a dialog this operation answers, or tolerates, by itself.</summary>
+    public bool Covers(DialogInfo dialog) => !_unanswered.ContainsKey(dialog.Handle) && Rules.Any(r => r.Matches(dialog));
+
     /// <summary>The first handled dialog whose rule is flagged <see cref="DialogRule.IsError"/>, if any.</summary>
     public HandledDialog? FirstErrorDialog => _handled.FirstOrDefault(h => h.Rule.IsError);
 

@@ -107,7 +107,7 @@ public sealed class SwSession : IDisposable
         Dispatcher.BlockingDialogProbe = op =>
         {
             if (!IsUiBlocked || ProcessId is not int pid) return [];
-            return Dialogs.List(pid).Where(d => !op.IsPreExisting(d.Handle) && !op.Rules.Any(r => r.Matches(d))).ToList();
+            return Dialogs.List(pid).Where(d => !op.IsPreExisting(d.Handle) && !op.Covers(d)).ToList();
         };
     }
 

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using SolidWorksMcp.Core;
+using SolidWorksMcp.Core.Com;
 using SolidWorksMcp.Core.Files;
 using SolidWorksMcp.Core.Prefs;
 using SolidWorksMcp.Core.Win32;
@@ -183,6 +184,123 @@ public sealed class PreferenceJournalTests : IDisposable
         Assert.True(SystemPrefIds.IsAllowed(PrefKind.Integer, SystemPrefIds.StepAp));
         Assert.False(SystemPrefIds.IsAllowed(PrefKind.Toggle, 5));   // swDisplayPlanes is a document toggle
         Assert.False(SystemPrefIds.IsAllowed(PrefKind.Integer, 99)); // background colour: never
+    }
+}
+
+public class DialogPressTests
+{
+    private static DialogButton B(string caption, int id, int handle, bool answers = true) => new(caption, id, true, handle) { Answers = answers };
+
+    private static DialogInfo D(params DialogButton[] buttons) => new(1, "SOLIDWORKS", "#32770", "", buttons);
+
+    private static SwException Refused(DialogInfo dialog, string button)
+    {
+        var ex = Assert.Throws<SwException>(() => Dialogs.Choose(dialog, button));
+        Assert.Equal(ErrorCodes.InvalidArgument, ex.Code);
+        Assert.Contains("none was pressed", ex.Message);
+        return ex;
+    }
+
+    // S309: as read on 2023 SP3 when one unsaved document is closed: a task dialog, every button's control id 0.
+    private static readonly DialogInfo Unsaved = D(B("Save all", 0, 11), B("Don't Save", 0, 12), B("Cancel", 0, 13)) with { DrawsContent = true };
+
+    [Theory]
+    [InlineData("Save all", 11)]
+    [InlineData("don't save", 12)]
+    [InlineData("&Cancel", 13)]
+    public void A_button_without_a_control_id_is_clicked_through_its_own_window(string button, int handle)
+    {
+        var press = Dialogs.Choose(Unsaved, button);
+        Assert.True(press.Click);
+        Assert.Equal((IntPtr)handle, press.Handle);
+        Assert.Equal(button.Replace("&", ""), press.Caption, ignoreCase: true);
+    }
+
+    [Fact]
+    public void A_button_with_a_control_id_of_its_own_goes_by_that_id()
+    {
+        // "Save Modified Documents", of two or more unsaved documents.
+        var press = Dialogs.Choose(D(B("Cancel", 2, 21), B("Save All", 469, 22), B("Don't Save", 910, 23), B("Help", 1065, 24)), "Don't Save");
+        Assert.Equal(new DialogPress("Don't Save", 910, 23, Click: false), press);
+    }
+
+    [Fact]
+    public void A_control_id_another_button_has_too_is_not_used()
+    {
+        Assert.True(Dialogs.Choose(D(B("Yes", 7, 31), B("No", 7, 32)), "No").Click);
+        var icon = D(B("Yes", 6, 31), B("No", 7, 32)) with { Unnamed = [B("", 7, 33)] };
+        Assert.Equal(new DialogPress("No", 7, 32, Click: true), Dialogs.Choose(icon, "No"));
+        Assert.False(Dialogs.Choose(icon, "Yes").Click);
+    }
+
+    [Fact]
+    public void Two_buttons_of_one_caption_are_refused() =>
+        Assert.Contains("2 buttons 'Replace'", Refused(D(B("Replace", 5, 41), B("Replace", 6, 42), B("Cancel", 2, 43)), "replace").Message);
+
+    [Theory]
+    [InlineData("ok")]
+    [InlineData("cancel")]
+    public void Ok_and_cancel_go_by_id_only_to_a_dialog_that_names_no_button(string button)
+    {
+        int id = button == "ok" ? 1 : 2;
+        var expected = new DialogPress(button.ToUpperInvariant(), id, IntPtr.Zero, Click: false);
+        Assert.Equal(expected, Dialogs.Choose(D(), button));
+        Assert.Equal(expected, Dialogs.Choose(D(B("THUMB WHEEL", 5555, 51, answers: false)), button)); // the Modify box
+        Assert.Equal(expected, Dialogs.Choose(D() with { Unnamed = [B("", id, 52)] }, button));
+
+        Assert.Contains("Buttons: Yes, No", Refused(D(B("Yes", 6, 53), B("No", 7, 54)), button).Hint);
+        Assert.Contains("Buttons: Save", Refused(D(B("Save", id, 55)), button).Hint);
+        Refused(D(B("Drawn", id, 56, answers: false)), button);
+        Refused(D() with { Unnamed = [B("", id, 57), B("", id, 58)] }, button);
+        Assert.Contains("draws its buttons itself", Refused(D() with { DrawsContent = true }, button).Hint);
+    }
+
+    [Fact]
+    public void Ok_is_not_the_default_button_of_the_question_about_unsaved_work() =>
+        Assert.Contains("Buttons: Save all, Don't Save, Cancel", Refused(Unsaved, "ok").Hint);
+
+    [Theory]
+    [InlineData("No", "", false, true)] // no text read: what "No" does is not known
+    [InlineData("&No", " ", false, true)]
+    [InlineData("No", "a caption beside the drawn question", true, true)]
+    [InlineData("No", "Do you want to save the changes?", false, true)]
+    [InlineData("No", "Do you want to continue?", false, false)]
+    [InlineData("Don't Save", "", true, true)]
+    [InlineData("Don’t Save", "Part1", false, true)]
+    [InlineData("Replace", "The file exists.", false, true)]
+    [InlineData("Cancel", "", true, false)]
+    [InlineData("OK", "", true, false)]
+    [InlineData("Save all", "", true, false)]
+    public void An_answer_that_can_discard_work_needs_confirm_and_no_does_where_the_text_can_t_be_read(
+        string caption, string text, bool drawn, bool needsConfirm)
+    {
+        var dialog = D(B(caption.Replace("&", ""), 0, 71)) with { Text = text, DrawsContent = drawn };
+        string pressed = Dialogs.Choose(dialog, caption).Caption;
+        if (!needsConfirm) { Dialogs.RefuseWithoutConfirm(dialog, pressed); return; }
+        var ex = Assert.Throws<SwException>(() => Dialogs.RefuseWithoutConfirm(dialog, pressed));
+        Assert.Contains("confirm=true", ex.Hint);
+        bool unread = drawn || text.Trim().Length == 0;
+        Assert.Equal(unread, ex.Message.Contains("text can't be read"));
+        Assert.Equal(!unread, ex.Message.Contains($"dialog says: \"{text}\""));
+    }
+
+    [Fact]
+    public void A_button_that_answers_is_told_from_a_check_box_and_a_control_s_own_part()
+    {
+        foreach (int push in new[] { 0x0, 0x1, 0xC, 0xD, 0xE, 0xF }) Assert.True(Dialogs.Answers(push, false)); // a task dialog's are nested
+        foreach (int other in new[] { 0x2, 0x3, 0x4, 0x7, 0x9 }) Assert.False(Dialogs.Answers(other, true));
+        Assert.True(Dialogs.Answers(0xB, true));
+        Assert.False(Dialogs.Answers(0xB, false));
+    }
+
+    [Fact]
+    public void A_dialog_whose_answer_was_refused_blocks_its_operation_as_any_other()
+    {
+        var op = new OperationContext("sketch_finish", [DialogRules.DiscardSketchYes]);
+        var asked = D(B("Yes", 0, 61), B("Yes", 0, 62));
+        Assert.True(op.Covers(asked));
+        op.RecordUnanswered(asked.Handle);
+        Assert.False(op.Covers(asked));
     }
 }
 

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S216 to S218, S221, S224 to S227, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308, S309.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S216 to S218, S221, S224 to S227, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1593,8 +1593,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S137: committed (with S138, one subagent and one commit, both small and in one file, moved together by the run: CloseDoc of a part an open drawing or assembly uses only took its window and save flag, so doc_close refuses it before saving or discarding, INVALID_ARGUMENT, and names the documents that use it; the dialog hint only with a dialog up; gap: a lightweight component and a derived part's base not probed; no tool description changed; Sonnet, 192k tokens for both, 29 min, 55 calls; 33f7150)
 - [x] S138: committed (with S137, in its commit: doc_activate {allowEdit} on a document opened readOnly warns that it does not apply, with S98's way back; doc_open {readOnly} of a document already open says in each case that it was not applied and whose it is)
 - [x] S230: committed (a vba_run whose document closed during the run returns its lines and result with docClosed, what closed and that the session has no target; a file the run closed and reopened keeps its handle and access; doc_close closes a document a call of the server's loaded and SOLIDWORKS left open, a derived part's source or a subassembly given a window, unless the user has it in a window or changed it, a dirty one with a copy kept, and names what stays open; gaps: forgotten at a server restart, a close by hand while a run waits counts as the run's; a close of the user's own documents left to the owner; doc_close's description changed, docs/tools.md updated; default model, 340k tokens, 27.5 min, 63 calls; 62800a7)
-- [x] S214: committed (after a run the document is read back: a rollback bar left in the tree is named, by model_review too, and a document that gives no units or equation manager is named broken, a close without saving and a reopen before the restart; sw_status has macroEngine, a macro suspended in the engine told to every server, no macro run for it; the plan's premise on enum names was false, a macro reads swconst's and swcommands' right, so only names the macro finds empty are warned of, with the number; a failed or refused run says what it had added; five of the seven live tests not run on the old code; S309 filed; no tool description changed; default model, 303k tokens, 36.5 min, 83 calls)
-- [ ] S309: committed
+- [x] S214: committed (after a run the document is read back: a rollback bar left in the tree is named, by model_review too, and a document that gives no units or equation manager is named broken, a close without saving and a reopen before the restart; sw_status has macroEngine, a macro suspended in the engine told to every server, no macro run for it; the plan's premise on enum names was false, a macro reads swconst's and swcommands' right, so only names the macro finds empty are warned of, with the number; a failed or refused run says what it had added; five of the seven live tests not run on the old code; S309 filed; no tool description changed; default model, 303k tokens, 36.5 min, 83 calls; 4918c4c)
+- [x] S309: committed (a task dialog's buttons all have the control id 0, so Cancel and Don't Save sent by id acted as Save all; such a button, or one that shares its id, is clicked through its own window, the others as before; an answer that can't be told is refused with the buttons named, confirm goes by the caption really pressed, No needs it too where the text can't be read, next names the dialog that follows; a rule's refused answer ends the call with DIALOG_BLOCKING; gap: Yes never asks for confirm; two of the four live tests not run on the old code, the AP242 question left to the group's run; dialog_respond's descriptions changed, docs/tools.md updated; default model, 216k tokens and 16.5 min to its first report, 49 calls)
 - [ ] S227, S242 and S216: committed
 - [ ] S185 (a) and (c): committed
 - [ ] S256: probed
@@ -4331,17 +4331,6 @@ that close and reopen on a read-only document (`config_activate` runs there now)
 still held and released later. Proposed: a probe of close and reopen in another configuration, objects held and released before it. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it was met once and S250 removes its usual way in: the next plan.
 
-### S309 - `dialog_respond` can press another button than the one asked for on a dialog whose buttons share a control id: "Cancel" acted as "Save all" - OPEN 2026-12-23
-
-Seen once 2026-12-23 in S214's probes, 2023 SP3: a SOLIDWORKS task dialog, "Save all / Don't Save / Cancel", answered "Cancel" through `Dialogs.Press`,
-went on to Save As as if "Save all" had been pressed. Read in the code: `Press` finds the button by its caption, then posts `WM_COMMAND` to the
-dialog with the button's control id, and the buttons of such a dialog have none (0), so SOLIDWORKS can't tell which was meant; a click message to the
-button's own window held. `dialog_respond` reports the caption asked for as `pressed`, right or not, and its `confirm` guard of answers that discard
-work goes by that caption too. The dialogs a call answers by itself go the same way. It can save, or discard, against the user's word. Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 9, right after S214, default model, because it can write or lose the user's work
-against their answer and the change is small.
-Test to start from: that dialog made live by the server's own unsaved documents, answered "Cancel" (fails now: Save As follows).
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5908,4 +5897,46 @@ Decided 2026-12-23 by the run, not the owner: no warning for a `swconst` or `swc
 the warning would be false; the macro's own check decides, so a SOLIDWORKS where they do read empty is told all the same.
 Decided 2026-12-23 by the run, not the owner: a broken document's way out is first to close it without saving and open it again, then the restart, because that
 held live and costs less.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S309 - `dialog_respond` can press another button than the one asked for on a dialog whose buttons share a control id: "Cancel" acted as "Save all" - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Seen once 2026-12-23 in S214's probes, 2023 SP3: a SOLIDWORKS task dialog, "Save all / Don't Save / Cancel", answered "Cancel" through `Dialogs.Press`,
+went on to Save As as if "Save all" had been pressed. Read in the code: `Press` finds the button by its caption, then posts `WM_COMMAND` to the
+dialog with the button's control id, and the buttons of such a dialog have none (0), so SOLIDWORKS can't tell which was meant; a click message to the
+button's own window held. `dialog_respond` reports the caption asked for as `pressed`, right or not, and its `confirm` guard of answers that discard
+work goes by that caption too. The dialogs a call answers by itself go the same way. It can save, or discard, against the user's word. Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 9, right after S214, default model, because it can write or lose the user's work
+against their answer and the change is small.
+Test to start from: that dialog made live by the server's own unsaved documents, answered "Cancel" (fails now: Save As follows).
+
+Probed 2026-12-23 on 2023 SP3. The question comes when one unsaved document is closed, by its own window or with SOLIDWORKS: a task dialog titled "SOLIDWORKS",
+its text not readable, "Save all / Don't Save / Cancel", every button's control id 0. By that id "Cancel" and "Don't Save" both went on to Save As, 0.46 to
+0.72 s later; so did "ok" (IDOK), which the dialog takes as its default button. A click message posted to the button's own window was right for all three,
+for "Cancel" and "Save all" with another program in front too. With two or more unsaved documents it is another dialog ("Save Modified Documents"), whose ids are its own, and the id is right.
+The Modify box of a dimension has no OK of its own to read (a toolbar draws it), only a part of its number field with a caption: "ok" by id is right there.
+Cause: `Dialogs.Press` posted `WM_COMMAND` with the button's control id, whatever that id was.
+Fix: a button whose id is 0, or another button's of the dialog too (one without a caption included), is clicked through its own window, posted; one with an id of
+its own goes by the id as before. "ok"/"cancel" without such a caption go by id only to a dialog that names no button to answer it, else refused with the
+buttons named; so are a caption two buttons have, and buttons a dialog draws itself. `confirm` goes by the caption of the button chosen. The result has `next`,
+the dialogs that came up after the answer (Save As), waited for 1 s, up to 3 s while SOLIDWORKS stays blocked with none shown.
+The answers a call gives by itself go the same way; one refused now ends the call with `DIALOG_BLOCKING`, not at its time limit.
+Tests before (live, new, `M0LiveTests`): `Cancel_on_the_question_about_unsaved_work_cancels_it` and
+`Dont_save_on_the_question_about_unsaved_work_needs_confirm_and_closes_the_document`: both "Expected: "(none)" Actual: "Save As"".
+Written with the fix: `An_ok_the_question_about_unsaved_work_does_not_have_is_refused_and_save_all_names_the_dialog_it_leads_to` (Save As cancelled, nothing written),
+`A_box_that_names_no_button_is_still_answered_ok_by_its_rule` (the Modify box).
+Tests after: these 4/4; the other live tests that answer a dialog or whose calls have a rule for one (whether it came up was not looked at), 7/7 (`M0LiveTests` 4: a message box, two VBA run-time errors, a macro stopped in the editor;
+`SketchEditLiveTests` 3: two sketch exits with discard, the over-defining dimension), and `SimulationLiveTests` 1/1 (a study kept, its part closed); unit tests 678/678
+(22 new, `DialogPressTests`); `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB). Changed: the descriptions of `dialog_respond` and its `button`.
+By unit test only: "No" on a text that can't be read, an id two buttons share, two buttons of one caption, a refused answer of a rule. Not run: the AP242 question's live test (S296), a plain Yes/No box.
+Made stricter: "ok"/"cancel" on a dialog that names other buttons, such as "cancel" on Yes/No or on a lone OK, was sent by id and is now refused.
+Known gap: "Yes" never asks for `confirm`, as before, though on a question to discard (a sketch left with discard asks one, its text not readable) it is the
+answer that discards.
+Decided 2026-12-23 by the run, not the owner: "No" on a dialog whose text can't be read (none, or one it draws itself, as a task dialog does) needs
+`confirm:true`, the message saying so and sending the user to the dialog, because "No" on a question about saving discards and that question can't be told apart
+there. A text that is read keeps the rule it had; "Cancel" and "OK" are free of it, and the answers of the server's own rules are not touched.
+Decided 2026-12-23 by the run, not the owner: `WM_COMMAND` kept for a button with an id of its own, though the click was right on every dialog tried, because the
+VBA error box and the add-ins' dialogs were not tried with it and hold as they are.
+Decided 2026-12-23 by the run, not the owner: "ok"/"cancel" is refused too where a button of another caption has that id, because the result then never names
+another button than the one asked for, and the refusal gives the caption to use.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

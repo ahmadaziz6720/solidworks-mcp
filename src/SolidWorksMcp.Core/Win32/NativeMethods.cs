@@ -8,6 +8,7 @@ internal static class NativeMethods
 {
     public const uint WM_COMMAND = 0x0111;
     public const uint WM_CLOSE = 0x0010;
+    public const uint BM_CLICK = 0x00F5;
     public const int IDOK = 1;
     public const int IDCANCEL = 2;
     public const uint GW_OWNER = 4;
@@ -111,6 +112,15 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     public static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetParent(IntPtr hWnd);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(IntPtr hWnd, int index);
+
+    /// <summary>The kind of a Button window (BS_* of its style, masked by BS_TYPEMASK).</summary>
+    public static int ButtonType(IntPtr button) => GetWindowLong(button, -16) & 0xF;
 
     // --- The foreground window (S285: SOLIDWORKS' STEP reader asks its question only while SOLIDWORKS is in front) ---
 

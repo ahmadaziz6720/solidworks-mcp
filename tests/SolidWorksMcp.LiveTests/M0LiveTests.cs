@@ -752,6 +752,90 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Cancel_on_the_question_about_unsaved_work_cancels_it()
+    {
+        // S309: its buttons share the control id 0, and "Cancel" (as "Don't Save") went on to Save As.
+        string doc = await BlockAsync("askcancel");
+        try
+        {
+            var ask = await TestHooks.AskToSaveAsync(S, doc);
+            var r = await new SessionService(S).RespondAsync(ask.HandleHex, "Cancel", false);
+            await Task.Delay(1500);
+            Assert.Equal("(none)", string.Join("; ", S.ListDialogs().Select(d => d.Title).DefaultIfEmpty("(none)")));
+            Assert.Equal(("Cancel", true), (r.Pressed, r.Closed));
+            Assert.Null(r.Next);
+            Assert.Contains((await new DocumentService(S).ListAsync()).Documents, d => d.Handle == doc);
+        }
+        finally { await TestHooks.CancelDialogsAsync(S); }
+    }
+
+    [Fact]
+    public async Task Dont_save_on_the_question_about_unsaved_work_needs_confirm_and_closes_the_document()
+    {
+        string doc = await BlockAsync("askdiscard");
+        try
+        {
+            var ask = await TestHooks.AskToSaveAsync(S, doc);
+            var svc = new SessionService(S);
+            var ex = await Assert.ThrowsAsync<SwException>(() => svc.RespondAsync(ask.HandleHex, "Don't Save", false));
+            Assert.Contains("can discard", ex.Message);
+            Assert.True(Assert.Single(S.ListDialogs()).HandleHex == ask.HandleHex);
+            var r = await svc.RespondAsync(ask.HandleHex, "Don't Save", true);
+            await Task.Delay(1500);
+            Assert.Equal("(none)", string.Join("; ", S.ListDialogs().Select(d => d.Title).DefaultIfEmpty("(none)")));
+            Assert.Equal(("Don't Save", true), (r.Pressed, r.Closed));
+            Assert.Null(r.Next);
+            Assert.DoesNotContain((await new DocumentService(S).ListAsync()).Documents, d => d.Handle == doc);
+        }
+        finally { await TestHooks.CancelDialogsAsync(S); }
+    }
+
+    [Fact]
+    public async Task An_ok_the_question_about_unsaved_work_does_not_have_is_refused_and_save_all_names_the_dialog_it_leads_to()
+    {
+        // S309: "ok" was sent as IDOK, which that question takes as its default button, "Save all".
+        string doc = await BlockAsync("asknext");
+        try
+        {
+            var ask = await TestHooks.AskToSaveAsync(S, doc);
+            var svc = new SessionService(S);
+            var ex = await Assert.ThrowsAsync<SwException>(() => svc.RespondAsync(ask.HandleHex, "ok", true));
+            Assert.Contains("has no button 'ok'; none was pressed", ex.Message);
+            Assert.Contains("Buttons: Save all, Don't Save, Cancel", ex.Hint);
+            await Task.Delay(1500);
+            Assert.Equal(ask.HandleHex, Assert.Single(S.ListDialogs()).HandleHex);
+
+            var r = await svc.RespondAsync(ask.HandleHex, "Save all", false);
+            Assert.Equal(("Save all", true), (r.Pressed, r.Closed));
+            var next = Assert.Single(r.Next!);
+            Assert.Equal("Save As", next.Title);
+            var cancelled = await svc.RespondAsync(next.Handle, "Cancel", false); // a plain control id: the dialog's command
+            Assert.Equal(("Cancel", true), (cancelled.Pressed, cancelled.Closed));
+            Assert.Null(cancelled.Next);
+            var open = Assert.Single((await new DocumentService(S).ListAsync()).Documents, d => d.Handle == doc);
+            Assert.True(string.IsNullOrEmpty(open.Path), $"saved to {open.Path}");
+        }
+        finally { await TestHooks.CancelDialogsAsync(S); }
+    }
+
+    [Fact]
+    public async Task A_box_that_names_no_button_is_still_answered_ok_by_its_rule()
+    {
+        // The Modify box of a new dimension: its only captions are parts of its number field (S309).
+        string doc = await NewPartAsync("modifybox");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "line", From = [0, 0], To = [50, 0] }]);
+        try
+        {
+            var r = await TestHooks.DimensionWithModifyBoxAsync(S, doc);
+            Assert.Contains("'Modify' → OK", Assert.Single(r.DialogsHandled!));
+        }
+        finally { await TestHooks.CancelDialogsAsync(S); }
+        await sk.FinishAsync(doc);
+    }
+
+    [Fact]
     public async Task Status_reads_a_call_past_its_limit_as_hung_when_SOLIDWORKS_idles_and_not_when_it_computes()
     {
         // S236: a call past its limit was read as running (175 s, then 194 s) while SOLIDWORKS used no CPU. A macro that
