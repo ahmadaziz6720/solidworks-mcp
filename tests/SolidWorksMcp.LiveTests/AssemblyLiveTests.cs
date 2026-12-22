@@ -3527,6 +3527,87 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Symmetric_mate_takes_the_planes_of_two_components_whichever_way_they_face()
+    {
+        // S254: two components' planes about an assembly plane: "SOLIDWORKS created no symmetric mate ... (status 0)" in every
+        // alignment, planar faces taken. CreateMate makes none of reference planes; one of faces takes them when changed.
+        var cube = await CubeAsync("symP");
+        string asm = await NewAssemblyAsync("asm_sym_planes");
+        var right = new EntityRef { Name = "right" };
+        double z = 0;
+        foreach (var (turn, alignment) in new[] { (180.0, "aligned"), (0.0, "anti_aligned") })
+        {
+            z += 60;
+            string na = (await InsertAsync(asm, cube.Path, [-30, 0, z], fixedState: true)).Component.Name;
+            string nb = (await InsertAsync(asm, cube.Path, [60, 7, z + 3], Rot([0, 1, 0], turn), fixedState: false)).Component.Name;
+            var m = await MateQ(new() { Doc = asm, Type = "symmetric", A = Plane(na, "right"), B = Plane(nb, "right"), Plane = right });
+            Assert.Equal("symmetric", m.Mate.Type);
+            Assert.Equal(alignment, m.Mate.Alignment);
+            Assert.Null(m.Mate.Error);
+            Assert.Contains("the planes are mirror images in the symmetry plane", m.Verified);
+            Assert.Equal([na, nb], m.Mate.Entities.Select(e => e.Component).OfType<string>());
+            // Solved from where it stood: only x changed, nothing turned.
+            var b = m.Components.Single(c => c.Name == nb);
+            AssertPoint([30, 7, z + 3], b.OriginMm);
+            Assert.Equal(turn == 0 ? 1 : -1, b.Rotation![0][0], 1e-6);
+            Assert.Equal([nb], m.Moved!);
+
+            // The other alignment, given, is not swapped for the one that holds: B held square, it is refused, nothing left behind.
+            await new FeatureManagementService(S).DeleteAsync(asm, [m.Mate.Name]);
+            var par = await Mate(asm, "parallel", Plane(nb, "right"), right);
+            await Move(new AsmMoveRequest { Doc = asm, Component = nb, TranslateMm = [15, 0, 0] });
+            int mates = (await Asm.MateListAsync(asm)).Total;
+            var ex = await Assert.ThrowsAsync<SwException>(() => MateQ(new()
+            {
+                Doc = asm, Type = "symmetric", A = Plane(na, "right"), B = Plane(nb, "right"), Plane = right,
+                Alignment = alignment == "aligned" ? "anti_aligned" : "aligned",
+            }));
+            Assert.Contains("alignment", ex.Hint ?? "");
+            Assert.Contains("closest", ex.Hint ?? "");
+            Assert.Equal(mates, (await Asm.MateListAsync(asm)).Total);
+            var back = await ComponentAsync(asm, nb);
+            AssertPoint([45, 7, z + 3], back.OriginMm);
+            Assert.Equal(turn == 0 ? 1 : -1, back.Rotation![0][0], 1e-6);
+            // Nor is the mate that holds it turned: SOLIDWORKS flipped its alignment, no error, when the refused one was solved again.
+            Assert.Equal(par.Mate.Alignment, (await Asm.MateListAsync(asm)).Mates.Single(x => x.Name == par.Mate.Name).Alignment);
+        }
+
+        // A plane beside a face: B's -x face mirrors A's right plane, no component turned, and the second try is said, the
+        // first having turned B round when it was free and been refused when it was held square.
+        foreach (var (held, why) in new[] { (false, "turned"), (true, "gave an over-defined assembly") })
+        {
+            z += 60;
+            string na = (await InsertAsync(asm, cube.Path, [-30, 0, z], fixedState: true)).Component.Name;
+            string nb = (await InsertAsync(asm, cube.Path, [60, 7, z], fixedState: false)).Component.Name;
+            if (held) await Mate(asm, "parallel", Plane(nb, "right"), right);
+            var m = await MateQ(new() { Doc = asm, Type = "symmetric", A = Plane(na, "right"), B = Face(nb, -10, 0, 0), Plane = right });
+            Assert.Equal("aligned", m.Mate.Alignment);
+            Assert.Contains(m.Verified, v => v.StartsWith($"alignment aligned, the second tried (anti_aligned {why}", StringComparison.Ordinal));
+            var b = m.Components.Single(c => c.Name == nb);
+            AssertPoint([40, 7, z], b.OriginMm);
+            Assert.Equal(1, b.Rotation![0][0], 1e-6);
+            Assert.All((await Asm.MateListAsync(asm)).Mates, x => Assert.Null(x.Error));
+        }
+    }
+
+    [Fact]
+    public async Task Symmetric_mate_of_two_faces_of_one_component_centres_it_on_the_plane()
+    {
+        // S254: refused as "both in ...; a mate joins two different components", which SOLIDWORKS does not ask of this type.
+        var cube = await CubeAsync("symO");
+        string asm = await NewAssemblyAsync("asm_sym_one");
+        await InsertAsync(asm, cube.Path, [0, 0, 100], fixedState: true);
+        string n = (await InsertAsync(asm, cube.Path, [35, 4, 0], fixedState: false)).Component.Name;
+        var m = await MateQ(new() { Doc = asm, Type = "symmetric", A = Face(n, 10, 0, 0), B = Face(n, -10, 0, 0), Plane = new EntityRef { Name = "right" } });
+        Assert.Contains("the planes are mirror images in the symmetry plane", m.Verified);
+        AssertPoint([0, 4, 0], Assert.Single(m.Components).OriginMm);
+        // Its own plane as the symmetry plane places nothing.
+        var ex = await Assert.ThrowsAsync<SwException>(() => MateQ(new() { Doc = asm, Type = "symmetric", A = Face(n, 0, 10, 0), B = Face(n, 0, -10, 0), Plane = Plane(n, "top") }));
+        Assert.Equal(ErrorCodes.InvalidArgument, ex.Code);
+        Assert.Equal(1, (await Asm.MateListAsync(asm)).Total);
+    }
+
+    [Fact]
     public async Task Dimension_set_of_a_limit_mates_nominal_outside_its_limits_names_the_limits_and_the_tool_that_moves_them()
     {
         // S110: SOLIDWORKS refuses a limit mate's nominal outside its limits; the refusal said "rejected 15 mm ... as invalid",

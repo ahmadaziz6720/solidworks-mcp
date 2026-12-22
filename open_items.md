@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241 to S246, S250, S254, S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241 to S246, S250, S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1524,8 +1524,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S232: probed (not reproduced: `fully` in 11 arrangements, in the entries' own sequence and on their build; a distance mate's flip is not counted; parked until met again, decided by the run; no code changed; default model, 179k tokens, 11 min, 28 calls; f87b610)
 - Added 2026-12-22 on the owner's word ("pindah sesi"): this session stops at S233, whose subagent the usage limit cut off; S183, S178, S220, S255 and S232 were done in it. The next session goes on from S233, SOLIDWORKS restarted first: it holds four test documents of S233's probe (`s233*`, in the temp folder, two of them dirty) and 5.5 GB private; none is the owner's. Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are. `run-1127\tick.py` and `run-1127\next.py`, run from the repo, tick a step and start the next one (`next.py` writes the date 2026-12-22: change it)
 - [x] S233: committed (the fault not reproduced in about 26 arrangements over two sessions, its cause unknown; the stale warning now also names closing and reopening the parent, which cleared it on 2026-12-19; no false warning for a suppressed instance; the stash run-1127-S233 no longer needed, left; no tool description changed; default model, second subagent 167k tokens, 28 min, 41 calls; 6022abc)
-- [x] S210 (b) and (d): committed ((d) each overlapping pair has its box from the overlap body's extremes, the frame named once, a pair that only touches its center alone; (b) not reproduced, touching pairs across a subassembly's boundary are listed, a guard test kept; the item moved whole; no tool description changed; default model, 176k tokens, 15.5 min, 28 calls)
-- [ ] S254: committed
+- [x] S210 (b) and (d): committed ((d) each overlapping pair has its box from the overlap body's extremes, the frame named once, a pair that only touches its center alone; (b) not reproduced, touching pairs across a subassembly's boundary are listed, a guard test kept; the item moved whole; no tool description changed; default model, 176k tokens, 15.5 min, 28 calls; f0d22c1)
+- [x] S254: committed (not the alignment: CreateMate makes no symmetric mate of a reference plane in any; made on faces, changed to the planes, solved from where the parts stood; closest tries the other alignment once and says so, a given one never swapped; two entities of one component taken; a component with no planar face still refused; the other live tests that add mates left to the group's run; asm_mate_add's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 31 min, 61 calls)
 - [ ] S243: committed
 - [ ] S259: probed
 - [ ] S244: committed
@@ -4454,21 +4454,6 @@ document. Also: `doc_open {configuration}` of another configuration just after c
 file crashed SOLIDWORKS once (`NOT_CONNECTED` after 14.6 s); after a restart the same call took
 16 s.
 
-### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - OPEN 2026-12-18
-
-Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 17) (build
-`20261214-135811`) and 2026-12-17 ("two bought-part placeholders", point 2) (build
-`20261217-164952`). Two components' planes with anti-aligned normals about an assembly plane:
-`FEATURE_FAILED` "SOLIDWORKS created no symmetric mate ... (it reported an unknown error (status
-0))", the hint naming only the entity forms. Two faces of one component are refused. Worked
-round by a distance mate and two coincident ones.
-
-Proposed: the other alignment tried once; the hint names alignment and the one-component case.
-Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S256 - `dimension_set` of three dimensions of one sketch hung SOLIDWORKS - OPEN 2026-12-18
 
 Sorted out of the entry of 2026-12-15 ("a read-only check of a large assembly", point 9), build
@@ -5888,4 +5873,55 @@ Decided 2026-12-22 by the run, not the owner: (b) closed with no change to the c
 are listed, and what is not checked (pairs inside a subassembly) is already said (S268).
 Decided 2026-12-22 by the run, not the owner: the item moves whole, with no new number, because (b) and (d)
 were its last points.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 17) (build
+`20261214-135811`) and 2026-12-17 ("two bought-part placeholders", point 2) (build
+`20261217-164952`). Two components' planes with anti-aligned normals about an assembly plane:
+`FEATURE_FAILED` "SOLIDWORKS created no symmetric mate ... (it reported an unknown error (status
+0))", the hint naming only the entity forms. Two faces of one component are refused. Worked
+round by a distance mate and two coincident ones.
+
+Proposed: the other alignment tried once; the hint names alignment and the one-component case.
+Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-22, 2023 SP3 (24 mates through the server, then the API calls alone): not the alignment. With a
+reference plane as `a` or `b` (a face on the other side too), `CreateMate` returned nothing, status 0, in all
+three alignments, whichever way the planes faced, free or held, given as the feature or as its `IRefPlane`;
+`AddMate5` made none either. Planar faces, edges and origins were taken. A symmetric mate of two faces takes the
+planes when its definition is changed to them (`ModifyDefinition`). Two faces of one component SOLIDWORKS takes,
+and centres it on the plane: only this server refused them.
+Cause: SOLIDWORKS' `CreateMate` with reference planes; and the server's own check for two components.
+Fix: with a reference plane as `a` or `b` the mate is made on a planar face of each component, changed to the
+entities asked for, and solved again from where the components stood. `closest` takes the alignment they stand in;
+when that is refused or turns a component round, the other is tried once, and `verified` says so ("alignment
+aligned, the second tried (anti_aligned turned a component round)"): it happens with a plane beside a face, as
+the server's normal of a reference plane can point the other way than the mate's. An alignment given is never
+swapped: refused, the hint names it and `closest`. A symmetric mate takes two entities of one component, unless
+the plane is that component's too (`INVALID_ARGUMENT`); its hint names the entity forms and that case.
+A trap met on the way: a refused alignment (`ErrorStatus` 5), suppressed and unsuppressed, turned the component and
+flipped the alignment of the parallel mate that held it, no error given; the status is now read first, and the
+test holds it. `docs/solidworks-api-notes.md` says all of it. The description of `asm_mate_add` says "one component
+too" at `symmetric`, paid for by trimming its last sentence.
+Test before: `AssemblyLiveTests.Symmetric_mate_takes_the_planes_of_two_components_whichever_way_they_face` (new):
+"FEATURE_FAILED ... SOLIDWORKS created no symmetric mate between plane 'Right Plane' of ... (it reported an unknown
+error (status 0)) [CreateMate (VARIANT array) returned nothing; CreateMate (IDispatch array) returned nothing]";
+`Symmetric_mate_of_two_faces_of_one_component_centres_it_on_the_plane` (new): "'a' and 'b' are both in '...'; a mate
+joins two different components (or a component and the assembly's planes)".
+Tests after: both, and 16 more live tests that add mates, those of S183, S191 and S196 among them, 18/18; unit tests
+565/565 (one new: the alignment two planes stand in); `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB);
+the catalog test 1/1. Not run: the other live tests that add mates (limit mates' dimensions and lists among them).
+Not covered: a component with no planar face, whose reference planes are still refused, the reason in the message.
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: the planes are made to work through faces, where the plan had only the
+other alignment tried, because the probe showed every alignment refused, so that alone would have changed nothing.
+Decided 2026-12-22 by the run, not the owner: two entities of one component are taken, where the plan had a hint that
+they are not, because SOLIDWORKS takes them and that hint would have been false.
+Decided 2026-12-22 by the run, not the owner: the other alignment is tried only for `closest` and only on this way
+through faces, because `closest` on faces was right in every case probed and a given alignment is the caller's.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

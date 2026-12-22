@@ -702,6 +702,13 @@ internal static class AsmMateIntent
         return problems;
     }
 
+    /// <summary>S254: how two planes stand about a symmetry plane: aligned when the mirror image of a's normal points b's way.</summary>
+    public static bool SymmetricAligned(AsmGeo a, AsmGeo b, AsmGeo plane)
+    {
+        var n = plane.D.Normalized();
+        return (a.D - n * (2 * a.D.Dot(n))).Dot(b.D) >= 0;
+    }
+
     /// <summary>Symmetric: b is the mirror image of a in the symmetry plane (planes, axes and points).</summary>
     public static List<string> Symmetric(AsmGeo a, AsmGeo b, AsmGeo plane, List<string> checks)
     {

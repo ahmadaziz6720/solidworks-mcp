@@ -517,6 +517,16 @@ public class AssemblyMateIntentTests
     }
 
     [Fact]
+    public void Symmetric_planes_are_aligned_when_the_mirror_image_of_one_faces_as_the_other()
+    {
+        // S254.
+        var mirror = Plane(Vec3.Zero, Vec3.UnitX);
+        Assert.True(AsmMateIntent.SymmetricAligned(Plane(new Vec3(-0.02, 0, 0), Vec3.UnitX), Plane(new Vec3(0.03, 0, 0), -Vec3.UnitX), mirror));
+        Assert.False(AsmMateIntent.SymmetricAligned(Plane(new Vec3(-0.02, 0, 0), Vec3.UnitX), Plane(new Vec3(0.03, 0, 0), Vec3.UnitX), mirror));
+        Assert.True(AsmMateIntent.SymmetricAligned(Plane(Vec3.Zero, Vec3.UnitY), Plane(Vec3.Zero, Vec3.UnitY), mirror));
+    }
+
+    [Fact]
     public void Symmetric_mate_needs_mirror_images_in_the_plane()
     {
         var mirror = Plane(Vec3.Zero, Vec3.UnitX);

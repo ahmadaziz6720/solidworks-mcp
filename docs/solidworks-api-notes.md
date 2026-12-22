@@ -651,7 +651,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - limit distance / angle: `IDistanceMateFeatureData` / `IAngleMateFeatureData` with `IsAdvancedMate = true`,
     `MinimumDistance` / `MaximumDistance` (`MinimumAngle` / `MaximumAngle`); the type stays 5 / 6 and the limits read back;
   - symmetric (8): `EntitiesToMate` = the two entities, `SymmetryPlane` = the plane (a cube's face mirrored about the
-    Right plane landed at the mirror position);
+    Right plane landed at the mirror position). VERIFIED (2023 SP3): a reference plane as one of the two gives no mate
+    (`ErrorStatus` 0) in any alignment, from the feature or its `IRefPlane`; a mate of two planar faces takes the planes
+    through `GetDefinition` / `ModifyDefinition`. After it read `ErrorStatus`: on 5 (over-defined) don't suppress and
+    unsuppress the mate, which turned the component and flipped another mate's alignment with no error. Two faces of one
+    component are taken and centre it;
   - width (11): `WidthSelection` = the two width faces, `TabSelection` = the two tab faces, `ConstraintType` 0 centred;
   - hinge (22): `EntitiesToMate` is indexed by `swHingeMateEntityType_e`: [0] the concentric pair, [1] the coincident pair;
   - gear (10): `GearRatioNumerator` = a, `GearRatioDenominator` = b; **they read back the other way round** (20:40 reads
@@ -661,7 +665,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     `DiameterType` 1 (rack travel per revolution), `DiameterVal` (m) reads back;
   - **screw (17): UNRESOLVED.** `RevolutionVal` stays at the default 1 mm per revolution whatever is set (distance per
     revolution or revolutions per unit length, at creation or through `ModifyDefinition`), so the tool refuses screws.
-  - Object arrays as plain `object[]` work for these data objects.
+  - Object arrays as plain `object[]` work for these data objects; not the symmetric one's `EntitiesToMate` (2023 SP3: it
+    reads back empty, `ErrorStatus` 4), which takes dispatch wrappers or a typed array.
 - **Fix/float.** Select the component, then `IAssemblyDoc.FixComponent()` / `UnfixComponent()`.
 - **Interference** (VERIFIED). `IAssemblyDoc.InterferenceDetectionManager`; set
   `TreatCoincidenceAsInterference = false` and `TreatSubAssembliesAsComponents = true`; then `GetInterferenceCount()`,

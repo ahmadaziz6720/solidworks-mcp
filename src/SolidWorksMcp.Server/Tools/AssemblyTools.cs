@@ -42,9 +42,9 @@ public sealed class AssemblyTools(SwSession session)
     [McpServerTool(Name = "asm_mate_add", Title = "Add mate", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Mate components. a, b are in different components: planes {component:'base-1', name:'top'}; " +
                  "faces {component:'pin-1', at:[x,y,z]} in that part's mm (type edge|vertex for those); lock: {name:'base-1'}. " +
-                 "Also limit distance/angle, symmetric (plane), width (a, b width faces; c, d tab faces), " +
+                 "Also limit distance/angle, symmetric (plane; one component too), width (a, b width faces; c, d tab faces), " +
                  "hinge (a, b round; c, d planar), gear (ratio), rack_pinion (pitchMm; a = the rack's straight edge). Verified: no " +
-                 "mate errors, the solved geometry (gear/rack: numbers) read back, else undone.")]
+                 "errors, solved geometry (gear/rack: numbers), else undone.")]
     public Task<string> AsmMateAdd(
         IProgress<ProgressNotificationValue> progress,
         [Description("coincident | concentric | parallel | perpendicular | tangent | distance | angle | lock | symmetric | width | hinge | gear | rack_pinion")] string type,

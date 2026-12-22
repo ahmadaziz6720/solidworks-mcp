@@ -772,8 +772,13 @@ public sealed partial class AssemblyService(SwSession session)
             if (a.Comp is null && b.Comp is null)
                 throw SwException.InvalidArgument($"Neither 'a' ({a.Label}) nor 'b' ({b.Label}) belongs to a component.",
                     "Name the component in the reference, e.g. {component:'bracket-1', name:'top'} or {component:'bracket-1', at:[x,y,z]}.");
-            if (a.Comp is not null && b.Comp is not null && Eq(a.Comp.Name2, b.Comp.Name2))
-                throw SwException.InvalidArgument($"'a' and 'b' are both in '{a.Comp.Name2}'; a mate joins two different components (or a component and the assembly's planes).");
+            bool one = a.Comp is not null && b.Comp is not null && Eq(a.Comp.Name2, b.Comp.Name2);
+            // S254: SOLIDWORKS takes two entities of one component in a symmetric mate, and centres it on the plane.
+            if (one && typeName == "symmetric" && Eq(mp!.Comp?.Name2, a.Comp!.Name2))
+                throw SwException.InvalidArgument($"'a', 'b' and 'plane' are all in '{a.Comp.Name2}': nothing would be placed.",
+                    "Give a symmetry plane of the assembly, {name:'right'}, or of another component.");
+            if (one && typeName != "symmetric")
+                throw SwException.InvalidArgument($"'a' and 'b' are both in '{a.Comp!.Name2}'; a mate joins two different components (or a component and the assembly's planes).");
             if (mc is not null && md is not null && mc.Comp is not null && md.Comp is not null && Eq(mc.Comp.Name2, md.Comp.Name2))
                 throw SwException.InvalidArgument($"'c' and 'd' are both in '{mc.Comp.Name2}'; the coincident pair joins the two components too.");
         }
@@ -804,6 +809,9 @@ public sealed partial class AssemblyService(SwSession session)
             overDefined || status == (int)swAddMateError_e.swAddMateError_OverDefinedAssembly || refs.All(x => CannotMove(x.R.Comp))
                 ? OverDefinedHint(d, refs.Select(x => x.R.Comp).OfType<IComponent2>().ToList(), broke, errorsBefore, kept)
                 : MateHint(typeName);
+        // S254: an alignment given is kept, never swapped for the one that holds; the refusal names it.
+        string alignHint = typeName == "symmetric" && align != (int)swMateAlign_e.swMateAlignCLOSEST
+            ? $"alignment '{AsmParse.AlignmentName(align)}' was given: 'closest' (the default) takes the one the components stand in. " : "";
 
         // One try: the mate made with the given flip, then judged (nothing warned yet: a try may be undone).
         MateTry Make(bool flip)
@@ -812,6 +820,7 @@ public sealed partial class AssemblyService(SwSession session)
             int status;
             object? api;
             var attempts = new List<string>();
+            string? alignNote = null;
             try
             {
                 foreach (var (r, arg) in refs) SelectForMate(ctx, d, r, refs[0].R != r, arg);
@@ -823,6 +832,7 @@ public sealed partial class AssemblyService(SwSession session)
                 {
                     var objs = Enumerable.Range(1, selected).Select(i => (object?)sm.GetSelectedObject6(i, -1)).ToArray();
                     api = CreateMateByData(asm, typeName, align, flip, spec, objs, attempts, out status);
+                    if (api is null && typeName == "symmetric") api = SymmetricThroughFaces(ctx, d, asm, a, b, mp!, objs, align, placed0, attempts, ref status, ref alignNote);
                 }
                 else
                 {
@@ -843,7 +853,7 @@ public sealed partial class AssemblyService(SwSession session)
                     $"asm_mate_add: SOLIDWORKS created no {label}" +
                     (status != (int)swAddMateError_e.swAddMateError_NoError ? $" (it reported {AsmParse.MateStatus(status)})" : api is null ? " (the API returned nothing)" : "") +
                     (attempts.Count > 0 ? $" [{string.Join("; ", attempts)}]" : "") +
-                    $".{back}", Hint(status, false, NewlyBroken(d, errorsBefore, []), []));
+                    $".{back}", alignHint + Hint(status, false, NewlyBroken(d, errorsBefore, []), []));
             }
 
             var t = new MateTry(created, created.FirstOrDefault(m => Safe(() => m.Mate.Type, -1) == type) ?? created[0], status);
@@ -872,6 +882,7 @@ public sealed partial class AssemblyService(SwSession session)
                     {
                         if (err != 0) t.Warnings.Add($"'{t.Main.Name}' has rebuild warning {err} ({FeatureVerifier.ErrorName(err, "Mate")}).");
                         t.Checks.Add($"{t.Main.Name} ({(spec.Limits ? "limit " : "")}{typeName}) created and solved without errors");
+                        if (alignNote is not null) t.Checks.Add(alignNote);
                         var problems = isLock
                             ? LockIntent(ctx, a, b, fa0, fb0, t.Checks)
                             : MateIntent(ctx, typeName, a, b, mc, md, mp, spec, t.Main, t.Checks);
@@ -952,7 +963,7 @@ public sealed partial class AssemblyService(SwSession session)
             string what = code == ErrorCodes.VerifyFailed ? "doesn't match the request" : "failed";
             bool overDefined = code == ErrorCodes.RebuildError && made.Status == (int)swAddMateError_e.swAddMateError_NoError;
             throw new SwException(code, $"asm_mate_add: the {label} {what}: {problem}. {tail}",
-                Hint(made.Status, overDefined, broke, q.KeepOnFailure ? created : []));
+                alignHint + Hint(made.Status, overDefined, broke, q.KeepOnFailure ? created : []));
         }
 
         // S196: SOLIDWORKS can take the mate, status and all, and put an existing one in error instead.
@@ -1111,6 +1122,127 @@ public sealed partial class AssemblyService(SwSession session)
         return null;
     }
 
+    /// <summary>
+    /// S254: CreateMate makes no symmetric mate when a or b is a reference plane (nothing, status 0, whatever the alignment;
+    /// VERIFIED), but one of planar faces takes the planes through ModifyDefinition. So: made on a face of each component,
+    /// changed to what was asked, and solved again from where the components stood. 'closest' is the alignment they stand in,
+    /// the other tried once when that is refused or turns one round (<paramref name="note"/> says so). Null, with no mate
+    /// left, if that fails (the caller puts back what moved).
+    /// </summary>
+    private static IFeature? SymmetricThroughFaces(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm, MateRef a, MateRef b, MateRef plane,
+        object?[] objs, int align, Dictionary<string, (string? Parent, double[] Raw)> placed0, List<string> attempts, ref int status,
+        ref string? note)
+    {
+        if (a.R.Kind != EntityKind.Plane && b.R.Kind != EntityKind.Plane) return null;
+        AsmGeo ga = ToAsm(ctx, a), gb = ToAsm(ctx, b), gp = ToAsm(ctx, plane);
+        if (ga.Kind != 'p' || gb.Kind != 'p' || gp.Kind != 'p') return null;
+        var fa = PlanarFaces(a.Comp, a.Local.D);
+        var fb = PlanarFaces(b.Comp, b.Local.D);
+        object[]? seed = fa.Count > 0 && fb.Count > 0 && !Eq(a.Comp?.Name2, b.Comp?.Name2) ? [fa[0], fb[0]]
+            : fa.Count > 1 ? [fa[0], fa[1]] : fb.Count > 1 ? [fb[0], fb[1]] : null;
+        if (seed is null)
+        {
+            attempts.Add("no planar faces on its components to make it through");
+            return null;
+        }
+        bool closest = align == (int)swMateAlign_e.swMateAlignCLOSEST;
+        bool stood = AsmMateIntent.SymmetricAligned(ga, gb, gp);
+        const int Aligned = (int)swMateAlign_e.swMateAlignALIGNED, Anti = (int)swMateAlign_e.swMateAlignANTI_ALIGNED;
+        const int Ok = (int)swAddMateError_e.swAddMateError_NoError, This = (int)swInConfigurationOpts_e.swThisConfiguration;
+        if (closest) align = stood ? Aligned : Anti;
+        IFeature? feat = null;
+        // Changes the mate to the two entities in this alignment. Refused, it stays as it is: unsuppressed again, SOLIDWORKS
+        // turned the component and with it the alignment of a mate that held it, no error given (VERIFIED).
+        int Change(int al)
+        {
+            if ((object?)feat!.GetDefinition() is not ISymmetricMateFeatureData def) return 0;
+            def.EntitiesToMate = ComArgs.DispatchArray(objs[..2].OfType<object>());
+            def.SymmetryPlane = objs[2];
+            def.MateAlignment = al;
+            if (!feat.ModifyDefinition(def, d, null)) return 0;
+            int st = ((IMateFeatureData)def).ErrorStatus;
+            if (st != Ok) return st;
+            feat.SetSuppression2((int)swFeatureSuppressionAction_e.swSuppressFeature, This, null);
+            RestoreMoved(ctx, d, asm, placed0);
+            feat.SetSuppression2((int)swFeatureSuppressionAction_e.swUnSuppressFeature, This, null);
+            d.EditRebuild3();
+            return Ok;
+        }
+        bool Turned() => AsmMateIntent.SymmetricAligned(ToAsm(ctx, a), ToAsm(ctx, b), ToAsm(ctx, plane)) != stood;
+        int got = 0;
+        try
+        {
+            var data = (ISymmetricMateFeatureData)(object)asm.CreateMateData((int)swMateType_e.swMateSYMMETRIC);
+            data.EntitiesToMate = ComArgs.DispatchArray(seed);
+            data.SymmetryPlane = objs[2];
+            data.MateAlignment = (int)swMateAlign_e.swMateAlignCLOSEST;
+            feat = (object?)asm.CreateMate(data) as IFeature;
+            if (feat is null) attempts.Add("CreateMate on faces returned nothing");
+            else
+            {
+                got = Change(align);
+                bool turned = got == Ok && closest && Turned();
+                if (closest && got != 0 && (got != Ok || turned))
+                {
+                    // The server's normal of a reference plane can point the other way than the mate's: the other alignment, once.
+                    int other = align == Aligned ? Anti : Aligned;
+                    string first = AsmParse.AlignmentName(align), why = turned ? "turned a component round" : $"gave {AsmParse.MateStatus(got)}";
+                    if (Change(other) == Ok && !Turned())
+                    {
+                        got = Ok;
+                        note = $"alignment {AsmParse.AlignmentName(other)}, the second tried ({first} {why})";
+                    }
+                    else
+                    {
+                        got = Change(align);
+                        if (turned) note = $"alignment {first}, which {why}; {AsmParse.AlignmentName(other)} did not hold";
+                    }
+                }
+                if (got == 0) attempts.Add("a mate on faces did not take the entities");
+            }
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e))
+        {
+            attempts.Add($"through faces: {e.Message}");
+            got = 0;
+        }
+        if (feat is null) return null;
+        if (got == 0)
+        {
+            d.ClearSelection2(true);
+            feat.Select2(false, 0);
+            d.Extension.DeleteSelection2(0);
+            return null;
+        }
+        status = got;
+        return feat;
+    }
+
+    /// <summary>
+    /// At most two planar faces of a component (a subassembly's: of its children), those square to <paramref name="normal"/>
+    /// in their part's coordinates first.
+    /// </summary>
+    private static List<object> PlanarFaces(IComponent2? comp, Vec3 normal)
+    {
+        var square = new List<object>();
+        var other = new List<object>();
+        void Walk(IComponent2 c)
+        {
+            foreach (var f in c.Bodies(swBodyType_e.swSolidBody).Concat(c.Bodies(swBodyType_e.swSheetBody)).SelectMany(x => x.Faces()))
+            {
+                if (square.Count > 1) return;
+                if (f.Surface() is not { } sf || !sf.IsPlane()) continue;
+                var n = f.NormalVec();
+                bool isSquare = n.Length == 3 && Math.Abs(new Vec3(n[0], n[1], n[2]).Dot(normal.Normalized())) > 0.999999;
+                (isSquare ? square : other).Add(f);
+            }
+            foreach (var k in c.AsmChildren())
+                if (square.Count < 2) Walk(k);
+        }
+        if (comp is not null) Walk(comp);
+        return [.. square.Concat(other).Take(2)];
+    }
+
     /// <summary>Tier B of a mate: the solved geometry (and, for mechanical mates, the numbers read back from the mate).</summary>
     private static List<string> MateIntent(SwContext ctx, string typeName, MateRef a, MateRef b, MateRef? mc, MateRef? md, MateRef? mp,
         MateSpec spec, MateFeat main, List<string> checks)
@@ -1178,6 +1310,8 @@ public sealed partial class AssemblyService(SwSession session)
         "concentric" => "Concentric needs round geometry: cylindrical or conical faces, circular edges or axes, e.g. {component:'shaft-1', at:[r,0,0]}.",
         "tangent" => "Tangent needs a curved face (cylinder, sphere, cone) against a plane or another curved face.",
         "lock" => "Lock takes two components: a:{name:'base-1'}, b:{name:'lid-1'}.",
+        "symmetric" => "Symmetric takes two entities of one kind, of two components or of one: planar faces {component:'part-1', at:[x,y,z]} " +
+                       "in that part's mm, planes {component:'part-1', name:'right'}; plane: the assembly's, {name:'right'}.",
         _ => "Planes: {component:'part-1', name:'top'}; faces: {component:'part-1', at:[x,y,z]} in that part's mm (type edge or vertex for others). " +
              "The two entities must be able to take this mate type.",
     };

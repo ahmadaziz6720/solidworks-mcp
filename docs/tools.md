@@ -1498,7 +1498,7 @@ Interference / collision detection between components (SOLIDWORKS Interference D
 
 ### `asm_mate_add` — Add mate
 
-Mate components. a, b are in different components: planes {component:'base-1', name:'top'}; faces {component:'pin-1', at:[x,y,z]} in that part's mm (type edge|vertex for those); lock: {name:'base-1'}. Also limit distance/angle, symmetric (plane), width (a, b width faces; c, d tab faces), hinge (a, b round; c, d planar), gear (ratio), rack_pinion (pitchMm; a = the rack's straight edge). Verified: no mate errors, the solved geometry (gear/rack: numbers) read back, else undone.
+Mate components. a, b are in different components: planes {component:'base-1', name:'top'}; faces {component:'pin-1', at:[x,y,z]} in that part's mm (type edge|vertex for those); lock: {name:'base-1'}. Also limit distance/angle, symmetric (plane; one component too), width (a, b width faces; c, d tab faces), hinge (a, b round; c, d planar), gear (ratio), rack_pinion (pitchMm; a = the rack's straight edge). Verified: no errors, solved geometry (gear/rack: numbers), else undone.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
