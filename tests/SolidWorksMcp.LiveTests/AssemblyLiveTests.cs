@@ -5694,4 +5694,129 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         var unknown = await Assert.ThrowsAsync<SwException>(() => inspect.FaceListAsync(top, new EntityFilter { Component = "nosuch-1" }, 20, 0));
         Assert.Equal(ErrorCodes.EntityNotFound, unknown.Code);
     }
+
+    // ------------------------------------------------------------------ a component's file taken from another folder (S211)
+
+    /// <summary>
+    /// A cube of <paramref name="side"/> in <paramref name="folder"/> under <paramref name="file"/> and an assembly of it there,
+    /// both closed: the paths, the assembly's own first.
+    /// </summary>
+    private async Task<(string Asm, string Part)> ClosedPairAsync(string folder, string file, string asmName, double side, string partFolder = "")
+    {
+        string dir = Path.Combine(_dir, folder);
+        Directory.CreateDirectory(Path.Combine(dir, partFolder));
+        var cube = await CubeAsync($"s211_{asmName}", side);
+        string part = (await Docs.SaveAsync(cube.Doc, "as", Path.Combine(dir, partFolder, $"{file}_{_tag}.sldprt"), overwrite: false)).SavedTo!;
+        string asm = await NewAssemblyAsync(asmName);
+        await InsertAsync(asm, part, [0, 0, 0]);
+        string asmPath = (await Docs.SaveAsync(asm, "as", Path.Combine(dir, $"{asmName}_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        await Docs.CloseAsync(cube.Doc, save: false, discard: true);
+        return (asmPath, part);
+    }
+
+    private async Task<OpenResult> OpenFileAsync(string path)
+    {
+        var o = await new OpenService(S).OpenAsync(path, false, null);
+        _asms.Add(o.Document.Handle);
+        return o;
+    }
+
+    private static bool Names(string text, params string[] paths) => paths.All(p => text.Contains($"'{p}'", StringComparison.OrdinalIgnoreCase));
+
+    private static List<string> OtherFile(IReadOnlyList<string>? warnings) =>
+        (warnings ?? []).Where(w => w.Contains("same name", StringComparison.Ordinal)).ToList();
+
+    [Fact]
+    public async Task Doc_open_names_a_component_taken_from_a_same_named_open_document_of_another_folder()
+    {
+        // S211: SOLIDWORKS takes an open document for a reference of its file name, whatever the folder, and doc_open of the
+        // assembly said nothing. One level down, as it was met: top -> sub -> part, the part of another folder open.
+        var (sub, right) = await ClosedPairAsync("right", "clash", "s211_sub", 20);
+        var (_, wrong) = await ClosedPairAsync("wrong", "clash", "s211_other", 40);
+        string top = await NewAssemblyAsync("s211_top");
+        await InsertAsync(top, sub, [0, 0, 0]);
+        string topPath = (await Docs.SaveAsync(top, "as", Path.Combine(_dir, $"s211_top_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(top, save: false, discard: true);
+
+        // Sound, nothing of that name open: no word from either tool.
+        var clean = await OpenFileAsync(topPath);
+        Assert.Empty(OtherFile(clean.Warnings));
+        Assert.DoesNotContain((await new ReviewService(S).ReviewAsync(clean.Document.Handle)).Issues, i => i.Kind == "component_other_file");
+        await Docs.CloseAsync(clean.Document.Handle, save: false, discard: true);
+
+        var other = await new OpenService(S).OpenAsync(wrong, false, null);
+        var o = await OpenFileAsync(topPath);
+        Assert.Contains((await Asm.ComponentListAsync(o.Document.Handle, allLevels: true)).Components, c => string.Equals(c.Path, wrong, StringComparison.OrdinalIgnoreCase));
+        string state = System.Text.Json.JsonSerializer.Serialize(o);
+        Assert.True(OtherFile(o.Warnings) is [var w] && Names(w, right, wrong) && w.Contains("s211_sub", StringComparison.Ordinal), state);
+
+        var r = await new ReviewService(S).ReviewAsync(o.Document.Handle);
+        var issue = r.Issues.Where(i => i.Kind == "component_other_file").ToList();
+        Assert.True(issue.Count == 1 && issue[0].Severity == "warning" && Names(issue[0].Message, right, wrong), System.Text.Json.JsonSerializer.Serialize(r));
+
+        // The way out the warning gives: both closed, the assembly opened again, the right part.
+        await Docs.CloseAsync(o.Document.Handle, save: false, discard: true);
+        if ((await Docs.ListAsync()).Documents.Any(d => d.Handle == other.Document.Handle)) await Docs.CloseAsync(other.Document.Handle, save: false, discard: true);
+        var again = await OpenFileAsync(topPath);
+        Assert.Empty(OtherFile(again.Warnings));
+        Assert.Contains((await Asm.ComponentListAsync(again.Document.Handle, allLevels: true)).Components, c => string.Equals(c.Path, right, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Asm_insert_of_a_second_subassembly_whose_part_shares_a_file_name_with_the_first_names_both_files()
+    {
+        // S211: into an assembly not saved yet; the second subassembly shows the first one's part, 20 wide for 40.
+        var (a, partA) = await ClosedPairAsync("one", "arm", "s211_a", 20);
+        var (b, partB) = await ClosedPairAsync("two", "arm", "s211_b", 40);
+        string top = await NewAssemblyAsync("s211_two");
+        Assert.Empty(OtherFile((await InsertAsync(top, a, [0, 0, 0])).Warnings));
+        var r = await InsertAsync(top, b, [100, 0, 0]);
+        Assert.True(OtherFile(r.Warnings) is [var w] && Names(w, partB, partA), System.Text.Json.JsonSerializer.Serialize(r));
+        var review = await new ReviewService(S).ReviewAsync(top);
+        var issue = Assert.Single(review.Issues, i => i.Kind == "component_other_file");
+        Assert.True(Names(issue.Message, partB, partA) && issue.Where.Contains("s211_b", StringComparison.Ordinal), issue.Where + ": " + issue.Message);
+    }
+
+    [Fact]
+    public async Task A_project_folder_copied_or_moved_opens_without_a_word_of_other_files()
+    {
+        // S211, the sound side: the assembly's file stores the paths of the old folder, which are still there, and SOLIDWORKS takes
+        // the files at the same relative places in the new one, first. The part is in a folder beneath the assembly's.
+        var (sub, part) = await ClosedPairAsync("proj", "rod", "s211_c", 20, "parts");
+        string copy = Path.Combine(_dir, "copy"), copied = Path.Combine(copy, "parts", Path.GetFileName(part));
+        Directory.CreateDirectory(Path.GetDirectoryName(copied)!);
+        File.Copy(sub, Path.Combine(copy, Path.GetFileName(sub)));
+        File.Copy(part, copied);
+        var o = await OpenFileAsync(Path.Combine(copy, Path.GetFileName(sub)));
+        Assert.Contains((await Asm.ComponentListAsync(o.Document.Handle)).Components, c => string.Equals(c.Path, copied, StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(OtherFile(o.Warnings));
+        Assert.DoesNotContain((await new ReviewService(S).ReviewAsync(o.Document.Handle)).Issues, i => i.Kind == "component_other_file");
+        string top = await NewAssemblyAsync("s211_top2");
+        Assert.Empty(OtherFile((await InsertAsync(top, o.Document.Path!, [0, 0, 0])).Warnings));
+        await Docs.CloseAsync(top, save: false, discard: true);
+        await Docs.CloseAsync(o.Document.Handle, save: false, discard: true);
+
+        // The copy's assembly with the original's part open: the copy is not what it shows.
+        var original = await new OpenService(S).OpenAsync(part, false, null);
+        var mixed = await OpenFileAsync(Path.Combine(copy, Path.GetFileName(sub)));
+        Assert.True(OtherFile(mixed.Warnings) is [var w] && Names(w, copied, part), System.Text.Json.JsonSerializer.Serialize(mixed));
+        await Docs.CloseAsync(mixed.Document.Handle, save: false, discard: true);
+        if ((await Docs.ListAsync()).Documents.Any(d => d.Handle == original.Document.Handle)) await Docs.CloseAsync(original.Document.Handle, save: false, discard: true);
+
+        // One file under two paths (a junction, a mapped drive) is one file.
+        string link = Path.Combine(_dir, "link");
+        using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", link, Path.GetDirectoryName(part)!]) { CreateNoWindow = true, RedirectStandardOutput = true })!)
+            await p.WaitForExitAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            var linked = await new OpenService(S).OpenAsync(Path.Combine(link, Path.GetFileName(part)), false, null);
+            var same = await OpenFileAsync(sub);
+            Assert.Contains((await Asm.ComponentListAsync(same.Document.Handle)).Components, c => c.Path?.StartsWith(link, StringComparison.OrdinalIgnoreCase) == true);
+            Assert.Empty(OtherFile(same.Warnings));
+            await Docs.CloseAsync(same.Document.Handle, save: false, discard: true);
+            if ((await Docs.ListAsync()).Documents.Any(d => d.Handle == linked.Document.Handle)) await Docs.CloseAsync(linked.Document.Handle, save: false, discard: true);
+        }
+        finally { Directory.Delete(link); }
+    }
 }

@@ -548,6 +548,7 @@ public sealed partial class AssemblyService(SwSession session)
             throw new SwException(sw?.Code ?? ErrorCodes.Internal, $"asm_insert: {(sw is null ? $"{ex.GetType().Name}: " : "")}{ex.Message} {tail}",
                 sw?.Hint ?? "Check the file, the configuration and that nothing (mates, a fixed state) holds the component.", ex);
         }
+        if (Files.StoredReferences.Warning(ComponentFiles.Inside(ctx, c)) is { } other) ctx.Warn(other); // S211
         d.GraphicsRedraw2();
         return new AsmInsertResult
         {

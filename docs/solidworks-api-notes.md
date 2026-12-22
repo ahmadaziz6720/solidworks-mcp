@@ -44,6 +44,17 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   same files under Documents listed both parts). `ISldWorks.GetDocumentDependencies2(path, true, false, false)` (pairs of
   name and full path as last saved) shows what the file needs, so compare before saving; on the copies it confirms they
   reference each other. `ISldWorks.CopyDocument` would rename references too, but needs every document closed.
+- **Which file a reference loads** (VERIFIED 2026-12-23 on 2023 SP3, S211). A loaded document of the reference's file name is
+  taken first, whatever its folder; nothing reports it, but for an "internal id mismatch" when the two files are not copies of
+  each other. A save of the assembly then stores the wrong path. With none loaded, the first there is of: the Referenced
+  Documents folders when `swUseFolderSearchRules` (toggle 0) is on; the file name in the assembly's own folder; there under the
+  last folder of the stored path, its last two, …; the same, with at least one folder, in each folder above; the stored path.
+  So a copied or moved project loads its own files, and a stray file beside an assembly wins over the stored one. The folder
+  is that of the assembly the reference is in, not of the top one.
+  With a same-named document open, `GetDocumentDependencies2` and `IModelDoc2.GetDependencies2` give that one's path, with any
+  flags, the assembly open or not. The stored path is only in the file (SOLIDWORKS 2015 or later): its stream `Header2`, raw
+  deflate, holds the referenced paths and the file's own as UTF-16 strings, and `ReplaceReferencedDocument` changes them there;
+  `swXmlContents/COMPINSTANCETREE` lists them too but is not changed by it. `StoredReferences` reads the first.
 - **Saving an assembly's parts.** `Save3(swSaveAsOptions_Silent)` of an assembly writes its own file and its virtual parts (in
   the `VC~~` folder of SOLIDWORKS' temp folder), and leaves the file and the save flag of every other part and subassembly as they
   are. Saved parts first, then subassemblies, then the assembly, none is unsaved again (VERIFIED 2026-12-23 on 2023 SP3, S187).

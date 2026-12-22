@@ -29,6 +29,7 @@
     <Compile Include="..\..\src\SolidWorksMcp.Core\Com\OperationContext.cs" Link="Core\Com\OperationContext.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Com\StaDispatcher.cs" Link="Core\Com\StaDispatcher.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Files\PathPolicy.cs" Link="Core\Files\PathPolicy.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Files\StoredReferences.cs" Link="Core\Files\StoredReferences.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Geometry\AxisSpec.cs" Link="Core\Geometry\AxisSpec.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Geometry\PointFrame.cs" Link="Core\Geometry\PointFrame.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Geometry\ResolvedInfo.cs" Link="Core\Geometry\ResolvedInfo.cs" />

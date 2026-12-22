@@ -276,6 +276,7 @@ public sealed class OpenService(SwSession session)
         if (readOnly && !ro) ctx.Warn("readOnly was requested, but SOLIDWORKS opened the file for editing.");
 
         var missing = MissingReferences(doc);
+        if (type == swDocumentTypes_e.swDocASSEMBLY && Files.StoredReferences.Warning(ComponentFiles.OfAssembly(ctx, doc)) is { } other) ctx.Warn(other); // S211
         var configsNow = type == swDocumentTypes_e.swDocDRAWING ? [] : doc.ConfigNames();
         var info = DocumentService.Info(ctx, doc);
         string what = SwContext.TypeName(type);

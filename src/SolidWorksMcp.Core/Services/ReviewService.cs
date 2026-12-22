@@ -14,7 +14,7 @@ public sealed class ReviewIssue
     /// <summary>error | warning | info.</summary>
     public required string Severity { get; init; }
     /// <summary>rebuild_error | rebuild_warning | sketch_over_defined | sketch_under_defined | sketch_contour | sketch_gained_segments |
-    /// suppressed | flat_pattern | no_material | geometry | needs_rebuild | component_missing | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
+    /// suppressed | flat_pattern | no_material | geometry | needs_rebuild | component_missing | component_other_file | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
     public required string Kind { get; init; }
     public required string Where { get; init; }
     public required string Message { get; init; }
@@ -165,6 +165,11 @@ public sealed class ReviewService(SwSession session)
                 }
                 if (floating > 0) Add("info", "component_floating", ctx.Title(d), $"{floating} component(s) not fully positioned by mates (they can move)");
                 checkedList.Add($"{comps.Count} component(s) and the mates");
+                var unread = new List<string>();
+                foreach (var o in ComponentFiles.OfAssembly(ctx, d, unread)) Add("warning", "component_other_file", o.Where, Files.StoredReferences.Issue(o)); // S211
+                if (unread.Count > 0)
+                    checkedList.Add($"not checked: whether the components of {Documents.SavePlan.Names(unread.Select(p => $"'{Path.GetFileName(p)}'").ToList())} show the files " +
+                                    "it stores (its file gives no paths: last saved before SOLIDWORKS 2015?)");
             }
             // S257: the references missing on disk at any level, as doc_open lists them (a part's, a subassembly's parts).
             foreach (var p in OpenService.MissingReferences(d).Where(p => !reported.Contains(p)))

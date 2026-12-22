@@ -23,6 +23,31 @@ internal static class NativeMethods
         return GetLocaleInfoEx(null, LOCALE_SDECIMAL, s, s.Capacity) > 0 ? s.ToString() : ".";
     }
 
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    private struct FileInformation
+    {
+        public uint Attributes;
+        public long Created, Accessed, Written;
+        public uint Volume, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle file, out FileInformation info);
+
+    /// <summary>True when two paths lead to one file (a junction, a mapped drive); false when either cannot be read.</summary>
+    public static bool SameFile(string a, string b)
+    {
+        try
+        {
+            using var fa = File.OpenHandle(a, share: FileShare.ReadWrite | FileShare.Delete);
+            using var fb = File.OpenHandle(b, share: FileShare.ReadWrite | FileShare.Delete);
+            return GetFileInformationByHandle(fa, out var x) && GetFileInformationByHandle(fb, out var y) &&
+                   (x.Volume, x.IndexHigh, x.IndexLow) == (y.Volume, y.IndexHigh, y.IndexLow);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetLongPathName(string shortPath, StringBuilder longPath, uint size);
 

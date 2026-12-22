@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1584,8 +1584,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S187 (a) and (b): committed (S305: SOLIDWORKS lists an import's parts only once a component is asked for its document, so they read foreign; doc_open claims them, by the document and not its path, and leaves foreign what was open or on disk before; doc_save writes those not on disk yet; two faults that wrote over a user's file fixed: a save over a file put at an import's path since, and asm_insert of a part's STEP over an existing <step>.SLDPRT, both refused now; asm_insert of an assembly STEP, which never worked, refused with the reason, S5's line corrected; gap: after a server restart the parts of a reopened assembly are foreign again; M0's test of 36 documents left to the group's run; no tool description changed; default model, 345k tokens, 31 min, 64 calls; 7adb0fb)
 - [x] S187 (f): committed (S306: a part with no window that the server's assembly loads is the server's when the server owned or wrote its file and the file is as it left it; doc_close {discard} closes an adopted document the user has no window of when all its unsaved changes are the server's, a copy to the backup folder first, else refused with the reason; S62 (d)'s claim asks the file's state too; gaps: a property or colour set by hand over the server's unsaved change is only in the copy, after a server restart such a discard is refused; S307 filed; doc_close's and doc_activate's descriptions and the guide changed, docs/tools.md updated; default model, 272k tokens, 28 min, 49 calls; 47810e1)
 - [x] S187 (c) to (e): committed (S187 whole: doc_save {all} saves every unsaved document the server owns and {references} the target and what it references, parts first, then assemblies from the innermost, then drawings, the flags read once at the end; foreign, read-only, never saved and adopted ones skipped and listed with why; a failed save named, the rest go on; doc_close counts what closed along as saved, unchanged or not saved; doc_save's and doc_close's descriptions changed, doc_new, doc_list, doc_activate and doc_pack trimmed to pay, docs/tools.md updated; default model, 314k tokens, 29.5 min, 66 calls; 14760af)
-- [x] S307: committed (overwrite:true backs up a file changed since the server wrote it, and asm_insert refuses it as a STEP's part; a save by the server marks again the files it wrote before and rewrites, so its own overwrites make no needless backup; gap: a change by another program during a server save counts as the server's; doc_save's, doc_pack's, model_export's and model_export_all's descriptions changed, docs/tools.md and README.md updated; Sonnet, 152k tokens, 11.5 min, 30 calls)
-- [ ] S211: committed
+- [x] S307: committed (overwrite:true backs up a file changed since the server wrote it, and asm_insert refuses it as a STEP's part; a save by the server marks again the files it wrote before and rewrites, so its own overwrites make no needless backup; gap: a change by another program during a server save counts as the server's; doc_save's, doc_pack's, model_export's and model_export_all's descriptions changed, docs/tools.md and README.md updated; Sonnet, 152k tokens, 11.5 min, 30 calls; 80ec065)
+- [x] S211: committed (doc_open, asm_insert and model_review name a component whose loaded file is not the one its assembly would load with nothing else open, at every level, with the way out; the stored path is read from the assembly file's own stream, undocumented, as no API gives it with a same-named document open, an unreadable file told by model_review; a moved or copied project gives no warning; 34 to 63 ms of a 3.8 s doc_open of 66 components; gaps: asm_replace, a drawing, an assembly already open; S158 repeatable now, noted there, the next plan's; no tool description changed; default model, 293k tokens, 36 min, 74 calls)
 - [ ] S250: committed
 - [ ] S137: committed
 - [ ] S138: committed
@@ -3526,6 +3526,9 @@ Met again 2026-12-22 (findings 2026-12-22, "scenario test of group 8", point 22)
 `20261222-182557`: in an ordinary call, not a test: `model_export` to STEP, no STL option given,
 warned "SOLIDWORKS system options changed during this call and are not back to the user's values:
 Double 2 was 4.302048085334688E-05, now 4.391662965336484E-05".
+Met again 2026-12-23 in S211's tests, and repeatable: the live test
+`A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again`, 3 of 3 first runs on a fresh SOLIDWORKS:
+0.00013157894736842105 -> 1.2059409723568002E-05; it passes on the next run, the value already moved.
 
 ### S159 - An equal chamfer's other leg: `dimension_set` on one does not warn, and the chamfer's edit path gives no legs line - OPEN 2026-11-27
 
@@ -3881,34 +3884,6 @@ bodies) and keeps a material's transparency (0.65) unless told. (f) the colour o
 the appearance was not kept; the part's `MaterialPropertyValues` set after it recolours it and
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
-
-### S211 - A component loaded from a same-named document of another folder, and no result says so - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
-3; "a hung macro engine carried over", point 2; "a second assembly copied to a new folder",
-point 2), 2026-12-09 ("four subassemblies placed", point 6) and 2026-12-10 ("a broken rebuild
-warning traced", point 1), build `20261130-090728`. SOLIDWORKS takes an open document for a
-reference of the same file name, whatever its folder. `asm_insert` of a subassembly one of
-whose parts shares a file name with a part loaded from another folder took the loaded one, its
-result silent (`asm_component_list {allLevels}` showed the other path); a copy's references
-resolved the same way after `doc_save {mode:"copy"}` and `asm_replace`; `doc_open {readOnly}`
-would have done it with documents another server had left open. In a nested assembly the wrong
-file broke a mate: `doc_open` reported one unrelated missing reference, `model_review` gave
-only "mate not satisfied" (error 51) and `swSketchErrorExtRefFail` on the subassembly; found by
-the component's `path` in `asm_component_list` and its box (149 long where the part is 37),
-fixed by a copy under a unique name and `asm_replace`. In `vba_run`, `GetDocumentDependencies2`
-lists the open document's path, not the stored one.
-
-Proposed by the sessions: `asm_insert`, `doc_open` and `model_review` warn when a component's
-loaded path differs from the path stored in its assembly, or when two loaded documents of one
-file name come from different folders. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 11), builds
-up to `20261218-122110`: a worse case: a subassembly inserted while a sibling just deleted was
-still loaded took three same-named parts from the sibling's folder, no warning; closed and
-reopened, the paths were right.
 
 ### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - OPEN 2026-12-12
 
@@ -5684,4 +5659,74 @@ dimension had been changed; where SOLIDWORKS does write one during a save of the
 Made stricter: a file the server wrote and someone changed since is backed up, and refused as a STEP's part.
 Known gaps: the mark is size and write time, so a change that keeps both is not seen; a file another program changes while a save of the
 server's runs is taken as the server's.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S211 - A component loaded from a same-named document of another folder, and no result says so - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
+3; "a hung macro engine carried over", point 2; "a second assembly copied to a new folder",
+point 2), 2026-12-09 ("four subassemblies placed", point 6) and 2026-12-10 ("a broken rebuild
+warning traced", point 1), build `20261130-090728`. SOLIDWORKS takes an open document for a
+reference of the same file name, whatever its folder. `asm_insert` of a subassembly one of
+whose parts shares a file name with a part loaded from another folder took the loaded one, its
+result silent (`asm_component_list {allLevels}` showed the other path); a copy's references
+resolved the same way after `doc_save {mode:"copy"}` and `asm_replace`; `doc_open {readOnly}`
+would have done it with documents another server had left open. In a nested assembly the wrong
+file broke a mate: `doc_open` reported one unrelated missing reference, `model_review` gave
+only "mate not satisfied" (error 51) and `swSketchErrorExtRefFail` on the subassembly; found by
+the component's `path` in `asm_component_list` and its box (149 long where the part is 37),
+fixed by a copy under a unique name and `asm_replace`. In `vba_run`, `GetDocumentDependencies2`
+lists the open document's path, not the stored one.
+
+Proposed by the sessions: `asm_insert`, `doc_open` and `model_review` warn when a component's
+loaded path differs from the path stored in its assembly, or when two loaded documents of one
+file name come from different folders. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 11), builds
+up to `20261218-122110`: a worse case: a subassembly inserted while a sibling just deleted was
+still loaded took three same-named parts from the sibling's folder, no warning; closed and
+reopened, the paths were right.
+
+Probed 2026-12-23 on 2023 SP3. (1) With a document of the reference's file name open, no API gives the stored path:
+`GetDocumentDependencies2` and `IModelDoc2.GetDependencies2` give the open one's with every flag, the assembly open or closed. The file itself
+has it: its stream `Header2` (raw deflate, SOLIDWORKS 2015 or later) lists the referenced paths and its own, and `ReplaceReferencedDocument`
+changes them there; the XML stream `COMPINSTANCETREE` keeps the old ones. Read in 2727 of 2731 assembly files of that format on this disk,
+and in all 245 SOLIDWORKS ships. (2) With nothing open SOLIDWORKS loads the first there is of: the file name in the assembly's own folder;
+there under the last folder of the stored path, its last two, and so on; the same, with at least one folder, in each folder above; the
+stored path. A file beside the assembly so wins over the stored one, and a copied or moved project loads its own files. With "Search file
+locations for external references" on, the Referenced Documents folders come first. The folder is the subassembly's, not the top's.
+(3) A save of an assembly that shows the wrong file stores the wrong path.
+Cause: SOLIDWORKS takes a loaded document for a reference of its file name and reports nothing (at most "internal id mismatch"), and the
+server read only what was loaded.
+Fix: `StoredReferences` (interop-free) reads the paths from the assembly's file and gives the file it would load with nothing open;
+`ComponentFiles` holds each component's loaded file against it, for the assembly the component is in, at every level. `doc_open` of an
+assembly and `asm_insert` of a subassembly (into an unsaved assembly too) give one warning: the count, the first three files with both paths
+and a component each, and the way out (close both without saving, open the assembly again; or `asm_replace` by a copy under a unique name).
+`model_review` lists each file as a warning `component_other_file`, and says under `checked` which assembly files gave no paths. No tool
+description changed.
+Decided 2026-12-23 by the run, not the owner: a component is named when the file its assembly would load with nothing open exists and is
+another than the loaded one, because "loaded differs from stored" is true of every part of a moved or copied project, where it is right.
+Decided 2026-12-23 by the run, not the owner: the stored path loaded is right for an assembly that stands where it was saved, whatever lies
+beside it, and not for a copy of it, because a copy that shows the original's part gets the original edited.
+Decided 2026-12-23 by the run, not the owner: silent where neither place has a file (nothing better to name), where both paths lead to one
+file (a junction, a mapped drive), for a file from the Referenced Documents folders with that option on (the user's setting), and for a
+suppressed component (not loaded).
+Decided 2026-12-23 by the run, not the owner: the path is read from the file's own stream, not documented by SOLIDWORKS, because no API gives
+it; a file that does not read so gives no warning, never a wrong one, and `model_review` says it was not checked.
+Tests before (live, new, `AssemblyLiveTests`), no word in any of the three results (`"Warnings":null`):
+`Doc_open_names_a_component_taken_from_a_same_named_open_document_of_another_folder` (one level down; with `model_review`, the sound side with
+nothing open, and the way out), `Asm_insert_of_a_second_subassembly_whose_part_shares_a_file_name_with_the_first_names_both_files` (unsaved top; a
+40 mm part shown 20 wide), `A_project_folder_copied_or_moved_opens_without_a_word_of_other_files` (its sound half passed before; a copy that
+shows the original's part failed). Unit, new: `StoredReferencesTests`, the probed search cases with their outcomes, the stream, the wording.
+Tests after: the new live tests 3/3; 25 other live tests of insert, review, open, replace, STEP components, ownership and the contract 25/25;
+unit tests 626/626; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB). `A_step_assembly_s_parts_are_the_server_s...` failed on Double2
+(S158) on a fresh SOLIDWORKS, with the calls of this fix taken out too (2 of 2), and passed on the next run.
+Cost, 66 components in 7 assembly files: 34 to 63 ms of a `doc_open` of 3.8 s, the same in a copied folder; 4 ms of an `asm_insert` of 11
+components (2.3 s), 18 ms for all 67 (4.3 s); 16 ms of a `model_review` of 0.6 s. Two reads a component and one of each assembly's file, none
+per pair of documents (S241).
+Made stricter: a component that shows another folder's file of the same name is a warning in all three.
+Known gaps: `asm_replace` by a subassembly and `doc_open` of a drawing give no word (`model_review` of the assembly does); neither does an
+assembly already open when `doc_open` is called; once saved so, the wrong path is the stored one, and is not named.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
