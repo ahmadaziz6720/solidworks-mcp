@@ -1133,6 +1133,8 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         _asms.Add(r.Document.Handle);
         foreach (var d in (await Docs.ListAsync()).Documents.Where(d => !before.Contains(d.Handle) && d.Handle != r.Document.Handle))
             Track(d.Handle);
+        // S297: a STEP with an assembly structure keeps the translator that cuts numbers at the decimal point, and says so.
+        Assert.Equal(Core.Win32.NativeMethods.UserDecimalSeparator() != ".", (r.Warnings ?? []).Any(w => w.Contains("2.75 is read as 2", StringComparison.Ordinal)));
         var row = (await Asm.ComponentListAsync(r.Document.Handle, false, 100, 0)).Components
             .Single(c => c.Name.Contains("stepcyl_shaft", StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(row.Box);

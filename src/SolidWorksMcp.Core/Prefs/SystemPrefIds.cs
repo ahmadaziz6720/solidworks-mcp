@@ -22,10 +22,14 @@ public static class SystemPrefIds
     public const int ImportAutoRunDiagnostics = 291;
     /// <summary>353: show the sheet-format dialog when adding a drawing sheet (modal).</summary>
     public const int DrawingShowSheetFormatDialog = 353;
+    /// <summary>686: neutral-format imports bring in solids and surfaces; off, 3D Interconnect refuses a STEP of a part.</summary>
+    public const int ImportNeutralSolidSurface = 686;
     /// <summary>690: run diagnostics on neutral-format imports (prompts).</summary>
     public const int ImportNeutralRunDiagnostics = 690;
     /// <summary>691: 3D Interconnect (changes what LoadFile4 produces for third-party formats).</summary>
     public const int Enable3DInterconnect = 691;
+    /// <summary>791: 3D Interconnect keeps a link to the imported file; off during doc_open, which wants plain bodies.</summary>
+    public const int InterconnectMaintainLinks = 791;
 
     // ---- Integers (swUserPreferenceIntegerValue_e)
     /// <summary>75: STEP application protocol (203, 214, 242).</summary>
@@ -56,8 +60,10 @@ public static class SystemPrefIds
         (PrefKind.Toggle, ShowErrorsEveryRebuild),
         (PrefKind.Toggle, ImportAutoRunDiagnostics),
         (PrefKind.Toggle, DrawingShowSheetFormatDialog),
+        (PrefKind.Toggle, ImportNeutralSolidSurface),
         (PrefKind.Toggle, ImportNeutralRunDiagnostics),
         (PrefKind.Toggle, Enable3DInterconnect),
+        (PrefKind.Toggle, InterconnectMaintainLinks),
         (PrefKind.Integer, StepAp),
         (PrefKind.Integer, StlQuality),
         (PrefKind.Integer, ImportStlModelType),

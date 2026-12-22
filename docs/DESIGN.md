@@ -250,7 +250,8 @@ call. They come back in `warnings[]`.
 | `Progress...` + "Parsing file" | `doc_open` of a STEP whose schema is neither AP203's nor AP214's | Presses nothing: brings SOLIDWORKS to the front (at most once a second) until a dialog of the call is answered, as the reader shows its question only then (S285). |
 
 - **Prevention beats answering.** Each operation's PreferenceScope pins the options that would open a dialog: 10
-  (input dimension value), 230 (rebuild on activation), 291 and 690 (import diagnostics), 691 (3D Interconnect), 353
+  (input dimension value), 230 (rebuild on activation), 291 and 690 (import diagnostics), 691 (3D Interconnect; on, with
+  791 off and 686 on, for a part's STEP, whose numbers the other translator can cut), 353
   (sheet-format dialog), 77 (errors at every rebuild), 70 (the STL info box). Open uses `swOpenDocOptions_Silent`.
 - **`dialog_respond`** targets a handle from `dialog_list`. On dialogs the server didn't cause, it refuses buttons that
   discard, overwrite or delete (Don't Save, No on save prompts, Discard, Delete, Replace) unless `confirm:true` is given.

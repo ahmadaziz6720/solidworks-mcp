@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295 to S301.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1569,7 +1569,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 8: full live tests and release (build: `20261222-182557`, tag build-20261222-182557 at 0a273a5, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261222-182557`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 18 items of the group in Waiting name the build; published from a detached worktree, as `findings.md` holds other sessions' entries; release subagent Sonnet, 92k tokens, 1.5 min, 12 calls): live tests on 8b23018 started 2026-12-22 15:39 by `run-1127\group8-launch.ps1` through `Win32_Process.Create` (by `powershell.exe`: under `pwsh` the runner reads its free memory as -1 and its guard is off, so a first start was stopped after 2 min), pid 1744, 3.1 GB free before, the 25 classes of group 7's list with the ones group 8 changed first (Assembly, AssemblyStructure, Reference, BodySheetMetal, Hardware, TopDown), output `group8.out.txt` with an `EXIT` line, build `group8.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP8-1127 START`; watched by the plugin's `watch.py` (ended twice by Claude Code for low memory and started again); **Live tests done on 8b23018**, `EXIT 0` 2026-12-22 18:17, 2 h 37 min: Assembly 120/121 (a guard stop, then one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone and passed), AssemblyStructure 6/6, Reference 57/57, BodySheetMetal 63/63, Hardware 3/3, TopDown 5/5, SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's material library, as before), Drawing 72/72, Export 2/22 (the AP242 import hung, the rest queued behind it, as in group 7's third round, so not the group's; S296; rerun alone 21/22, the AP242 test then alone 1/1), M0 32/33 (its 36-document test past the guard's 4.5 GB, as before; alone with a limit of 14 GB 1/1), Recognition 1/1, Configuration 13/13, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns by `run-1127\group8-rerun.ps1`
 - [x] Group 8: scenario test, on build `20261222-182557` (session id: 5e4259af-8625-4f1a-93c6-2571458f421e; launcher `run-1127\check8.ps1` (`-Resume` to resume), output `check8.out.txt`, pid in `check8.pid`; 3.2 GB free, SOLIDWORKS pid 20040 started from its exe, check started 18:27, pid 19476, `EXIT 0` 18:35, about 8 min, 211 calls, 7 errors (all refusals tested), entry b0c9881; all 18 held, closed; S297 to S301 new, into group 9; group 8 done), its entry committed and sorted; then the owner moves to a new session (their word, 2026-12-22)
 - Added 2026-12-22 by the sort of group 8's check: the 18 items held on build `20261222-182557`, so group 8 is done. Five new items go into group 9 (decided by the run, not the owner): S297 (`doc_open` of a STEP cuts decimals off, reported `ok`) as its first step, because it gives wrong sizes with no word and `OpenService.cs` is that group's file; S298 (`asm_structure` form writing a part's unsaved changes, `moved`'s names), S299 (`model_measure`'s face on a tie), S300 (`asm_mate_list`'s error count and a lock mate's point) and S301 (a warning's "the user's") at its end, before its live tests, because they are small and a build is made anyway. The owner moves to a new session here (their word, 2026-12-22); the next step is S297 Handed over with nothing running: no runner, no subagent; SOLIDWORKS open, last used by the scenario test, so restarted before S297's probe. `sw2023` pushed with this commit; only the two entries of other sessions in `findings.md` stay uncommitted, for the owner's yes. The stash `run-1127-S233` is no longer needed (S233 is in 6022abc), left for the owner to drop. Sort subagent 143k tokens, 1.9 min, 16 calls.
-- [ ] S297: probed
+- [x] S297: committed (the older STEP translator, which doc_open forced by turning 3D Interconnect off, stops reading a number at its decimal point; a part's STEP now goes through 3D Interconnect, unlinked, and reads exactly; one with an assembly structure or another schema keeps the older one and warns, as 3D Interconnect puts every component at the origin; S5's shelled tray is a solid now, S5 stays Open for assembly STEPs and AP242; the comma as the cause inferred, no system with a point tried; AP242's test left to the group's run; S187's step reads the places of an assembly STEP put in by asm_insert, lost in a raw call; no tool description changed; default model, 304k tokens, 21.5 min, 66 calls)
 - [ ] S180: probed
 - [ ] S179 (b) and (d): committed
 - [ ] S179 (a), (c) and (f): committed
@@ -1693,6 +1693,15 @@ turns lost. Next: the same `doc_open` with the process or the system set to a de
 Added 2026-12-22 (findings 2026-12-22, "scenario test of group 8", point 17), build `20261222-182557`: the same cut met in
 a part's own geometry, a radius 2.75 in the file read as 2, the bodies all solids: S297, first in group 9 of the run of
 2026-11-27; this item's surfaces are read again with its probe.
+Read again 2026-12-22 with S297's probe and fix: a part's STEP now comes in as solids. The shelled tray's STEP, 16 surface bodies
+till now, gives one solid, 64 faces, 174 346.977 mm³; a test holds the case, `ExportLiveTests.A_step_of_a_shelled_tray_imports_as_one_solid`
+(before: "0 solid and 9 surface bodies"). The cause of both items was one: the older translator cuts each number at its decimal point.
+Left here: a STEP with an assembly structure, the turned cylinder's case, still 3 surface bodies with its turn lost, now with a warning that says
+so. 3D Interconnect brings that cylinder in as a solid, but puts every component at the origin. Possible next, not tried: the parts through 3D
+Interconnect and their places set from the file's own transformations. An AP242 STEP is left here too (S296).
+Seen on the way, 2026-12-22: `InsertImportedComponent`, the call `asm_insert` makes for a STEP, loses an assembly STEP's placements the same way
+(the raw call, not the tool); and an IGES of a part, which `doc_open` imports by the older route, was refused by SOLIDWORKS with a modal
+"Unable to read IGES file. File was truncated or contains invalid data." (the raw call with the server's options; IGES not looked into).
 
 **Upstream: issue #2, open.**
 
@@ -4559,27 +4568,6 @@ Proposed: a probe from a detached process, the foreground read before and after;
 ended early with the reason. The test's check for "front" to allow an import that needed none. Local. Not decided. Left by the
 run of 2026-11-27, group 8.
 
-### S297 - `doc_open` of a STEP cuts decimals off the part's sizes where the system's decimal separator is a comma, reported `ok` - OPEN 2026-12-22
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 17. A STEP that `model_export` wrote holds a
-hole's cylinder as `2.749999999999999112`; `doc_open` brings it in at radius 2: wall area
-251.3274 (2π·2·20), `imported.volumeMm3` 158 177.876 for a sum of 157 954.037, the difference
-223.839 being π·20·(2.75² − 2²). Radii 3 and 4 and whole-number places came in right, all as
-solids. The number is cut, not rounded. The system's decimal separator is a comma, the likely
-cause, not proven: the same import with a decimal point set was not run. So an import comes in as
-clean solids of wrong sizes with no warning, worse than S5's surfaces, which may have the same
-cause (S5's lead: placements cut to whole numbers, turns lost). Local.
-Decided 2026-12-22 by the run, not the owner: taken into group 9, as its first step, default
-model, a probe then a fix, because it is a result reported `ok` while wrong, in a part's own
-geometry, the most important point of group 8's check, and `OpenService.cs` is that group's file.
-First the test that fails; then whether the separator can be set for the import only, inside the
-SOLIDWORKS process or by its own import options, never by changing the user's Windows regional
-settings, not even for a moment. Not found: a warning on every STEP import where the decimal
-separator is not a point, saying the numbers may be cut and how to import right, or the import
-held against the file's own numbers. S5's surfaces are read again with it.
-Test to start from: a part with a hole of radius 2.75 exported by `model_export` and opened by
-`doc_open`, its volume and the hole's radius read (fails now: radius 2).
-
 ### S298 - `asm_structure {kind:"form"}`: `saveTo` seems to write a moved part's own unsaved changes to its file, unsaid, and `moved` gives names not usable from the top - OPEN 2026-12-22
 
 Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 18 and 21 (b).
@@ -5293,3 +5281,60 @@ Decided 2026-12-21 by the run, not the owner: the proof moved to the first sessi
 S284's metre state, because that state is a SOLIDWORKS process's, not made on demand, and the
 check could not bring the item's own case on (as S194's proof was moved); `MetreTextTests` and
 `WeldmentSpecTests` hold it meanwhile.
+
+### S297 - `doc_open` of a STEP cuts decimals off the part's sizes where the system's decimal separator is a comma, reported `ok` - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 17. A STEP that `model_export` wrote holds a
+hole's cylinder as `2.749999999999999112`; `doc_open` brings it in at radius 2: wall area
+251.3274 (2π·2·20), `imported.volumeMm3` 158 177.876 for a sum of 157 954.037, the difference
+223.839 being π·20·(2.75² − 2²). Radii 3 and 4 and whole-number places came in right, all as
+solids. The number is cut, not rounded. The system's decimal separator is a comma, the likely
+cause, not proven: the same import with a decimal point set was not run. So an import comes in as
+clean solids of wrong sizes with no warning, worse than S5's surfaces, which may have the same
+cause (S5's lead: placements cut to whole numbers, turns lost). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, as its first step, default
+model, a probe then a fix, because it is a result reported `ok` while wrong, in a part's own
+geometry, the most important point of group 8's check, and `OpenService.cs` is that group's file.
+First the test that fails; then whether the separator can be set for the import only, inside the
+SOLIDWORKS process or by its own import options, never by changing the user's Windows regional
+settings, not even for a moment. Not found: a warning on every STEP import where the decimal
+separator is not a point, saying the numbers may be cut and how to import right, or the import
+held against the file's own numbers. S5's surfaces are read again with it.
+Test to start from: a part with a hole of radius 2.75 exported by `model_export` and opened by
+`doc_open`, its volume and the hole's radius read (fails now: radius 2).
+
+Probed 2026-12-22, 2023 SP3, the system's decimal separator a comma. Observed: `doc_open` loads a STEP by `LoadFile4` with 3D
+Interconnect (system toggle 691) forced off, SOLIDWORKS' older translator, which stops reading a number at its decimal point and
+drops the exponent too: the same radius written `275.0E-2` came in as 275, `27.5E-1` as 27, `2.75` as 2. SOLIDWORKS' own separator
+options (82 off, 46 a point) change nothing. With 691 on, the same files read 2.75 and the hole's place 10.5, 5.25, one solid of the
+exact volume. ACIS and Parasolid come in right by both routes. Inferred, not proven: the comma is the cause; a system with a point
+was not tried, as the user's Windows settings are not touched.
+What 3D Interconnect gets wrong: an assembly STEP's placements. Every component comes in at the origin, unturned (a cube at x 40
+read at 0), whatever the import options say, written by AP214 or AP203, its transformation written either way round; a part's STEP with a
+`MAPPED_ITEM` likewise. So it does not serve those files.
+Fix: `doc_open` imports the STEP of a part through 3D Interconnect, with its link to the file off (791; plain `Imported1`, as before)
+and solids and surfaces on (686), all three put back by the preference scope. A STEP that places parts (`StepSchema.HasStructure`:
+`NEXT_ASSEMBLY_USAGE_OCCURRENCE` or `MAPPED_ITEM` in the file), or whose schema is neither AP203's nor AP214's, keeps the older
+translator, and where the system's decimal separator is not a point the result warns that sizes, places and turns may be wrong and
+how to import right (Parasolid, or each part's own AP214/AP203 STEP). An import whose title is taken is renamed before anything tracks it:
+3D Interconnect titles each one `<file>.SLDPRT`, and two unsaved documents of one title were taken for one, the first no longer closable.
+`docs/solidworks-api-notes.md` and `docs/DESIGN.md` say so; no tool description changed.
+Test before (live, new): `ExportLiveTests.A_step_with_a_hole_of_radius_2_75_imports_with_that_radius`, the hole at 10, 5 and at 10.5, 5.25, both:
+"The hole of radius 2.75 came in as radius 2, axis 10 20 -5; 0 solid and 2 surface bodies, volume  for 119524,83411114455."
+Tests after: that test 2/2, twice; `ExportLiveTests.A_step_of_a_shelled_tray_imports_as_one_solid` (new, S5's case) 1/1;
+`AssemblyLiveTests`' four that open an assembly STEP (one of them now also asserting the warning) 4/4; the other callers of `doc_open`'s import in `ExportLiveTests` (STEP round
+trip, STL, STL options, refusals, a file already open) 5/5; `RecognitionLiveTests`' imported block 1/1;
+`FaceEditLiveTests.Delete_heals_a_hole_in_an_imported_STEP_body_without_history` 1/1, which failed in every run till now for S5; unit tests 571/571 (two new in `SafetyTests`);
+`ContractTests` 10/10; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+Not run: `A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes` (the AP242 import can hang, S296); its route is
+unchanged but for the new warning.
+Changed in a test: `Delete_heals_...` takes 2 cylinder faces, was 1: the STEP holds the hole's wall in two halves and the import keeps them.
+Known gaps: an assembly STEP and other schemas still come in with cut numbers, now warned of: S5. The test for structure reads
+the whole file, 1 MB at a time.
+Decided 2026-12-22 by the run, not the owner: an assembly STEP keeps the older translator with a warning, rather than 3D
+Interconnect, because that one loses every place, a whole-number one too.
+Decided 2026-12-22 by the run, not the owner: another schema (AP242) keeps the older translator with the warning, because its
+import can hang and was not tried through 3D Interconnect.
+Decided 2026-12-22 by the run, not the owner: the warning is given on every such import where the separator is not a point, whole
+numbers or not, because the file's numbers are not compared with what came in.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

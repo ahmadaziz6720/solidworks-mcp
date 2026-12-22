@@ -77,7 +77,8 @@ public class FaceEditLiveTests(LiveFixture fx) : LiveTest(fx)
             string imp = opened.Document.Handle;
             Track(imp);
             Assert.Equal(Block - Hole, (await InfoAsync(imp)).VolumeMm3!.Value, 0.1); // the STEP round trip
-            var r = await Fe.EditAsync(new FaceEditRequest { Doc = imp, Op = "delete", Faces = [HoleFace] });
+            // The STEP holds the wall in two halves, and the import keeps them (S297).
+            var r = await Fe.EditAsync(new FaceEditRequest { Doc = imp, Op = "delete", Faces = [new EntityRef { Where = HoleFace.Where, Expect = 2 }] });
             Assert.Equal(Block, r.Model.VolumeMm3, 0.1);
             Assert.Empty(await CylindersAsync(imp));
         }

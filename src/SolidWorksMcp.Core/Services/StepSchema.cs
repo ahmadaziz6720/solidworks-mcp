@@ -6,7 +6,8 @@ namespace SolidWorksMcp.Core.Services;
 /// <summary>
 /// The schema a STEP file names in its header (interop-free). SOLIDWORKS' STEP reader asks "not a STEP AP203 or AP214
 /// file. Do you want to continue ?" of any other schema (S188 b), and shows that question only while SOLIDWORKS is the
-/// foreground window (S285), so doc_open brings SOLIDWORKS to the front for such a file only.
+/// foreground window (S285), so doc_open brings SOLIDWORKS to the front for such a file only. Also which of SOLIDWORKS'
+/// two STEP translators doc_open uses (S297).
 /// </summary>
 public static partial class StepSchema
 {
@@ -46,4 +47,45 @@ public static partial class StepSchema
             return false;
         }
     }
+
+    /// <summary>An assembly's placements, or a shape placed by reference: either comes in as an assembly.</summary>
+    private static readonly byte[][] StructureEntities = ["NEXT_ASSEMBLY_USAGE_OCCURRENCE"u8.ToArray(), "MAPPED_ITEM"u8.ToArray()];
+
+    /// <summary>
+    /// True when the STEP places parts (an assembly structure or mapped items). SOLIDWORKS 2023's 3D Interconnect puts
+    /// every such part at the origin, unturned, so these files keep the older translator (S297).
+    /// </summary>
+    public static bool HasStructure(Stream step)
+    {
+        int overlap = StructureEntities.Max(e => e.Length) - 1;
+        var buffer = new byte[1 << 20];
+        int kept = 0;
+        while (step.Read(buffer, kept, buffer.Length - kept) is > 0 and var read)
+        {
+            var span = buffer.AsSpan(0, kept + read);
+            foreach (var e in StructureEntities)
+                if (span.IndexOf(e) >= 0) return true;
+            kept = Math.Min(overlap, span.Length);
+            span[^kept..].CopyTo(buffer);
+        }
+        return false;
+    }
+
+    /// <summary><see cref="HasStructure(Stream)"/> of a file.</summary>
+    public static bool HasStructureInFile(string path)
+    {
+        using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return HasStructure(f);
+    }
+
+    /// <summary>
+    /// The warning on a STEP read by the older translator, which stops reading a number at its decimal point where the
+    /// system's decimal separator is another character; null where it is a point.
+    /// </summary>
+    public static string? CutNumbersWarning(string decimalSeparator, bool structure) => decimalSeparator == "." ? null :
+        "The sizes, places and turns of this import may be wrong: SOLIDWORKS reads " +
+        (structure ? "a STEP with an assembly structure" : "a STEP of this schema") +
+        $" with a translator that drops what follows a number's decimal point where the system's decimal separator is '{decimalSeparator}' " +
+        "(2.75 is read as 2, and bodies may come in as surfaces). Check it against the source, or import it as Parasolid (.x_t), " +
+        "or each part as an AP214 or AP203 STEP of its own: those are read right.";
 }

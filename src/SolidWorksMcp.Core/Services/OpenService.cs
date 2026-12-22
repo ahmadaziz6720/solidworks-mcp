@@ -329,16 +329,26 @@ public sealed class OpenService(SwSession session)
         string format = kind.Neutral!;
         if (readOnly) ctx.Warn("readOnly applies to SOLIDWORKS files only; an import is a new, unsaved part.");
 
+        // S297, S5: SOLIDWORKS' older STEP translator stops reading a number at its decimal point on a system with a decimal
+        // comma (radius 2.75 came in as 2); 3D Interconnect reads it right, but loses the places of an assembly's parts.
+        // Other schemas than AP203 and AP214 were not tried through it.
+        bool step = format == "step", structure = step && StepSchema.HasStructureInFile(full);
+        bool interconnect = step && !structure && !StepSchema.ReaderAsksOfFile(full);
+
         int errors = 0;
         IModelDoc2? doc;
         var options = PrefAudit.Take(ctx.App, stl: false); // an STL import sets the import options, not the STL export group
         try
         {
             using var prefs = ctx.SystemPrefs();
-            // Import Diagnostics would prompt; 3D Interconnect would link the file instead of translating it.
+            // Import Diagnostics would prompt.
             prefs.Toggle(SystemPrefIds.ImportAutoRunDiagnostics, false)
                  .Toggle(SystemPrefIds.ImportNeutralRunDiagnostics, false)
-                 .Toggle(SystemPrefIds.Enable3DInterconnect, false);
+                 .Toggle(SystemPrefIds.Enable3DInterconnect, interconnect);
+            // Its link to the file off: plain imported bodies, as the older translator gives.
+            if (interconnect)
+                prefs.Toggle(SystemPrefIds.InterconnectMaintainLinks, false)
+                     .Toggle(SystemPrefIds.ImportNeutralSolidSurface, true);
             if (kind.Neutral == "stl")
                 // STL comes in as a graphics body (nothing to measure or build on) unless solid bodies are asked for;
                 // a mesh has no units, so read it as mm like everything else here.
@@ -360,10 +370,18 @@ public sealed class OpenService(SwSession session)
         if (!created.Any(d => ReferenceEquals(d, doc)))
             return AlreadyOpen(ctx, doc, false, null, notes); // SOLIDWORKS handed back a document that was open before
 
+        // 3D Interconnect titles every import "<file>.SLDPRT", also when that title is taken; an unsaved document is known by
+        // its title (DocumentRegistry, doc_close), so it is changed before anything tracks it. SOLIDWORKS numbers a taken one.
+        string importTitle = ctx.Title(doc);
+        if (interconnect && before.Any(b => string.Equals(ctx.Title(b), importTitle, StringComparison.OrdinalIgnoreCase)) &&
+            !doc.SetTitle2(Path.GetFileNameWithoutExtension(full)))
+            ctx.Warn($"Another open document is titled '{importTitle}' too, and this one could not be renamed.");
+
         // Everything the import created belongs to this server (an assembly import also creates its parts).
         foreach (var c in created)
             ctx.Documents.SetClass(c, DocClass.Owned, ReferenceEquals(c, doc) ? $"imported ({format})" : $"created by importing {name}");
         ctx.Documents.Target = doc;
+        if (step && !interconnect && StepSchema.CutNumbersWarning(NativeMethods.UserDecimalSeparator(), structure) is { } cut) ctx.Warn(cut);
 
         int t = doc.GetType();
         if (t is (int)swDocumentTypes_e.swDocPART or (int)swDocumentTypes_e.swDocASSEMBLY)
@@ -385,6 +403,8 @@ public sealed class OpenService(SwSession session)
                 $"Importing '{name}' produced a {SwContext.TypeName(t)} without any bodies, so the import failed; {closed}.",
                 $"Check the {kind.Label} file (it may contain only curves or points, or be empty).");
         }
+        if (interconnect && t == (int)swDocumentTypes_e.swDocASSEMBLY)
+            ctx.Warn("The STEP came in as an assembly through 3D Interconnect, which may put its parts at the origin: check their places.");
         if (imported is { SolidBodies: 0, SurfaceBodies: 0, MeshBodies: > 0 })
             ctx.Warn("The file was imported as a mesh (graphics) body: it can be viewed, measured and exported, but has no faces or edges to sketch on, cut or fillet.");
         ctx.Documents.Track(doc).StampAfterLastOp = doc.GetUpdateStamp();

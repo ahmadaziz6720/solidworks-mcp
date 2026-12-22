@@ -68,6 +68,18 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     (the question within a second). doc_open's watchdog brings SOLIDWORKS to the front while "Progress..." reads
     "Parsing file" for a file whose `FILE_SCHEMA` is neither `AUTOMOTIVE_DESIGN` nor `CONFIG_CONTROL_DESIGN`,
     until a question is answered. VERIFIED on 2023 SP3 (S285).
+  - **Two STEP translators, chosen by 3D Interconnect** (system toggle 691; VERIFIED 2026-12-22 on 2023 SP3, the system's
+    decimal separator a comma; S297). Off, the older one stops reading a number at its decimal point and drops the exponent
+    too: 2.75 is read as 2, `27.5E-1` as 27, places and directions alike, so bodies come in with wrong sizes or as surfaces.
+    On, a part's STEP is read right. With 791 (maintain links) off as well it gives plain bodies (`Imported1`, no link); with
+    791 on a linked `MBimport` feature. 686 (solids and surfaces) off makes it refuse the file (error 1).
+    `swUseSystemSeparatorForDims` (82) with a point as separator does not change the older one. That the comma is the cause
+    is inferred: a system with a point was not tried.
+    **3D Interconnect loses the placements of an assembly STEP**: every component at the origin, unturned, fixed, by
+    `LoadFile4` and `InsertImportedComponent` alike, whatever 579, 701, 161, 183, 207, 220 or 769 say, AP203 too; a part
+    with a `MAPPED_ITEM` likewise. Its components' paths are in SOLIDWORKS' working directory. The older translator keeps the
+    whole-number places and loses the turns. An assembly by Parasolid (`.x_t`) comes in right.
+    It titles each import `<file>.SLDPRT`, twice alike too; `SetTitle2` renames it, a taken name numbered.
   - A STEP with an assembly level in its product structure (one written from an assembly, even of one part) comes in as
     an **assembly**, with 3D Interconnect off too (VERIFIED 2026-11-13 on 2023 SP3). Its components point to
     `<step name>_1.sldprt` next to the STEP, not written until saved; the bodies are read through the components

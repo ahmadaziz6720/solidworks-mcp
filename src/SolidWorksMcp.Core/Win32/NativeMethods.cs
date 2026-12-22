@@ -12,6 +12,17 @@ internal static class NativeMethods
     public const int IDCANCEL = 2;
     public const uint GW_OWNER = 4;
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetLocaleInfoEx(string? localeName, uint type, StringBuilder data, int size);
+
+    /// <summary>The user's decimal separator in Windows, only read (this process itself runs with the invariant culture).</summary>
+    public static string UserDecimalSeparator()
+    {
+        const uint LOCALE_SDECIMAL = 0xE;
+        var s = new StringBuilder(8);
+        return GetLocaleInfoEx(null, LOCALE_SDECIMAL, s, s.Capacity) > 0 ? s.ToString() : ".";
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetLongPathName(string shortPath, StringBuilder longPath, uint size);
 

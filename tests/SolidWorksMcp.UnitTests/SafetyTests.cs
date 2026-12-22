@@ -192,6 +192,26 @@ public class DialogRuleTests
     }
 
     [Fact]
+    public void A_step_that_places_parts_is_told_from_one_of_a_part()
+    {
+        static bool Has(string text) => Core.Services.StepSchema.HasStructure(new MemoryStream(System.Text.Encoding.Latin1.GetBytes(text)));
+        Assert.False(Has(""));
+        Assert.False(Has("DATA;\n#1 = MANIFOLD_SOLID_BREP ( 'Boss', #2 ) ;\n" + new string(' ', 3 << 20)));
+        Assert.True(Has("#5 = NEXT_ASSEMBLY_USAGE_OCCURRENCE ( 'NAUO1', ' ', ' ', #1, #2, $ ) ;"));
+        Assert.True(Has("#5=MAPPED_ITEM('',#1,#2);"));
+        foreach (int at in new[] { (1 << 20) - 31, (1 << 20) - 15, (1 << 20) - 1, 1 << 20, 3 << 20 }) // across the 1 MB reads
+            Assert.True(Has(new string(' ', at) + "NEXT_ASSEMBLY_USAGE_OCCURRENCE('')"), $"at {at}");
+    }
+
+    [Fact]
+    public void Numbers_cut_at_the_decimal_point_are_warned_of_only_where_the_separator_is_no_point()
+    {
+        Assert.Null(Core.Services.StepSchema.CutNumbersWarning(".", structure: true));
+        Assert.Contains("','", Core.Services.StepSchema.CutNumbersWarning(",", structure: true));
+        Assert.Contains("of this schema", Core.Services.StepSchema.CutNumbersWarning(",", structure: false));
+    }
+
+    [Fact]
     public void Describe_is_compact()
     {
         var d = D("SOLIDWORKS", new string('x', 400), "OK");

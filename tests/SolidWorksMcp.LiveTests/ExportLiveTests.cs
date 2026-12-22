@@ -437,6 +437,58 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     /// <summary>
+    /// S297: SOLIDWORKS' own STEP translator cut the decimals off the file's sizes on a system with a decimal comma: this
+    /// hole's cylinder, 2.75 in the file (as 2.749999999999999112), came in at radius 2, as a clean solid, reported ok.
+    /// </summary>
+    [Theory]
+    [InlineData(10, 5)]
+    [InlineData(10.5, 5.25)]
+    public async Task A_step_with_a_hole_of_radius_2_75_imports_with_that_radius(double x, double y)
+    {
+        string doc = await NewPartAsync("hole275");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc,
+        [
+            new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 },
+            new SketchEntity { Kind = "circle", Center = [x, y], RadiusMm = 2.75 },
+        ]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        double volume = 120000 - Math.PI * 2.75 * 2.75 * 20;
+        var step = await Export(doc, "hole275.step");
+        var r = await Open(step.Path);
+        var walls = (await new InspectService(S).FaceListAsync(r.Document.Handle, new EntityFilter { Surface = "cylinder" }, 50, 0)).Faces;
+        // The export splits the wall in two halves, so its area is summed.
+        Assert.True(r.Imported!.SolidBodies == 1 && Math.Abs(r.Imported.VolumeMm3!.Value - volume) < 0.01 &&
+                    Math.Abs(walls.Sum(w => w.AreaMm2) - 2 * Math.PI * 2.75 * 20) < 0.01 &&
+                    walls.All(w => Math.Abs(w.RadiusMm!.Value - 2.75) < 1e-6 && Math.Abs(w.AxisOriginMm![0] - x) < 1e-6 && Math.Abs(w.AxisOriginMm[2] + y) < 1e-6),
+            $"The hole of radius 2.75 came in as {string.Join(", ", walls.Select(w => $"radius {w.RadiusMm}, axis {string.Join(' ', w.AxisOriginMm ?? [])}"))}; " +
+            $"{r.Imported.SolidBodies} solid and {r.Imported.SurfaceBodies} surface bodies, volume {r.Imported.VolumeMm3} for {volume}.");
+        Assert.Equal(["Imported1"], r.Imported.Features!); // plain bodies, no link to the file
+
+        // Imported again: a title of its own, as doc_close closes by title.
+        var again = await Open(step.Path);
+        Assert.NotEqual(r.Document.Title, again.Document.Title, StringComparer.OrdinalIgnoreCase);
+        await new DocumentService(S).CloseAsync(again.Document.Handle, save: false, discard: true);
+        await new DocumentService(S).CloseAsync(r.Document.Handle, save: false, discard: true);
+    }
+
+    /// <summary>S5: a shelled tray's STEP came in as surface bodies, no solid: the same numbers cut at the decimal point.</summary>
+    [Fact]
+    public async Task A_step_of_a_shelled_tray_imports_as_one_solid()
+    {
+        string doc = await BlockAsync("tray");
+        await new FeatureService(S).FilletAsync(doc,
+            [new EntityRef { At = [50, 10, 30] }, new EntityRef { At = [-50, 10, 30] }, new EntityRef { At = [50, 10, -30] }, new EntityRef { At = [-50, 10, -30] }],
+            null, 7.25, true, null, false);
+        await new PartFeatureService(S).ShellAsync(new ShellRequest { Doc = doc, RemoveFaces = [new EntityRef { At = [0, 20, 0] }], ThicknessMm = 2.5 });
+        double volume = (100 * 60 - (4 - Math.PI) * 7.25 * 7.25) * 20 - (95 * 55 - (4 - Math.PI) * 4.75 * 4.75) * 17.5;
+        var r = await Open((await Export(doc, "tray.step")).Path);
+        string got = $"{r.Imported!.SolidBodies} solid and {r.Imported.SurfaceBodies} surface bodies, volume {r.Imported.VolumeMm3} for {volume}.";
+        Assert.True(r.Imported is { SolidBodies: 1, SurfaceBodies: 0 } && Math.Abs(r.Imported.VolumeMm3!.Value - volume) < 0.01, got);
+    }
+
+    /// <summary>
     /// S188 (b): SOLIDWORKS' STEP reader asks "The file being read in is not a STEP AP203 or AP214 file. Do you want to
     /// continue ?" (Yes/No) of an AP242 file; doc_open asked for that import, so it answers Yes and the import ends with no
     /// dialog left to the caller. SOLIDWORKS 2023 writes no AP242 here (an AP203 file instead), so the AP214 export is
