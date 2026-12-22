@@ -245,20 +245,10 @@ public sealed class TopDownService(SwSession session)
     /// <summary>The document's external references as "feature → file: entity (status)".</summary>
     private static List<string> ExternalReferences(IModelDoc2 d)
     {
-        try
-        {
-            d.Extension.ListExternalFileReferences(out object models, out _, out object features, out _, out object status, out object entities, out _, out _, out _);
-            var m = ComArgs.Strings(models);
-            var f = ComArgs.Strings(features);
-            var en = ComArgs.Strings(entities);
-            var st = ComArgs.Ints(status);
-            return m.Select((p, i) => $"{(i < f.Length ? f[i] : "?")} → {Path.GetFileName(p)}{(i < en.Length && en[i].Length > 0 ? ": " + en[i] : "")}" +
-                                      $"{(i < st.Length ? $" ({RefStatus(st[i])})" : "")}").ToList();
-        }
-        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return []; }
+        return Services.ExternalReferences.Of(d).Select(r =>
+            $"{r.Feature} → {Path.GetFileName(r.Context)}: {r.Entity}{(r.Component is null ? "" : $" of {r.Component}")} " +
+            $"({ExternalReferenceText.StatusName(r.Status).Replace('_', ' ')})").ToList();
     }
-
-    private static string RefStatus(int s) => s switch { 1 => "in context", 2 => "out of context", 3 => "broken", 4 => "locked", _ => $"status {s}" };
 
     // ================================================================== body_save
 

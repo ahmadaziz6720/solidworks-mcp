@@ -84,7 +84,7 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         var r = await Td.PartNewAsync(new AsmPartNewRequest { Doc = asm, Name = $"td_cover_{_tag}", Face = new EntityRef { Type = "face", At = [10, 10, 5] }, DepthMm = 3 });
         Assert.True(r.InContext);
         Assert.Equal((800 - Math.PI * 9) * 3, r.VolumeMm3!.Value, 1e-2); // the hole comes along
-        Assert.NotEmpty(r.ExternalReferences!);
+        Assert.All(r.ExternalReferences!, x => Assert.EndsWith("(in context)", x)); // S185: 3 was read as "broken"
         Assert.True(File.Exists(r.Path), r.Path);
         var cover = await BoxOf(asm, r.Component);
         Assert.Equal(10, cover.Min[1], B);
@@ -216,6 +216,153 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(8500, ins.VolumeMm3, 1e-3);
         Assert.Equal(2, ins.Bodies);
         Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => Td.DeriveAsync(new PartDeriveRequest { Doc = host, Kind = "insert" }))).Code);
+    }
+
+    // ------------------------------------------------------------------ external references (S185)
+
+    /// <summary>A saved 40 × 20 plate, 10 high, with a sketch of one point, 'Sketch2', at [12, 5] on the top plane.</summary>
+    private async Task<(string Doc, string Path)> PointedAsync(string name)
+    {
+        string doc = await NewPartAsync(name);
+        await Block(doc, [[-20, -10], [20, 10]], 10);
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "point", At = [12, 5] }]);
+        await Sk.FinishAsync(doc);
+        return (doc, await SaveAsync(doc, name));
+    }
+
+    private async Task<string> InsertedAsync(string asm, string path, double x) =>
+        (await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = path, OriginMm = [x, 0, 0], Fixed = true })).Component.Name;
+
+    private static string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o, o.GetType(), new System.Text.Json.JsonSerializerOptions
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    });
+
+    private static string Said(ToolResult r) => string.Join(" | ", r.Warnings ?? []);
+
+    /// <summary>model_review's issues on external references, "severity where: message".</summary>
+    private async Task<List<string>> LostAsync(string doc) =>
+        [.. (await new ReviewService(S).ReviewAsync(doc)).Issues.Where(i => i.Kind == "external_reference").Select(i => $"{i.Severity} {i.Where}: {i.Message}")];
+
+    [Fact]
+    public async Task A_sketch_on_another_component_s_point_names_it_and_whether_it_still_follows_it()
+    {
+        // S185 (a): it read "fully", with nothing of the point it hangs on.
+        var fm = new FeatureManagementService(S);
+        var plate = await PointedAsync("td_x_plate");
+        var cover = await PointedAsync("td_x_cover");
+        string asm = await AssemblyAsync("td_x_asm");
+        string np = await InsertedAsync(asm, plate.Path, 60), nc = await InsertedAsync(asm, cover.Path, 0);
+        string sk = await TestHooks.SketchOnPointInContextAsync(S, asm, nc, np, "Sketch1");
+        async Task<string> InfoAsync()
+        {
+            var info = await new SketchEditService(S).InfoAsync(cover.Doc, sk);
+            string refs = Json(info), feature = Json(await fm.InfoAsync(cover.Doc, sk));
+            Assert.Contains("ExternalReferences", refs);
+            string list = refs[refs.IndexOf("\"ExternalReferences\"", StringComparison.Ordinal)..];
+            list = list[..(list.IndexOf(']') + 1)];
+            Assert.Contains(list, feature); // the same from feature_info
+            return $"{info.Constrained} {list}";
+        }
+        string made = await InfoAsync();
+        Assert.StartsWith("fully", made);
+        Assert.Contains($"\"Entity\":\"Point1@Sketch1\",\"UsedAs\":\"Point\",\"Component\":\"{np}\",\"Assembly\":\"td_x_asm_{_tag}.SLDASM\",\"Status\":\"in_context\"}}", made);
+        Assert.Empty(await LostAsync(cover.Doc));
+
+        await TestHooks.UpdateExternalReferencesAsync(S, cover.Doc, 2, sk);
+        Assert.Contains("\"Status\":\"locked\"}", await InfoAsync());
+        await TestHooks.UpdateExternalReferencesAsync(S, cover.Doc, 3, sk);
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = np, Suppressed = true });
+        Assert.Contains($"\"Status\":\"out_of_context\",\"Note\":\"'{np}' is suppressed in", await InfoAsync());
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = np, Suppressed = false });
+        Assert.Contains("\"Status\":\"in_context\"}", await InfoAsync());
+
+        // What has no external reference stays as it was: no field, no issue, nothing among the checks.
+        Assert.DoesNotContain("External", Json(await new SketchEditService(S).InfoAsync(cover.Doc, "Sketch1")));
+        Assert.DoesNotContain("External", Json(await fm.InfoAsync(cover.Doc, "Boss-Extrude1")));
+        Assert.DoesNotContain("external", Json(await new ReviewService(S).ReviewAsync(plate.Doc)), StringComparison.OrdinalIgnoreCase);
+
+        // Its assembly closed, the status can't tell more: said, and no issue of the review.
+        await Docs.SaveAsync(cover.Doc, "inPlace", null, false);
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        Assert.Contains($"\"Status\":\"out_of_context\",\"Note\":\"'td_x_asm_{_tag}.SLDASM' is not open\"", await InfoAsync());
+        Assert.Empty(await LostAsync(cover.Doc));
+        Assert.Contains((await new ReviewService(S).ReviewAsync(cover.Doc)).Checked, c => c.StartsWith("1 external reference(s): 1 out of context (", StringComparison.Ordinal));
+
+        await TestHooks.UpdateExternalReferencesAsync(S, cover.Doc, 1, sk);
+        Assert.Contains("\"Status\":\"broken\"}", await InfoAsync());
+        Assert.StartsWith($"info {sk}: ", Assert.Single(await LostAsync(cover.Doc)));
+    }
+
+    [Fact]
+    public async Task Feature_delete_of_a_component_names_the_sketch_of_another_part_that_hangs_on_it()
+    {
+        // S185 (c): the dry run listed the mates and in-context holders, not the part whose sketch the delete breaks.
+        var fm = new FeatureManagementService(S);
+        var plate = await PointedAsync("td_y_plate");
+        var cover = await PointedAsync("td_y_cover");
+        string asm = await AssemblyAsync("td_y_asm");
+        string np = await InsertedAsync(asm, plate.Path, 60), other = await InsertedAsync(asm, plate.Path, 120), nc = await InsertedAsync(asm, cover.Path, 0);
+        string sk = await TestHooks.SketchOnPointInContextAsync(S, asm, nc, np, "Sketch2");
+        string held = $"{nc}: {sk} (Point1@Sketch2 of '{np}')";
+
+        var free = await fm.DeleteAsync(asm, [other], dryRun: true); // the other instance of the same part: nothing hangs on it
+        Assert.True(!Said(free).Contains("refer") && !Json(free).Contains("ReferencedBy"), Json(free));
+        var dry = await fm.DeleteAsync(asm, [np], dryRun: true);
+        Assert.True(Said(dry).Contains(held) && Said(dry).Contains("would lose it"), $"the dry run: '{Said(dry)}'");
+        Assert.Contains("ReferencedBy", Json(dry));
+        Assert.Empty(await LostAsync(asm)); // the dry run changed nothing
+
+        var real = await fm.DeleteAsync(asm, [np]);
+        Assert.True(Said(real).Contains(held) && Said(real).Contains("have lost it"), $"the delete: '{Said(real)}'");
+        string inPart = Assert.Single(await LostAsync(cover.Doc)), inAsm = Assert.Single(await LostAsync(asm));
+        Assert.StartsWith($"warning {sk}: ", inPart);
+        Assert.StartsWith($"warning {nc}: {sk}: ", inAsm);
+        Assert.All(new[] { inPart, inAsm }, m => Assert.Contains($"'{np}' is no longer in 'td_y_asm_{_tag}.SLDASM'", m));
+
+        // S304: nothing read of the component outlives it, so the undo brings it back, and the reference with it.
+        await fm.UndoAsync(asm);
+        await fm.RebuildAsync(asm, force: true);
+        Assert.Empty(await LostAsync(asm));
+        Assert.Contains("in_context", Json(await fm.InfoAsync(cover.Doc, sk)));
+    }
+
+    [Fact]
+    public async Task Feature_delete_names_references_across_the_levels_of_the_open_assemblies()
+    {
+        // S185 (c): a part in a subassembly hangs on a part of the top assembly, and one of the top on it.
+        var fm = new FeatureManagementService(S);
+        var plate = await PointedAsync("td_z_plate");
+        var cover = await PointedAsync("td_z_cover");
+        var lid = await PointedAsync("td_z_lid");
+        string sub = await AssemblyAsync("td_z_sub"), subPath = Path.Combine(_dir, $"td_z_sub_{_tag}.sldasm");
+        string inSub = await InsertedAsync(sub, cover.Path, 0);
+        await Docs.SaveAsync(sub, "inPlace", null, false);
+        string asm = await AssemblyAsync("td_z_asm");
+        string np = await InsertedAsync(asm, plate.Path, 60), ns = await InsertedAsync(asm, subPath, 0), nl = await InsertedAsync(asm, lid.Path, 120);
+        string up = await TestHooks.SketchOnPointInContextAsync(S, asm, $"{ns}/{inSub}", np, "Sketch2");
+        string down = await TestHooks.SketchOnPointInContextAsync(S, asm, nl, $"{ns}/{inSub}", "Sketch2");
+        async Task<string> DryAsync(string doc, string name, bool children = false) => Said(await fm.DeleteAsync(doc, [name], deleteChildren: children, dryRun: true));
+
+        string onPlate = $"{ns}/{inSub}: {up} (Point1@Sketch2 of '{np}')", onCover = $"{nl}: {down} (Point1@Sketch2 of '{ns}/{inSub}')";
+        string top = await DryAsync(asm, np);
+        Assert.True(top.Contains(onPlate) && !top.Contains(onCover), $"the top's plate: '{top}'");
+        // The subassembly goes with the part that hangs on the plate: only the lid is left without.
+        string whole = await DryAsync(asm, ns, children: true);
+        Assert.True(whole.Contains(onCover) && !whole.Contains(onPlate), $"the subassembly: '{whole}'");
+        // From inside it, and in the part itself: the references are listed by the top assembly alone.
+        string inner = await DryAsync(sub, inSub, children: true);
+        Assert.True(inner.Contains(onCover), $"in the subassembly: '{inner}'");
+        string sketch = await DryAsync(plate.Doc, "Sketch2");
+        Assert.True(sketch.Contains(onPlate), $"in the part: '{sketch}'");
+        Assert.Equal("", await DryAsync(lid.Doc, "Sketch2"));
+        await fm.DeleteAsync(plate.Doc, ["Sketch2"]);
+        await fm.RebuildAsync(asm, force: true);
+        string lost = Assert.Single(await LostAsync(asm));
+        Assert.StartsWith($"warning {ns}/{inSub}: {up}: ", lost);
+        Assert.Contains($"'{np}' no longer has it", lost);
     }
 
     // ------------------------------------------------------------------ closing what the server's own call loaded (S230)

@@ -14,7 +14,8 @@ public sealed class ReviewIssue
     /// <summary>error | warning | info.</summary>
     public required string Severity { get; init; }
     /// <summary>rebuild_error | rebuild_warning | sketch_over_defined | sketch_under_defined | sketch_contour | sketch_gained_segments |
-    /// suppressed | rolled_back | flat_pattern | no_material | geometry | needs_rebuild | component_missing | component_other_file | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
+    /// suppressed | rolled_back | flat_pattern | no_material | geometry | needs_rebuild | component_missing | component_other_file | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies |
+    /// external_reference (S185: lost, a warning, or broken on purpose, an info; by the feature that holds it).</summary>
     public required string Kind { get; init; }
     public required string Where { get; init; }
     public required string Message { get; init; }
@@ -120,6 +121,21 @@ public sealed class ReviewService(SwSession session)
                     e.Component ?? e.Feature, e.Type == "Reference" ? $"{e.Type}: {e.Error}" : $"'{e.Feature}' ({e.Type}): {e.Error}{(e.Contour is null ? "" : $" ({e.Contour})")}");
             checkedList.Add($"{features} feature(s), {sketches} sketch(es)");
             foreach (var flat in flats) checkedList.Add($"flat pattern '{flat}' builds (the part is flattened)");
+
+            if (ExternalReferences.Of(d) is { Count: > 0 } rows) // S185
+            {
+                var refs = ExternalReferences.Describe(ctx, rows, assembly);
+                foreach (var r in refs)
+                {
+                    string where = r.HeldBy ?? r.Feature, what = ExternalReferenceText.Describe(r);
+                    if (r.Status == "dangling")
+                        Add("warning", "external_reference", where, $"its reference to {what} is lost{(r.Note is null ? "" : $": {r.Note}")}; tie it to its own part, " +
+                            "or bring back what it refers to");
+                    else if (r.Status == "broken")
+                        Add("info", "external_reference", where, $"its reference to {what} was broken on purpose: it follows it no longer");
+                }
+                checkedList.Add(ExternalReferenceText.Counted(refs));
+            }
 
             if (FeatureManagementService.BelowBar(d) is { Count: > 0 } below) // S214 (c)
                 Add("warning", "rolled_back", below[0], RunReadback.BarIssue(below, !assembly));

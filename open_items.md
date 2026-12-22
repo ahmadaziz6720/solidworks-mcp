@@ -1595,8 +1595,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S230: committed (a vba_run whose document closed during the run returns its lines and result with docClosed, what closed and that the session has no target; a file the run closed and reopened keeps its handle and access; doc_close closes a document a call of the server's loaded and SOLIDWORKS left open, a derived part's source or a subassembly given a window, unless the user has it in a window or changed it, a dirty one with a copy kept, and names what stays open; gaps: forgotten at a server restart, a close by hand while a run waits counts as the run's; a close of the user's own documents left to the owner; doc_close's description changed, docs/tools.md updated; default model, 340k tokens, 27.5 min, 63 calls; 62800a7)
 - [x] S214: committed (after a run the document is read back: a rollback bar left in the tree is named, by model_review too, and a document that gives no units or equation manager is named broken, a close without saving and a reopen before the restart; sw_status has macroEngine, a macro suspended in the engine told to every server, no macro run for it; the plan's premise on enum names was false, a macro reads swconst's and swcommands' right, so only names the macro finds empty are warned of, with the number; a failed or refused run says what it had added; five of the seven live tests not run on the old code; S309 filed; no tool description changed; default model, 303k tokens, 36.5 min, 83 calls; 4918c4c)
 - [x] S309: committed (a task dialog's buttons all have the control id 0, so Cancel and Don't Save sent by id acted as Save all; such a button, or one that shares its id, is clicked through its own window, the others as before; an answer that can't be told is refused with the buttons named, confirm goes by the caption really pressed, No needs it too where the text can't be read, next names the dialog that follows; a rule's refused answer ends the call with DIALOG_BLOCKING; gap: Yes never asks for confirm; two of the four live tests not run on the old code, the AP242 question left to the group's run; dialog_respond's descriptions changed, docs/tools.md updated; default model, 216k tokens and 16.5 min to its first report, 49 calls; ca9458b)
-- [x] S227, S242 and S216: committed (a refused batch of a part is put back, tried row by row for at most 20 s and put back again: the rows that hold, their order and those refused alone named; sqrt, a decimal with deg and rad get the form SOLIDWORKS takes, never S92's hint; a row above that reads the variable is named, though its refusal was not reproduced; the bare-number warning once a call and only for what stands for a length, a whole number alone on a new global no longer; a rollback checks faces and centre of mass too; S92's hint held by unit test only; equation_set's description changed, docs/tools.md updated; default model, 307k tokens, 29 min, 61 calls)
-- [ ] S185 (a) and (c): committed
+- [x] S227, S242 and S216: committed (a refused batch of a part is put back, tried row by row for at most 20 s and put back again: the rows that hold, their order and those refused alone named; sqrt, a decimal with deg and rad get the form SOLIDWORKS takes, never S92's hint; a row above that reads the variable is named, though its refusal was not reproduced; the bare-number warning once a call and only for what stands for a length, a whole number alone on a new global no longer; a rollback checks faces and centre of mass too; S92's hint held by unit test only; equation_set's description changed, docs/tools.md updated; default model, 307k tokens, 29 min, 61 calls; 988f0c8)
+- [x] S185 (a) and (c): committed (S310: sketch_info and feature_info list a feature's external references with their status, model_review warns of a lost one by the feature that holds it, also where SOLIDWORKS reads no error, feature_delete names dry and real the features of other parts that refer to what goes; asm_part_new had the status names wrong, fixed; 60 components: 3 to 8 ms with none, 300 ms for a dry run with five, was 85; gaps: a face or edge is only named so, a non-English UI names no component, a closed assembly not looked at; a lead for (b) written into S185, UpdateExternalFileReferences locks and unlocks; three descriptions changed, docs/tools.md updated; default model, 323k tokens, 42.5 min, 82 calls)
 - [ ] S256: probed
 - [ ] S241: committed
 - [ ] S298: committed
@@ -3712,29 +3712,23 @@ Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8: a pr
 
 Sorted out of the entries of 2026-12-03 ("an assembly with in-context virtual parts
 re-mated", point 2; "two printed parts edited (Hole Wizard", point 2; "an assembly's lost mate
-remade", points 1 and 3), build `20261130-090728`; bears on S154. (a) A part sketch related to a sketch
-point of another component read `fully` with nothing of the external entity; `model_review`
-gave `swFeatureErrorUnknown` on the part and `swSketchErrorExtRefFail` on the assembly's
-`MateGroup`; only `vba_run` `Feature.ListExternalFileReferences2` named it (`SketchEntity of
-<component><1>`, status 4). (b) No tool lists a component's external references with their
-status, or locks them: `vba_run` `ModelDoc2.LockAllExternalReferences()` returned `False` on
+remade", points 1 and 3), build `20261130-090728`; bears on S154. (a) and (c) moved to S310.
+(b) No tool lists a component's external references with their
+status (S310 lists a feature's and a sketch's), or locks them: `vba_run` `ModelDoc2.LockAllExternalReferences()` returned `False` on
 the virtual part, on the assembly and after `ActivateDoc3` of the part;
 `ListExternalFileReferences2` with nine Variants gave "13: Type mismatch";
 `ListExternalFileReferencesCount` worked. The owner locked them by hand, after which the same
-move left the part unchanged (S183 (a)). (c) `feature_delete {dryRun:true}` on components
-listed their mates and in-context holders, not a part elsewhere in the assembly holding an
-in-context reference into one of them; the delete left that part's sketch reference broken.
+move left the part unchanged (S183 (a)).
 (d) A mirror deleted and remade in a part broke a mate an open assembly held on a face of the
 old instance (error 51, mate not satisfied at the parent's forced rebuild); neither result said
 the deleted feature's faces might be referenced from outside. A later remake of the same kind
 re-resolved with no error.
 
-Proposed by the sessions: `sketch_info` and `feature_info` name a feature's external
-references (component, entity, in context, out of context or broken), and `model_review` lists
-a broken one by the feature that holds it; a lock and unlock of a part's external references;
-the dry run names parts with references into what it deletes; a delete in a part an open
-assembly mates names those mates. Local. Not decided.
+Proposed by the sessions: a lock and unlock of a part's external references; a delete in a part
+an open assembly mates names those mates. Local. Not decided.
 Decided 2026-12-05 by the owner: (a) and (c) taken into the run of 2026-11-27, group 8, (b) a probe there; (d) left out (`## Run 2026-11-27`). Decided 2026-12-05 in the plan, not the owner: the lock as `asm_component_set {lockExternalRefs}`, because external references are a part's context in an assembly and that tool already sets a component's state.
+(a) and (c) done in the run of 2026-11-27, group 9, split out as S310 (Waiting). For (b), met there: `IFeature.UpdateExternalFileReferences`
+with 2 and 3 locked a sketch's reference and unlocked it, status 1 and 3; it returns nothing. The one of the document's extension was not tried.
 
 ### S186 - No tool saves a virtual component to a file of its own - OPEN 2026-12-05
 
@@ -6001,4 +5995,55 @@ decimal (`25.5`) is, and so is a whole number on a global that was a length befo
 Known gap: a bare number that multiplies, meant as a length (`60 * "k"`), is not told, as before.
 Decided 2026-12-23 by the run, not the owner: a number added to or compared with a known length warns inside a function too (`abs("W" - 5)`), and so does a bare angle in
 a document in radians, because both are read as something else than meant.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S310 - S185 (a) and (c): a sketch in context of another component reads `fully` with nothing of what it hangs on, and a delete is blind to it - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+S185 (a) and (c), split out of S185 (which stays Open for (b) and (d)) in the run of 2026-11-27, group 9. Sorted out of the entries of
+2026-12-03 ("an assembly with in-context virtual parts re-mated", point 2; "an assembly's lost mate remade", points 1 and 3), build
+`20261130-090728`; bears on S154. (a) A part sketch related to a sketch point of another component read `fully` with nothing of the
+external entity; `model_review` gave `swFeatureErrorUnknown` on the part and `swSketchErrorExtRefFail` on the assembly's `MateGroup`;
+only `vba_run` `Feature.ListExternalFileReferences2` named it (`SketchEntity of <component><1>`, status 4). (c) `feature_delete
+{dryRun:true}` on components listed their mates and in-context holders, not a part elsewhere in the assembly holding an in-context
+reference into one of them; the delete left that part's sketch reference broken.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27.
+
+Cause, probed 2026-12-23 on 2023 SP3: nothing read the references. Through the typed interop `ListExternalFileReferences2` of `IFeature`
+and of `IModelDocExtension` both work, with the same rows. The statuses are those of `swExternalReferenceStatus_e` (0 broken, 1 locked,
+3 in context, 4 out of context, 5 dangling), but 4 stands for three things: the assembly not open, the component suppressed, and the
+component deleted. 5 is a sketch deleted in a component that is still there. An extrude up to a face of a deleted component carried no
+error at all, only status 4. An assembly lists the references its components hold at every level in one call. `asm_part_new` had its
+own names for the numbers, all wrong: a sound reference read "(broken)".
+Fix: `sketch_info` and `feature_info` give `externalReferences` (entity, component, the assembly or a derived part's file, status, and a
+`note` with why it is dangling or out of context; equal ones once, with a `count`). With the assembly open, a 4 whose component is gone
+is told as `dangling`. `model_review` has `external_reference`: a warning for a dangling one, by the feature that holds it (in an
+assembly by the component and the feature), an info for one broken on purpose; the rest is counted in `checked`. `feature_delete` gives
+`referencedBy` and a warning, in the dry run and after the real delete: the features of parts that stay that refer to a component that
+goes, or to a sketch that goes, read from every open assembly that holds the document, so a delete in a subassembly or in the part
+itself is told too. A result with no external reference is as it was. `asm_part_new` names the statuses right.
+Cost, 60 components of 10 parts: 3 to 8 ms with no reference in the assembly, 15 to 25 ms with five, as the assembly's own list is read,
+not each part's (a count in each part is about 40 ms, and finding the parts about 240 ms); the dry run 85 ms without references and 300 ms
+with five of them to the component, the real delete 0.7 s and 1.0 s.
+Tests before (live, new, `TopDownLiveTests`): `A_sketch_on_another_component_s_point_names_it_and_whether_it_still_follows_it`: "Not found:
+"ExternalReferences""; `Feature_delete_of_a_component_names_the_sketch_of_another_part_that_hangs_on_it`: "the dry run: ''";
+`Feature_delete_names_references_across_the_levels_of_the_open_assemblies`: "the top's plate: ''"; the first assertion of
+`An_in_context_cover_is_the_faces_outline_extruded_and_follows_the_face_when_the_box_grows`, made stricter: "Edge of <component><1> (broken)".
+After that run the first test was moved to an absorbed sketch's point, and the hook's circle drawn without snapping.
+Tests after: these 4/4 and `A_part_an_in_context_feature_reshapes_when_another_component_moves_is_named`; `FeatureManagementLiveTests`
+`Feature_*` 16/16 and `Undo_*` with `AssemblyLiveTests`' delete, undo and review tests 13/13; the review tests of `SketchEditLiveTests`,
+`ReferenceLiveTests` and `BodySheetMetalLiveTests` and two of `TopDownLiveTests` 7/7; `SketchEditLiveTests`' `sketch_info` tests and two on
+relations 6/6; `ContractTests.Tool_catalog_follows_the_conventions`; unit tests 732/732 (`ExternalReferenceTextTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.7 KB).
+Changed: the descriptions of `sketch_info`, `feature_info` and `feature_delete`, paid for by trimming the first and the last, `docs/tools.md` with them.
+`docs/solidworks-api-notes.md` gains the statuses as observed.
+Made stricter: `model_review` warns of a reference whose component is gone where the feature reads no error.
+Known gaps: SOLIDWORKS names a face or an edge only as "Face" or "Edge", so a delete of a feature in a part is told only for its sketches,
+not for a face another part refers to (S185 (d) is near it); an assembly's plane was not tried. A reference made in an assembly that is not
+open is not told by a delete. "of" is read as the English SOLIDWORKS writes it: in another UI language the entity stays whole, its
+component unnamed, and a delete tells nothing. Which numbers a lightweight component gives was not probed.
+Decided 2026-12-23 by the run, not the owner: `dangling` for SOLIDWORKS' 4 too once the component is gone from its open assembly, because
+"out of context" would say that opening the assembly brings it back.
+Decided 2026-12-23 by the run, not the owner: a reference broken on purpose is an info in `model_review`, not a warning, because the user
+asked SOLIDWORKS to cut it and the model is sound; one out of context only because its assembly is closed is no issue, only counted.
+Decided 2026-12-23 by the run, not the owner: a locked or broken reference is not named by a delete, because it follows nothing.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

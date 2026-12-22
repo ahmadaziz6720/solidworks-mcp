@@ -88,6 +88,8 @@ public sealed class FeatureInfoResult : ToolResult
     public int? FaceCount { get; init; }
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
     public FeatureDefinition? Definition { get; init; }
+    /// <summary>S185: what it holds of another component or file, and whether it still follows it; none: left out.</summary>
+    public IReadOnlyList<ExternalReferenceInfo>? ExternalReferences { get; init; }
 }
 
 /// <summary>A feature that a delete removed (or, for a dry run, would remove).</summary>
@@ -113,6 +115,11 @@ public sealed class FeatureDeleteResult : ToolResult
     public bool? EquationsDeleted { get; init; }
     /// <summary>S215: with deleteEquations, the equations on the features listed as going that are still in the document.</summary>
     public IReadOnlyList<string>? KeptEquations { get; init; }
+    /// <summary>
+    /// S185: the references of parts that stay, in the open assemblies, into what goes, e.g. "cover-1: Sketch3 (Point1@Sketch2 of
+    /// 'plate-1')": they no longer follow it.
+    /// </summary>
+    public IReadOnlyList<string>? ReferencedBy { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
     public ModelState? Model { get; init; }
 }
@@ -319,6 +326,8 @@ public sealed partial class FeatureManagementService(SwSession session)
                 FaceCount = faces > 0 ? faces : null,
                 Dimensions = dims.Count == 0 ? null : dims,
                 Definition = ReadDefinition(f),
+                ExternalReferences = ExternalReferences.Of(f) is { Count: > 0 } refs
+                    ? ExternalReferences.Describe(ctx, refs, d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY) : null,
             };
         }, RunOptions.Read(doc), ct).ConfigureAwait(false);
     }
@@ -522,6 +531,8 @@ public sealed partial class FeatureManagementService(SwSession session)
             {
                 if (refusal is not null) ctx.Warn($"The real call would refuse it and change nothing: {refusal.ToAgentText()}");
                 var onPlan = EquationsOn(ctx, d, plan.Select(p => p.Feature.Name).ToList(), deleteEquations, true);
+                var into = ReferencesInto(ctx, d, plan);
+                WarnReferences(ctx, into, dryRun: true);
                 return new FeatureDeleteResult
                 {
                     Doc = ctx.Title(d),
@@ -531,6 +542,7 @@ public sealed partial class FeatureManagementService(SwSession session)
                     KeptAbsorbed = keepAbsorbed.Count > 0 ? keepAbsorbed.Select(x => x.Feature.Name).ToList() : null,
                     Equations = onPlan.Count > 0 ? onPlan.Select(e => e.Text).ToList() : null,
                     EquationsDeleted = deleteEquations && onPlan.Count > 0 ? true : null,
+                    ReferencedBy = into.Count > 0 ? into.Select(h => h.Text).ToList() : null,
                 };
             }
             if (refusal is not null) throw refusal;
@@ -543,6 +555,7 @@ public sealed partial class FeatureManagementService(SwSession session)
             foreach (var p in plan.Concat(keepAbsorbed)) offTree |= known.TryAdd(p.Id, (SafeName(p.Feature), SafeType(p.Feature)));
             var owners = SubFeatureOwners(d);
             var errorsBefore = ErrorMap(d);
+            var held = ReferencesInto(ctx, d, plan); // texts only: no object of what goes is kept (S304)
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
             // S304: the dimensions looked up so far (each equation's, at the start of the write) are released before they go.
@@ -617,6 +630,8 @@ public sealed partial class FeatureManagementService(SwSession session)
                 ? EquationBindings.OnFeatures(PropertiesService.ReadEquations(em), known.Where(kv => gone.Contains(kv.Key) || reasons.ContainsKey(kv.Key)).Select(kv => kv.Value.Name))
                 : [];
             WarnNewErrors(ctx, d, errorsBefore);
+            held.RemoveAll(h => !removed.Any(x => x.Name == h.Cause));
+            WarnReferences(ctx, held, dryRun: false);
             var entry = ctx.DocEntry;
             if (entry.LastSketch is { } last && removed.Any(x => x.Name == last)) entry.LastSketch = null;
             var kept = keepAbsorbed.Where(a => !gone.Contains(a.Id)).Select(a => known[a.Id].Name).ToList();
@@ -629,10 +644,24 @@ public sealed partial class FeatureManagementService(SwSession session)
                 Equations = onRemoved.Count > 0 ? onRemoved.Select(e => e.Text).ToList() : null,
                 EquationsDeleted = deleteEquations && onRemoved.Count > 0 ? !onRemoved.Any(e => keptEquations.Any(k => EquationText.SameLhs(k.Lhs, e.Lhs))) : null,
                 KeptEquations = keptEquations.Count > 0 ? keptEquations.Select(e => e.Text).ToList() : null,
+                ReferencedBy = held.Count > 0 ? held.Select(h => h.Text).ToList() : null,
                 VolumeDeltaMm3 = part ? Units.Mm3(after.Volume - before.Volume) : null,
                 Model = part ? after.ToState() : null,
             };
         }, options, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>S185: the references of parts that stay, in the open assemblies, into what <paramref name="plan"/> takes out.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static List<ExternalReferences.Hit> ReferencesInto(SwContext ctx, IModelDoc2 d, IReadOnlyList<Planned> plan) =>
+        ExternalReferences.Into(ctx, d, plan.Select(p => (SafeName(p.Feature), SafeType(p.Feature) == "Reference")).ToList());
+
+    private static void WarnReferences(SwContext ctx, IReadOnlyList<ExternalReferences.Hit> held, bool dryRun)
+    {
+        if (held.Count == 0) return;
+        ctx.Warn($"{held.Count} feature(s) of parts that stay {(dryRun ? "refer to what would go and would lose it" : "referred to what went and have lost it")}: {string.Join("; ", held.Take(6).Select(h => h.Text))}" +
+                 $"{(held.Count > 6 ? $"; and {held.Count - 6} more" : "")}. " +
+                 (dryRun ? "Tie them to their own part first to keep them." : "Tie them to their own part, or doc_undo; model_review lists them."));
     }
 
     /// <summary>

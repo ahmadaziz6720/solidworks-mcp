@@ -124,6 +124,26 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   rebuild move it. A forced rebuild of an assembly marks its parts changed and moves their stamps; an insert, a mate and a
   plain rebuild do not. The file of a loaded document, window or not, cannot be replaced on disk (VERIFIED 2026-12-23 on
   2023 SP3, S306).
+- **External references** (VERIFIED 2026-12-23, 2023 SP3, S185): `ListExternalFileReferences2` of `IFeature` and of
+  `IModelDocExtension`, its out parameters as `object`, gives parallel arrays: the assembly it was made in (a derived part: its source),
+  the component's file, the feature (`Sketch1  of  Boss-Extrude1` for an absorbed sketch, two spaces each side), the kind, the status, the entity
+  (`Point1@Sketch2 of sub<1>/plate<1>`, a face or edge only `Face of plate<1>`) and the component that holds it. The status, as
+  `swExternalReferenceStatus_e` names it and as observed:
+
+  | Status | Observed |
+  |---|---|
+  | 0 broken | after `IFeature.UpdateExternalFileReferences` with 1 (break all): the geometry stays, no error |
+  | 1 locked | after the same with 2 (lock all); 3 (unlock all) gives 3 again |
+  | 3 in context | its assembly is open and the component there |
+  | 4 out of context | its assembly is not open, or the component is suppressed, **or deleted**; the entity is then only `SketchEntity` or `Face`, its file empty |
+  | 5 dangling | the component is there, the entity (a sketch) deleted in it; or a sketch of the assembly itself deleted |
+
+  Not seen: 2. A deleted component leaves error 1 as a warning on the sketch and 51 on the component, but none on an extrude up to its face. A
+  derived part lists its body twice, 3 and 4. An assembly's `IModelDocExtension` lists what its components at every level hold, in 4 to 8 ms for
+  60 components; a subassembly lists those made in its parent too. The order of the rows changes between calls.
+- **A sketch edited in the assembly** (`EditPart2`): `ISketchPoint.Select4` and `ISketchSegment.Select4` of its own entities return true and select
+  nothing; `SelectByID2("Point2@Sketch3@part-1@asm", "SKETCHPOINT", ...)` selects, and another component's point goes by `IComponent2.GetCorresponding`
+  and `Select4` (VERIFIED 2026-12-23, 2023 SP3).
 - **What a delete leaves.** `DeleteSelection2(3)` of a boss and a cut in it leaves the cut's sketch when that is no child of the boss.
 - **Two Sheet-Metal features.** With an edge flange added, `IFeatureManager.GetFeatures(false)` gives another `SheetMetal` feature
   (name, id) in place of the one the tree walk (`FirstFeature`, `GetNextFeature`) and `FeatureByName` give.

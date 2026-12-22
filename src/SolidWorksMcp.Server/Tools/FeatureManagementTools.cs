@@ -16,7 +16,7 @@ public sealed class FeatureManagementTools(SwSession session)
     private readonly FeatureManagementService _svc = new(session);
 
     [McpServerTool(Name = "feature_info", Title = "Feature details", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Feature details: type, rebuild error, suppressed/rolled back, parents, children, absorbed sketches, dimensions, and the " +
+    [Description("Feature details: type, rebuild error, suppressed/rolled back, parents, children, absorbed sketches, external references, dimensions, the " +
                  "definition of extrudes (end condition, depth, draft), revolves, fillets (radius, edges), chamfers, shells, Hole Wizard " +
                  "holes (standard, size, diameter, depth), linear/circular patterns (counts, spacing), helices (startMm).")]
     public async Task<string> FeatureInfo(
@@ -26,8 +26,8 @@ public sealed class FeatureManagementTools(SwSession session)
         ResultJson.Serialize(await _svc.InfoAsync(doc, feature, cancellationToken));
 
     [McpServerTool(Name = "feature_delete", Title = "Delete features", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Deletes features by name. By default only the features themselves: absorbed sketches stay, and the call refuses " +
-                 "(listing them) when other features depend on them. dryRun lists what would go. Verified: the features are gone; " +
+    [Description("Deletes features by name. By default absorbed sketches stay, and the call refuses " +
+                 "(listing them) when other features depend on them. dryRun lists what would go, and other parts' references into it. Verified: they are gone; " +
                  "returns everything removed, the equations on their dimensions and the volume change.")]
     public Task<string> FeatureDelete(
         IProgress<ProgressNotificationValue> progress,

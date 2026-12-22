@@ -260,6 +260,75 @@ internal static class TestHooks
         }, RunOptions.Write(asm));
 
     /// <summary>
+    /// S185: a sketch of <paramref name="component"/> in context of another component: with the part edited in the assembly, a
+    /// circle on its top plane, its centre on the first sketch point of the other's (null: the assembly's) <paramref name="sketch"/> and its diameter
+    /// given, so fully defined. Returns the new sketch's name.
+    /// </summary>
+    public static Task<string> SketchOnPointInContextAsync(SwSession s, string asm, string component, string? other, string sketch) =>
+        s.RunAsync("test_sketch_in_context", ctx =>
+        {
+            var a = ctx.Assembly();
+            var d = (SolidWorks.Interop.sldworks.IModelDoc2)a;
+            var comp = Geometry.EntityResolver.Component(a, component);
+            var to = other is null ? null : Geometry.EntityResolver.Component(a, other);
+            var from = (SolidWorks.Interop.sldworks.ISketch)Geometry.EntityResolver.FeatureByName(to?.AsmModelDoc() ?? d, sketch)!.Specific()!;
+            var point = (to is null ? from.Points()[0] : (object?)to.GetCorresponding(from.Points()[0])) as SolidWorks.Interop.sldworks.ISketchPoint
+                        ?? throw new SwException(ErrorCodes.EntityNotFound, $"No point of '{sketch}' in the assembly.");
+            string top = Geometry.EntityResolver.StandardPlane(comp.AsmModelDoc()!, "top")!.Name;
+            using var prefs = ctx.SystemPrefs();
+            prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
+            prefs.Toggle(SystemPrefIds.InputDimValOnCreate, false);
+            d.ClearSelection2(true);
+            comp.Select4(false, null, false);
+            int info = 0;
+            int edit = a.EditPart2(true, false, ref info);
+            string? name = null;
+            try
+            {
+                if (a.GetEditTargetComponent() is not { } now || now.Name2 != comp.Name2)
+                    throw new SwException(ErrorCodes.FeatureFailed, $"'{component}' is not edited in the assembly (EditPart2 {edit}, {info}).");
+                d.ClearSelection2(true);
+                comp.FeatureByName(top).Select2(false, 0);
+                var sm = d.SketchManager;
+                sm.InsertSketch(true);
+                name = (sm.ActiveSketch as SolidWorks.Interop.sldworks.IFeature)?.Name;
+                sm.AddToDB = true; // no snapping: zoomed out, the centre goes to the origin
+                try { sm.CreateCircleByRadius(0.003, 0.004, 0, 0.002); }
+                finally { sm.AddToDB = false; }
+                // By name: the segment and the point as created select nothing in a sketch edited in the assembly.
+                string id = $"@{name}@{comp.GetSelectByIDString()}";
+                bool centre = false;
+                for (int i = 1; i <= 3 && !centre; i++)
+                    centre = d.Extension.SelectByID2($"Point{i}{id}", "SKETCHPOINT", 0, 0, 0, false, 0, null, 0) &&
+                             (object?)d.Sel().GetSelectedObject6(1, -1) is SolidWorks.Interop.sldworks.ISketchPoint p && Math.Abs(p.X - 0.003) < 1e-9 && Math.Abs(p.Y - 0.004) < 1e-9;
+                if (!centre || !point.Select4(true, null)) throw new SwException(ErrorCodes.FeatureFailed, "The circle's centre and the other's point were not selected.");
+                d.SketchAddConstraints("sgCOINCIDENT");
+                d.ClearSelection2(true);
+                d.Extension.SelectByID2($"Arc1{id}", "SKETCHSEGMENT", 0, 0, 0, false, 0, null, 0);
+                d.AddDimension2(0.02, 0, 0.02);
+                sm.InsertSketch(true);
+            }
+            finally
+            {
+                if (d.SketchManager.ActiveSketch is not null) d.SketchManager.InsertSketch(true);
+                a.EditAssembly();
+                d.ClearSelection2(true);
+            }
+            d.EditRebuild3();
+            return name ?? throw new SwException(ErrorCodes.FeatureFailed, "No sketch opened.");
+        }, RunOptions.Write(asm));
+
+    /// <summary>S185: UpdateExternalFileReferences (swExternalFileReferencesUpdate_e) of a document or, given one, a feature of it.</summary>
+    public static Task<int> UpdateExternalReferencesAsync(SwSession s, string doc, int update, string? feature = null) =>
+        s.RunAsync("test_update_external_references", ctx =>
+        {
+            const int all = (int)swExternalFileReferencesConfig_e.swExternalFileReferencesConfigNone;
+            if (feature is null) ctx.Doc.Extension.UpdateExternalFileReferences(all, "", update);
+            else Geometry.EntityResolver.FeatureByName(ctx.Doc, feature)!.UpdateExternalFileReferences(all, "", update);
+            return update;
+        }, RunOptions.Write(doc));
+
+    /// <summary>
     /// A document toggle (swUserPreferenceToggle_e, e.g. 4 swDisplayAxes): read, and set first when <paramref name="set"/>
     /// is given. Returns the value read after.
     /// </summary>

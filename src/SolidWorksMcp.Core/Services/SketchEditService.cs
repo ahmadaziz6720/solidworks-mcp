@@ -92,6 +92,8 @@ public sealed class SketchInfoResult : ToolResult
     public int? ReferenceCurves { get; init; }
     /// <summary>S154: relations whose model reference is lost (SOLIDWORKS' dangling), e.g. "collinear: Line1, a model edge".</summary>
     public IReadOnlyList<string>? Dangling { get; init; }
+    /// <summary>S185: what it holds of another component or file, and whether it still follows it; none: left out.</summary>
+    public IReadOnlyList<ExternalReferenceInfo>? ExternalReferences { get; init; }
     /// <summary>under | fully | over | dangling (fully but for <see cref="Dangling"/>) | unknown | no_solution | invalid | autosolve_off.</summary>
     public required string Constrained { get; init; }
     public required ContourStatus Contours { get; init; }
@@ -356,6 +358,7 @@ public sealed class SketchEditService(SwSession session)
                 }).ToList(),
                 ReferenceCurves = refCurves == 0 ? null : refCurves,
                 Dangling = dangling.Count == 0 ? null : dangling,
+                ExternalReferences = ExternalReferences.Of(feat) is { Count: > 0 } refs ? ExternalReferences.Describe(ctx, refs) : null,
                 Constrained = SketchRelations.Constrained(ConstrainedName(s.GetConstrainedStatus()), dangling.Count),
                 Contours = SafeContours(s),
                 Dimensions = dims.Count == 0 ? null : dims,
