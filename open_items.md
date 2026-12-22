@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301, S307.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1583,8 +1583,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S304: probed (the server's own fault: dimension objects it had looked up before a delete, an equation's or feature_info's, released after it, made the undo bring back freed memory, the user's Ctrl+Z too; feature_delete releases them right before it deletes; no refusal, no warning; S215's put-back covered by the same; gap: the server's other deletes, the rollback of a failed feature among them, do not release first; no tool description changed; default model, 250k tokens, 20.5 min, 49 calls; 01b0b89)
 - [x] S187 (a) and (b): committed (S305: SOLIDWORKS lists an import's parts only once a component is asked for its document, so they read foreign; doc_open claims them, by the document and not its path, and leaves foreign what was open or on disk before; doc_save writes those not on disk yet; two faults that wrote over a user's file fixed: a save over a file put at an import's path since, and asm_insert of a part's STEP over an existing <step>.SLDPRT, both refused now; asm_insert of an assembly STEP, which never worked, refused with the reason, S5's line corrected; gap: after a server restart the parts of a reopened assembly are foreign again; M0's test of 36 documents left to the group's run; no tool description changed; default model, 345k tokens, 31 min, 64 calls; 7adb0fb)
 - [x] S187 (f): committed (S306: a part with no window that the server's assembly loads is the server's when the server owned or wrote its file and the file is as it left it; doc_close {discard} closes an adopted document the user has no window of when all its unsaved changes are the server's, a copy to the backup folder first, else refused with the reason; S62 (d)'s claim asks the file's state too; gaps: a property or colour set by hand over the server's unsaved change is only in the copy, after a server restart such a discard is refused; S307 filed; doc_close's and doc_activate's descriptions and the guide changed, docs/tools.md updated; default model, 272k tokens, 28 min, 49 calls; 47810e1)
-- [x] S187 (c) to (e): committed (S187 whole: doc_save {all} saves every unsaved document the server owns and {references} the target and what it references, parts first, then assemblies from the innermost, then drawings, the flags read once at the end; foreign, read-only, never saved and adopted ones skipped and listed with why; a failed save named, the rest go on; doc_close counts what closed along as saved, unchanged or not saved; doc_save's and doc_close's descriptions changed, doc_new, doc_list, doc_activate and doc_pack trimmed to pay, docs/tools.md updated; default model, 314k tokens, 29.5 min, 66 calls)
-- [ ] S307: committed
+- [x] S187 (c) to (e): committed (S187 whole: doc_save {all} saves every unsaved document the server owns and {references} the target and what it references, parts first, then assemblies from the innermost, then drawings, the flags read once at the end; foreign, read-only, never saved and adopted ones skipped and listed with why; a failed save named, the rest go on; doc_close counts what closed along as saved, unchanged or not saved; doc_save's and doc_close's descriptions changed, doc_new, doc_list, doc_activate and doc_pack trimmed to pay, docs/tools.md updated; default model, 314k tokens, 29.5 min, 66 calls; 14760af)
+- [x] S307: committed (overwrite:true backs up a file changed since the server wrote it, and asm_insert refuses it as a STEP's part; a save by the server marks again the files it wrote before and rewrites, so its own overwrites make no needless backup; gap: a change by another program during a server save counts as the server's; doc_save's, doc_pack's, model_export's and model_export_all's descriptions changed, docs/tools.md and README.md updated; Sonnet, 152k tokens, 11.5 min, 30 calls)
 - [ ] S211: committed
 - [ ] S250: committed
 - [ ] S137: committed
@@ -4487,16 +4487,6 @@ server may not change, and an owned one gets `doc_rebuild` alone.
 Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
 now: the clause in both).
 
-### S307 - `overwrite:true` and `asm_insert` of a STEP go over a file the server wrote that the user changed since, with no backup - OPEN 2026-12-23
-
-Left by S305 and S306. A file this server wrote in the session is overwritten by `overwrite:true` with no backup, and `asm_insert` of a
-part's STEP writes over a `<step>.SLDPRT` it wrote, whether or not someone changed or replaced the file since: the user's work in it is lost
-with no word. Read in the code (`PathPolicy.ForWrite` and `InsertStep` ask only whether the server wrote the file), not met in a session.
-S306's `PathPolicy.IsAsWritten` (size and write time as the server left them) tells it. Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 9, after S187 (c) to (e), Sonnet, because it can lose the user's work, is small
-and uses S306's rule: a file changed since is backed up as any other file, and `asm_insert` refuses it as it does the user's.
-Test to start from: a file the server saved, changed by another program, saved over with `overwrite:true` (fails now: no backup).
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5662,4 +5652,36 @@ Decided 2026-12-23 by the run, not the owner: a part that is owned only by S62 (
 too, because the server did not open that document itself and the file may be the user's; `doc_open` or a `doc_save` of it by name lets it in.
 Decided 2026-12-23 by the run, not the owner: a save that fails does not stop the others, because each writes its own file and stopping leaves
 more unsaved; the call fails only when nothing was saved.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S307 - `overwrite:true` and `asm_insert` of a STEP go over a file the server wrote that the user changed since, with no backup - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Left by S305 and S306. A file this server wrote in the session is overwritten by `overwrite:true` with no backup, and `asm_insert` of a
+part's STEP writes over a `<step>.SLDPRT` it wrote, whether or not someone changed or replaced the file since: the user's work in it is lost
+with no word. Read in the code (`PathPolicy.ForWrite` and `InsertStep` ask only whether the server wrote the file), not met in a session.
+S306's `PathPolicy.IsAsWritten` (size and write time as the server left them) tells it. Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 9, after S187 (c) to (e), Sonnet, because it can lose the user's work, is small
+and uses S306's rule: a file changed since is backed up as any other file, and `asm_insert` refuses it as it does the user's.
+Test to start from: a file the server saved, changed by another program, saved over with `overwrite:true` (fails now: no backup).
+
+Cause: `PathPolicy.ForWrite` and `AssemblyService.InsertStep` asked only whether the server had written the file (`ContainsKey`,
+`WroteThisSession`), and a save in place or of several documents never recorded what it wrote again.
+Fix: both ask `IsAsWritten` (size and write time as the server left them). A file changed since is backed up before `overwrite:true` as any
+other, and `asm_insert` refuses a STEP whose `.SLDPRT` it is ("did not write it, or it was changed since"). So that the server's own later
+writes do not count as changes, `PathPolicy.Saving` is held around `doc_save` (every mode, all and references), `doc_close {save}` and the
+save of a drawing after its export (S139): a file recorded before that changes during it is recorded again; a file never recorded stays
+unrecorded, so a user's file saved in place is still backed up. The other writers record after their own write, as before. The descriptions of
+`doc_save`, `doc_pack`, `model_export` and `model_export_all`, `docs/tools.md` and the README say "unchanged".
+Tests before (live, new, `AssemblyLiveTests`): `A_file_the_server_saved_and_someone_changed_since_is_backed_up_before_overwrite`: "the changed
+file was written over with no backup"; `Insert_of_a_step_whose_part_file_changed_since_the_server_wrote_it_is_refused`: "inserted over a part
+file changed since the server wrote it". `A_part_the_server_saved_again_is_overwritten_with_no_backup` (saved in place; with all the assembly
+references) passed before, as the guard of the false side. Unit: `Overwrite_backs_up_a_written_file_only_when_changed_since`,
+`A_save_refreshes_the_files_written_before_that_it_changes`.
+Tests after: the new live tests 4/4; the live tests of STEP insert, ownership of written files, overwrite, pack, save many, close and the
+export of a drawing 13/13; unit tests 615/615; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB).
+Probed on 2023 SP3 with those tests: a save in place of an assembly, and `doc_close {save}` of it, did not write again its part whose
+dimension had been changed; where SOLIDWORKS does write one during a save of the server's, `Saving` takes it.
+Made stricter: a file the server wrote and someone changed since is backed up, and refused as a STEP's part.
+Known gaps: the mark is size and write time, so a change that keeps both is not seen; a file another program changes while a save of the
+server's runs is taken as the server's.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

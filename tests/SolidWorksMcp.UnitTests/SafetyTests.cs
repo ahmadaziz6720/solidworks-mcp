@@ -42,6 +42,45 @@ public sealed class PathPolicyTests : IDisposable
     }
 
     [Fact]
+    public void Overwrite_backs_up_a_written_file_only_when_changed_since()
+    {
+        string file = Path.Combine(_root, "part.sldprt");
+        File.WriteAllText(file, "server");
+        _p.RecordWritten(file);
+        _p.ForWrite(file, true, out var untouched);
+        Assert.Null(untouched);
+
+        File.WriteAllText(file, "changed by the user");
+        _p.ForWrite(file, true, out var changed);
+        Assert.Equal("changed by the user", File.ReadAllText(changed!));
+
+        File.WriteAllText(file, "written again by the server");
+        _p.RecordWritten(file);
+        _p.ForWrite(file, true, out var again);
+        Assert.Null(again);
+    }
+
+    [Fact]
+    public void A_save_refreshes_the_files_written_before_that_it_changes()
+    {
+        string written = Path.Combine(_root, "written.sldprt"), users = Path.Combine(_root, "users.sldprt");
+        File.WriteAllText(written, "server");
+        File.WriteAllText(users, "user");
+        _p.RecordWritten(written);
+        using (_p.Saving())
+        {
+            File.WriteAllText(written, "saved again");
+            File.WriteAllText(users, "saved in place");
+        }
+        Assert.True(_p.IsAsWritten(written));
+        Assert.False(_p.IsAsWritten(users)); // never written by a path the server chose: still the user's
+
+        File.WriteAllText(written, "changed by the user");
+        using (_p.Saving()) { } // a save that leaves it alone claims nothing
+        Assert.False(_p.IsAsWritten(written));
+    }
+
+    [Fact]
     public void Relative_paths_go_under_the_output_folder()
     {
         string full = _p.ForWrite(@"parts\bracket.step", overwrite: false, out _);

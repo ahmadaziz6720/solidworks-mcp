@@ -1409,6 +1409,65 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(2, (await Asm.ComponentListAsync(asm, false, 100, 0)).Total);
     }
 
+    [Fact]
+    public async Task A_file_the_server_saved_and_someone_changed_since_is_backed_up_before_overwrite()
+    {
+        // S307: overwrite:true went over it with no backup, and the other program's work in it was lost with no word.
+        var cube = await CubeAsync("s307");
+        string file = await CopyOfAsync(cube, "s307copy");
+        File.Copy(await CopyOfAsync(cube, "s307other", users: true), file, overwrite: true);
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(-1));
+        byte[] theirs = Bytes(file);
+        var r = await Docs.SaveAsync(cube.Doc, "copy", file, overwrite: true);
+        Assert.True(r.BackupPath is not null, "the changed file was written over with no backup");
+        Assert.True(theirs.SequenceEqual(Bytes(r.BackupPath!)));
+        Assert.Null((await Docs.SaveAsync(cube.Doc, "copy", file, overwrite: true)).BackupPath); // the server's again
+    }
+
+    [Theory]
+    [InlineData("the part saved in place")]
+    [InlineData("the assembly saved with all it references")]
+    public async Task A_part_the_server_saved_again_is_overwritten_with_no_backup(string how)
+    {
+        // S307, the false side: a later save of the server's writes the part again; it is still the server's file.
+        var part = await CubeAsync("s307a");
+        var other = await CubeAsync("s307b", 30);
+        string asm = await NewAssemblyAsync("s307_asm");
+        try
+        {
+            await InsertAsync(asm, part.Path, [0, 0, 0]);
+            await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"s307_asm_{_tag}.sldasm"), overwrite: false);
+            var at = File.GetLastWriteTimeUtc(part.Path);
+            await DepthAsync(part.Doc, 24);
+            if (how == "the part saved in place") await Docs.SaveAsync(part.Doc, "inPlace", null, overwrite: false);
+            else await Docs.SaveManyAsync(asm, all: false);
+            Assert.NotEqual(at, File.GetLastWriteTimeUtc(part.Path));
+            await Docs.CloseAsync(asm, save: false, discard: true);
+            if (await LoadedAsync(part.Path) is { } left) await Docs.CloseAsync(left.Handle, save: false, discard: true);
+            Assert.Null((await Docs.SaveAsync(other.Doc, "copy", part.Path, overwrite: true)).BackupPath);
+        }
+        finally { await CloseWithPartsAsync(asm, part.Path); }
+    }
+
+    [Fact]
+    public async Task Insert_of_a_step_whose_part_file_changed_since_the_server_wrote_it_is_refused()
+    {
+        // S307: the server wrote "<step>.SLDPRT"; the assembly's save writes it again (still the server's), then someone else does.
+        string step = await StepOfCubeAsync("s307s", Path.Combine(_dir, "vendor"));
+        string file = step + ".SLDPRT";
+        string asm = await NewAssemblyAsync("s307s_asm");
+        await InsertStepAsync(asm, step, [0, 0, 0]);
+        await new PropertiesService(S).PropSetAsync((await LoadedAsync(file))!.Handle, "Note", "s307");
+        await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"s307s_asm_{_tag}.sldasm"), overwrite: false);
+        await InsertStepAsync(asm, step, [50, 0, 0]);
+        File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file).AddSeconds(2));
+        var ex = await Record.ExceptionAsync(() => InsertStepAsync(asm, step, [100, 0, 0]));
+        Assert.True(ex is not null, "inserted over a part file changed since the server wrote it");
+        Assert.Equal(ErrorCodes.IoError, Assert.IsType<SwException>(ex).Code);
+        Assert.Contains(Path.GetFileName(file), ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(2, (await Asm.ComponentListAsync(asm, false, 100, 0)).Total);
+    }
+
     // ------------------------------------------------------------------ ref_plane / ref_axis in an assembly (S59 b)
 
     private static double PlaneDist(RefFrame f, double[] p) => p.Select((v, i) => (v - f.OriginMm[i]) * f.Normal![i]).Sum();

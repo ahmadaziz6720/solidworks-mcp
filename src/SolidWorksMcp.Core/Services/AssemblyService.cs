@@ -585,10 +585,10 @@ public sealed partial class AssemblyService(SwSession session)
                 $"'{System.IO.Path.GetFileName(step)}' holds an assembly: SOLIDWORKS puts every part of such a STEP at the origin, unturned, when it goes in as a component.",
                 "doc_open the STEP, check its places (its warnings say what can be wrong), doc_save {mode:'as'} it as a .sldasm, then asm_insert that file.");
         string partFile = step + ".SLDPRT";
-        bool onDisk = System.IO.File.Exists(partFile) && !ctx.Paths.WroteThisSession(partFile);
+        bool onDisk = System.IO.File.Exists(partFile) && !ctx.Paths.IsAsWritten(partFile); // S307: changed since is not ours
         if (onDisk || ctx.App.Documents().Any(x => SamePath(DocumentRegistry.SafePath(x), partFile) && !ctx.Documents.IsOwned(x)))
             throw new SwException(ErrorCodes.IoError,
-                $"'{partFile}' is {(onDisk ? "on disk and this server did not write it" : "open and not this server's")}: SOLIDWORKS gives the STEP's part that very path, and the assembly's save would write over it.",
+                $"'{partFile}' is {(onDisk ? "on disk and this server did not write it, or it was changed since" : "open and not this server's")}: SOLIDWORKS gives the STEP's part that very path, and the assembly's save would write over it.",
                 "If it is this STEP's part, asm_insert the .SLDPRT itself; else insert a copy of the STEP under another name or in another folder.");
         prefs.Toggle(SystemPrefIds.Enable3DInterconnect, true)
              .Toggle(SystemPrefIds.ImportAutoRunDiagnostics, false)

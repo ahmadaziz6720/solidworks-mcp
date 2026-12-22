@@ -48,7 +48,7 @@ public sealed class DocumentTools(SwSession session)
     [Description("Saves the target document. mode: inPlace (existing file), as (the document becomes the new file; owned documents " +
                  "only) or copy (writes a copy, the document is unchanged). all or references saves the unsaved documents this server owns in " +
                  "place, parts first, and lists the others with why. Relative paths go under Documents\\solidworks-mcp. Existing files need " +
-                 "overwrite=true (one not written by this server is backed up first).")]
+                 "overwrite=true (one not as this server wrote it is backed up first).")]
     public async Task<string> DocSave(
         [Description("inPlace | as | copy")] string mode = "inPlace",
         [Description("Target file for as/copy (a part also .sldlfp; extension added if missing).")] string? path = null,
@@ -73,7 +73,7 @@ public sealed class DocumentTools(SwSession session)
         [Description("Put this after every copied file's name.")] string? suffix = null,
         [Description("Also copy the drawings of the models.")] bool includeDrawings = true,
         [Description("All copies in one folder (else the original folder structure).")] bool flatten = true,
-        [Description("Replace files that exist (backed up unless this server wrote them).")] bool overwrite = false,
+        [Description("Replace existing files (backed up unless this server's, unchanged).")] bool overwrite = false,
         [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(new PackService(session).PackAsync(new DocPackRequest

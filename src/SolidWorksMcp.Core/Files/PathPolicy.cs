@@ -6,7 +6,7 @@ namespace SolidWorksMcp.Core.Files;
 /// The single rule set for every path a tool reads or writes (design §3.11). Paths come from the model — and
 /// possibly from injected text — so: no network/device/ADS paths, relative paths resolve under the output folder
 /// (never the server's working directory), writes only under allowed roots, no silent overwrites, and a backup
-/// before overwriting a file this server didn't write itself.
+/// before overwriting a file this server didn't write itself, or one changed since it did.
 /// </summary>
 public sealed class PathPolicy
 {
@@ -52,8 +52,8 @@ public sealed class PathPolicy
 
     /// <summary>
     /// Validates a path the server will write. Ensures the folder exists, refuses an existing file unless
-    /// <paramref name="overwrite"/>, and — when overwriting a file not written by this server in this session — moves
-    /// the old file to the backup folder first (returned in <paramref name="backupPath"/>).
+    /// <paramref name="overwrite"/>, and, when overwriting a file that is not as this server wrote it in this session
+    /// (<see cref="IsAsWritten"/>, S307), copies the old file to the backup folder first (returned in <paramref name="backupPath"/>).
     /// </summary>
     public string ForWrite(string path, bool overwrite, out string? backupPath, string argName = "path")
     {
@@ -66,10 +66,8 @@ public sealed class PathPolicy
         {
             if (!overwrite)
                 throw new SwException(ErrorCodes.IoError, $"'{full}' already exists.",
-                    "Pass overwrite=true to replace it (the old file is backed up unless this server wrote it), or choose another name.");
-            bool ours;
-            lock (_gate) ours = _writtenThisSession.ContainsKey(full);
-            if (!ours)
+                    "Pass overwrite=true to replace it (the old file is backed up unless this server wrote it and it is unchanged since), or choose another name.");
+            if (!IsAsWritten(full))
             {
                 string dir = Path.Combine(BackupDir, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
                 Directory.CreateDirectory(dir);
@@ -86,6 +84,26 @@ public sealed class PathPolicy
     {
         string full = Path.GetFullPath(fullPath);
         lock (_gate) _writtenThisSession[full] = FileMark.Of(full);
+    }
+
+    /// <summary>
+    /// S307: held around a save by SOLIDWORKS, which can write again a file this server wrote earlier (in place, or a part
+    /// with its assembly): on disposal, a file recorded before that changed meanwhile is the server's write again. A file
+    /// never recorded stays unrecorded.
+    /// </summary>
+    public IDisposable Saving()
+    {
+        lock (_gate) return new SaveScope(this, _writtenThisSession.Keys.ToDictionary(p => p, FileMark.Of));
+    }
+
+    private sealed class SaveScope(PathPolicy policy, Dictionary<string, FileMark?> before) : IDisposable
+    {
+        public void Dispose()
+        {
+            foreach (var (path, was) in before)
+                if (FileMark.Of(path) is { } now && now != was)
+                    lock (policy._gate) policy._writtenThisSession[path] = now;
+        }
     }
 
     /// <summary>True for a file this server wrote in this session.</summary>

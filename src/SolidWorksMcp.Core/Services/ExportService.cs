@@ -894,6 +894,7 @@ public sealed class ExportService(SwSession session)
                     entry is { ReadOnly: true } || OpenService.SafeReadOnly(d), path.Length > 0 && File.Exists(path)) is { } why)
                 return OwnerWording.FlagLeftByExport(why);
             int e = 0, w = 0;
+            using var saving = ctx.Paths.Saving(); // S307
             if (!d.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref e, ref w) || e != 0 || d.GetSaveFlag())
             {
                 ctx.Warn($"SOLIDWORKS marked '{ctx.Title(d)}' changed during the export, and saving it again in place failed ({DocumentService.SaveErrors(e)}): " +

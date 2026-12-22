@@ -40,7 +40,7 @@ about 115 of 187 tools were broken or silently wrong.
   (`SWMCP_VBA=on`), and never wildcard-allow it in your client.
 - **Files:**
   - Relative paths go under `Documents\solidworks-mcp`.
-  - Overwriting needs `overwrite:true`, and files the server didn't write are backed up to
+  - Overwriting needs `overwrite:true`, and files that are not as the server wrote them are backed up to
     `%LOCALAPPDATA%\solidworks-mcp\backups`.
   - Writes outside your profile and `%TEMP%` are refused (`SWMCP_WRITE_ROOTS` adds folders), and so are network paths.
 - **System options** are only changed temporarily, such as the STEP application protocol during an export. They are

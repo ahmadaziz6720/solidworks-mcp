@@ -257,6 +257,7 @@ public sealed class DocumentService(SwSession session)
             string? backup = null;
             List<string> parts;
             var libBefore = LibraryFeatureContents(target);
+            using var saving = ctx.Paths.Saving(); // S307: a save can write again files written earlier
             switch (mode.Trim().ToLowerInvariant())
             {
                 case "inplace" or "in_place" or "":
@@ -352,6 +353,7 @@ public sealed class DocumentService(SwSession session)
     public Task<SaveManyResult> SaveManyAsync(string? doc, bool all, CancellationToken ct = default) =>
         session.RunAsync("doc_save", ctx =>
         {
+            using var saving = ctx.Paths.Saving(); // S307
             var target = all ? null : ctx.Doc;
             if (target is null)
             {
@@ -669,6 +671,7 @@ public sealed class DocumentService(SwSession session)
                 if (string.IsNullOrEmpty(info.Path))
                     throw SwException.InvalidArgument($"'{info.Title}' has no file yet.", "Save it first with doc_save mode 'as'.");
                 int e = 0, w = 0;
+                using var saving = ctx.Paths.Saving(); // S307
                 var parts = WriteUnwrittenComponents(ctx, target);
                 if (!target.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref e, ref w) || e != 0)
                     throw new SwException(ErrorCodes.IoError, $"Saving before close failed ({SaveErrors(e)}).");
