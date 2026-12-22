@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1531,7 +1531,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S244: committed (not by persistent ids, which end with the move: found by file, place and configuration, a virtual part by its name before the ^; moved gives the names they have now; a form that fails is dissolved and read back, a file written is named and left; a saveTo that exists refused first; dissolve had the same slips, fixed with it; made stricter: dissolve fails when a component is not at the top level; known gap: a dissolve that fails its check is not rolled back; no description changed; default model, 207k tokens, 16 min, 32 calls; 1c404a5)
 - [x] S186 (a) and (b): committed as S294 ((a) asm_insert {like} takes a component's place in the top assembly, nested or suppressed too, refused with originMm or rotation; (b) an import's parts are not virtual but in memory with no file: SOLIDWORKS drops one with its last instance suppressed, so the suppress warns and the resolve is refused naming the file; a truly virtual part resolves; S186 stays Open for (c); S295 filed, a lead written into S5; asm_insert's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 19 min, 51 calls; 631b106)
 - [x] S292: committed (the reach taken on the side the bend lifts, the sheet's thickness not counted, a bend the other way off the sheet's other face; the line reads "between a and b mm"; S291's test names the window as the line does; no description changed; Sonnet, 102k tokens, 6 min, 18 calls; 8b23018)
-- [ ] Group 8: full live tests and release (build: ): live tests on 8b23018 started 2026-12-22 15:39 by `run-1127\group8-launch.ps1` through `Win32_Process.Create` (by `powershell.exe`: under `pwsh` the runner reads its free memory as -1 and its guard is off, so a first start was stopped after 2 min), pid 1744, 3.1 GB free before, the 25 classes of group 7's list with the ones group 8 changed first (Assembly, AssemblyStructure, Reference, BodySheetMetal, Hardware, TopDown), output `group8.out.txt` with an `EXIT` line, build `group8.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP8-1127 START`; watched by the plugin's `watch.py`; the commits from a4ea29a on not pushed yet
+- [ ] Group 8: full live tests and release (build: ): live tests on 8b23018 started 2026-12-22 15:39 by `run-1127\group8-launch.ps1` through `Win32_Process.Create` (by `powershell.exe`: under `pwsh` the runner reads its free memory as -1 and its guard is off, so a first start was stopped after 2 min), pid 1744, 3.1 GB free before, the 25 classes of group 7's list with the ones group 8 changed first (Assembly, AssemblyStructure, Reference, BodySheetMetal, Hardware, TopDown), output `group8.out.txt` with an `EXIT` line, build `group8.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP8-1127 START`; watched by the plugin's `watch.py` (ended twice by Claude Code for low memory and started again); the commits from a4ea29a on not pushed yet. **Live tests done on 8b23018**, `EXIT 0` 2026-12-22 18:17, 2 h 37 min: Assembly 120/121 (a guard stop, then one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone and passed), AssemblyStructure 6/6, Reference 57/57, BodySheetMetal 63/63, Hardware 3/3, TopDown 5/5, SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's material library, as before), Drawing 72/72, Export 2/22 (the AP242 import hung, the rest queued behind it, as in group 7's third round, so not the group's; S296; rerun alone 21/22, the AP242 test then alone 1/1), M0 32/33 (its 36-document test past the guard's 4.5 GB, as before; alone with a limit of 14 GB 1/1), Recognition 1/1, Configuration 13/13, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns by `run-1127\group8-rerun.ps1`
 - [ ] Group 8: scenario test (session id: ), its entry committed and sorted
 - [ ] S180: probed
 - [ ] S179 (b) and (d): committed
@@ -4498,6 +4498,18 @@ Met once in S294's probe, 2023 SP3, by the raw `SetSuppression2` call on an impo
 dialog blocked SOLIDWORKS until it was restarted. Whether `asm_component_set {suppressed:true}` meets it too is not known.
 Proposed: a live probe through the tool; then the dialog answered without saving, or the suppress refused with the way (save
 the import first). Local. Not decided. Left by the run of 2026-11-27, group 8.
+
+### S296 - `doc_open` of an AP242 STEP hangs again in a long unattended run, S285's fix not reaching it - OPEN 2026-12-22
+
+Met twice after S285's fix, in the full live test runs of 2026-12-21 (group 7's third round) and 2026-12-22 (group 8's),
+2023 SP3: `ExportLiveTests.A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes` did not
+end (in the second `doc_open` still running after 521 s), and the 19 tests after it were refused as busy. Alone on a fresh SOLIDWORKS the
+import works. In one rerun it worked with no "front" among `dialogsHandled`, which failed the test's last check only.
+The runs were started detached, so the likely cause, not probed, is that Windows gives such a process no right to bring
+SOLIDWORKS to the front, which is what S285's fix does; a server of a headless session would be in the same place.
+Proposed: a probe from a detached process, the foreground read before and after; then another way to answer the reader, or the call
+ended early with the reason. The test's check for "front" to allow an import that needed none. Local. Not decided. Left by the
+run of 2026-11-27, group 8.
 
 ## Waiting
 
