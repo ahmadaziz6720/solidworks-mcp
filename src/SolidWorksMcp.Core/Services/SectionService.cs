@@ -27,6 +27,8 @@ public sealed class SectionResult : ToolResult
     public int Faces { get; init; }
     public double AreaMm2 { get; init; }
     public required double[] CentroidMm { get; init; }
+    /// <summary>In an assembly: the frame of centroidMm and the directions (S178).</summary>
+    public string? Frame { get; init; }
     /// <summary>The section plane's unit normal.</summary>
     public required double[] Normal { get; init; }
     /// <summary>The principal axes through the centroid, the larger moment first.</summary>
@@ -138,6 +140,7 @@ public sealed class SectionService(SwSession session)
                 Faces = list.Count,
                 AreaMm2 = Units.Mm2(area),
                 CentroidMm = Units.Mm(c),
+                Frame = TopoQuery.Frame(d),
                 Normal = Units.Unit(n),
                 Principal = principal,
                 PolarMm4 = Math.Round(polar * 1e12, 3),

@@ -78,6 +78,9 @@ public sealed class MeasureResult : ToolResult
     /// <summary>One vertex or point: its coordinates.</summary>
     public double[]? PointMm { get; init; }
 
+    /// <summary>In an assembly: the frame of pointMm, crossingsMm and deltaMm (S178).</summary>
+    public string? Frame { get; set; }
+
     /// <summary>
     /// Two entities with an angle (planes, lines), as SOLIDWORKS reports it; two cylinders, cones or circles, from their
     /// axes; otherwise omitted (Measure reads false there whatever the geometry, S145).
@@ -240,13 +243,15 @@ public sealed partial class MeasureService(SwSession session)
                     throw SwException.InvalidArgument("'a' and 'b' are both bodies.", "Measure one body against a face, an edge or a point of the other.");
             }
 
-            return WithSelection(ctx, d, sel =>
+            var result = WithSelection(ctx, d, sel =>
             {
                 if (bodies && !part) return MeasureBodies(ctx, d, sel, ra, rb!, resolved); // S197 (b), S203
                 if (ra.Kind == EntityKind.Body || rb?.Kind == EntityKind.Body)
                     return NearestFace(ctx, d, sel, ra.Kind == EntityKind.Body ? rb! : ra, ra.Kind == EntityKind.Body ? ra : rb!, ra.Kind == EntityKind.Body, resolved);
                 return MeasurePair(ctx, d, sel, ra, rb, resolved);
             });
+            if (result.PointMm is not null || result.CrossingsMm is not null || result.DeltaMm is not null) result.Frame = TopoQuery.Frame(d);
+            return result;
         }, RunOptions.Read(doc), ct);
 
     private static Resolved ResolveEntity(SwContext ctx, IModelDoc2 d, EntityRef r, string arg) =>

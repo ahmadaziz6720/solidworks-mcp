@@ -21,7 +21,7 @@ public static class Instructions
            farther nearest match); {"name":"Sketch1"|"Fillet1"|"top"}; a query (face_list / edge_list 'where'
            fields), e.g. edges:[{"where":{"curve":"line","parallelTo":"y"},"expect":4}]. Optional fields: type
            (face|edge|vertex|plane|axis|point|sketch|sketch_segment|sketch_point|feature|body|component|origin;
-           usually inferred), component (assemblies: 'at' is then in that part's coordinates), sketch (the
+           usually inferred), component (assemblies: 'at' and 'near' are then in that part's coordinates), sketch (the
            owner of a sketch segment or point; default the open sketch). No selection carries over between calls.
         5. Documents: tools act on the session's target document (set by doc_new or doc_activate) or on 'doc'.
            You may change only documents you created. To change a document the user already had open, ask the

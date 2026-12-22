@@ -307,7 +307,7 @@ call. They come back in `warnings[]`.
 { "where": { "type": "edge", "curve": "line", "parallelTo": "y" }, "expect": 4 }   // query (list parameters)
 { "name": "top" }                                        // standard plane, language-independent: front/top/right (xy/xz/yz)
 { "name": "Sketch2" }  { "name": "Fillet1" }  { "type": "body", "id": "B1" }
-{ "type": "face", "component": "shaft-1", "at": [x, y, z] }   // assemblies: 'at' in that part's own coordinates
+{ "type": "face", "component": "shaft-1", "at": [x, y, z] }   // assemblies: 'at' (and a query's 'near') in that part's own coordinates; results' points are the assembly's
 { "type": "sketch_segment", "name": "Line3" }  { "type": "sketch_point", "at": [x, y] }  { "type": "origin" }
 ```
 - **Ids** are session-unique and bound to their document. Each holds the persistent reference plus a signature: the

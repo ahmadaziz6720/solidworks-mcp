@@ -106,13 +106,13 @@ public sealed class EntityFilter
     [Description("Edge length in mm.")]
     public double? LengthMm { get; set; }
 
-    [Description("Only near this point [x,y,z] mm.")]
+    [Description("Near [x,y,z] mm (with component: that part's coords).")]
     public double[]? Near { get; set; }
 
-    [Description("Distance for 'near' in mm (default 1).")]
+    [Description("'near' distance, mm (default 1).")]
     public double? WithinMm { get; set; }
 
-    [Description("Only the extreme ones along an axis: +y = highest, -x = lowest.")]
+    [Description("Only the extreme along an axis: +y highest, -x lowest.")]
     public string? Extreme { get; set; }
 
     [Description("Made by this feature, e.g. Boss-Extrude1.")]
@@ -130,6 +130,6 @@ public sealed class EntityFilter
     [Description("Assembly component, e.g. bracket-1.")]
     public string? Component { get; set; }
 
-    [Description("Angle tolerance in degrees for normal/parallelTo (default 1).")]
+    [Description("normal/parallelTo tolerance, deg (default 1).")]
     public double? AngleTolDeg { get; set; }
 }

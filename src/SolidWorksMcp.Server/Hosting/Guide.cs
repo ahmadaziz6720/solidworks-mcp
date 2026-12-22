@@ -142,7 +142,7 @@ public static class Guide
         - curve (edges): line | circle | ellipse | bspline
         - normal (planar faces): "+y", "-z" or "x,y,z"; parallelTo (lines, axes): "x", "y", "z" or "x,y,z"; angleTolDeg (default 1)
         - radiusMm (with radiusTolMm), lengthMm
-        - near: [x,y,z] with withinMm (default 1)
+        - near: [x,y,z] with withinMm (default 1); with component, in that part's own coordinates
         - extreme: "+y" = the highest ones, "-x" = the lowest ones
         - feature: made by that feature (an edge matches when either of its faces does), e.g. "Cut-Extrude1"
         - body, component, ofFace: "F2" (with loop: outer | inner)
@@ -154,6 +154,7 @@ public static class Guide
         - The outer boundary of face F2: edge_list {where:{ofFace:"F2", loop:"outer"}}.
         - A point on a corner touches three faces and is ambiguous: use a face's pickMm instead.
         - Assemblies: {type:"face", component:"bracket-1", at:[x,y,z]} with 'at' in that part's own coordinates.
+          A result's points are the assembly's (frame:"assembly"): pass a listing's pickMm as {at} without component.
         """;
 
     public const string WorkflowPlate = """

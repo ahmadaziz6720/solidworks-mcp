@@ -65,7 +65,7 @@ internal static class TopoQuery
                     ctx.Warn($"Lightweight component '{c.Name2}' was skipped (no geometry loaded).");
                     continue;
                 }
-                var xf = c.Transform2 is IMathTransform t ? new Xform(ComArgs.Doubles((object?)t.ArrayData)) : Xform.Identity;
+                var xf = ToAssembly(c);
                 var inv = xf.Inverse();
                 foreach (var b in c.Bodies(swBodyType_e.swSolidBody)) list.Add(new BodyScope(b, c, xf, inv));
                 foreach (var b in c.Bodies(swBodyType_e.swSheetBody)) list.Add(new BodyScope(b, c, xf, inv));
@@ -86,6 +86,19 @@ internal static class TopoQuery
         return list;
     }
 
+    /// <summary>From a component's own coordinates to the assembly's.</summary>
+    public static Xform ToAssembly(IComponent2 c) =>
+        c.Transform2 is IMathTransform t ? new Xform(ComArgs.Doubles((object?)t.ArrayData)) : Xform.Identity;
+
+    /// <summary>The frame label of a result that gives points of <paramref name="doc"/>: null in a part (S178).</summary>
+    public static string? Frame(IModelDoc2 doc) => doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY ? PointFrame.Assembly : null;
+
+    /// <summary>S178: why a filter with 'near' and a component may have matched nothing: the frame 'near' was read in; else null.</summary>
+    public static string? NearMissed(IModelDoc2 doc, EntityFilter? f) =>
+        f is { Near: not null, Component: not null } && doc is IAssemblyDoc asm
+            ? PointFrame.Missed("near", Units.PointM(f.Near, "where.near"), f.Component, ToAssembly(EntityResolver.Component(asm, f.Component)).Inverse())
+            : null;
+
     /// <summary>All entities of <paramref name="kind"/> matching <paramref name="f"/>, in stable order.</summary>
     public static List<TopoItem> Find(SwContext ctx, IModelDoc2 doc, EntityKind kind, EntityFilter? f)
     {
@@ -94,7 +107,10 @@ internal static class TopoQuery
         double angTol = Units.Rad(f.AngleTolDeg ?? 1.0);
         Vec3? normal = f.Normal is null ? null : Axis(f.Normal, "where.normal");
         Vec3? parallel = f.ParallelTo is null ? null : Axis(f.ParallelTo, "where.parallelTo");
+        // In document coordinates; with a component it is given in that component's own, as 'at' is (S178).
         Vec3? near = f.Near is null ? null : Units.PointM(f.Near, "where.near");
+        if (near is Vec3 given && f.Component is not null && doc is IAssemblyDoc asm)
+            near = ToAssembly(EntityResolver.Component(asm, f.Component)).ApplyPoint(given);
         double within = Units.M(f.WithinMm ?? 1.0);
         double rTol = Units.M(f.RadiusTolMm ?? 0.001);
 

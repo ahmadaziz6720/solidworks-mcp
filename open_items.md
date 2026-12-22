@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S185 to S188, S192, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1518,8 +1518,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S197 (b) and S203: committed (a component stands for its bodies, a subassembly for its parts', read whole body to whole body by `ClosestDistance`; a shared volume reads 0 with a warning that they interfere; `{type:"body", component, name}` is that component's body; not tested live: the 20 s pair budget, a lightweight part in a subassembly, surface bodies; model_measure's description changed, paid for in itself, `docs/tools.md` regenerated; default model, 281k tokens, 26 min, 58 calls; 360774d)
 - [x] S196: committed (the hint names the mates the call put in error and tells a conflict among existing mates from one with the new mate; the rollback puts back every component at every level, rebuilds, and names one its other mates hold elsewhere; an accepted mate that puts an existing one in error now warns; about 8 other live tests that add mates left to the group's run; `PlacementMap`, `Placements` and `AsmMath.Moved` ready for S183; SOLIDWORKS crashed once at 12.4 GB, lesson written; no description changed; default model, 235k tokens, 38 min, 60 calls; e2e47b2)
 - Added 2026-12-22 on the owner's word ("pindah sesi pas subagent sekarang beres ya"): this session stops after S196; the next session goes on from S183, SOLIDWORKS restarted first (the lesson on its memory). Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are
-- [x] S183: committed (a `changes` list with places, turn, volume and box, at most 20; the warning past 1 mm or 1 % for what the call did not name, and for every reshaped part; placements by `GetXform`, about 1.5 s for 300 components; (d) in part: the turn listed, not warned of; not covered: other tools' rebuilds, a lightweight part's shape; no description changed; default model, 241k tokens, 29 min, 43 calls)
-- [ ] S178: committed
+- [x] S183: committed (a `changes` list with places, turn, volume and box, at most 20; the warning past 1 mm or 1 % for what the call did not name, and for every reshaped part; placements by `GetXform`, about 1.5 s for 300 components; (d) in part: the turn listed, not warned of; not covered: other tools' rebuilds, a lightweight part's shape; no description changed; default model, 241k tokens, 29 min, 43 calls; 0346833)
+- [x] S178: committed (`near` with `component` read in the component's coordinates by the three lists and by `where` queries, results of an assembly say `frame: "assembly"`, a miss names the frame and gives the point converted; a listing's `pickMm` stays the assembly's; the label in `PointFrame`, the conversion in `TopoQuery.ToAssembly`; the server's instructions and the filter's `near` changed and trimmed, `docs/tools.md` unaffected; default model, 225k tokens, 12 min, 39 calls)
 - [ ] S220: committed
 - [ ] S255: committed
 - [ ] S232: probed
@@ -3644,28 +3644,6 @@ quick `asm_component_set` calls in one message ran in order, none dropped.
 message names the calls that were ahead of it when the one running started after it was queued.
 The item stays Open for (c), the costs in the descriptions, on S151's step.
 
-### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 5), build
-`20261127-085502`, and 2026-12-02 ("reading two printed parts' joint", point 2), build `20261130-090728`.
-`asm_mate_add {b:{component, at}}` takes `at` in the component's coordinates (the server's
-instructions) and gives `pickMm` in the assembly's, unlabelled: on a turned component
-[-126.046, -94.187, -61.6] in, [-117.734, -97.640, 61.4] out. `model_measure {a:{type:"face",
-at, component}}` reads `at` in the part's coordinates while `face_list {where:{component,
-near}}` reads `near` in the assembly's: the part-coordinate point found no face in
-`face_list`, and the measure was right (`ok`, parallel, 0.0003) only because the face it took
-ran the part's whole length; on a short face the same input would have measured the wrong face
-or none. Not reported `ok` while wrong here.
-
-Proposed by the sessions: one frame for a component's point across the tools, or every result
-naming the frame of each point it gives. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: every point a result gives for a component names its frame, and `face_list`'s `near` with `component` is read in the component's coordinates, as `at` is (`## Run 2026-11-27`).
-Met again 2026-12-10 (findings 2026-12-10, "(later still): the assembly finished after a
-restart", point 3), build `20261130-090728`: `face_list {component}` gives `pickMm` in assembly
-coordinates while `asm_mate_add`'s `at` takes the part's; a pick of a turned part's face by
-`at` from such a point failed `ENTITY_NOT_FOUND` "(in <component>'s coordinates)" until the id
-was used.
-
 ### S179 - Rebuild faults told late or vaguely: a sketch gone open under a clean `model_review`, later calls naming no feature, a warning filed as a subassembly's error - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-11-27 ("a tilted plate given an arc slot", points 1 and 2),
@@ -5691,5 +5669,75 @@ call named it, because a mate or a rebuild is not asked to reshape a part.
 Decided 2026-12-22 by the run, not the owner: a component the call named is told in `changes` with its
 turn and not warned of, because a mate is there to move it and a warning on each would hide the
 others.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 5), build
+`20261127-085502`, and 2026-12-02 ("reading two printed parts' joint", point 2), build `20261130-090728`.
+`asm_mate_add {b:{component, at}}` takes `at` in the component's coordinates (the server's
+instructions) and gives `pickMm` in the assembly's, unlabelled: on a turned component
+[-126.046, -94.187, -61.6] in, [-117.734, -97.640, 61.4] out. `model_measure {a:{type:"face",
+at, component}}` reads `at` in the part's coordinates while `face_list {where:{component,
+near}}` reads `near` in the assembly's: the part-coordinate point found no face in
+`face_list`, and the measure was right (`ok`, parallel, 0.0003) only because the face it took
+ran the part's whole length; on a short face the same input would have measured the wrong face
+or none. Not reported `ok` while wrong here.
+
+Proposed by the sessions: one frame for a component's point across the tools, or every result
+naming the frame of each point it gives. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: every point a result gives for a component names its frame, and `face_list`'s `near` with `component` is read in the component's coordinates, as `at` is (`## Run 2026-11-27`).
+Met again 2026-12-10 (findings 2026-12-10, "(later still): the assembly finished after a
+restart", point 3), build `20261130-090728`: `face_list {component}` gives `pickMm` in assembly
+coordinates while `asm_mate_add`'s `at` takes the part's; a pick of a turned part's face by
+`at` from such a point failed `ENTITY_NOT_FOUND` "(in <component>'s coordinates)" until the id
+was used.
+
+Cause: the filter's `near` was taken as a point of the document whatever `component` said, while `at`
+beside a component was taken as the part's; every point in a result is the assembly's, and none said so.
+Fix: `near` with `component` is read in that component's coordinates by `face_list`, `edge_list`,
+`vertex_list` and every `{where:{component, near}}` reference (the component in the query or beside
+it), by one conversion before the search. A result says `frame: "assembly"`: once per list in the
+three listings of an assembly, once in `model_measure` (for `pointMm`, `crossingsMm`, `deltaMm`) and
+`model_section`, and on each `resolved` row with a `pickMm` of a component's entity, in every tool
+that echoes one, `asm_mate_add` among them. A part's results name no frame. A listing's `pickMm` stays
+the assembly's: it resolves as `{at}` with no component. Given with the component, to `near` or `at`,
+where it finds nothing, the answer says the point was read in the component's coordinates and gives
+the same point converted to them, to pass instead (a warning from the listings, the hint from a
+reference). The label and the text are in `PointFrame`, the conversion in `TopoQuery.ToAssembly`.
+Fixed with it: the candidates of `ENTITY_AMBIGUOUS` and `ENTITY_NOT_FOUND` for an `at` with a component
+gave assembly pick points beside a point in the part's coordinates, with a hint to pass one; they are
+now in the frame `at` was given in. The warning that names a circle taken instead gave its centre in
+the part's coordinates for a point of the assembly; it is now in the frame of the point too.
+Not covered: an assembly point that happens to lie on another face of the component when read in the
+part's coordinates is still taken, as with `at`; the `pickMm` echoed shows it. `asm_mate_list`'s points
+are S255's.
+Descriptions: the filter's `near` says it, paid for by shorter lines on `withinMm`, `extreme` and
+`angleTolDeg`; the server's instructions (rule 4) and the entity reference guide say it.
+`--check-catalog` ok, 247.6 KB; `docs/tools.md` does not list the filter's fields and is unchanged.
+Test before: live
+`AssemblyLiveTests.Near_with_a_component_is_read_in_that_parts_coordinates_by_the_lists_and_by_a_query`
+failed: "face_list: 0 face(s) near the part's (40, 5, 10), not 1";
+`AssemblyLiveTests.A_result_names_the_frame_of_a_components_points`: "faces none, edges none, vertices
+none, …" where each is "assembly";
+`AssemblyLiveTests.A_point_of_the_assembly_given_with_a_component_is_told_which_frame_it_was_read_in`:
+the assembly's point with `component` matched 1 face, not 0 (the old reading).
+Tests after: the three pass, 3/3; 18 other live tests that call the changed code pass, 18/18
+(measures, mates, patterns, reference geometry, a section, fasteners, a drawing's circle). Unit tests
+562/562, one of them new; the contract tests 10/10; `check_repo` ok.
+Not tested live: `model_section`'s label in an assembly, and the circle's centre in a component turned.
+Made stricter: `near` with `component` given as an assembly point, which matched before, now matches
+nothing (or what lies there in the part), by the owner's decision above.
+Decided 2026-12-22 by the run, not the owner: `pickMm` of a listing filtered by `component` stays in
+the assembly's coordinates, labelled, because the row's normal and axis are the assembly's too and one
+listing without the filter gives the same row; a row that changed frame with the filter would be read
+wrong.
+Decided 2026-12-22 by the run, not the owner: `normal`, `parallelTo` and `extreme` with `component` stay
+in the assembly's directions, because the item and the owner's decision name points only and the
+normals the listings give are the assembly's.
+Decided 2026-12-22 by the run, not the owner: `originMm` and `box` of a component's row
+(`asm_component_list` and the results that carry it) get no label, because a component's place can only
+be the assembly's and the row is repeated per component.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

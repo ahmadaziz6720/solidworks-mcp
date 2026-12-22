@@ -58,6 +58,8 @@ public sealed class FeatureListResult : ToolResult
 
 public sealed class FaceListResult : ToolResult
 {
+    /// <summary>In an assembly: the frame every point and direction of the rows is in (S178).</summary>
+    public string? Frame { get; init; }
     public required IReadOnlyList<FaceInfo> Faces { get; init; }
     public int Total { get; init; }
     public bool? Truncated { get; init; }
@@ -65,6 +67,8 @@ public sealed class FaceListResult : ToolResult
 
 public sealed class EdgeListResult : ToolResult
 {
+    /// <summary>In an assembly: the frame every point and direction of the rows is in (S178).</summary>
+    public string? Frame { get; init; }
     public required IReadOnlyList<EdgeInfo> Edges { get; init; }
     public int Total { get; init; }
     public bool? Truncated { get; init; }
@@ -72,6 +76,8 @@ public sealed class EdgeListResult : ToolResult
 
 public sealed class VertexListResult : ToolResult
 {
+    /// <summary>In an assembly: the frame every point and direction of the rows is in (S178).</summary>
+    public string? Frame { get; init; }
     public required IReadOnlyList<VertexInfo> Vertices { get; init; }
     public int Total { get; init; }
     public bool? Truncated { get; init; }
@@ -207,10 +213,12 @@ public sealed class InspectService(SwSession session)
         {
             var d = ctx.Doc;
             var items = TopoQuery.Find(ctx, d, EntityKind.Face, filter);
+            if (items.Count == 0 && TopoQuery.NearMissed(d, filter) is string missed) ctx.Warn(missed);
             var page = items.Skip(Math.Max(0, offset)).Take(Math.Clamp(limit, 1, 1000)).Select(i => Describe.Face(ctx, d, i)).ToList();
             return new FaceListResult
             {
                 Doc = ctx.Title(d),
+                Frame = page.Count > 0 ? TopoQuery.Frame(d) : null,
                 Faces = page,
                 Total = items.Count,
                 Truncated = offset + page.Count < items.Count ? true : null,
@@ -222,10 +230,12 @@ public sealed class InspectService(SwSession session)
         {
             var d = ctx.Doc;
             var items = TopoQuery.Find(ctx, d, EntityKind.Edge, filter);
+            if (items.Count == 0 && TopoQuery.NearMissed(d, filter) is string missed) ctx.Warn(missed);
             var page = items.Skip(Math.Max(0, offset)).Take(Math.Clamp(limit, 1, 1000)).Select(i => Describe.Edge(ctx, d, i, withFaces)).ToList();
             return new EdgeListResult
             {
                 Doc = ctx.Title(d),
+                Frame = page.Count > 0 ? TopoQuery.Frame(d) : null,
                 Edges = page,
                 Total = items.Count,
                 Truncated = offset + page.Count < items.Count ? true : null,
@@ -237,10 +247,12 @@ public sealed class InspectService(SwSession session)
         {
             var d = ctx.Doc;
             var items = TopoQuery.Find(ctx, d, EntityKind.Vertex, filter);
+            if (items.Count == 0 && TopoQuery.NearMissed(d, filter) is string missed) ctx.Warn(missed);
             var page = items.Skip(Math.Max(0, offset)).Take(Math.Clamp(limit, 1, 1000)).Select(i => Describe.Vertex(ctx, d, i)).ToList();
             return new VertexListResult
             {
                 Doc = ctx.Title(d),
+                Frame = page.Count > 0 ? TopoQuery.Frame(d) : null,
                 Vertices = page,
                 Total = items.Count,
                 Truncated = offset + page.Count < items.Count ? true : null,

@@ -9,4 +9,6 @@ public sealed class ResolvedInfo
     public required string Label { get; init; }
     public double? DistanceMm { get; init; }
     public double[]? PickMm { get; init; }
+    /// <summary>The frame of <see cref="PickMm"/> for a component's entity: assembly, whatever frame the point was given in (S178).</summary>
+    public string? Frame { get; init; }
 }

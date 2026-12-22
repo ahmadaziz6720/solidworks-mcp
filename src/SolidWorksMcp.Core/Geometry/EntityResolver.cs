@@ -61,6 +61,7 @@ internal sealed class Resolved
         Label = Label,
         DistanceMm = Distance is double d ? Units.Mm(d) : null,
         PickMm = Pick is Vec3 p ? Units.Mm(p) : null,
+        Frame = Pick is not null && Component is not null ? PointFrame.Assembly : null,
     };
 }
 
@@ -199,16 +200,17 @@ internal static class EntityResolver
                    ?? throw SwException.InvalidArgument($"'{argName}.where' needs a 'type' (face, edge or vertex).");
         if (r.Component is not null && filter.Component is null) filter.Component = r.Component;
         var items = TopoQuery.Find(ctx, doc, kind, filter);
+        string missed = items.Count == 0 && TopoQuery.NearMissed(doc, filter) is string m ? m + " " : "";
         if (r.Expect is int n && items.Count != n)
         {
             var sample = items.Take(10).Select(i => $"{TopoQuery.Id(ctx, doc, i)} at [{TopoQuery.Fmt(Units.Mm(i.Pick))}]");
             throw new SwException(items.Count == 0 ? ErrorCodes.EntityNotFound : ErrorCodes.EntityAmbiguous,
-                $"'{argName}.where' matched {items.Count} {KindName(kind)}(s), expected {n}{(items.Count > 0 ? ": " + string.Join("; ", sample) : "")}.",
-                "Adjust the filter (face_list / edge_list accept the same 'where' fields) or pass ids.");
+                $"'{argName}.where' matched {items.Count} {KindName(kind)}(s), expected {n}{(items.Count > 0 ? ": " + string.Join("; ", sample) + (filter.Component is null ? "" : $" ({PointFrame.Assembly} mm)") : "")}.",
+                missed + "Adjust the filter (face_list / edge_list accept the same 'where' fields) or pass ids.");
         }
         if (items.Count == 0)
             throw new SwException(ErrorCodes.EntityNotFound, $"'{argName}.where' matched no {KindName(kind)}.",
-                "Check the filter with face_list / edge_list.");
+                missed + "Check the filter with face_list / edge_list.");
         return items.Select(i =>
         {
             string id = TopoQuery.Id(ctx, doc, i);
@@ -267,9 +269,10 @@ internal static class EntityResolver
             }
         }
         hits.Sort((a, b) => a.Dist.CompareTo(b.Dist));
-        string where = $"[{TopoQuery.Fmt(r.At!)}] mm{(partSpace ? $" (in {r.Component}'s coordinates)" : "")}";
+        string where = $"[{TopoQuery.Fmt(r.At!)}] mm{(partSpace ? $" ({PointFrame.In(r.Component!)})" : "")}";
         if (hits.Count == 0)
             throw new SwException(ErrorCodes.EntityNotFound, $"No {KindName(kind)} within {Units.Mm(loose)} mm of {where}.",
+                (partSpace && scopes.Count > 0 ? PointFrame.Missed("at", world, r.Component!, scopes[0].ToLocal) + " " : "") +
                 $"Use {(kind == EntityKind.Face ? "face_list" : kind == EntityKind.Edge ? "edge_list" : "vertex_list")} for ids and pick points.");
 
         var best = hits[0];
@@ -277,7 +280,7 @@ internal static class EntityResolver
         var tied = hits.Where(h => h.Dist <= best.Dist + eps).ToList();
         if (tied.Count > 1)
         {
-            var cands = tied.Take(6).Select(h => Candidate(ctx, doc, kind, h));
+            var cands = tied.Take(6).Select(h => Candidate(ctx, doc, kind, h, partSpace));
             throw new SwException(ErrorCodes.EntityAmbiguous,
                 $"{tied.Count} {KindName(kind)}s touch {where}: {string.Join("; ", cands)}.",
                 $"Pass one of these ids (or its pick point, which lies inside it).");
@@ -288,7 +291,7 @@ internal static class EntityResolver
             double runner = hits.Count > 1 ? hits[1].Dist : double.MaxValue;
             if (strict || runner < 2 * best.Dist + 1e-4)
             {
-                var cands = hits.Take(3).Select(h => $"{Candidate(ctx, doc, kind, h)} at {Units.Mm(h.Dist)} mm");
+                var cands = hits.Take(3).Select(h => $"{Candidate(ctx, doc, kind, h, partSpace)} at {Units.Mm(h.Dist)} mm");
                 throw new SwException(ErrorCodes.EntityNotFound,
                     $"No {KindName(kind)} within {Units.Mm(tol)} mm of {where}; nearest: {string.Join("; ", cands)}.",
                     "Pass an id, a point on the intended entity, or a larger tolMm.");
@@ -302,7 +305,7 @@ internal static class EntityResolver
             else if (best.Obj is IEdge arc && Topology.Describe(arc) is { Curve: "circle", Center: { } c, Radius: { } rad })
                 // The distance alone can read as the centre case (a pick one diameter off is a radius away): say which circle (S32).
                 ctx.Warn($"{argName}: no {KindName(kind)} exactly at {where}; used the nearest one, {Units.Mm(best.Dist)} mm away: " +
-                         $"a circular edge of radius {Units.Mm(rad)} mm centred at [{TopoQuery.Fmt(Units.Mm(c))}] mm.");
+                         $"a circular edge of radius {Units.Mm(rad)} mm centred at [{TopoQuery.Fmt(Units.Mm(partSpace ? c : best.Scope.ToWorld.ApplyPoint(c)))}] mm.");
             else
                 ctx.Warn($"{argName}: no {KindName(kind)} exactly at {where}; used the nearest one, {Units.Mm(best.Dist)} mm away.");
         }
@@ -316,16 +319,17 @@ internal static class EntityResolver
         };
     }
 
-    private static string Candidate(SwContext ctx, IModelDoc2 doc, EntityKind kind, Hit h)
+    /// <summary>A candidate with its pick point, in the frame the reference's own point was given in (S178).</summary>
+    private static string Candidate(SwContext ctx, IModelDoc2 doc, EntityKind kind, Hit h, bool partSpace)
     {
         string id = ctx.Entities.IdFor(doc, h.Obj, Prefix(kind), KindName(kind));
-        string pick = h.Obj switch
+        var pick = h.Obj switch
         {
-            IFace2 f => TopoQuery.Fmt(Units.Mm(h.Scope.ToWorld.ApplyPoint(Topology.InteriorPoint(f)))),
-            IEdge e => TopoQuery.Fmt(Units.Mm(h.Scope.ToWorld.ApplyPoint(Topology.Describe(e).Mid))),
-            _ => TopoQuery.Fmt(Units.Mm(h.Scope.ToWorld.ApplyPoint(h.LocalClosest))),
+            IFace2 f => Topology.InteriorPoint(f),
+            IEdge e => Topology.Describe(e).Mid,
+            _ => h.LocalClosest,
         };
-        return $"{id} (pick [{pick}])";
+        return $"{id} (pick [{TopoQuery.Fmt(Units.Mm(partSpace ? pick : h.Scope.ToWorld.ApplyPoint(pick)))}])";
     }
 
     private static void Add(List<Hit> hits, object obj, double[] cp, Vec3 p, double maxDist, BodyScope s)

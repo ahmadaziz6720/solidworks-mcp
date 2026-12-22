@@ -4123,4 +4123,123 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.False(text.StartsWith('('), text);
         Assert.DoesNotContain((await new ReviewService(S).ReviewAsync(top)).Issues, i => i.Kind == "component_floating");
     }
+
+    /// <summary>
+    /// S178: the box of <see cref="BoxAsync"/> turned 90° about z and moved 100 along x, beside a second box as it was made.
+    /// The part's point (x, y, z) is the assembly's (100 - y, x, z): the +x face's (40, 5, 10) is at (95, 40, 10).
+    /// </summary>
+    private async Task<(string Asm, string Turned)> TurnedBoxAsync(string name)
+    {
+        var box = await BoxAsync(name);
+        string asm = await NewAssemblyAsync($"asm_{name}");
+        await InsertAsync(asm, box.Path, [0, 0, 200]);
+        return (asm, (await InsertAsync(asm, box.Path, [100, 0, 0], Rot([0, 0, 1], 90), fixedState: false)).Component.Name);
+    }
+
+    private static System.Text.Json.JsonElement Where(object filter) => System.Text.Json.JsonSerializer.SerializeToElement(filter);
+
+    /// <summary>The frame a result or a row of it names, or "none".</summary>
+    private static string FrameOf(System.Text.Json.JsonElement e) => e.TryGetProperty("frame", out var f) ? f.GetString()! : "none";
+
+    private static System.Text.Json.JsonElement JsonOf(ToolResult r) => System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(r)).RootElement;
+
+    [Fact]
+    public async Task Near_with_a_component_is_read_in_that_parts_coordinates_by_the_lists_and_by_a_query()
+    {
+        var (asm, c) = await TurnedBoxAsync("nearbox");
+        var inspect = new InspectService(S);
+
+        var faces = await inspect.FaceListAsync(asm, new EntityFilter { Component = c, Near = [40, 5, 10] }, 10, 0);
+        Assert.True(faces.Faces.Count == 1, $"face_list: {faces.Faces.Count} face(s) near the part's (40, 5, 10), not 1");
+        AssertPoint([0, 1, 0], faces.Faces[0].Normal);
+        Assert.Equal(40, faces.Faces[0].PickMm[1], P);
+
+        var edges = await inspect.EdgeListAsync(asm, new EntityFilter { Component = c, Near = [40, 10, 10] }, 10, 0, false);
+        AssertPoint([90, 40, 10], Assert.Single(edges.Edges).MidMm);
+        var vertices = await inspect.VertexListAsync(asm, new EntityFilter { Component = c, Near = [40, 10, 20] }, 10, 0);
+        AssertPoint([90, 40, 20], Assert.Single(vertices.Vertices).PointMm);
+
+        // A query reads it so too, the component given in it or beside it.
+        var measure = new MeasureService(S);
+        foreach (var r in new[]
+                 {
+                     new EntityRef { Where = Where(new { type = "face", component = c, near = new[] { 40, 5, 10 } }) },
+                     new EntityRef { Component = c, Where = Where(new { type = "face", near = new[] { 40, 5, 10 } }) },
+                 })
+            Assert.Equal(faces.Faces[0].Id, (await measure.MeasureAsync(asm, r, null)).Resolved[0].Id);
+
+        // Without a component it is the assembly's point.
+        var all = await inspect.FaceListAsync(asm, new EntityFilter { Near = [95, 40, 10] }, 10, 0);
+        Assert.Equal(faces.Faces[0].Id, Assert.Single(all.Faces).Id);
+    }
+
+    [Fact]
+    public async Task A_result_names_the_frame_of_a_components_points()
+    {
+        var (asm, c) = await TurnedBoxAsync("framebox");
+        var inspect = new InspectService(S);
+        var planes = new EntityFilter { Component = c, Surface = "plane" };
+        var faces = await inspect.FaceListAsync(asm, planes, 10, 0);
+        var edges = await inspect.EdgeListAsync(asm, new EntityFilter { Component = c }, 1, 0, false);
+        var vertices = await inspect.VertexListAsync(asm, new EntityFilter { Component = c }, 1, 0);
+        var measured = await new MeasureService(S).MeasureAsync(asm, new EntityRef { Id = vertices.Vertices[0].Id }, null);
+        var m = await Mate(asm, "coincident", new EntityRef { Type = "face", Component = c, At = [40, 5, 10] }, new EntityRef { Name = "top" });
+        var sides = JsonOf(m).GetProperty("resolved").EnumerateArray().Select(FrameOf);
+        Assert.Equal("faces assembly, edges assembly, vertices assembly, measure assembly, mate assembly/none",
+            $"faces {FrameOf(JsonOf(faces))}, edges {FrameOf(JsonOf(edges))}, vertices {FrameOf(JsonOf(vertices))}, " +
+            $"measure {FrameOf(JsonOf(measured))}, mate {string.Join("/", sides)}");
+
+        // A listing's pick is the assembly's: it resolves with no component. (The mate moved the box: it is listed again.)
+        faces = await inspect.FaceListAsync(asm, planes, 10, 0);
+        Assert.Equal(6, faces.Faces.Count);
+        foreach (var f in faces.Faces)
+        {
+            var back = await new MeasureService(S).MeasureAsync(asm, new EntityRef { Type = "face", At = f.PickMm }, null);
+            Assert.Equal(f.Id, back.Resolved[0].Id);
+        }
+
+        // In a part there is one frame, and none is named.
+        string part = await NewPartAsync("frameless");
+        await Sk.StartAsync(part, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(part, [new SketchEntity { Kind = "rectangle", Corners = [[0, 0], [40, 10]] }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = part, DepthMm = 20 });
+        Assert.Equal("none", FrameOf(JsonOf(await inspect.FaceListAsync(part, null, 10, 0))));
+    }
+
+    [Fact]
+    public async Task A_point_of_the_assembly_given_with_a_component_is_told_which_frame_it_was_read_in()
+    {
+        var (asm, c) = await TurnedBoxAsync("missbox");
+        var inspect = new InspectService(S);
+        double[] assembly = [95, 40, 10]; // the part's (40, 5, 10)
+        void Told(string call, string text)
+        {
+            Assert.True(text.Contains($"in {c}'s coordinates", StringComparison.Ordinal), $"{call} names no frame: \"{text}\"");
+            Assert.True(text.Contains("[40, 5, 10]", StringComparison.Ordinal), $"{call} does not give the point in the part's coordinates: \"{text}\"");
+        }
+        var filter = new EntityFilter { Component = c, Near = assembly };
+        var none = await inspect.FaceListAsync(asm, filter, 10, 0);
+        Assert.Equal(0, none.Total);
+        Told("face_list", string.Join(" ", none.Warnings ?? []));
+        Told("edge_list", string.Join(" ", (await inspect.EdgeListAsync(asm, filter, 10, 0, false)).Warnings ?? []));
+        Told("vertex_list", string.Join(" ", (await inspect.VertexListAsync(asm, filter, 10, 0)).Warnings ?? []));
+        var measure = new MeasureService(S);
+        foreach (var (call, r) in new[]
+                 {
+                     ("where", new EntityRef { Where = Where(new { type = "face", component = c, near = assembly }) }),
+                     ("where, expect", new EntityRef { Where = Where(new { type = "face", component = c, near = assembly }), Expect = 1 }),
+                     ("at", new EntityRef { Type = "face", Component = c, At = assembly }),
+                 })
+        {
+            var e = await Assert.ThrowsAsync<SwException>(() => measure.MeasureAsync(asm, r, null));
+            Assert.Equal(ErrorCodes.EntityNotFound, e.Code);
+            Told(call, $"{e.Message} {e.Hint}");
+        }
+
+        // The candidates named for a part's point are the part's points too: the +x face's pick has x 40, not the assembly's 95.
+        var tie = await Assert.ThrowsAsync<SwException>(() =>
+            measure.MeasureAsync(asm, new EntityRef { Type = "face", Component = c, At = [40, 10, 10] }, null));
+        Assert.Equal(ErrorCodes.EntityAmbiguous, tie.Code);
+        Assert.Contains("(pick [40, ", tie.Message);
+    }
 }

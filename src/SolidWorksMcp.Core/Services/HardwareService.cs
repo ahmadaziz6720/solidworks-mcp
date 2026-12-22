@@ -486,7 +486,7 @@ public sealed class HardwareService(SwSession session)
     private static void Seated(IAssemblyDoc asm, string name, Vec3 seat, Vec3 up)
     {
         var c = EntityResolver.Component(asm, name);
-        var xf = c.Transform2 is IMathTransform t ? new Xform(ComArgs.Doubles((object?)t.ArrayData)) : Xform.Identity;
+        var xf = TopoQuery.ToAssembly(c);
         var origin = xf.ApplyPoint(Vec3.Zero);
         var y = xf.ApplyVector(new Vec3(0, 1, 0)).Normalized();
         if (origin.DistanceTo(seat) > Tol / 10 || y.Dot(up) < 1 - 1e-9)

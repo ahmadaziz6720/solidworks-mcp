@@ -130,6 +130,24 @@ public class Vec3Tests
     }
 }
 
+public class PointFrameTests
+{
+    [Fact]
+    public void A_missed_point_names_its_frame_and_gives_the_point_in_the_components()
+    {
+        // S178: the component turned 90° about z and moved 100 along x: its (40, 5, 10) is the assembly's (95, 40, 10).
+        var toLocal = new Xform([0, 1, 0, -1, 0, 0, 0, 0, 1, 0.1, 0, 0, 1, 0, 0, 0]).Inverse();
+        string turned = PointFrame.Missed("near", new Vec3(0.095, 0.040, 0.010), "box-1", toLocal);
+        Assert.Contains("near [95, 40, 10] was read in box-1's coordinates", turned);
+        Assert.Contains("pass [40, 5, 10]", turned);
+
+        // The two frames the same: there is no other point to give.
+        string same = PointFrame.Missed("at", new Vec3(0.095, 0.040, 0.010), "box-1", Xform.Identity);
+        Assert.Contains("in box-1's coordinates", same);
+        Assert.DoesNotContain("pass", same);
+    }
+}
+
 public class XformTests
 {
     // SOLIDWORKS ArrayData: rotation 0..8 row-major, translation 9..11, scale 12; row vectors: p' = p·R + t.
