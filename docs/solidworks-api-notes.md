@@ -599,6 +599,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Limit mates and constrained status** (VERIFIED 2026-11-13). A component held by concentric, coincident and a limit
   angle mate (30..50°) reads `GetConstrainedStatus` 3 (fully) and loses its "(-)" in the tree, a part as a subassembly,
   though it can still turn 20°: SOLIDWORKS counts a limit mate as fixing its degree of freedom.
+  A limit distance mate reads the same, and a plain distance mate's flip is not counted as a freedom: one to three of
+  them, with coincident mates for the rest, read 3 right after the mate, after a rebuild and reopened. A component
+  held only to one that floats reads 2 (under) (VERIFIED 2026-12-22, 2023 SP3, S232).
 - **Flexible subassemblies** (VERIFIED 2026-11-16, 2023 SP3). `IComponent2.Solving` (`swComponentSolvingOption_e`: 0
   rigid, 1 flexible) is read-only in the interop. With the subassembly component selected,
   `IAssemblyDoc.CompConfigProperties4(suppression, solving, visible, useNamedConfig, configName, excludeFromBom)`, the

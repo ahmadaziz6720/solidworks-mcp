@@ -1521,8 +1521,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S183: committed (a `changes` list with places, turn, volume and box, at most 20; the warning past 1 mm or 1 % for what the call did not name, and for every reshaped part; placements by `GetXform`, about 1.5 s for 300 components; (d) in part: the turn listed, not warned of; not covered: other tools' rebuilds, a lightweight part's shape; no description changed; default model, 241k tokens, 29 min, 43 calls; 0346833)
 - [x] S178: committed (`near` with `component` read in the component's coordinates by the three lists and by `where` queries, results of an assembly say `frame: "assembly"`, a miss names the frame and gives the point converted; a listing's `pickMm` stays the assembly's; the label in `PointFrame`, the conversion in `TopoQuery.ToAssembly`; the server's instructions and the filter's `near` changed and trimmed, `docs/tools.md` unaffected; default model, 225k tokens, 12 min, 39 calls; a255a3f)
 - [x] S220: committed (a named component stands for itself and what is below it in the three lists and `where` queries, `extreme` over all, `near` in the subassembly's own coordinates, a warning when it leaves nothing to search; `asm_mate_add` takes the found face's part first; an unknown name stays `ENTITY_NOT_FOUND`, `at` with a subassembly not widened; no description changed; Sonnet, 151k tokens, 11.5 min, 28 calls; 6c8ffd3)
-- [x] S255: committed (`matesToChildren` beside `mates`; `pickMm` on each mate entity, renamed from `pointMm`, a plane's or axis' only where it lies on it; `frame` once per result, `asm_mate_add`'s and `asm_replace`'s too; `asm_mate_list` of 66 mates 4.2 s to 6.8 s, under the double allowed; no description changed; Sonnet, 172k tokens, 32 min, 46 calls)
-- [ ] S232: probed
+- [x] S255: committed (`matesToChildren` beside `mates`; `pickMm` on each mate entity, renamed from `pointMm`, a plane's or axis' only where it lies on it; `frame` once per result, `asm_mate_add`'s and `asm_replace`'s too; `asm_mate_list` of 66 mates 4.2 s to 6.8 s, under the double allowed; no description changed; Sonnet, 172k tokens, 32 min, 46 calls; 334cc17)
+- [x] S232: probed (not reproduced: `fully` in 11 arrangements, in the entries' own sequence and on their build; a distance mate's flip is not counted; parked until met again, decided by the run; no code changed; default model, 179k tokens, 11 min, 28 calls)
 - [ ] S233: probed
 - [ ] S210 (b) and (d): committed
 - [ ] S254: committed
@@ -4275,7 +4275,7 @@ stayed open after the mirrored part closed and was refused `NOT_OWNED` until `do
 {allowEdit:true}`, which made a backup. Wanted by the session: the server may close what its own
 call loaded.
 
-### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12
+### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
 Sorted out of the entries of 2026-12-10 ("(later): a part's cuts rebuilt", point 2, part;
 "(later still): the assembly finished", point 2), build `20261130-090728`. A component mated
@@ -4289,6 +4289,31 @@ result saying why. Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-22, 2023 SP3, not reproduced: a distance mate's flip is not counted, and the
+reading was not stale. The planned test (Top coincident, Right and Front distance) reads
+`fully` in `asm_mate_add`'s result, so it does not fail on the current code.
+- 11 arrangements of a cube, to the assembly's planes and to a fixed component: one, two and
+  three distances, three coincidents, `flip` left out, true and false, aligned, `a` and `b`
+  swapped, turned 180° about X, a limit distance last. `GetConstrainedStatus` read 3 (fully)
+  after the third mate, after `EditRebuild3`, after a forced rebuild, after the save, and
+  reopened before and after a rebuild; the tree had no "(-)" and `GetRemainingDOFs` listed no
+  freedom. A limit distance reads `fully` too, as a limit angle does (S62 (c)).
+- What the entries' sessions had done before it: a coincident deleted and a distance made in
+  its place, the component moved to the other side first, `asm_component_move` once held,
+  `asm_replace` before, the part changed in its own document, the distance changed, a
+  subassembly rigid and flexible, a mate in one configuration only, a mate replaced right
+  after a reopen: `fully` each time.
+- The same sequence on build `20261130-090728`, which the entries ran, aligned and
+  anti-aligned: `fully`, so no later commit fixed it.
+- `under` was read with three mates in one case, and rightly: mated to a component that
+  itself floats. It read `fully` as soon as that one was held.
+Not tried: the entries' own parts, and an instance about to lose its COM connection, as one
+of the two entries' was. No code changed. When met again: `asm_mate_list` of the component
+and of what it is mated to, and `asm_component_list` before and after `doc_rebuild
+{force:true}`, tell whether a mate, a floating neighbour or a stale reading is behind it.
+Decided 2026-12-22 by the run, not the owner: parked until met again, not closed, because two
+sessions read it and their own parts were not tried; the same as S234 and S109.
 
 ### S233 - A parent keeps reading a stale subassembly after the save and the forced rebuild its warning asks for - OPEN 2026-12-12
 
