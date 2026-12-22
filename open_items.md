@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S292, S295.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1529,8 +1529,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S243: committed (SOLIDWORKS' temporary axis, picked by a point on the wall and read back; in the part's own document where two axes lie on one line, given a window for that moment when it has none; asm_mate_add and model_measure only; a face not round refused, naming the wall and the reference axis by name; limit mates of an axis by AddMate5; made stricter: a distance mate of a line or axis and a plane is checked and keeps its side; not covered by a test: a part inside a subassembly, a cut made in the assembly; the other live tests that add mates left to the group's run; both descriptions changed, paid for in themselves, docs/tools.md updated; default model, 337k tokens, 33 min, 79 calls; 1ac1e5d)
 - [x] S259: probed (a lost mate can be re-pointed, by ModifyDefinition or EditMate4; asm_replace takes each to the one face of the same kind at the same place, reads it back and names it in matesRepointed, the rest in a warning with the reason; seven mate types, on flat, round, conical and spherical faces; two traps held by tests: an axis the other way swaps the alignment, other configurations' values and suppression are set again; not tested: cone and sphere faces, limits by configuration, the suppressing of a mate that would move a component; asm_replace's description changed, paid for in itself, docs/tools.md updated; default model, 255k tokens, 41 min, 70 calls; fba3936)
 - [x] S244: committed (not by persistent ids, which end with the move: found by file, place and configuration, a virtual part by its name before the ^; moved gives the names they have now; a form that fails is dissolved and read back, a file written is named and left; a saveTo that exists refused first; dissolve had the same slips, fixed with it; made stricter: dissolve fails when a component is not at the top level; known gap: a dissolve that fails its check is not rolled back; no description changed; default model, 207k tokens, 16 min, 32 calls; 1c404a5)
-- [x] S186 (a) and (b): committed as S294 ((a) asm_insert {like} takes a component's place in the top assembly, nested or suppressed too, refused with originMm or rotation; (b) an import's parts are not virtual but in memory with no file: SOLIDWORKS drops one with its last instance suppressed, so the suppress warns and the resolve is refused naming the file; a truly virtual part resolves; S186 stays Open for (c); S295 filed, a lead written into S5; asm_insert's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 19 min, 51 calls)
-- [ ] S292: committed
+- [x] S186 (a) and (b): committed as S294 ((a) asm_insert {like} takes a component's place in the top assembly, nested or suppressed too, refused with originMm or rotation; (b) an import's parts are not virtual but in memory with no file: SOLIDWORKS drops one with its last instance suppressed, so the suppress warns and the resolve is refused naming the file; a truly virtual part resolves; S186 stays Open for (c); S295 filed, a lead written into S5; asm_insert's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 19 min, 51 calls; 631b106)
+- [x] S292: committed (the reach taken on the side the bend lifts, the sheet's thickness not counted, a bend the other way off the sheet's other face; the line reads "between a and b mm"; S291's test names the window as the line does; no description changed; Sonnet, 102k tokens, 6 min, 18 calls)
 - [ ] Group 8: full live tests and release (build: )
 - [ ] Group 8: scenario test (session id: ), its entry committed and sorted
 - [ ] S180: probed
@@ -4492,24 +4492,6 @@ refusal names a model edge by its `edge_list` id as `sketch_info` does. Test to 
 U of point 2 (fails now: no sentence on what is under) and point 5's coincident to a model edge
 (fails now: "a model entity").
 
-### S292 - `sheetmetal_bend`'s check line gives the sheet's thickness as the reach of a strip that rises less, and reads its window as ± 5 mm - OPEN 2026-12-21
-
-**A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
-third round, build `20261221-102904`), point 3. `sheetmetal_bend` on a 50 x 30 x 2 plate (radius 1,
-K 0.5), 90°, its line 0.26 mm from an edge, the larger side staying: `ok`, check "the bent side
-reaches 2 mm off the face (expected 0.26 mm x sin 90° = 0.26 mm, within 5 mm for the bend radius
-and thickness)". Nothing on the moving side stands 2 mm above the face after the bend: the box top
-is 1.118407 mm, the leg's vertices read y 1 and 1.118407. The 2 mm is the sheet's thickness below
-the face: `BendIntent` takes the larger of the new faces' span above and below the face's plane at
-the line (`max(hi, −lo)`), and the bend region's faces run down to the sheet's other side, so any
-bend whose strip rises less than the thickness reports the thickness as its reach. And "within
-5 mm" reads as ± 5 mm about the expected figure, while the window is [expected − 5, the moving
-side's length + 5]: at 45° on a 10 mm strip [2.07, 15], up to 7.9 mm above the expected. The
-result is right; the line says more than it held. Reported `ok`. Bears on S291 and S247 (closed
-2026-12-21).
-Of S291's and S247's kind (`SheetMetalService.Bend.cs`). Local, small.
-Decided 2026-12-21 by the run, not the owner: taken into group 8 (group 7 is done), as a small point of S291's kind found by group 7's third check; the reach measured on the moving side only, above the face (the new faces' span on the side the bend lifts), and the line naming the window as it is ("between a and b mm"), because a check line that names a reach the strip does not have, and a window it does not hold, says more than the check held. Test: the entry's 0.26 mm strip on the 50 x 30 x 2 plate (fails now: "reaches 2 mm"), and the 45° case still names 7.13 mm.
-
 ### S295 - Suppressing a STEP import's whole subassembly may open SOLIDWORKS' modal "Save Modified Documents" - OPEN 2026-12-22
 
 Met once in S294's probe, 2023 SP3, by the raw `SetSuppression2` call on an import never saved, its parts in memory only: the
@@ -6079,3 +6061,29 @@ Decided 2026-12-22 by the run, not the owner: `like` with `originMm` or `rotatio
 in either frame.
 Decided 2026-12-22 by the run, not the owner: suppressing a part with no file is warned of, not refused, because it is the way to replace one.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S292 - `sheetmetal_bend`'s check line gives the sheet's thickness as the reach of a strip that rises less, and reads its window as ± 5 mm - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+**A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
+third round, build `20261221-102904`), point 3. `sheetmetal_bend` on a 50 x 30 x 2 plate (radius 1,
+K 0.5), 90°, its line 0.26 mm from an edge, the larger side staying: `ok`, check "the bent side
+reaches 2 mm off the face (expected 0.26 mm x sin 90° = 0.26 mm, within 5 mm for the bend radius
+and thickness)". Nothing on the moving side stands 2 mm above the face after the bend: the box top
+is 1.118407 mm, the leg's vertices read y 1 and 1.118407. The 2 mm is the sheet's thickness below
+the face: `BendIntent` takes the larger of the new faces' span above and below the face's plane at
+the line (`max(hi, −lo)`), and the bend region's faces run down to the sheet's other side, so any
+bend whose strip rises less than the thickness reports the thickness as its reach. And "within
+5 mm" reads as ± 5 mm about the expected figure, while the window is [expected − 5, the moving
+side's length + 5]: at 45° on a 10 mm strip [2.07, 15], up to 7.9 mm above the expected. The
+result is right; the line says more than it held. Reported `ok`. Bears on S291 and S247 (closed
+2026-12-21).
+Of S291's and S247's kind (`SheetMetalService.Bend.cs`). Local, small.
+Decided 2026-12-21 by the run, not the owner: taken into group 8 (group 7 is done), as a small point of S291's kind found by group 7's third check; the reach measured on the moving side only, above the face (the new faces' span on the side the bend lifts), and the line naming the window as it is ("between a and b mm"), because a check line that names a reach the strip does not have, and a window it does not hold, says more than the check held. Test: the entry's 0.26 mm strip on the 50 x 30 x 2 plate (fails now: "reaches 2 mm"), and the 45° case still names 7.13 mm.
+Cause: as above; the upper face figure was right, `max(hi, −lo)` counted the sheet's thickness under the face.
+Fix (`SheetMetalService.Bend.cs`, `BendIntent`): the reach is `max(hi, −lo − t, 0)` of the new faces about the face's plane, and the check line reads "between a and b mm for the bend radius and thickness", a = max(expected − (r + 2t), 0), b = the moving side's length + r + 2t, the window compared.
+Test before: `BodySheetMetalLiveTests.A_bend_s_check_line_measures_the_reach_above_the_face_and_names_its_window` failed: "the line reads: the bent side reaches 2 mm off the face (expected 0,26 mm x sin 90° = 0,26 mm, within 5 mm for the bend radius and thickness)".
+Tests after: that test (the 0.26 mm strip, the 45° strip at 7.13 mm between 2.07 and 15, and the 0.26 mm strip bent with `flip`) and the other live tests that call `sheetmetal_bend` (S270's two and S291's among them), 11/11 live; unit tests 569/569; `--check-catalog` ok; `check_repo` ok.
+Decided 2026-12-22 by the run, not the owner: a bend that lifts to the sheet's other side is measured off that side's face (`−lo − t`), not off the picked one, because from the picked face the thickness would count as reach again. S291's test now names the window as the line does.
+Made stricter: none; the window's ends are as before, but a strip rising less than the thickness is now held to its own reach, not the thickness.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+

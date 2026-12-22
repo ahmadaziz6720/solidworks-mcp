@@ -923,8 +923,37 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         var r = await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [24.74, 0, -15], ToMm = [24.74, 0, 15] });
         string line = Assert.Single(r.Verified.Checks!, c => c.StartsWith("the bent side reaches", StringComparison.Ordinal));
         Assert.DoesNotContain("(≈", line, StringComparison.Ordinal);
-        string want = $"expected {0.26} mm x sin 90° = {0.26} mm, within 5 mm for the bend radius and thickness"; // the host's decimal sign
+        string want = $"expected {0.26} mm x sin 90° = {0.26} mm, between {0} and {5.26} mm for the bend radius and thickness"; // the host's decimal sign
         Assert.True(line.Contains(want, StringComparison.Ordinal), $"the line reads: {line}");
+    }
+
+    [Fact]
+    public async Task A_bend_s_check_line_measures_the_reach_above_the_face_and_names_its_window()
+    {
+        // S292: the 0.26 mm strip of the 50 x 30 x 2 plate rises about 1.12 mm, but the line gave the sheet's 2 mm below the
+        // face as its reach, and "within 5 mm" read as +- 5 about the expected figure while the window is one-sided.
+        static string Line(SheetMetalResult r) => Assert.Single(r.Verified.Checks!, c => c.StartsWith("the bent side reaches", StringComparison.Ordinal));
+        static double Reach(string line) => double.Parse(line["the bent side reaches ".Length..line.IndexOf(" mm off", StringComparison.Ordinal)]); // the host's decimal sign
+        string doc = await SheetAsync("bend_reach_short");
+        var r = await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [24.74, 0, -15], ToMm = [24.74, 0, 15] });
+        double top = r.Model.Box!.Max[1];
+        Assert.InRange(top, 0.5, 1.5); // the moving side's highest point above the face (y = 0)
+        string line = Line(r);
+        Assert.True(Math.Abs(Reach(line) - top) < 1e-3 && line.Contains($"between {0} and {5.26} mm for the bend radius and thickness", StringComparison.Ordinal), $"the line reads: {line}");
+
+        // 45° on a 10 mm strip.
+        string doc2 = await SheetAsync("bend_reach_45");
+        var r2 = await Sm.BendAsync(new SketchedBendRequest { Doc = doc2, FromMm = [15, 0, -15], ToMm = [15, 0, 15], AngleDeg = 45 });
+        string line2 = Line(r2);
+        Assert.True(Math.Abs(Reach(line2) - 7.13) < 0.01 && line2.Contains($"between {2.071068} and {15} mm", StringComparison.Ordinal), $"the line reads: {line2}");
+
+        // Bent the other way, the reach is off the sheet's other face, its thickness not counted.
+        string doc3 = await SheetAsync("bend_reach_flip");
+        var r3 = await Sm.BendAsync(new SketchedBendRequest { Doc = doc3, FromMm = [24.74, 0, -15], ToMm = [24.74, 0, 15], Flip = true });
+        double under = -2 - r3.Model.Box!.Min[1];
+        Assert.InRange(under, 0.5, 1.5);
+        string line3 = Line(r3);
+        Assert.True(Math.Abs(Reach(line3) - under) < 1e-3, $"the line reads: {line3}");
     }
 
     [Fact]

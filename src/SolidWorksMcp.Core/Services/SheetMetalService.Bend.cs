@@ -192,15 +192,18 @@ public sealed partial class SheetMetalService
             problems.Add($"the volume changed by {Units.Mm3(dv)} mm³ (a bend keeps the material)");
         else checks.Add($"volume kept (ΔV {Units.Mm3(dv)} mm³)");
         var (lo, hi) = BodyKit.Span(MadeFaces(shape, after, main), mid, n);
-        double up = Math.Max(hi, -lo);
+        // S292: the reach on the side the bend lifts only. The sheet lies between the face and t under it, so the new faces
+        // always span that depth: a bend the other way reaches what is past the sheet's far face.
+        double up = Math.Max(Math.Max(hi, -lo - t), 0);
         double want = moving * Math.Sin(angle);
-        // S291: the line names the figure compared (the moving side's reach x sin) and the allowance for the bend's own
-        // radius and thickness it is compared within, not a bare "≈" figure the check does not hold the reach to.
+        // S291: the line names the figure compared (the moving side's reach x sin), not a bare "≈" figure the check does not
+        // hold the reach to; S292: and the window as it is, one-sided, not "within" the allowance of that figure.
         double allow = r + 2 * t;
-        if (up < want - allow - BodyKit.PosTol || up > moving + allow + BodyKit.PosTol)
+        double least = Math.Max(want - allow, 0), most = moving + allow;
+        if (up < least - BodyKit.PosTol || up > most + BodyKit.PosTol)
             problems.Add($"the bent side's faces reach {Units.Mm(up)} mm off the face, expected about {Units.Mm(want)} mm");
         else checks.Add($"the bent side reaches {Units.Mm(up)} mm off the face (expected {Units.Mm(moving)} mm x sin {Units.Deg(angle)}° = " +
-                        $"{Units.Mm(want)} mm, within {Units.Mm(allow)} mm for the bend radius and thickness)");
+                        $"{Units.Mm(want)} mm, between {Units.Mm(least)} and {Units.Mm(most)} mm for the bend radius and thickness)");
         return problems;
     }
 }
