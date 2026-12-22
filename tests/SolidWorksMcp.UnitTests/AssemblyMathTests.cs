@@ -310,6 +310,41 @@ public class AssemblyMathTests
     }
 }
 
+/// <summary>S255: the mates by component, and the point a plane or axis mate entity may give.</summary>
+public class AssemblyMateCountTests
+{
+    [Fact]
+    public void A_mate_to_a_child_counts_apart_for_every_subassembly_above_it()
+    {
+        var c = AsmMateCounts.Of([
+            ["sub-1/inner-1/pin-1", "plate-1"], // two levels down
+            ["sub-10/pin-1", "plate-1"],        // another subassembly whose name begins the same
+            ["sub-1/a-1", "sub-1/b-1"],         // both inside: once
+            ["sub-1", "sub-1/a-1"],             // names it: in its direct count alone
+            [],
+        ]);
+        Assert.Equal(1, c.Direct["sub-1"]);
+        Assert.Equal(2, c.ToChildren["sub-1"]);
+        Assert.Equal(1, c.ToChildren["sub-1/inner-1"]);
+        Assert.Equal(1, c.ToChildren["sub-10"]);
+        Assert.Equal(2, c.Direct["plate-1"]);
+        Assert.False(c.ToChildren.ContainsKey("plate-1"));
+        Assert.Equal(2, c.Direct["sub-1/a-1"]);
+    }
+
+    [Fact]
+    public void A_point_is_a_planes_or_an_axis_only_when_it_lies_on_it()
+    {
+        var plane = new AsmGeo('p', new Vec3(0, 0.01, 0), Vec3.UnitY, 0, "plane");
+        Assert.True(plane.Holds(new Vec3(5, 0.01, -3)));
+        Assert.False(plane.Holds(new Vec3(0, 0.011, 0)));
+        var axis = new AsmGeo('l', Vec3.Zero, Vec3.UnitX, 0, "axis");
+        Assert.True(axis.Holds(new Vec3(7, 0, 0)));
+        Assert.False(axis.Holds(new Vec3(7, 0.001, 0)));
+        Assert.False(AsmGeo.Other("sketch").Holds(Vec3.Zero));
+    }
+}
+
 /// <summary>Tier B of asm_mate_add (AsmMateIntent): solved geometry against the mate's intent, in meters.</summary>
 public class AssemblyMateIntentTests
 {

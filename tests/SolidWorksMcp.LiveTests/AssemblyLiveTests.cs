@@ -1922,6 +1922,59 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_subassembly_mated_by_its_parts_counts_those_mates_apart()
+    {
+        // S255: a subassembly held by mates to its parts' faces and planes read "mates: 0", with no word of them.
+        var cube = await CubeAsync("s255A");
+        string sub = await NewAssemblyAsync("s255_sub");
+        await InsertAsync(sub, cube.Path, [0, 0, 0]);
+        await InsertAsync(sub, cube.Path, [0, 40, 0], fixedState: true);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s255_sub_{_tag}.sldasm"), overwrite: false);
+
+        string top = await NewAssemblyAsync("s255_top");
+        string nc = (await InsertAsync(top, cube.Path, [0, 0, 0])).Component.Name;
+        string ns = (await InsertAsync(top, saved.SavedTo!, [60, 3, 4], fixedState: false)).Component.Name;
+        var parts = (await Asm.ComponentListAsync(top, allLevels: true, 100, 0)).Components.Where(c => c.Parent == ns)
+            .Select(c => c.Name).Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(2, parts.Count);
+        // A face of one part, a plane of the other, and a plane of the subassembly itself.
+        await Mate(top, "distance", new EntityRef { Component = nc, At = [10, 0, 0] }, new EntityRef { Component = parts[0], At = [-10, 0, 0] }, distanceMm: 5);
+        await Mate(top, "distance", Plane(nc, "front"), Plane(parts[1], "front"), distanceMm: 7);
+        await Mate(top, "coincident", Plane(nc, "top"), Plane(ns, "top"));
+
+        var all = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
+        var rows = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(all)).RootElement.GetProperty("components").EnumerateArray()
+            .ToDictionary(r => r.GetProperty("name").GetString()!);
+        static int? Int(System.Text.Json.JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetInt32() : null;
+        string Counts(string n) => $"{Int(rows[n], "mates")}+{Int(rows[n], "matesToChildren")}";
+        Assert.Equal("1+2", Counts(ns));
+        Assert.Equal("3+", Counts(nc));
+        Assert.Equal("1+", Counts(parts[0]));
+        Assert.Equal("1+", Counts(parts[1]));
+
+        // Every entity says where it is, in the assembly's coordinates.
+        var listed = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(await Asm.MateListAsync(top, 100, 0))).RootElement;
+        Assert.Equal("assembly", listed.GetProperty("frame").GetString());
+        var mates = listed.GetProperty("mates").EnumerateArray().Select(m => m.GetProperty("entities").EnumerateArray().ToList()).ToList();
+        static double[] Pick(System.Text.Json.JsonElement e)
+        {
+            Assert.True(e.TryGetProperty("pickMm", out var p), e.GetRawText());
+            return p.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        }
+        // The two faces, 5 mm apart: each point is on its own face and on no other.
+        foreach (var e in mates[0])
+        {
+            var on = await new InspectService(S).FaceListAsync(top, new EntityFilter { Near = Pick(e), WithinMm = 0.001 }, 50, 0);
+            Assert.Equal(e.GetProperty("id").GetString(), Assert.Single(on.Faces).Id);
+        }
+        Assert.Equal(5, Math.Abs(Pick(mates[0][0])[0] - Pick(mates[0][1])[0]), P);
+        // Front planes 7 mm apart: the cube's at z = 0, the part's at z = 7 or -7.
+        Assert.Equal(0, Pick(mates[1].Single(e => e.GetProperty("component").GetString() == nc))[2], P);
+        Assert.Equal(7, Math.Abs(Pick(mates[1].Single(e => e.GetProperty("component").GetString() == parts[1]))[2]), P);
+        Assert.All(mates[2], e => Assert.Equal(0, Pick(e)[1], P));
+    }
+
+    [Fact]
     public async Task Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes()
     {
         // S62 (a): every entity read {component, kind: "plane"} alone, so a plane of a component and a planar face of it
@@ -1939,10 +1992,16 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         await Mate(asm, "coincident", new EntityRef { Name = "top" }, new EntityRef { Component = nb, Type = "edge", At = [0, -10, 10] });
         await Mate(asm, "coincident", Plane(na, "right"), new EntityRef { Component = nc, Type = "vertex", At = [10, 10, 10] });
 
+        // An axis of the assembly (x = 0, z = 0, along y) on an edge of a fourth cube.
+        var d = await CubeAsync("mlD");
+        string nd = (await InsertAsync(asm, d.Path, [30, -60, 30])).Component.Name;
+        var axis = await new ReferenceService(S).AxisAsync(asm, "two_planes", [new EntityRef { Name = "right" }, new EntityRef { Name = "front" }], null, null);
+        await Mate(asm, "coincident", new EntityRef { Name = axis.Feature.Name }, new EntityRef { Component = nd, Type = "edge", At = [-10, 0, -10] });
+
         var listed = await Asm.MateListAsync(asm, 100, 0);
         var json = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(listed)).RootElement;
         var mates = json.GetProperty("mates").EnumerateArray().Select(m => m.GetProperty("entities").EnumerateArray().ToList()).ToList();
-        Assert.Equal(4, mates.Count);
+        Assert.Equal(5, mates.Count);
         // S219: the assembly's own plane has no component and is not a component gone.
         Assert.True(listed.InError == 0 && listed.Mates.All(m => m.ErrorName is null), json.GetRawText());
         static string? Str(System.Text.Json.JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetString() : null;
@@ -1963,7 +2022,24 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.True(Str(mates[3].Single(e => Str(e, "component") == na), "name") == "Right Plane", Row(mates[3][0]));
         var vertex = mates[3].Single(e => Str(e, "component") == nc);
         Assert.True(Str(vertex, "id") is string vid && vid.StartsWith('V'), Row(vertex));
-        Assert.True(vertex.TryGetProperty("pointMm", out var pt) && Math.Abs(pt[0].GetDouble()) < P, Row(vertex));
+        // S255: each entity gives its point, the frame said once. A face's and an edge's are the listings' own.
+        Assert.Equal("assembly", Str(json, "frame"));
+        double[] Pick(System.Text.Json.JsonElement e)
+        {
+            Assert.True(e.TryGetProperty("pickMm", out var p), Row(e));
+            return p.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+        }
+        var aFaces = await new InspectService(S).FaceListAsync(asm, new EntityFilter { Component = na }, 50, 0);
+        foreach (var e in mates[1]) AssertPoint(faces.Faces.Concat(aFaces.Faces).Single(f => f.Id == Str(e, "id")).PickMm, Pick(e));
+        var edges = await new InspectService(S).EdgeListAsync(asm, new EntityFilter { Component = nb }, 50, 0, false);
+        AssertPoint(edges.Edges.Single(x => x.Id == Str(edge, "id")).MidMm, Pick(edge));
+        Assert.All(mates[0], e => Assert.Equal(0, Pick(e)[2], P));                          // the Front planes, together
+        Assert.Equal(0, Pick(top)[1], P);                                                   // the assembly's Top plane
+        Assert.Equal(0, Pick(mates[3].Single(e => Str(e, "component") == na))[0], P);      // A's Right plane
+        Assert.Equal(0, Pick(vertex)[0], P);
+        var onAxis = Pick(mates[4].Single(e => Str(e, "component") is null));
+        Assert.Equal(0, onAxis[0], P);
+        Assert.Equal(0, onAxis[2], P);
     }
 
     [Fact]
@@ -2573,7 +2649,7 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     [Fact]
     public async Task A_mate_s_row_reads_an_origin_as_one()
     {
-        // S78 (c): an origin in a mate's row read {kind: "point", pointMm} only, as a sketch point would.
+        // S78 (c): an origin in a mate's row read {kind: "point", pointMm} (now pickMm) only, as a sketch point would.
         var a = await CubeAsync("orA");
         var b = await CubeAsync("orB");
         string asm = await NewAssemblyAsync("asm_orow");
@@ -2586,7 +2662,7 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         {
             var o = row.Entities.Single(e => e.Component == nb);
             Assert.True(o.Kind == "origin" && o.Name is not null, $"the origin reads {Show(o)}");
-            AssertPoint([10, 10, 10], o.PointMm);
+            AssertPoint([10, 10, 10], o.PickMm);
             Assert.Equal("point", row.Entities.Single(e => e.Component == na).Kind);
         }
     }

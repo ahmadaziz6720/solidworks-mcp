@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254, S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1520,8 +1520,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-22 on the owner's word ("pindah sesi pas subagent sekarang beres ya"): this session stops after S196; the next session goes on from S183, SOLIDWORKS restarted first (the lesson on its memory). Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are
 - [x] S183: committed (a `changes` list with places, turn, volume and box, at most 20; the warning past 1 mm or 1 % for what the call did not name, and for every reshaped part; placements by `GetXform`, about 1.5 s for 300 components; (d) in part: the turn listed, not warned of; not covered: other tools' rebuilds, a lightweight part's shape; no description changed; default model, 241k tokens, 29 min, 43 calls; 0346833)
 - [x] S178: committed (`near` with `component` read in the component's coordinates by the three lists and by `where` queries, results of an assembly say `frame: "assembly"`, a miss names the frame and gives the point converted; a listing's `pickMm` stays the assembly's; the label in `PointFrame`, the conversion in `TopoQuery.ToAssembly`; the server's instructions and the filter's `near` changed and trimmed, `docs/tools.md` unaffected; default model, 225k tokens, 12 min, 39 calls; a255a3f)
-- [x] S220: committed (a named component stands for itself and what is below it in the three lists and `where` queries, `extreme` over all, `near` in the subassembly's own coordinates, a warning when it leaves nothing to search; `asm_mate_add` takes the found face's part first; an unknown name stays `ENTITY_NOT_FOUND`, `at` with a subassembly not widened; no description changed; Sonnet, 151k tokens, 11.5 min, 28 calls)
-- [ ] S255: committed
+- [x] S220: committed (a named component stands for itself and what is below it in the three lists and `where` queries, `extreme` over all, `near` in the subassembly's own coordinates, a warning when it leaves nothing to search; `asm_mate_add` takes the found face's part first; an unknown name stays `ENTITY_NOT_FOUND`, `at` with a subassembly not widened; no description changed; Sonnet, 151k tokens, 11.5 min, 28 calls; 6c8ffd3)
+- [x] S255: committed (`matesToChildren` beside `mates`; `pickMm` on each mate entity, renamed from `pointMm`, a plane's or axis' only where it lies on it; `frame` once per result, `asm_mate_add`'s and `asm_replace`'s too; `asm_mate_list` of 66 mates 4.2 s to 6.8 s, under the double allowed; no description changed; Sonnet, 172k tokens, 32 min, 46 calls)
 - [ ] S232: probed
 - [ ] S233: probed
 - [ ] S210 (b) and (d): committed
@@ -4493,20 +4493,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S255 - `asm_component_list`'s `mates` leaves out mates to a subassembly's children, and `asm_mate_list` gives faces with no position - OPEN 2026-12-18
-
-**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-15 ("a welded
-tube frame", point 17) and 2026-12-16 ("library finishes", point 8), build `20261214-135811`.
-`mates` read 0 where four mates hold a subassembly by its parts, and 2 where 3 hold it; a check
-took the figure for an error in a document. `asm_mate_list` gives face ids with no position,
-each needing a `model_measure`.
-
-Proposed: the count takes mates that name a descendant; each entity of `asm_mate_list` carries
-its point. Local, small. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S256 - `dimension_set` of three dimensions of one sketch hung SOLIDWORKS - OPEN 2026-12-18
 
 Sorted out of the entry of 2026-12-15 ("a read-only check of a large assembly", point 9), build
@@ -5770,3 +5756,43 @@ Decided 2026-12-22 by the run, not the owner: `at` with a subassembly is not wid
 and its step name the filter, and `at` has a part's coordinates as its frame.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.
+
+### S255 - `asm_component_list`'s `mates` leaves out mates to a subassembly's children, and `asm_mate_list` gives faces with no position - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-15 ("a welded
+tube frame", point 17) and 2026-12-16 ("library finishes", point 8), build `20261214-135811`.
+`mates` read 0 where four mates hold a subassembly by its parts, and 2 where 3 hold it; a check
+took the figure for an error in a document. `asm_mate_list` gives face ids with no position,
+each needing a `model_measure`.
+
+Proposed: the count takes mates that name a descendant; each entity of `asm_mate_list` carries
+its point. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: `MateCounts` counted a mate for the components its entities name, so a mate by a part inside a
+subassembly counted for the part alone; a mate entity had a point only where it was a point, an origin or
+had neither name nor id.
+Fix: `asm_component_list` and every other component row give `matesToChildren`, the mates of this assembly
+that reference a component inside it and not itself, left out when 0 (`AsmMateCounts`, by the full name's
+`/`, so `sub-1` is not matched by `sub-10/…`); `mates` as before. Each mate entity has `pickMm` (it was
+`pointMm`, only for some), in assembly mm: a face's, edge's or vertex's as the listings pick it, else
+SOLIDWORKS' mate entity point, for a plane or axis only when it lies on it. `frame: "assembly"` once in
+`asm_mate_list`, `asm_mate_add` and `asm_replace` (with mates in error). No description changed.
+Test before: `AssemblyLiveTests.A_subassembly_mated_by_its_parts_counts_those_mates_apart` (new)
+("Expected: "1+2", Actual: "1+""); `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes`
+(extended: points, an assembly axis) ("Expected: "assembly", Actual: null").
+Tests after: both pass; the 52 live tests that make or list mates, `HardwareLiveTests`' screws and
+`TopDownLiveTests`' reshaped part among them, 52/52; unit tests 564/564; `check_repo` ok.
+Made stricter: a plane's or an axis' mate entity point is given only when it lies on the plane or line.
+Cost, on 22 cubes held by 66 mates (not the 100 asked: the build of the assembly takes longer than a call
+may): `asm_mate_list` 4.2 s and 13 279 characters before, 6.8 s and 17 073 after, under double, so no
+cheaper read was sought; `asm_component_list` 2.4 to 2.6 s both times.
+Decided 2026-12-22 by the run, not the owner: `matesToChildren` leaves out a mate that also names the
+component itself, because `mates` counts it, so the two add up to the mates that hold it.
+Decided 2026-12-22 by the run, not the owner: a mate between two parts inside one subassembly, made in the
+assembly listed, counts in its `matesToChildren`, because it names its descendants and is this assembly's.
+Decided 2026-12-22 by the run, not the owner: `pointMm` is renamed, not doubled, because one point under
+two names would cost every row and the listings say `pickMm`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

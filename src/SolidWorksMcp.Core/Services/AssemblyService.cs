@@ -155,6 +155,11 @@ public sealed class AsmComponentInfo
     public string? Constrained { get; init; }
     /// <summary>The number of mates of this assembly that reference the component.</summary>
     public int? Mates { get; init; }
+    /// <summary>
+    /// S255: the mates of this assembly that reference a component inside it and not itself (a subassembly held by its parts'
+    /// faces or planes); left out when there are none.
+    /// </summary>
+    public int? MatesToChildren { get; init; }
     /// <summary>Subassemblies: the number of child components.</summary>
     public int? Children { get; init; }
     /// <summary>Components inside a subassembly: the parent's name.</summary>
@@ -184,8 +189,11 @@ public sealed class AsmMateEntity
     public string? Name { get; init; }
     /// <summary>The face, edge or vertex it takes: an id as face_list / edge_list / vertex_list give it.</summary>
     public string? Id { get; init; }
-    /// <summary>Where it is, assembly mm (SOLIDWORKS' mate entity point): for a vertex or point, and for an entity with neither name nor id.</summary>
-    public double[]? PointMm { get; init; }
+    /// <summary>
+    /// A point of it, assembly mm (S255): a face's, edge's or vertex's as the listings pick it; else SOLIDWORKS' mate entity
+    /// point, for a plane or axis only when it lies on it. Left out when there is none.
+    /// </summary>
+    public double[]? PickMm { get; init; }
     /// <summary>S219: true when its component is gone from the assembly (no component, nothing it takes); the mate is in error.</summary>
     public bool? Gone { get; init; }
 }
@@ -217,6 +225,8 @@ public sealed class AsmMateInfo
 public sealed class AsmMateAddResult : ToolResult
 {
     public required AsmMateInfo Mate { get; init; }
+    /// <summary>The frame of the entities' points: assembly (S255).</summary>
+    public string Frame { get; init; } = PointFrame.Assembly;
     public required IReadOnlyList<string> Verified { get; init; }
     /// <summary>The mated components after solving (where they went, fixed, constrained status).</summary>
     public required IReadOnlyList<AsmComponentInfo> Components { get; init; }
@@ -238,6 +248,8 @@ public sealed class AsmMateAddResult : ToolResult
 public sealed class AsmMateListResult : ToolResult
 {
     public required IReadOnlyList<AsmMateInfo> Mates { get; init; }
+    /// <summary>The frame of the entities' points: assembly (S255).</summary>
+    public string? Frame { get; init; }
     public int Total { get; init; }
     /// <summary>Mates with a rebuild error (not warnings), and those whose component is gone (S219).</summary>
     public int InError { get; init; }
@@ -375,6 +387,8 @@ public sealed class AsmReplaceResult : ToolResult
     public required IReadOnlyList<AsmComponentInfo> Components { get; init; }
     /// <summary>Mates with an error or warning after the replacement.</summary>
     public required IReadOnlyList<AsmMateInfo> MatesInError { get; init; }
+    /// <summary>The frame of those mates' points: assembly (S255).</summary>
+    public string? Frame { get; init; }
     public required IReadOnlyList<string> Verified { get; init; }
 }
 
@@ -1256,6 +1270,7 @@ public sealed partial class AssemblyService(SwSession session)
             {
                 Doc = ctx.Title(d),
                 Mates = rows,
+                Frame = rows.Count > 0 ? PointFrame.Assembly : null,
                 Total = mates.Count,
                 InError = mates.Count(m => MateError(m) is { Error: not 0, Warning: false } || ComponentGone(m.Feature)),
                 Truncated = skip + rows.Count < mates.Count ? true : null,
@@ -1980,6 +1995,7 @@ public sealed partial class AssemblyService(SwSession session)
             NewPath = file.Full,
             Components = fresh.Take(20).Select(x => Info(ctx, x.Comp, counts)).ToList(),
             MatesInError = inError,
+            Frame = inError.Count > 0 ? PointFrame.Assembly : null,
             Verified = checks,
         };
     }
@@ -2165,7 +2181,7 @@ public sealed partial class AssemblyService(SwSession session)
         return (Safe(() => c.IsFixed(), false), cs is int s ? AsmParse.ConstrainedName(s) : null);
     }
 
-    private static AsmComponentInfo Info(SwContext ctx, IComponent2 c, IReadOnlyDictionary<string, int>? mates)
+    private static AsmComponentInfo Info(SwContext ctx, IComponent2 c, AsmMateCounts? mates)
     {
         string name = c.Name2;
         int supp = Safe(() => c.GetSuppression2(), -1);
@@ -2188,7 +2204,8 @@ public sealed partial class AssemblyService(SwSession session)
             Rotation = f is null ? null : AsmMath.Rows(f.R),
             Box = BoxMm.FromMeters(box, approx),
             Constrained = constrained,
-            Mates = mates is null ? null : mates.TryGetValue(name, out int n) ? n : 0,
+            Mates = mates?.Direct.GetValueOrDefault(name),
+            MatesToChildren = mates is not null && mates.ToChildren.TryGetValue(name, out int below) ? below : null,
             Children = kids > 0 ? kids : null,
             Parent = parent,
             Flexible = IsSubassembly(c) ? IsFlexible(c) : null,
@@ -2644,14 +2661,7 @@ public sealed partial class AssemblyService(SwSession session)
     /// <summary>S219: what a mate whose component is gone reads as, in asm_mate_list, asm_replace and model_review.</summary>
     internal const string GoneError = "its component is gone";
 
-    private static Dictionary<string, int> MateCounts(IModelDoc2 d)
-    {
-        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var m in Mates(d))
-            foreach (var n in MateComponents(m.Mate).Distinct(StringComparer.OrdinalIgnoreCase))
-                counts[n] = counts.GetValueOrDefault(n) + 1;
-        return counts;
-    }
+    private static AsmMateCounts MateCounts(IModelDoc2 d) => AsmMateCounts.Of(Mates(d).Select(m => MateComponents(m.Mate)));
 
     private static List<string> MateNamesOf(IModelDoc2 d, string component) =>
         Mates(d).Where(m => MateComponents(m.Mate).Any(n => Eq(n, component))).Select(m => m.Name).ToList();
@@ -2727,24 +2737,47 @@ public sealed partial class AssemblyService(SwSession session)
             kind = "origin";
             name = Safe<string?>(() => of.Name, null);
         }
-        string? id = name is null ? Safe<string?>(() => r switch
+        var comp = EntityComponent(e);
+        // The point the listings give it, in its component's space: what the id is registered with, too.
+        Vec3? local = name is null ? Safe<Vec3?>(() => r switch
         {
-            IFace2 face => ctx.Entities.IdFor(d, face, EntityResolver.Prefix(EntityKind.Face), EntityResolver.KindName(EntityKind.Face),
-                Topology.SurfaceKind(face.Surface()), Topology.InteriorPoint(face)),
-            IEdge edge => ctx.Entities.IdFor(d, edge, EntityResolver.Prefix(EntityKind.Edge), EntityResolver.KindName(EntityKind.Edge),
-                Topology.CurveKind(edge.Curve()), Topology.Describe(edge).Mid),
-            IVertex v => ctx.Entities.IdFor(d, v, EntityResolver.Prefix(EntityKind.Vertex), EntityResolver.KindName(EntityKind.Vertex),
-                null, Vec3.From(v.Point())),
+            IFace2 face => Topology.InteriorPoint(face),
+            IEdge edge => Topology.Describe(edge).Mid,
+            IVertex v => Vec3.From(v.Point()),
             _ => null,
         }, null) : null;
-        double[]? point = null;
-        if (kind is "point" or "origin" || (name is null && id is null))
+        string? id = local is Vec3 at ? Safe<string?>(() => r switch
+        {
+            IFace2 face => ctx.Entities.IdFor(d, face, EntityResolver.Prefix(EntityKind.Face), EntityResolver.KindName(EntityKind.Face),
+                Topology.SurfaceKind(face.Surface()), at),
+            IEdge edge => ctx.Entities.IdFor(d, edge, EntityResolver.Prefix(EntityKind.Edge), EntityResolver.KindName(EntityKind.Edge),
+                Topology.CurveKind(edge.Curve()), at),
+            IVertex v => ctx.Entities.IdFor(d, v, EntityResolver.Prefix(EntityKind.Vertex), EntityResolver.KindName(EntityKind.Vertex),
+                null, at),
+            _ => null,
+        }, null) : null;
+        Vec3? point = null;
+        if (id is not null)
+            point = Safe<Vec3?>(() => comp is null ? local!.Value : TopoQuery.ToAssembly(comp).ApplyPoint(local!.Value), null);
+        else
         {
             var p = Safe(() => ComArgs.Doubles((object?)e.EntityParams), []);
-            if (p.Length >= 3) point = Units.Mm(new Vec3(p[0], p[1], p[2]));
+            if (p.Length >= 3)
+            {
+                var given = new Vec3(p[0], p[1], p[2]);
+                // S255: a plane's or an axis' is given only where it lies on it; a point, an origin and an entity with neither
+                // name nor id as before.
+                if (kind is "point" or "origin" || name is null ||
+                    (r is IFeature of2 && Safe(() => ToAsm(ctx, FeatureGeo(of2, comp), comp)?.Holds(given) == true, false)))
+                    point = given;
+            }
         }
         bool gone = active && r is null && EntityGone(e);
-        return new AsmMateEntity { Component = EntityComponent(e)?.Name2, Kind = kind, Name = name, Id = id, PointMm = point, Gone = gone ? true : null };
+        return new AsmMateEntity
+        {
+            Component = comp?.Name2, Kind = kind, Name = name, Id = id,
+            PickMm = point is Vec3 pt ? Units.Mm(pt) : null, Gone = gone ? true : null,
+        };
     }
 
     /// <summary>A resolved mate entity: what to select, its component (null at the assembly level) and its geometry in its own space.</summary>
@@ -2818,38 +2851,9 @@ public sealed partial class AssemblyService(SwSession session)
                 case IVertex v:
                     return new AsmGeo('v', Vec3.From(v.Point()), Vec3.Zero, 0, "point");
                 case IFeature feat:
-                {
                     if (r.Kind == EntityKind.Origin) return new AsmGeo('v', Vec3.Zero, Vec3.Zero, 0, "origin");
-                    // A component's plane/axis/point is read in the component's own document (part space, like its bodies).
-                    IFeature src = feat;
-                    if (comp is not null && comp.AsmModelDoc() is IModelDoc2 md && EntityResolver.FeatureByName(md, feat.Name) is IFeature own) src = own;
-                    switch (src.Specific())
-                    {
-                        case IRefPlane rp:
-                        {
-                            var cs = rp.RefPlaneCorners();
-                            if (cs.Count >= 3 && (cs[1] - cs[0]).Cross(cs[2] - cs[0]) is var nrm && nrm.Length > 1e-12)
-                                return new AsmGeo('p', cs[0], nrm.Normalized(), 0, "plane");
-                            var t = rp.RefPlaneXform();
-                            if (t.Length >= 12) return new AsmGeo('p', new Vec3(t[9], t[10], t[11]), new Vec3(t[6], t[7], t[8]).Normalized(), 0, "plane");
-                            break;
-                        }
-                        case IRefAxis ra:
-                        {
-                            var p = ra.RefAxisEnds();
-                            if (p.Length >= 6 && Vec3.From(p, 3) - Vec3.From(p) is var u && u.Length > 1e-12)
-                                return new AsmGeo('l', Vec3.From(p), u.Normalized(), 0, "axis");
-                            break;
-                        }
-                        case IRefPoint rpt:
-                        {
-                            var xyz = rpt.RefPointXyz();
-                            if (xyz.Length >= 3) return new AsmGeo('v', Vec3.From(xyz), Vec3.Zero, 0, "point");
-                            break;
-                        }
-                    }
+                    if (FeatureGeo(feat, comp) is AsmGeo fg) return fg;
                     return AsmGeo.Other(EntityResolver.KindName(r.Kind));
-                }
             }
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e))
@@ -2859,17 +2863,53 @@ public sealed partial class AssemblyService(SwSession session)
         return AsmGeo.Other(EntityResolver.KindName(r.Kind));
     }
 
-    /// <summary>The entity's geometry in assembly space now (the component transform applied with SOLIDWORKS' own math).</summary>
-    private static AsmGeo ToAsm(SwContext ctx, MateRef m)
+    /// <summary>A plane's, axis' or point feature's geometry in its own document's coordinates; null for another feature.</summary>
+    private static AsmGeo? FeatureGeo(IFeature feat, IComponent2? comp)
     {
-        if (m.Comp is null || m.Local.Kind == 'o') return m.Local;
-        MathTransform? xf = m.Comp.Transform2;
-        if (xf is null) return m.Local;
-        var mu = ctx.Math;
-        return m.Local with
+        // A component's plane/axis/point is read in the component's own document (part space, like its bodies).
+        IFeature src = feat;
+        if (comp is not null && comp.AsmModelDoc() is IModelDoc2 md && EntityResolver.FeatureByName(md, feat.Name) is IFeature own) src = own;
+        switch (src.Specific())
         {
-            P = mu.AsmMapPoint(xf, m.Local.P),
-            D = m.Local.D.Length > 0 ? mu.AsmMapVector(xf, m.Local.D).Normalized() : m.Local.D,
+            case IRefPlane rp:
+            {
+                var cs = rp.RefPlaneCorners();
+                if (cs.Count >= 3 && (cs[1] - cs[0]).Cross(cs[2] - cs[0]) is var nrm && nrm.Length > 1e-12)
+                    return new AsmGeo('p', cs[0], nrm.Normalized(), 0, "plane");
+                var t = rp.RefPlaneXform();
+                if (t.Length >= 12) return new AsmGeo('p', new Vec3(t[9], t[10], t[11]), new Vec3(t[6], t[7], t[8]).Normalized(), 0, "plane");
+                break;
+            }
+            case IRefAxis ra:
+            {
+                var p = ra.RefAxisEnds();
+                if (p.Length >= 6 && Vec3.From(p, 3) - Vec3.From(p) is var u && u.Length > 1e-12)
+                    return new AsmGeo('l', Vec3.From(p), u.Normalized(), 0, "axis");
+                break;
+            }
+            case IRefPoint rpt:
+            {
+                var xyz = rpt.RefPointXyz();
+                if (xyz.Length >= 3) return new AsmGeo('v', Vec3.From(xyz), Vec3.Zero, 0, "point");
+                break;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The entity's geometry in assembly space now (the component transform applied with SOLIDWORKS' own math).</summary>
+    private static AsmGeo ToAsm(SwContext ctx, MateRef m) => ToAsm(ctx, m.Local, m.Comp)!.Value;
+
+    private static AsmGeo? ToAsm(SwContext ctx, AsmGeo? local, IComponent2? comp)
+    {
+        if (local is not AsmGeo g || comp is null || g.Kind == 'o') return local;
+        MathTransform? xf = comp.Transform2;
+        if (xf is null) return g;
+        var mu = ctx.Math;
+        return g with
+        {
+            P = mu.AsmMapPoint(xf, g.P),
+            D = g.D.Length > 0 ? mu.AsmMapVector(xf, g.D).Normalized() : g.D,
         };
     }
 

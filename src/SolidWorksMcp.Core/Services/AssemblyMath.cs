@@ -423,6 +423,45 @@ internal static class AsmMath
 internal readonly record struct AsmGeo(char Kind, Vec3 P, Vec3 D, double R, string What)
 {
     public static AsmGeo Other(string what) => new('o', Vec3.Zero, Vec3.Zero, 0, what);
+
+    /// <summary>S255: does <paramref name="at"/> (m) lie on this plane, line or point? False for every other kind.</summary>
+    public bool Holds(Vec3 at)
+    {
+        var off = at - P;
+        return Kind switch
+        {
+            'p' => Math.Abs(off.Dot(D)) <= AsmMateIntent.PosTol,
+            'l' => off.Cross(D).Length <= AsmMateIntent.PosTol,
+            'v' => off.Length <= AsmMateIntent.PosTol,
+            _ => false,
+        };
+    }
+}
+
+/// <summary>
+/// S255: the mates by component. <see cref="Direct"/>: those that reference it. <see cref="ToChildren"/>: those that
+/// reference a component inside it ("sub-1/part-1" is inside "sub-1", not inside "sub-10") and not the component itself.
+/// </summary>
+internal sealed record AsmMateCounts(IReadOnlyDictionary<string, int> Direct, IReadOnlyDictionary<string, int> ToChildren)
+{
+    /// <param name="mates">Per mate, the full names of the components its entities belong to.</param>
+    public static AsmMateCounts Of(IEnumerable<IReadOnlyCollection<string>> mates)
+    {
+        var direct = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var below = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var named in mates)
+        {
+            var own = new HashSet<string>(named, StringComparer.OrdinalIgnoreCase);
+            var above = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var n in own)
+                for (int i = n.IndexOf('/'); i > 0; i = n.IndexOf('/', i + 1))
+                    above.Add(n[..i]);
+            above.ExceptWith(own);
+            foreach (var n in own) direct[n] = direct.GetValueOrDefault(n) + 1;
+            foreach (var n in above) below[n] = below.GetValueOrDefault(n) + 1;
+        }
+        return new AsmMateCounts(direct, below);
+    }
 }
 
 /// <summary>
