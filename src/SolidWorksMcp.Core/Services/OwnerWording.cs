@@ -41,6 +41,18 @@ public static class OwnerWording
           "Otherwise leave it open, or ask the user to close it.";
 
     /// <summary>
+    /// S306: doc_close {discard} of a user's document the server was let edit, refused: it is in a window of the user's
+    /// (<paramref name="usersWindow"/>), or not every unsaved change in it is known to be the server's.
+    /// </summary>
+    public static string DiscardRefused(string title, bool usersWindow) => usersWindow
+        ? $"'{title}' is the user's document, in a window this server did not open, so this server doesn't close it with changes discarded."
+        : $"'{title}' is the user's document and has unsaved changes this server did not make (there when it was let edit it, or made since), " +
+          "so it doesn't discard them.";
+
+    /// <summary>S306: the way out of <see cref="DiscardRefused"/>.</summary>
+    public const string DiscardHint = "Ask the user: doc_save keeps all its changes, after which doc_close closes it; or they close it themselves.";
+
+    /// <summary>
     /// Why a drawing that an export marked changed (S139) is not saved again in place, or null when it may be: the user's and
     /// adopted documents and ones opened read-only are not written by a read, and a file that is not on disk cannot be.
     /// <paramref name="access"/> is owned, adopted or foreign.

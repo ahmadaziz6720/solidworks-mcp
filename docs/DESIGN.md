@@ -266,7 +266,7 @@ call. They come back in `warnings[]`.
     object, not its path. A save is refused (`IO_ERROR`) when it would write such a part over a file put at its path since.
   - **adopted**: a user document the agent was allowed to edit, through `doc_activate {doc, allowEdit:true}`. A backup
     copy is saved first under `%LOCALAPPDATA%\solidworks-mcp\backups`. Adopted documents can be edited, but they are
-    never discarded and never renamed by Save As.
+    never renamed by Save As, and discarded only as *Close* below says (S306).
   - **foreign**: everything else. The server only reads these.
 - **The target document.** `doc_new`, `doc_open` and `doc_activate` set it.
   - Every document tool acts on the target, or on an explicit `doc` parameter (a handle, title or path). Tools never act
@@ -282,7 +282,12 @@ call. They come back in `warnings[]`.
       began, as the stamp seen only (`doc_undo`'s count stays with the writes).
 - **Close.** It closes by identity: it refuses when two open documents share the title, and it reports any other
   document that disappeared. A dirty document needs `save:true` or `discard:true`. Foreign documents are never
-  closed, and the user's documents are never discarded. Nothing is closed at shutdown.
+  closed. Of an adopted document `discard` drops the server's own changes only (S306): it is refused (`NOT_OWNED`) when the
+  document is in a window the server did not open, or when unsaved changes were in it at the adoption or came since from
+  someone else (its save flag and update stamp, followed over the server's calls; after a restart of the server what is
+  unsaved is not known as its own). A property, colour, unit or name set by hand on top of an unsaved change of the server's
+  leaves the stamp as it was, so a copy of the document as it is goes to the backup folder first (`backupPath`). Nothing is
+  closed at shutdown.
 - **A save flag set by no change.** SOLIDWORKS marks an assembly changed when its interference check ends, and opens an
   assembly with a component file missing as changed. The flag is never cleared (only a save clears it, and a wrong clear
   would lose an edit): a read call that sets it with the update stamp unchanged, and `doc_open`'s opening, are named as
@@ -296,7 +301,8 @@ call. They come back in `warnings[]`.
 - **Closed and opened again outside the server.** A handle whose document object is disconnected while a document with
   its path (or, unsaved, its title) is open is found again by that, `doc_activate` and a `doc` handle included, and keeps
   its handle (S193). The rest of its entry is rebuilt as for a document first seen: the user's opening is foreign, unless
-  it is a part an owned assembly loaded from a file the server owned; `doc_activate`, or a write refused `NOT_OWNED`,
+  it is a part with no window that an owned assembly loaded from a file the server owned, or wrote (`doc_save` copy, a pack,
+  S306), its size and write time on disk still what the server left; `doc_activate`, or a write refused `NOT_OWNED`,
   says what it was (the refusal each time, S282: "closed and opened again outside this server", not "did not create or open").
 - **Undo.** `doc_undo` is allowed only when the document's update stamp still equals the one recorded after the server's
   last write, and only up to the number of server operations since then. Each mutating tool is wrapped in a named undo

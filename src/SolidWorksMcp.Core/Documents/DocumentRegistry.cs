@@ -12,7 +12,10 @@ public enum DocClass
 {
     /// <summary>Created, imported, or opened (not already open) by this server: full access.</summary>
     Owned,
-    /// <summary>A user document the agent was explicitly allowed to edit (doc_activate allowEdit=true): edit, never discard.</summary>
+    /// <summary>
+    /// A user document the agent was explicitly allowed to edit (doc_activate allowEdit=true): edit; discard only the server's
+    /// own changes, in a document the user has no window of (S306).
+    /// </summary>
     Adopted,
     /// <summary>Everything else: read-only for the server.</summary>
     Foreign,
@@ -23,11 +26,14 @@ public enum DocClass
 /// update stamp after the server's last change (to detect edits by someone else) and the sketch the server opened.
 /// Persisted per SOLIDWORKS session so a restarted server re-claims what it created. STA thread only.
 /// </summary>
-internal sealed class DocumentRegistry
+internal sealed class DocumentRegistry(Files.PathPolicy paths)
 {
     private readonly List<Entry> _entries = [];
-    /// <summary>The files of documents this server owned in this session, closed ones included (S62 d).</summary>
-    private readonly HashSet<string> _ownedPaths = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// The files of documents this server owned in this session, closed ones included (S62 d), each as it was when the
+    /// document was last seen open: SOLIDWORKS keeps the file of a loaded document from being replaced (S306, VERIFIED).
+    /// </summary>
+    private readonly Dictionary<string, Files.FileMark> _ownedFiles = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
     /// S305: the paths an import of this server's gave documents that had no file, with SOLIDWORKS' save date of the document
     /// then: while it reads the same, the document was never saved, and a file at its path is someone else's.
@@ -88,6 +94,33 @@ internal sealed class DocumentRegistry
         /// this entry stands for its own document object only, not for any document at its path.
         /// </summary>
         public bool Imported { get; set; }
+        /// <summary>S306: a call of this server's loaded it as a reference (asm_insert, doc_open of an assembly).</summary>
+        public bool LoadedByServer { get; set; }
+        /// <summary>S306: it had no window until this server brought it to the front.</summary>
+        public bool WindowByServer { get; set; }
+        /// <summary>
+        /// S306: for a document that is not the server's own: the update stamp the server's last call left it with, unsaved
+        /// changes in it and all of them the server's. Null when it was left saved, or holds changes of someone else's.
+        /// </summary>
+        public int? ServersChangesAt { get; set; }
+
+        /// <summary>
+        /// S306: no unsaved change of anyone else's: nothing unsaved, or what the server's last call left and nothing since.
+        /// A property, colour, unit or name set by hand on top of the server's own unsaved change leaves the stamp as it was
+        /// (VERIFIED 2026-12-23 on 2023 SP3) and is not told: a discard writes a copy first.
+        /// </summary>
+        public bool OnlyServersChanges()
+        {
+            try { return !Doc.GetSaveFlag() || (ServersChangesAt is int s && s == Doc.GetUpdateStamp()); }
+            catch (Exception ex) when (ex is COMException || ComArgs.IsDisconnect(ex)) { return false; }
+        }
+
+        /// <summary>After a call of the server's: <paramref name="only"/> is <see cref="OnlyServersChanges"/> read before it.</summary>
+        public void NoteServersChanges(bool only)
+        {
+            try { ServersChangesAt = only && Doc.GetSaveFlag() ? Doc.GetUpdateStamp() : null; }
+            catch (Exception ex) when (ex is COMException || ComArgs.IsDisconnect(ex)) { ServersChangesAt = null; }
+        }
         /// <summary>Opened by doc_open {readOnly:true}: the server reads it but refuses to change it (S98).</summary>
         public bool ReadOnly { get; set; }
         /// <summary>
@@ -136,14 +169,12 @@ internal sealed class DocumentRegistry
         var e = Find(doc);
         if (e is not null && !ReferenceEquals(e.Doc, doc) && Disconnected(e.Doc))
         {
-            Remember(e);
             e = Reopened(e, doc, SafePath(doc));
             Persist();
             return e;
         }
         if (e is not null)
         {
-            Remember(e);
             e.Doc = doc;
             e.Title = SafeTitle(doc);
             e.Path = SafePath(doc);
@@ -156,27 +187,61 @@ internal sealed class DocumentRegistry
         return e;
     }
 
-    /// <summary>A new entry for a document first seen: the user's (Foreign), unless S62 (d) claims it.</summary>
+    /// <summary>
+    /// S306: tracks what a call of this server's loaded as references (<paramref name="open"/>: the documents open after it), so
+    /// that what its later calls change in them is known as the server's. Only documents not tracked yet: call it in the call
+    /// that loaded them, with <paramref name="before"/> the ones open at its start.
+    /// </summary>
+    public void LoadedByCall(IEnumerable<IModelDoc2> open, IEnumerable<IModelDoc2> before)
+    {
+        var known = new HashSet<object>(before, ReferenceEqualityComparer.Instance);
+        foreach (var d in open.Where(d => !known.Contains(d))) LoadedByCall(Track(d));
+    }
+
+    /// <summary>S306: marks the entry of a document this call loaded: what is unsaved in it came with the loading.</summary>
+    public static void LoadedByCall(Entry e)
+    {
+        e.LoadedByServer = true;
+        e.NoteServersChanges(only: true);
+    }
+
+    /// <summary>A new entry for a document first seen: the user's (Foreign), unless S62 (d) or S306 claims it.</summary>
     private Entry Seen(IModelDoc2 doc, string handle, string path)
     {
         var e = new Entry { Doc = doc, Handle = handle, Title = SafeTitle(doc), Path = path, Class = DocClass.Foreign, How = "seen" };
         // S62 (d), decided by the owner: a part an assembly of this server's loaded, from a file this server owned, is the
-        // server's again, not "the user's document".
+        // server's again, not "the user's document". S306: so is a file it only wrote (doc_save copy), and neither is once the
+        // file was changed or replaced since.
         if (OwnedLoaderOf(doc, e.Path) is Entry loader)
         {
             e.Class = DocClass.Owned;
-            e.How = $"loaded by {loader.Handle} from a file this server owned";
+            e.How = $"loaded by {loader.Handle} from a file this server owned or wrote";
             e.LoadedBy = loader.Handle;
         }
         return e;
     }
 
+    /// <summary>Keeps the file of an owned document that is open now, as it is on disk.</summary>
     private void Remember(Entry e)
     {
         // S305: only a file the document has: a file put later at the path of an import never saved is not the server's.
-        if (e.Class == DocClass.Owned && e.Path.Length > 0 && !_ownedPaths.Contains(e.Path) && File.Exists(e.Path) && !NeverSaved(e.Doc, e.Path))
-            _ownedPaths.Add(e.Path);
+        if (e.Class == DocClass.Owned && e.Path.Length > 0 && Files.FileMark.Of(e.Path) is { } mark && !NeverSaved(e.Doc, e.Path))
+            _ownedFiles[e.Path] = mark;
     }
+
+    /// <summary>
+    /// S306: after a save by this server, which can write the files of other owned documents too (an assembly's parts), and
+    /// before they can be closed.
+    /// </summary>
+    public void RememberFiles()
+    {
+        foreach (var e in _entries)
+            if (e.Class == DocClass.Owned && !Disconnected(e.Doc)) Remember(e);
+    }
+
+    /// <summary>S306: a file this server owned or wrote in this session, on disk as it left it.</summary>
+    private bool LeftByServer(string path) =>
+        paths.IsAsWritten(path) || (_ownedFiles.TryGetValue(path, out var mark) && mark == Files.FileMark.Of(path));
 
     /// <summary>
     /// A document an import of this server's made is the server's (S305). The caller has checked that no file lies at its path
@@ -217,12 +282,12 @@ internal sealed class DocumentRegistry
     }
 
     /// <summary>
-    /// The owned assembly that holds <paramref name="doc"/> as a component, when its file is one this server owned and it
-    /// has no window of its own (only loaded as a reference: a document the user opened is visible). Else null.
+    /// The owned assembly that holds <paramref name="doc"/> as a component, when its file is one this server owned or wrote,
+    /// unchanged since (S306), and it has no window of its own (only loaded as a reference: a document the user opened is visible). Else null.
     /// </summary>
     private Entry? OwnedLoaderOf(IModelDoc2 doc, string path)
     {
-        if (path.Length == 0 || !_ownedPaths.Contains(path)) return null;
+        if (path.Length == 0 || !LeftByServer(path)) return null;
         try
         {
             if (doc.Visible) return null;
@@ -279,7 +344,6 @@ internal sealed class DocumentRegistry
     {
         var e = Find(doc);
         if (e is null) return;
-        Remember(e);
         _entries.Remove(e);
         if (Target is not null && ReferenceEquals(Target, doc)) Target = null;
         Persist();
@@ -288,7 +352,7 @@ internal sealed class DocumentRegistry
     public void Clear()
     {
         _entries.Clear();
-        _ownedPaths.Clear();
+        _ownedFiles.Clear();
         _noFileYet.Clear();
         Target = null;
         _file = null;
@@ -303,8 +367,6 @@ internal sealed class DocumentRegistry
     public void Prune(IReadOnlyCollection<IModelDoc2> openDocs)
     {
         int before = _entries.Count;
-        foreach (var e in _entries) Remember(e);
-
         var open = new OpenIndex(openDocs);
         var reopened = new List<Entry>();
         _entries.RemoveAll(e =>
@@ -320,6 +382,7 @@ internal sealed class DocumentRegistry
             e.Doc = live;
             e.Title = SafeTitle(live);
             e.Path = open.PathOf(live);
+            if (held) Remember(e);
             return false;
         });
         // After the pass, so that S62 (d)'s search for an owned loader reads every entry's live document.

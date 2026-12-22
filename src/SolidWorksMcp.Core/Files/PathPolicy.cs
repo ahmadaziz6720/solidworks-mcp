@@ -11,7 +11,7 @@ namespace SolidWorksMcp.Core.Files;
 public sealed class PathPolicy
 {
     private static readonly Regex DeviceName = new(@"^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(\..*)?$", RegexOptions.IgnoreCase);
-    private readonly HashSet<string> _writtenThisSession = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, FileMark?> _writtenThisSession = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
 
     public PathPolicy(string outputDir, IEnumerable<string> writeRoots, bool allowNetwork, string backupDir)
@@ -68,7 +68,7 @@ public sealed class PathPolicy
                 throw new SwException(ErrorCodes.IoError, $"'{full}' already exists.",
                     "Pass overwrite=true to replace it (the old file is backed up unless this server wrote it), or choose another name.");
             bool ours;
-            lock (_gate) ours = _writtenThisSession.Contains(full);
+            lock (_gate) ours = _writtenThisSession.ContainsKey(full);
             if (!ours)
             {
                 string dir = Path.Combine(BackupDir, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
@@ -84,13 +84,21 @@ public sealed class PathPolicy
     /// <summary>Records that the server wrote <paramref name="fullPath"/> (later overwrites need no backup).</summary>
     public void RecordWritten(string fullPath)
     {
-        lock (_gate) _writtenThisSession.Add(Path.GetFullPath(fullPath));
+        string full = Path.GetFullPath(fullPath);
+        lock (_gate) _writtenThisSession[full] = FileMark.Of(full);
     }
 
     /// <summary>True for a file this server wrote in this session.</summary>
     public bool WroteThisSession(string fullPath)
     {
-        lock (_gate) return _writtenThisSession.Contains(Path.GetFullPath(fullPath));
+        lock (_gate) return _writtenThisSession.ContainsKey(Path.GetFullPath(fullPath));
+    }
+
+    /// <summary>S306: true for a file this server wrote in this session that is on disk as it left it, not changed or replaced since.</summary>
+    public bool IsAsWritten(string fullPath)
+    {
+        string full = Path.GetFullPath(fullPath);
+        lock (_gate) return _writtenThisSession.TryGetValue(full, out var mark) && mark is not null && mark == FileMark.Of(full);
     }
 
     private string Normalize(string path, string argName)
@@ -116,4 +124,15 @@ public sealed class PathPolicy
     }
 
     private static string EnsureSlash(string p) => p.EndsWith(Path.DirectorySeparatorChar) ? p : p + Path.DirectorySeparatorChar;
+}
+
+/// <summary>S306: a file's size and write time, by which one changed or replaced since is told.</summary>
+public sealed record FileMark(long Length, DateTime WrittenUtc)
+{
+    /// <summary>The mark of the file now; null when there is none or it cannot be read.</summary>
+    public static FileMark? Of(string path)
+    {
+        try { return new FileInfo(path) is { Exists: true } f ? new FileMark(f.Length, f.LastWriteTimeUtc) : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return null; }
+    }
 }

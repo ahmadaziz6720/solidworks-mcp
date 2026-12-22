@@ -202,7 +202,7 @@ public sealed class DocumentService(SwSession session)
     /// .sldlfp: SaveAs3 of one to a .sldprt, even as a copy, dissolves the library feature of the open document, and its
     /// next save writes the profile without its sketch (S100 d, VERIFIED 2026-11-24 on 2023 SP3).
     /// </summary>
-    private static string? Backup(SwContext ctx, IModelDoc2 doc)
+    private static string? Backup(SwContext ctx, IModelDoc2 doc, string suffix = "", string what = "a backup copy before adopting")
     {
         string ext = doc.GetType() switch
         {
@@ -213,13 +213,13 @@ public sealed class DocumentService(SwSession session)
         string dir = Path.Combine(ctx.Paths.BackupDir, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(dir);
         string name = Path.GetFileNameWithoutExtension(DocumentRegistry.SafePath(doc) is { Length: > 0 } p ? p : ctx.Title(doc));
-        string file = Path.Combine(dir, name + ext);
+        string file = Path.Combine(dir, name + suffix + ext);
         int e = 0, w = 0;
         bool ok = doc.Extension.SaveAs3(file, (int)swSaveAsVersion_e.swSaveAsCurrentVersion,
             (int)(swSaveAsOptions_e.swSaveAsOptions_Silent | swSaveAsOptions_e.swSaveAsOptions_Copy), null, null, ref e, ref w);
         if (!ok || !File.Exists(file))
         {
-            ctx.Warn($"Could not save a backup copy before adopting '{ctx.Title(doc)}' (error {e}).");
+            ctx.Warn($"Could not save {what} '{ctx.Title(doc)}' (error {e}).");
             return null;
         }
         return file;
@@ -295,6 +295,7 @@ public sealed class DocumentService(SwSession session)
             CheckLibraryFeature(target, saved, libBefore);
             if (warnings != 0) ctx.Warn($"Save warnings: {SaveWarnings(warnings)}.");
             parts = CheckComponentFiles(ctx, target, saved, parts);
+            ctx.Documents.RememberFiles(); // S306
             return new DocResult
             {
                 Doc = ctx.Title(target),
@@ -452,8 +453,9 @@ public sealed class DocumentService(SwSession session)
     // ------------------------------------------------------------------ close
 
     /// <summary>
-    /// Closes the target (or given) document. Dirty documents need save=true or discard=true; the user's documents
-    /// (foreign or adopted) are never discarded. A document this server opened read-only is closed without asking: it
+    /// Closes the target (or given) document. Dirty documents need save=true or discard=true; the user's documents are not
+    /// discarded, but for an adopted one the user has no window of and whose unsaved changes are all the server's (S306): a
+    /// copy of it as it is goes to the backup folder first. A document this server opened read-only is closed without asking: it
     /// cannot be saved in place, and read-only calls (interference, rebuild) leave it dirty with nothing edited.
     /// </summary>
     public Task<DocResult> CloseAsync(string? doc, bool save, bool discard, CancellationToken ct = default) =>
@@ -472,9 +474,17 @@ public sealed class DocumentService(SwSession session)
             if (dirty && !save && !discard && !readOnlyDiscard)
                 throw new SwException(ErrorCodes.Dirty, $"'{info.Title}' has unsaved changes.{(only.Length > 0 ? " " + only : "")}",
                     "Pass save=true to save first, or discard=true to throw the changes away.");
-            if (dirty && discard && entry.Class != DocClass.Owned)
-                throw new SwException(ErrorCodes.NotOwned, $"'{info.Title}' belongs to the user; the server never discards its changes.",
-                    "Pass save=true, or ask the user.");
+            string? dropped = null;
+            if (dirty && discard && !save && entry.Class != DocClass.Owned)
+            {
+                bool usersWindow = target.Visible && !entry.WindowByServer;
+                if (usersWindow || !entry.OnlyServersChanges())
+                    throw new SwException(ErrorCodes.NotOwned, OwnerWording.DiscardRefused(info.Title, usersWindow), OwnerWording.DiscardHint);
+                // Some edits by hand leave the update stamp as it was, so what is dropped is kept as a copy.
+                dropped = Backup(ctx, target, "_discarded", "a copy before discarding the changes of")
+                          ?? throw new SwException(ErrorCodes.IoError, $"'{info.Title}' was not closed: no copy of it with its unsaved changes could be written to the backup folder.",
+                              OwnerWording.DiscardHint);
+            }
             if (save && dirty)
             {
                 if (string.IsNullOrEmpty(info.Path))
@@ -484,6 +494,7 @@ public sealed class DocumentService(SwSession session)
                 if (!target.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref e, ref w) || e != 0)
                     throw new SwException(ErrorCodes.IoError, $"Saving before close failed ({SaveErrors(e)}).");
                 if (AlsoWrote(CheckComponentFiles(ctx, target, info.Path!, parts)) is { } also) ctx.Warn(also);
+                ctx.Documents.RememberFiles(); // S306: the close below can close them too
             }
 
             // Close by identity: CloseDoc takes a title, so make sure that title names exactly this document.
@@ -510,7 +521,9 @@ public sealed class DocumentService(SwSession session)
                 Document = info,
                 Message = (readOnlyDiscard
                     ? $"Closed '{title}'. It was opened read-only, so its unsaved changes were discarded (they could not be saved in place)."
-                    : $"Closed '{title}'.") + (only.Length > 0 && !save ? " " + only : ""),
+                    : $"Closed '{title}'.") + (only.Length > 0 && !save ? " " + only : "") +
+                    (dropped is null ? "" : " This server's unsaved changes in it were discarded, its file left as it was; backupPath is a copy with them."),
+                BackupPath = dropped,
                 DiscardedChanges = dirty && !save ? true : null,
                 NowActive = now is null ? null : ctx.Title(now),
             };

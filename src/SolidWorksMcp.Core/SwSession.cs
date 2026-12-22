@@ -90,6 +90,7 @@ public sealed class SwSession : IDisposable
         Dispatcher.CpuProbe = () => ProcessId is int pid && SessionNotes.CpuTime(pid) is { } cpu ? new CpuSample(pid, cpu) : null;
         Journal = new PreferenceJournal(Options.DataDir);
         Paths = PathPolicy.FromEnvironment(Options.DataDir);
+        Documents = new DocumentRegistry(Paths);
         Watchdog = new DialogWatchdog(Dispatcher, () => ProcessId, loggerFactory?.CreateLogger("SolidWorksMcp.Watchdog"));
         // Unexpected modal dialogs (not open before the call, not covered by its rules) end the wait early.
         Dispatcher.BlockingDialogProbe = op =>
@@ -104,7 +105,7 @@ public sealed class SwSession : IDisposable
     public PreferenceJournal Journal { get; }
     public PathPolicy Paths { get; }
     public DialogWatchdog Watchdog { get; }
-    internal DocumentRegistry Documents { get; } = new();
+    internal DocumentRegistry Documents { get; }
     internal EntityRegistry Entities { get; } = new();
     internal ILogger Log => _log;
 

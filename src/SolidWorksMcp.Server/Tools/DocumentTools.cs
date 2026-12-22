@@ -39,7 +39,7 @@ public sealed class DocumentTools(SwSession session)
                  "(a backup copy is saved first) — only do this when the user asked you to change that document.")]
     public async Task<string> DocActivate(
         [Description("Handle (D2), title or path of an open document.")] string doc,
-        [Description("Allow this server to modify the user's document (never discard or rename it).")] bool allowEdit = false,
+        [Description("Allow this server to modify the user's document (never rename it).")] bool allowEdit = false,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.ActivateAsync(doc, allowEdit, cancellationToken));
 
@@ -78,11 +78,11 @@ public sealed class DocumentTools(SwSession session)
 
     [McpServerTool(Name = "doc_close", Title = "Close document", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
     [Description("Closes a document this server owns (or the user allowed). A document with unsaved changes needs save=true or discard=true; " +
-                 "one this server opened read-only closes without them, its changes discarded. " +
-                 "The user's own documents are never closed.")]
+                 "one opened readOnly closes without them, its changes discarded. " +
+                 "The user's are never closed.")]
     public async Task<string> DocClose(
         [Description("Save before closing (the document must already have a file).")] bool save = false,
-        [Description("Throw away unsaved changes (owned documents only).")] bool discard = false,
+        [Description("Throw away unsaved changes (adopted document: only this server's, a copy is kept).")] bool discard = false,
         [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.CloseAsync(doc, save, discard, cancellationToken));

@@ -30,6 +30,8 @@ internal sealed class SwContext
     private Dictionary<string, List<string>>? _unboundAtBind; // writes: equations naming no existing dimension (S54)
     private bool _selfCleanAtBind; // the document's stamp matched the server's record before the call (S57; reads too, S81)
     private List<(DocumentRegistry.Entry Entry, int Stamp)>? _othersCleanAtBind; // other documents likewise (S57, S81)
+    private bool? _onlyOursAtBind; // a document not the server's own: no unsaved change of anyone else's at the start (S306)
+    private List<DocumentRegistry.Entry>? _othersOnlyOursAtBind; // the parts of an assembly a write is on, likewise (S306)
     private bool? _noUndoStep; // writes: set by NoUndoStep
     private (bool Dirty, int Stamp, bool Held, bool MayEdit)? _flagAtBind; // reads: the save flag at the start (S251)
 
@@ -123,6 +125,10 @@ internal sealed class SwContext
                     $"'{entry.Title}' ({entry.Handle}) was opened with readOnly, so this server won't modify it.",
                     "To change it, doc_close it and doc_open it again without readOnly. doc_save mode 'copy' writes a copy as it is.");
             CheckUserCommand();
+            if (entry.Class != DocClass.Owned) _onlyOursAtBind = entry.OnlyServersChanges();
+            if (doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
+                _othersOnlyOursAtBind = Documents.Entries.Where(e => !ReferenceEquals(e, entry) && e.Class != DocClass.Owned &&
+                    (e.LoadedByServer || e.Class == DocClass.Adopted) && e.OnlyServersChanges()).ToList();
             // S57: read before the re-activation below, which can bring in changes the server made through another document.
             int seen = doc.GetUpdateStamp();
             _selfCleanAtBind = entry.StampSeen is not int s0 || s0 == seen;
@@ -147,6 +153,7 @@ internal sealed class SwContext
         }
         else if (!options.Unrecorded)
         {
+            if (entry.Class != DocClass.Owned) _onlyOursAtBind = entry.OnlyServersChanges();
             // S81: a read that moves the stamp (vba_run, a rebuild inside a check) is the server's too; only a document
             // with a stamp on record that nobody changed since, so a read never takes in a change made before it.
             try
@@ -171,6 +178,7 @@ internal sealed class SwContext
     {
         if (Access == DocAccess.Read) { SeeSelf(); NoteFlag(); return; }
         if (Access != DocAccess.Write || _doc is null) return;
+        SeeOnlyOurs();
         DropFlagNote();
         // S54: equations left by a deleted feature that this call gave a dimension again, by a new name or a rename.
         if (_unboundAtBind is { Count: > 0 } unbound)
@@ -264,12 +272,24 @@ internal sealed class SwContext
     private void SeeSelf()
     {
         if (Access == DocAccess.None || _doc is null) return;
+        SeeOnlyOurs();
         try
         {
             if (_selfCleanAtBind && Documents.Find(_doc) is { } e) e.StampSeen = _doc.GetUpdateStamp();
         }
         catch { /* the document may have been closed, or SOLIDWORKS lost */ }
         SeeOthers();
+    }
+
+    /// <summary>
+    /// S306: what this call left unsaved in a user's document, the bound one or a part of the bound assembly, is the server's
+    /// alone when nothing of anyone else's was unsaved in it before the call.
+    /// </summary>
+    private void SeeOnlyOurs()
+    {
+        if (_onlyOursAtBind is bool only && _doc is not null && Documents.Entries.FirstOrDefault(e => ReferenceEquals(e.Doc, _doc)) is { } self)
+            self.NoteServersChanges(only);
+        foreach (var e in _othersOnlyOursAtBind ?? []) e.NoteServersChanges(only: true);
     }
 
     /// <summary>The other documents with a stamp on record that nobody changed since: what this call changes in them is the server's.</summary>
@@ -397,9 +417,18 @@ internal sealed class SwContext
             App.ActivateDoc3(title, false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref err);
             return err;
         }
+        // S306: the window it gets now is this server's, and so is a change the activation makes.
+        var entry = Documents.Find(doc);
+        bool only = entry?.OnlyServersChanges() == true;
         using var prefs = SystemPrefs();
         prefs.Integer(SystemPrefIds.RebuildOnActivation, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc);
         App.ActivateDoc3(title, false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref err);
+        if (entry is not null)
+        {
+            try { entry.WindowByServer = doc.Visible; }
+            catch (System.Runtime.InteropServices.COMException ex) when (!ComArgs.IsDisconnect(ex)) { /* stays the user's */ }
+            entry.NoteServersChanges(only);
+        }
         return err;
     }
 

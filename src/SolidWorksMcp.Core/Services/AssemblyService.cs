@@ -474,6 +474,7 @@ public sealed partial class AssemblyService(SwSession session)
         }
         else
         {
+            var openBefore = ctx.App.Documents();
             var opened = EnsureLoaded(ctx, d, file, prefs);
             try
             {
@@ -485,6 +486,7 @@ public sealed partial class AssemblyService(SwSession session)
             {
                 CloseLoaded(ctx, d, opened);
             }
+            if (added is not null) ctx.Documents.LoadedByCall(ctx.App.Documents(), openBefore); // S306
         }
         int after = asm.GetComponentCount(true);
         IComponent2 c = added ?? throw new SwException(ErrorCodes.FeatureFailed,

@@ -4979,6 +4979,202 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         }
     }
 
+    /// <summary>S306: a file a cube was copied to; by the server (doc_save copy) or, <paramref name="users"/>, with no record of it.</summary>
+    private async Task<string> CopyOfAsync(PartFile part, string name, bool users = false)
+    {
+        string path = Path.Combine(_dir, $"{name}_{_tag}.sldprt");
+        if (users) await TestHooks.SaveCopyRawAsync(S, part.Doc, path);
+        else path = (await Docs.SaveAsync(part.Doc, "copy", path, overwrite: false)).SavedTo!;
+        return path;
+    }
+
+    private async Task<DocInfo?> LoadedAsync(string path) =>
+        (await Docs.ListAsync()).Documents.SingleOrDefault(d => string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
+
+    private Task DepthAsync(string doc, double mm) =>
+        new FeatureManagementService(S).DimensionSetAsync(doc, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = mm }]);
+
+    /// <summary>Closes the assembly, then the parts at <paramref name="files"/> still open (through the raw API: whoever's they are).</summary>
+    private async Task CloseWithPartsAsync(string asm, params string[] files)
+    {
+        try { await Docs.CloseAsync(asm, save: false, discard: true); }
+        catch (SwException) { /* closed by the test */ }
+        foreach (string f in files)
+            if (await LoadedAsync(f) is { } d) await TestHooks.CloseRawAsync(S, d.Title);
+    }
+
+    [Fact]
+    public async Task A_copy_the_server_saved_is_the_server_s_when_an_assembly_loads_it()
+    {
+        // S306 (S187 f): a part file written by doc_save {mode:"copy"}, never open under that path, inserted into an assembly the
+        // server made: doc_open of it said "already open in SOLIDWORKS (the user's document)", foreign, dimension_set NOT_OWNED.
+        var cube = await CubeAsync("s306");
+        string copy = await CopyOfAsync(cube, "s306copy");
+        string asm = await NewAssemblyAsync("s306_asm");
+        try
+        {
+            await InsertAsync(asm, copy, [0, 0, 0]);
+            var open = new OpenService(S);
+            var part = await open.OpenAsync(copy, false, null);
+            Assert.True(part.Document.Access == "owned", $"{part.Document.Access}: {part.Message}");
+            await DepthAsync(part.Document.Handle, 24);
+
+            // Written again by the save of the assembly that holds it, and closed: still the file as the server left it.
+            string asmPath = (await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"s306_asm_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+            await DepthAsync(part.Document.Handle, 22);
+            await Docs.CloseAsync(asm, save: true, discard: false);
+            if (await LoadedAsync(copy) is { } left) await Docs.CloseAsync(left.Handle, save: left.Dirty, discard: false);
+            Assert.Null(await LoadedAsync(copy));
+            asm = (await open.OpenAsync(asmPath, false, null)).Document.Handle;
+            Assert.Equal("owned", (await LoadedAsync(copy))!.Access);
+        }
+        finally { await CloseWithPartsAsync(asm, copy); }
+    }
+
+    [Theory]
+    [InlineData("a copy")]
+    [InlineData("a document it closed")]
+    public async Task A_file_of_the_server_s_that_someone_replaced_since_is_not_the_server_s(string how)
+    {
+        // S306, the refused side: another file put over the one the server wrote.
+        var cube = await CubeAsync("s306r");
+        string file, other = await CopyOfAsync(cube, "s306other", users: true);
+        if (how == "a copy") file = await CopyOfAsync(cube, "s306repl");
+        else
+        {
+            var own = await CubeAsync("s306own", 30);
+            file = own.Path;
+            await Docs.CloseAsync(own.Doc, save: false, discard: true);
+        }
+        File.Copy(other, file, overwrite: true);
+        string asm = await NewAssemblyAsync("s306r_asm");
+        try
+        {
+            await InsertAsync(asm, file, [0, 0, 0]);
+            var r = await new OpenService(S).OpenAsync(file, false, null);
+            Assert.True(r.Document.Access == "foreign", $"{r.Document.Access}: {r.Message}");
+        }
+        finally { await CloseWithPartsAsync(asm, file); }
+    }
+
+    [Fact]
+    public async Task A_copy_the_server_saved_that_the_user_opened_is_the_user_s()
+    {
+        var cube = await CubeAsync("s306u");
+        string copy = await CopyOfAsync(cube, "s306users");
+        string asm = await NewAssemblyAsync("s306u_asm");
+        try
+        {
+            await TestHooks.OpenRawAsync(S, copy);
+            await InsertAsync(asm, copy, [0, 0, 0]);
+            var r = await new OpenService(S).OpenAsync(copy, false, null);
+            Assert.True(r.Document.Access == "foreign", $"{r.Document.Access}: {r.Message}");
+        }
+        finally { await CloseWithPartsAsync(asm, copy); }
+    }
+
+    /// <summary>S306: the user's part, loaded only by an assembly of the server's, then adopted, as S187 (f) met it.</summary>
+    private async Task<(string Asm, string Part, string File)> AdoptedAsync(string name, Func<string, Task>? beforeAdopting = null)
+    {
+        var cube = await CubeAsync(name);
+        string file = await CopyOfAsync(cube, $"{name}users", users: true);
+        string asm = await NewAssemblyAsync($"{name}_asm");
+        await InsertAsync(asm, file, [0, 0, 0]);
+        await new FeatureManagementService(S).RebuildAsync(asm, force: true);
+        var part = (await new OpenService(S).OpenAsync(file, false, null)).Document;
+        Assert.Equal("foreign", part.Access);
+        if (beforeAdopting is not null) await beforeAdopting(part.Handle);
+        Assert.Equal("adopted", (await Docs.ActivateAsync(part.Handle, allowEdit: true)).Document.Access);
+        return (asm, part.Handle, file);
+    }
+
+    private async Task<string> DiscardRefusedAsync(string doc)
+    {
+        var ex = await Assert.ThrowsAsync<SwException>(() => Docs.CloseAsync(doc, save: false, discard: true));
+        Assert.Equal(ErrorCodes.NotOwned, ex.Code);
+        Assert.Contains("doc_save", ex.Hint ?? "");
+        Assert.Contains((await Docs.ListAsync()).Documents, d => d.Handle == doc && d.Dirty);
+        return ex.Message;
+    }
+
+    [Fact]
+    public async Task An_adopted_part_the_server_s_assembly_loaded_is_closed_with_discard()
+    {
+        // S306 (S187 f): adopted with doc_activate {allowEdit:true} and changed by one dimension_set, the part could not be closed
+        // without saving: doc_close {discard:true} was NOT_OWNED, "belongs to the user; the server never discards its changes".
+        var (asm, part, file) = await AdoptedAsync("s306a");
+        try
+        {
+            static (long, DateTime) Mark(string f) => (new FileInfo(f).Length, File.GetLastWriteTimeUtc(f));
+            var was = Mark(file);
+            await DepthAsync(part, 24);
+            await new FeatureManagementService(S).RebuildAsync(asm, force: true); // it changes the part too
+            await Docs.CloseAsync(asm, save: false, discard: true);
+            var closed = await Docs.CloseAsync(part, save: false, discard: true);
+            Assert.True(closed.DiscardedChanges);
+            Assert.Null(await LoadedAsync(file));
+            Assert.Equal(was, Mark(file));
+            Assert.True(File.Exists(closed.BackupPath), $"no copy of what was dropped: {closed.BackupPath}");
+        }
+        finally { await CloseWithPartsAsync(asm, file); }
+    }
+
+    [Fact]
+    public async Task An_adopted_part_the_user_changed_since_is_not_discarded_until_it_is_saved()
+    {
+        var (asm, part, file) = await AdoptedAsync("s306b");
+        try
+        {
+            await DepthAsync(part, 24);
+            await TestHooks.SetDimensionRawAsync(S, part, "D1@Boss-Extrude1", 25, asUser: true);
+            await Docs.CloseAsync(asm, save: false, discard: true);
+            Assert.Contains("did not make", await DiscardRefusedAsync(part));
+            // Neither a write of the server's after it nor a doc_activate makes the user's change the server's.
+            await DepthAsync(part, 26);
+            await Docs.ActivateAsync(part, allowEdit: true);
+            Assert.Contains("did not make", await DiscardRefusedAsync(part));
+            // Nor a change by hand that leaves the update stamp as it was (a property, a colour, a name).
+            await Docs.SaveAsync(part, "inPlace", null, overwrite: false);
+            Assert.True(await TestHooks.SetSaveFlagRawAsync(S, (await LoadedAsync(file))!.Title));
+            await DepthAsync(part, 27);
+            Assert.Contains("did not make", await DiscardRefusedAsync(part));
+            // Saved, nothing of the user's is unsaved any more: what the server changes after that is dropped.
+            await Docs.SaveAsync(part, "inPlace", null, overwrite: false);
+            await DepthAsync(part, 28);
+            Assert.True((await Docs.CloseAsync(part, save: false, discard: true)).DiscardedChanges);
+        }
+        finally { await CloseWithPartsAsync(asm, file); }
+    }
+
+    [Fact]
+    public async Task A_part_with_unsaved_changes_of_the_user_s_when_adopted_is_not_discarded()
+    {
+        var (asm, part, file) = await AdoptedAsync("s306c",
+            h => TestHooks.SetDimensionRawAsync(S, h, "D1@Boss-Extrude1", 25, asUser: true));
+        try
+        {
+            await DepthAsync(part, 24);
+            await Docs.CloseAsync(asm, save: false, discard: true);
+            Assert.Contains("did not make", await DiscardRefusedAsync(part));
+        }
+        finally { await CloseWithPartsAsync(asm, file); }
+    }
+
+    [Fact]
+    public async Task An_adopted_part_the_user_had_open_is_not_discarded()
+    {
+        var cube = await CubeAsync("s306d");
+        string file = await CopyOfAsync(cube, "s306dusers", users: true);
+        string title = await TestHooks.OpenRawAsync(S, file);
+        try
+        {
+            string part = (await Docs.ActivateAsync(title, allowEdit: true)).Document.Handle;
+            await DepthAsync(part, 24);
+            Assert.Contains("window", await DiscardRefusedAsync(part));
+        }
+        finally { await TestHooks.CloseRawAsync(S, title); }
+    }
+
     [Fact]
     public async Task Activating_a_part_an_assembly_loaded_leaves_the_rebuild_preference_as_it_was()
     {

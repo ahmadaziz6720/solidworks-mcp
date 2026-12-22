@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301, S307.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1108,6 +1108,8 @@ the run stands* is the order.
     Added 2026-12-18: `all` leaves out a document opened read-only and one the server did not
     open itself, listed as skipped: a forced rebuild lists read-only parts from other folders
     as dirty with access `owned` (2026-12-16), and a save of everything would write them.
+  - **S307** (Sonnet), added 2026-12-23 by the run from S306: a file the server wrote and someone changed since is backed up before
+    `overwrite:true` goes over it, and refused by `asm_insert` of a STEP. Test: the item's (fails now: no backup).
   - **S211** (default model), added 2026-12-18: `asm_insert`, `doc_open` and `model_review`
     warn when a component's loaded path differs from the one its assembly stores, naming both.
     Test: two parts of one file name in two folders, one open, an assembly of the other opened
@@ -1579,9 +1581,10 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S179 (a), (c) and (f): committed (S303: model_review warns of a converted or offset loop that gained segments and of a profile an extrude or revolve needs closed that no longer is; a failed sketch or extrude says whether its contour closes or crosses itself, as error 51 is given for both; a folded part's flat pattern reads not checked, nothing is flattened for it; 51 sketches reviewed in 965 ms, was 920; gaps in the item: one gained segment alone, a regular loop that still closes, sweep and loft profiles, an assembly's sheet-metal parts; model_review's description changed, docs/tools.md regenerated, S302's with it; S179 stays Open for (e); default model, 116k tokens, 40 min, 72 calls; 1e5c726)
 - [x] S215: committed (absorbed sketches and children the first pass leaves go in a second one with their equations, both one undo step; a call that leaves a feature asked for is undone and says so; names read from the tree, so no '?' on a sheet-metal part; keptEquations lists what stays; gaps: the fillet with error 51 not reproduced, keptEquations and an undo that fails without a test; S304 filed: a later doc_undo after a delete of driven dimensions crashes SOLIDWORKS, HEAD too; no tool description changed; default model, 294k tokens, 31.5 min, 64 calls; 3df7f0b)
 - [x] S304: probed (the server's own fault: dimension objects it had looked up before a delete, an equation's or feature_info's, released after it, made the undo bring back freed memory, the user's Ctrl+Z too; feature_delete releases them right before it deletes; no refusal, no warning; S215's put-back covered by the same; gap: the server's other deletes, the rollback of a failed feature among them, do not release first; no tool description changed; default model, 250k tokens, 20.5 min, 49 calls; 01b0b89)
-- [x] S187 (a) and (b): committed (S305: SOLIDWORKS lists an import's parts only once a component is asked for its document, so they read foreign; doc_open claims them, by the document and not its path, and leaves foreign what was open or on disk before; doc_save writes those not on disk yet; two faults that wrote over a user's file fixed: a save over a file put at an import's path since, and asm_insert of a part's STEP over an existing <step>.SLDPRT, both refused now; asm_insert of an assembly STEP, which never worked, refused with the reason, S5's line corrected; gap: after a server restart the parts of a reopened assembly are foreign again; M0's test of 36 documents left to the group's run; no tool description changed; default model, 345k tokens, 31 min, 64 calls)
-- [ ] S187 (f): committed
+- [x] S187 (a) and (b): committed (S305: SOLIDWORKS lists an import's parts only once a component is asked for its document, so they read foreign; doc_open claims them, by the document and not its path, and leaves foreign what was open or on disk before; doc_save writes those not on disk yet; two faults that wrote over a user's file fixed: a save over a file put at an import's path since, and asm_insert of a part's STEP over an existing <step>.SLDPRT, both refused now; asm_insert of an assembly STEP, which never worked, refused with the reason, S5's line corrected; gap: after a server restart the parts of a reopened assembly are foreign again; M0's test of 36 documents left to the group's run; no tool description changed; default model, 345k tokens, 31 min, 64 calls; 7adb0fb)
+- [x] S187 (f): committed (S306: a part with no window that the server's assembly loads is the server's when the server owned or wrote its file and the file is as it left it; doc_close {discard} closes an adopted document the user has no window of when all its unsaved changes are the server's, a copy to the backup folder first, else refused with the reason; S62 (d)'s claim asks the file's state too; gaps: a property or colour set by hand over the server's unsaved change is only in the copy, after a server restart such a discard is refused; S307 filed; doc_close's and doc_activate's descriptions and the guide changed, docs/tools.md updated; default model, 272k tokens, 28 min, 49 calls)
 - [ ] S187 (c) to (e): committed
+- [ ] S307: committed
 - [ ] S211: committed
 - [ ] S250: committed
 - [ ] S137: committed
@@ -3794,7 +3797,7 @@ Decided 2026-12-05 by the owner: taken into the run of 2026-11-27: (a) and (b) i
 (a) and (b) done in the run of 2026-11-27, group 8, split out as S294 (Waiting): an import's parts, theirs, are not virtual but in
 memory with no file; a truly virtual part does resolve after a suppress. (c) stays.
 
-### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving, a server's own copy `foreign` - OPEN 2026-12-05
+### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
 swapped", point 5), 2026-12-02 ("a vendor STEP assembly imported, one part cut", points 3 and
@@ -3828,24 +3831,7 @@ drilled tube", point 9), build `20261214-135811`: a forced rebuild left 37 docum
 foreign ones too, and listed read-only parts from other folders as dirty with access `owned`. A
 save of every dirty document ((d)) would have written those: `all` has to leave out what was
 opened read-only and what the server did not open by itself.
-(f) Sorted out of the entry of 2026-12-20 (the scenario test of group 5, build
-`20261220-020103`), point 3; bears on S62 (d) (closed: a path the server owned comes back
-owned; a path it wrote as a copy is not counted) and on S230. A part file written by
-`doc_save {mode:"copy"}`, never open under that path, then inserted into an assembly the
-server made: `doc_open` of it said "already open in SOLIDWORKS (the user's document)",
-`access: foreign`, `dimension_set` `NOT_OWNED`. After `doc_activate {allowEdit:true}` (a
-backup made) and one `dimension_set`, `doc_close {discard:true}` was refused `NOT_OWNED`
-"belongs to the user", so the part could not be closed without saving: the check's scratch
-part stayed open in SOLIDWORKS, adopted and changed, to the end of its session. Not reported
-`ok`.
-Decided 2026-12-20 by the run, not the owner: a file the server itself wrote (a save as or a
-copy) is the server's when it is loaded later, and a document adopted by `allowEdit` may be
-closed with `discard` by the server that adopted it, because the server's own file holds
-nothing of the user's, and the user's word that `allowEdit` stands for covers dropping the
-changes the server made under it. Test to start from: a part saved by `doc_save
-{mode:"copy"}`, inserted into an assembly the server made, then `doc_open` of it (fails now:
-`foreign`); and a document adopted by `allowEdit`, changed, `doc_close {discard:true}` (fails
-now: `NOT_OWNED`).
+(f), a copy the server wrote read `foreign` and an adopted document not closed without saving, moved to S306.
 
 ### S188 - A call that outlives its caller: a cancelled launch still started SOLIDWORKS, an import past its limit stopped on a dialog and completed with no document listed - OPEN 2026-12-05
 
@@ -4536,6 +4522,16 @@ that sends a caller to the user for nothing, and small: the clause is said only 
 server may not change, and an owned one gets `doc_rebuild` alone.
 Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
 now: the clause in both).
+
+### S307 - `overwrite:true` and `asm_insert` of a STEP go over a file the server wrote that the user changed since, with no backup - OPEN 2026-12-23
+
+Left by S305 and S306. A file this server wrote in the session is overwritten by `overwrite:true` with no backup, and `asm_insert` of a
+part's STEP writes over a `<step>.SLDPRT` it wrote, whether or not someone changed or replaced the file since: the user's work in it is lost
+with no word. Read in the code (`PathPolicy.ForWrite` and `InsertStep` ask only whether the server wrote the file), not met in a session.
+S306's `PathPolicy.IsAsWritten` (size and write time as the server left them) tells it. Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 9, after S187 (c) to (e), Sonnet, because it can lose the user's work, is small
+and uses S306's rule: a file changed since is backed up as any other file, and `asm_insert` refuses it as it does the user's.
+Test to start from: a file the server saved, changed by another program, saved over with `overwrite:true` (fails now: no backup).
 
 ## Waiting
 
@@ -5584,4 +5580,48 @@ Decided 2026-12-23 by the run, not the owner: a save that would go over a file i
 SOLIDWORKS writes them all in the one save.
 Decided 2026-12-23 by the run, not the owner: `asm_insert` of an assembly STEP is refused, not let in with a warning as `doc_open` does, because it never
 worked, and every part at the origin is no assembly to go on with.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S306 - S187 (f): a part file `doc_save` wrote as a copy read `foreign` once an assembly loaded it, and a document adopted by `allowEdit` could not be closed without saving - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+S187 (f), split out of S187 (which stays Open for (c) to (e)) in the run of 2026-11-27, group 9. Sorted out of the entry of 2026-12-20 (the
+scenario test of group 5, build `20261220-020103`), point 3; bears on S62 (d) (closed) and S230. A part file written by `doc_save {mode:"copy"}`,
+never open under that path, then inserted into an assembly the server made: `doc_open` of it said "already open in SOLIDWORKS (the user's
+document)", `access: foreign`, `dimension_set` `NOT_OWNED`. After `doc_activate {allowEdit:true}` and one `dimension_set`, `doc_close
+{discard:true}` was refused `NOT_OWNED` "belongs to the user", so the part could not be closed without saving. Not reported `ok`.
+Decided 2026-12-20 by the run, not the owner: a file the server itself wrote (a save as or a copy) is the server's when it is loaded later, and a
+document adopted by `allowEdit` may be closed with `discard` by the server that adopted it, because the server's own file holds nothing of the
+user's, and the user's word that `allowEdit` stands for covers dropping the changes the server made under it.
+
+Cause: S62 (d) claimed only the files of documents the server had owned, whatever became of them on disk since; `doc_close` refused every discard of an
+adopted document. Probed 2026-12-23 on 2023 SP3: a forced rebuild of the server's assembly marks its parts changed and moves their update stamps (an
+insert, a mate, a plain rebuild do not), so a part can be dirty at its adoption from the server alone; a custom property, colour, summary, unit or
+feature name set by hand sets the save flag and leaves the stamp as it was; the file of a loaded document cannot be replaced on disk.
+Fix: a part with no window that an assembly of the server's loads is the server's when the server owned or wrote its file in this session (`doc_save`
+as or copy, a pack, saved bodies) and the file's size and write time are what the server left. `doc_close {discard:true}` closes an adopted document
+when its window, if any, is one the server opened, and every unsaved change in it is the server's, followed by save flag and stamp over the server's
+calls from the call that loaded it; a copy of it as it is goes to the backup folder first (`backupPath`), its file is left as it was. Else `NOT_OWNED`,
+saying which: "in a window this server did not open", or "has unsaved changes this server did not make"; the hint gives `doc_save`, or that the user
+closes it. A later write or `doc_activate` of the server's does not take the user's change in; a save does. `doc_close` and `doc_activate`'s
+descriptions, `docs/tools.md`, the guide, `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Tests before (live, new, `AssemblyLiveTests`): `A_copy_the_server_saved_is_the_server_s_when_an_assembly_loads_it`: "foreign: ... was already open in
+SOLIDWORKS (the user's document, D5)"; `An_adopted_part_the_server_s_assembly_loaded_is_closed_with_discard`: "belongs to the user; the server never
+discards its changes"; `A_file_of_the_server_s_that_someone_replaced_since_is_not_the_server_s` for a document the server had closed: "owned: ... was
+already open (owned)" (S62 (d)'s own claim). The refused sides `An_adopted_part_the_user_changed_since_is_not_discarded_until_it_is_saved`,
+`A_part_with_unsaved_changes_of_the_user_s_when_adopted_is_not_discarded` and `An_adopted_part_the_user_had_open_is_not_discarded` failed on the hint
+only (no `doc_save` in it). `A_copy_the_server_saved_that_the_user_opened_is_the_user_s` and the replaced copy passed before, as guards.
+Tests after: these 8/8; the live tests that tell whose a document is, load, save or close one, 34/34 (`AssemblyLiveTests` 23, `M0LiveTests` 7,
+`DrawingLiveTests` 2, `TopDownLiveTests` 1, `AssemblyStructureLiveTests` 1); `ContractTests` 10/10; unit tests 585/585 (two new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB). Two failed once and passed when run again: one on equations refused (S92's state, after a restart of
+SOLIDWORKS), one on Double2 (S158).
+Made stricter: S62 (d)'s claim too: a file of a closed document of the server's that was changed or replaced since is `foreign` when loaded.
+Known gaps: a property, colour, unit or name set by hand on top of an unsaved change of the server's is not told from it; the copy in the backup folder
+holds it. After a restart of the server its adopted documents are discarded only by the user, as what is unsaved in them is not known as its own. A part
+an open assembly holds stays loaded when closed (`VERIFY_FAILED`, as before): close the assembly first. Left as they were: `asm_insert` of a STEP
+(S305) and `overwrite:true` without a backup still go by the server having written a file in this session, changed since or not.
+Decided 2026-12-23 by the run, not the owner: an adopted document in a window the server did not open is not closed with `discard`, because closing it takes
+away what the user has in front of them; `allowEdit` covers the edit, not that.
+Decided 2026-12-23 by the run, not the owner: the discard is refused when no copy can be written, because the stamp does not tell every edit by hand.
+Decided 2026-12-23 by the run, not the owner: the file's state on disk is asked of S62 (d)'s claim as well, because a file put over the server's own is
+the user's in both cases.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

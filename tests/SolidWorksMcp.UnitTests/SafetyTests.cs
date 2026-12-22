@@ -21,6 +21,27 @@ public sealed class PathPolicyTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
+    public void A_written_file_is_the_server_s_only_while_it_is_as_the_server_left_it()
+    {
+        string file = _p.ForWrite("copy.sldprt", overwrite: false, out _);
+        Assert.False(_p.IsAsWritten(file)); // not written yet
+        File.WriteAllText(file, "server");
+        Assert.False(_p.IsAsWritten(file)); // on disk, not recorded as the server's
+        _p.RecordWritten(file);
+        Assert.True(_p.IsAsWritten(file));
+        var at = File.GetLastWriteTimeUtc(file);
+        File.WriteAllText(file, "user's");  // the same size, another time
+        File.SetLastWriteTimeUtc(file, at.AddSeconds(1));
+        Assert.False(_p.IsAsWritten(file));
+        File.WriteAllText(file, "another size");
+        File.SetLastWriteTimeUtc(file, at);
+        Assert.False(_p.IsAsWritten(file));
+        File.Delete(file);
+        Assert.False(_p.IsAsWritten(file));
+        Assert.True(_p.WroteThisSession(file));
+    }
+
+    [Fact]
     public void Relative_paths_go_under_the_output_folder()
     {
         string full = _p.ForWrite(@"parts\bracket.step", overwrite: false, out _);

@@ -17,6 +17,14 @@ public class OwnerWordingTests
     }
 
     [Fact]
+    public void A_refused_discard_of_an_adopted_document_says_why()
+    {
+        Assert.Contains("a window this server did not open", OwnerWording.DiscardRefused("a.SLDPRT", usersWindow: true));
+        Assert.Contains("unsaved changes this server did not make", OwnerWording.DiscardRefused("a.SLDPRT", usersWindow: false));
+        Assert.Contains("doc_save", OwnerWording.DiscardHint);
+    }
+
+    [Fact]
     public void A_refusal_of_the_user_s_own_document_keeps_its_words()
     {
         Assert.Equal("'a.SLDPRT' (D3) is a document this server did not create or open, so it won't modify it.",

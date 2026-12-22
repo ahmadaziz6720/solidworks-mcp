@@ -98,6 +98,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   user's Ctrl+Z too (heap corruption, or RPC_E_SERVERFAULT at the next read of a dimension): release them before the delete. A
   feature's object does no harm; nor did a dimension's when an undo took its boss away and a redo brought it back (VERIFIED
   2026-12-22, 2023 SP3, S304).
+- **What the update stamp does not tell.** On a part, a custom property, the appearance, the summary information, the unit
+  system and a feature's name set the save flag and leave `GetUpdateStamp` as it was; a dimension, the material and a
+  rebuild move it. A forced rebuild of an assembly marks its parts changed and moves their stamps; an insert, a mate and a
+  plain rebuild do not. The file of a loaded document, window or not, cannot be replaced on disk (VERIFIED 2026-12-23 on
+  2023 SP3, S306).
 - **What a delete leaves.** `DeleteSelection2(3)` of a boss and a cut in it leaves the cut's sketch when that is no child of the boss.
 - **Two Sheet-Metal features.** With an edge flange added, `IFeatureManager.GetFeatures(false)` gives another `SheetMetal` feature
   (name, id) in place of the one the tree walk (`FirstFeature`, `GetNextFeature`) and `FeatureByName` give.

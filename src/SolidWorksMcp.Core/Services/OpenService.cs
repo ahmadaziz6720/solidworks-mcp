@@ -259,6 +259,7 @@ public sealed class OpenService(SwSession session)
         {
             var re = ctx.Documents.Track(r);
             if (re.Class == DocClass.Foreign) re.LoadedBy ??= opened.Handle;
+            DocumentRegistry.LoadedByCall(re); // S306
         }
 
         // Read back what was asked for.
