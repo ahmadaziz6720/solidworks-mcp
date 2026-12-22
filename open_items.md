@@ -1571,8 +1571,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-22 by the sort of group 8's check: the 18 items held on build `20261222-182557`, so group 8 is done. Five new items go into group 9 (decided by the run, not the owner): S297 (`doc_open` of a STEP cuts decimals off, reported `ok`) as its first step, because it gives wrong sizes with no word and `OpenService.cs` is that group's file; S298 (`asm_structure` form writing a part's unsaved changes, `moved`'s names), S299 (`model_measure`'s face on a tie), S300 (`asm_mate_list`'s error count and a lock mate's point) and S301 (a warning's "the user's") at its end, before its live tests, because they are small and a build is made anyway. The owner moves to a new session here (their word, 2026-12-22); the next step is S297 Handed over with nothing running: no runner, no subagent; SOLIDWORKS open, last used by the scenario test, so restarted before S297's probe. `sw2023` pushed with this commit; only the two entries of other sessions in `findings.md` stay uncommitted, for the owner's yes. The stash `run-1127-S233` is no longer needed (S233 is in 6022abc), left for the owner to drop. Sort subagent 143k tokens, 1.9 min, 16 calls.
 - [x] S297: committed (the older STEP translator, which doc_open forced by turning 3D Interconnect off, stops reading a number at its decimal point; a part's STEP now goes through 3D Interconnect, unlinked, and reads exactly; one with an assembly structure or another schema keeps the older one and warns, as 3D Interconnect puts every component at the origin; S5's shelled tray is a solid now, S5 stays Open for assembly STEPs and AP242; the comma as the cause inferred, no system with a point tried; AP242's test left to the group's run; S187's step reads the places of an assembly STEP put in by asm_insert, lost in a raw call; no tool description changed; default model, 304k tokens, 21.5 min, 66 calls; f21bba8)
 - [x] S180: probed (reproduced: the flag is NeedsRebuild2 and true, set by a part derived from another, which one forced rebuild leaves waiting, a chain's last part with its old volume; doc_rebuild of an assembly still waiting makes one plain pass more, and it and model_review name what waits, a base outside the assembly apart; asm_interference no longer rebuilds for a flexible subassembly's own flag; that the sessions' assemblies held derived parts is inferred; no tool description changed; default model, 247k tokens, 34.5 min, 56 calls; 792f435)
-- [x] S179 (b) and (d): committed (S302: equation_set and dimension_set list every fault in featureErrors when the rebuild reports problems; doc_rebuild lists warnings in featureWarnings, apart from errors; it and model_review name a component's fault by its path and the feature in its document; gaps: a part placed many times lists its features once, a component in a configuration not shown is not looked into, the mate case of 2026-12-10 without a test; doc_rebuild's description changed, shorter; Sonnet, 181k tokens, 21.5 min, 51 calls)
-- [ ] S179 (a), (c) and (f): committed
+- [x] S179 (b) and (d): committed (S302: equation_set and dimension_set list every fault in featureErrors when the rebuild reports problems; doc_rebuild lists warnings in featureWarnings, apart from errors; it and model_review name a component's fault by its path and the feature in its document; gaps: a part placed many times lists its features once, a component in a configuration not shown is not looked into, the mate case of 2026-12-10 without a test; doc_rebuild's description changed, shorter; Sonnet, 181k tokens, 21.5 min, 51 calls; e00656f)
+- [x] S179 (a), (c) and (f): committed (S303: model_review warns of a converted or offset loop that gained segments and of a profile an extrude or revolve needs closed that no longer is; a failed sketch or extrude says whether its contour closes or crosses itself, as error 51 is given for both; a folded part's flat pattern reads not checked, nothing is flattened for it; 51 sketches reviewed in 965 ms, was 920; gaps in the item: one gained segment alone, a regular loop that still closes, sweep and loft profiles, an assembly's sheet-metal parts; model_review's description changed, docs/tools.md regenerated, S302's with it; S179 stays Open for (e); default model, 116k tokens, 40 min, 72 calls)
 - [ ] S215: committed
 - [ ] S187 (a) and (b): committed
 - [ ] S187 (f): committed
@@ -3705,26 +3705,12 @@ quick `asm_component_set` calls in one message ran in order, none dropped.
 message names the calls that were ahead of it when the one running started after it was queued.
 The item stays Open for (c), the costs in the descriptions, on S151's step.
 
-### S179 - Rebuild faults told late or vaguely: a sketch gone open under a clean `model_review`, a crossed outline read as a lost reference - OPEN 2026-12-05
+### S179 - Rebuild faults told late or vaguely: error 51, a lost reference by its name, for sketch fillets that no longer fit - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-11-27 ("a tilted plate given an arc slot", points 1 and 2),
 build `20261127-085502`, and 2026-12-03 ("a sloped printed cover part", point 2; "an existing hand-made
-part edited", point 2), build `20261130-090728`. (a) A hole sketch held a zero offset of a face's outer
-loop; a cut inserted before it notched that face. At the nominal values the part rebuilt and
-`model_review` read 0 errors, 0 warnings, while `sketch_info` showed the offset loop with 8 more
-segments along the notch and `contours.problem: "ManyOpen"` with `constrained: "fully"`; the
-first `equation_set` of other variables gave error 51 on that feature, and it stayed after
-every value was set back and a forced rebuild. Workaround: the offset deleted, the holes
-dimensioned from the origin, about 5 calls. (b) moved to S302. (c) An `equation_set` that made a side wall's outline cross itself gave
-error 51 `swSketchErrorExtRefFail` on its sketch, which holds collinear relations to model
-edges, so it read as a lost reference; the outline folding was the cause, one value back
-rebuilt clean. (d) moved to S302.
+part edited", point 2), build `20261130-090728`. (a) and (c) moved to S303, (b) and (d) to S302.
 
-Proposed by the sessions: (a) `model_review` warns of a sketch whose contour is not closed while
-a feature uses it, and of an offset or converted loop that gained segments; (b) `featureErrors`
-on every call whose rebuild has errors; (c) a driven sketch that fails says whether its contour
-is still a valid loop; (d) the component's path inside the subassembly, and warnings listed
-apart from errors. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, in two steps, (b) with (d) and (a) with (c). Decided 2026-12-05 in the plan, not the owner: (a) and (c) as `model_review`'s warning and the driven sketch's contour read, (b) `featureErrors` on every call whose rebuild reports problems, (d) warnings apart and the component's path, because these are the sessions' proposals and the smallest reads that tell it (`## Run 2026-11-27`).
 
 (e) Sorted out of the entry of 2026-12-08 ("a printed stand redesigned", point 2), the same
@@ -3737,11 +3723,7 @@ error 51 after an `equation_set`, the result names the sketch's fillets whose ra
 geometry does not allow, or says that 51 can come from a fillet that does not fit. Local. Not
 decided.
 
-(f) Sorted out of the entry of 2026-12-15 ("a welded tube frame", point 9), build
-`20261214-135811`: a cut reaching into a bend broke the part's flat pattern
-(`swSketchErrorExtRefFail`) after `model_review` had passed; only a flatten showed it. Proposed:
-`model_review` of a sheet-metal part says whether its flat pattern builds, or that it did not
-look. Local. Not decided.
+(f) moved to S303.
 
 ### S182 - No tool moves a feature in the tree - OPEN 2026-12-05
 
@@ -5413,4 +5395,63 @@ Decided 2026-12-22 by the run, not the owner: a part that is a direct component 
 component costs the same second call.
 Decided 2026-12-22 by the run, not the owner: `featureErrors` on the two value setters only (`equation_set`, `dimension_set`),
 because the generic line was `equation_set`'s alone and the other writes already name what they broke.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S303 - S179 (a), (c) and (f): a sketch gone open under a clean `model_review`, a crossed outline read as a lost reference, a flat pattern that does not build unsaid - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+
+S179 (a), (c) and (f), split out of S179 (which stays Open for (e)) in the run of 2026-11-27, group 9. Sorted out of the entries of
+2026-11-27 ("a tilted plate given an arc slot", point 1), build `20261127-085502`, 2026-12-03 ("a sloped printed cover part", point 2),
+build `20261130-090728`, and 2026-12-15 ("a welded tube frame", point 9), build `20261214-135811`. (a) A hole sketch held a zero
+offset of a face's outer loop; a cut inserted before it notched that face. At the nominal values the part rebuilt and
+`model_review` read 0 errors, 0 warnings, while `sketch_info` showed the offset loop with 8 more segments along the notch and
+`contours.problem: "ManyOpen"` with `constrained: "fully"`; the first `equation_set` of other variables gave error 51 on that
+feature, and it stayed after every value was set back and a forced rebuild. Workaround: the offset deleted, the holes dimensioned
+from the origin, about 5 calls. (c) An `equation_set` that made a side wall's outline cross itself gave error 51
+`swSketchErrorExtRefFail` on its sketch, which holds collinear relations to model edges, so it read as a lost reference; the outline
+folding was the cause, one value back rebuilt clean. (f) A cut reaching into a bend broke the part's flat pattern
+(`swSketchErrorExtRefFail`) after `model_review` had passed; only a flatten showed it.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27. Decided 2026-12-05 in the plan, not the owner: (a) and (c) as
+`model_review`'s warning and the driven sketch's contour read; (f) added 2026-12-18 (`## Run 2026-11-27`).
+
+Cause, probed 2026-12-22: (a) a converted loop follows the face's outline, and what a notch adds comes in as regular lines even
+where the loop is construction. An extrude on such a sketch fails at once with error 51; a hole's placement sketch does not, which is
+the finding's 0 errors. (c) 51 is what SOLIDWORKS gives an extrude whose sketch fails its contour check for any reason: the sketch
+itself reads no error and no dangling relation. (f) Folded, SOLIDWORKS does not build the flat pattern and reads no error of it;
+after a failed flattening the error stays, as a warning, until the next rebuild.
+Fix: (a) `model_review` checks each sketch's contour (1 to 2 ms) and reads further only where it fails and a feature uses the
+sketch: `sketch_gained_segments` (warning) names the segments a converted or offset loop gained, the feature and the way out;
+`sketch_contour` (warning) a profile an extrude or revolve needs closed and that no longer is, before the rebuild that fails it.
+(c) A fault of a sketch, or of an extrude or revolve on one, carries `contour` in `featureErrors`, `errors` and `featureWarnings`,
+and in the messages of `dimension_set`, `equation_set` and `model_review`: "its sketch 'Sketch2' closes but crosses or touches itself
+(EntUnspecBad); no relation of it has lost its reference". (f) `flat_pattern`: an info that it was not checked while the part is
+folded, the error where one is read; a flattened part's `checked` says that it builds. Nothing is flattened for it.
+Tests before (live, new): `SketchEditLiveTests.Review_warns_of_a_converted_loop_that_gained_segments`: "0 errors, 0 warnings: ";
+`Review_warns_of_a_profile_left_open_before_the_rebuild_fails_its_feature`: no `sketch_contour` among the issues;
+`A_profile_that_crosses_itself_is_told_apart_from_a_lost_reference`: "dimension_set: The new value(s) break features: Boss-Extrude2:
+swSketchErrorExtRefFail. The previous values were restored."; `BodySheetMetalLiveTests.Review_says_whether_the_flat_pattern_builds_or_that_it_did_not_look`:
+no `flat_pattern`, only "FlatPattern is suppressed". The other two new tests have no run on the old code that counts: the sound
+side stopped there on a mistake in the test itself, since corrected, and the repaired cut was written after the fix.
+Tests after: these four, a cut that failed by its gained segments and is repaired as the warning says, and the sound side
+(`Review_does_not_warn_of_a_contour_its_feature_uses_as_it_is`: two thin walls, one on the regular side of a loop otherwise
+construction, a cut on one side of an open line, a selected contour, nested loops, hole points, a sweep path, an unused sketch: 0
+warnings), 6/6; the live tests that call `model_review`, `doc_rebuild`, `dimension_set`, `equation_set` or `sheetmetal_flatten`,
+46/46 (`FeatureManagementLiveTests` 9, `PropertiesLiveTests`, `ReferenceLiveTests`, `PartFeatureLiveTests`, `SketchEditLiveTests`,
+`BodySheetMetalLiveTests` and `ExportLiveTests` 12, `TopDownLiveTests` 6, `AssemblyLiveTests` 18, `M0LiveTests` 1). After them one
+line of `ReviewService` changed (a component's fault carries `contour` too, no test of its own); the six and the component test
+of `TopDownLiveTests` were run again, 7/7. `ContractTests` 10/10; unit tests 583/583 (11 new, `SketchLoopsTests`); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB; `model_review`'s description names both, 27 characters longer). `docs/tools.md` regenerated: that and
+`doc_rebuild`'s of S302. `docs/solidworks-api-notes.md` gains the contour check, the loop and the flat pattern.
+`model_review`'s time on a part of 51 sketches (108 features), five calls after the first: 916 to 928 ms before, 964 to 967 ms after.
+Made stricter: none.
+Known gaps: a loop left regular that gained segments still closes and follows the face, so it is not told; one gained segment alone
+(an arc over a corner) is not told; sweep and loft profiles and sheet-metal base sketches are read for gained segments only; an error
+51 later on the finding's hole was not reproduced (a depth change left it free of errors); an assembly's review does not say
+that its sheet-metal parts' flat patterns were not looked at.
+Decided 2026-12-22 by the run, not the owner: segments count as gained only in a loop that is construction otherwise, two or more, by
+their numbers (later than the loop's and two apart, where a loop's own are consecutive), because a side the user set back to
+regular must give no warning; when in doubt nothing is told.
+Decided 2026-12-22 by the run, not the owner: `sketch_contour` looks at extrudes and revolves that are no thin wall and use no
+selected contour, and only while the feature reads no error, because every other use may be open by design and a failed one tells it.
+Decided 2026-12-22 by the run, not the owner: the folded part's flat pattern gives an info, not a warning, and is not
+flattened to look, because every folded part would warn and a flattening changes the part.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

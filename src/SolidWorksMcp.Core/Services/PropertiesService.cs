@@ -936,11 +936,11 @@ public sealed partial class PropertiesService(SwSession session)
         }
         // Kept, not rolled back: the equations are what was asked for, and a session may mean to fix the features next. But
         // a change that breaks features must not read as a success (S58 a): each one is named, with its error.
-        var newErrors = FeatureManagementService.NewErrors(errorsBefore, FeatureManagementService.ErrorMap(d));
+        var newErrors = FeatureManagementService.WithContours(d, FeatureManagementService.NewErrors(errorsBefore, FeatureManagementService.ErrorMap(d)));
         var broken = newErrors.Where(e => e.Warning != true).ToList();
         if (broken.Count > 0)
             ctx.Warn($"The equations went in, but {broken.Count} feature(s) now fail to rebuild: " +
-                     string.Join("; ", broken.Take(8).Select(e => $"'{e.Feature}' ({e.Type}) error {e.Code} {e.Error}")) +
+                     string.Join("; ", broken.Take(8).Select(e => $"'{e.Feature}' ({e.Type}) error {e.Code} {e.Error}{(e.Contour is null ? "" : $" ({e.Contour})")}")) +
                      (broken.Count > 8 ? $"; and {broken.Count - 8} more" : "") +
                      ". The volume and bodies are the model without them; fix the values or undo.");
         foreach (var e in newErrors.Where(e => e.Warning == true))

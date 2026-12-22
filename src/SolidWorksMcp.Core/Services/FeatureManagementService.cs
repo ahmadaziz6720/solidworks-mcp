@@ -214,6 +214,8 @@ public sealed class FeatureError
     public int Code { get; init; }
     /// <summary>The swFeatureError_e name, e.g. swFeatureErrorFilletRadiusTooBig.</summary>
     public required string Error { get; init; }
+    /// <summary>S179 (c): of a sketch, or an extrude or revolve on one: whether its contour closes, crosses itself or is open.</summary>
+    public string? Contour { get; init; }
     public bool? Warning { get; init; }
 }
 
@@ -1139,13 +1141,13 @@ public sealed partial class FeatureManagementService(SwSession session)
             bool rebuilt = d.EditRebuild3(); // one rebuild for the whole batch
 
             var mismatch = plan.Where(p => !FeatureManagementLogic.SameApi(p.Type, ReadBack(d, p), p.Api)).ToList();
-            var newErrors = NewErrors(errorsBefore, ErrorMap(d));
+            var newErrors = WithContours(d, NewErrors(errorsBefore, ErrorMap(d)));
             var broken = newErrors.Where(e => e.Warning != true).ToList();
             if (mismatch.Count > 0 || broken.Count > 0)
             {
                 string got = string.Join("; ", mismatch.Select(p =>
                     $"'{p.Name}' reads {FeatureManagementLogic.FromApi(p.Type, ReadBack(d, p))} {FeatureManagementLogic.UnitOf(p.Type)} instead of {FeatureManagementLogic.FromApi(p.Type, p.Api)}"));
-                string errs = string.Join("; ", broken.Take(6).Select(e => $"{e.Feature}: {e.Error}"));
+                string errs = string.Join("; ", broken.Take(6).Select(e => $"{e.Feature}: {e.Error}{(e.Contour is null ? "" : $" ({e.Contour})")}"));
                 string restored = RestoreValues(d, plan, cfg);
                 if (mismatch.Count > 0)
                     throw new SwException(ErrorCodes.VerifyFailed, $"After the rebuild {got}. {restored}",
@@ -1569,7 +1571,8 @@ public sealed partial class FeatureManagementService(SwSession session)
 
         static FeatureError At(FeatureError e, string component) => new()
         {
-            Component = e.Component ?? component, Feature = e.Feature, Type = e.Type, Code = e.Code, Error = e.Error, Warning = e.Warning,
+            Component = e.Component ?? component, Feature = e.Feature, Type = e.Type, Code = e.Code, Error = e.Error, Contour = e.Contour,
+            Warning = e.Warning,
         };
         static bool SameConfiguration(IModelDoc2 m, string? referenced) => string.IsNullOrEmpty(referenced) ||
             string.Equals(m.ConfigurationManager.ActiveConfiguration.Name, referenced, StringComparison.OrdinalIgnoreCase);
@@ -1588,8 +1591,22 @@ public sealed partial class FeatureManagementService(SwSession session)
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* the per-feature codes below still count */ }
         foreach (var e in ErrorMap(d).Values)
             if (seen.Add(e.Name)) list.Add(ToError(e));
-        return list;
+        return WithContours(d, list);
     }
+
+    /// <summary>
+    /// S179 (c): the faults, each of a sketch, or of an extrude or revolve on one, with what its contour is
+    /// (<see cref="SketchContourState.OfFault"/>); the first ten, as a broken contour takes some 50 ms to read.
+    /// </summary>
+    internal static List<FeatureError> WithContours(IModelDoc2 d, List<FeatureError> list) => list.Select((e, i) =>
+    {
+        if (i >= 10 || e.Contour is not null || e.Type == "Reference" || e.Type.StartsWith("Mate", StringComparison.Ordinal)) return e;
+        string? contour = EntityResolver.FeatureByName(d, e.Feature) is { } f ? SketchContourState.OfFault(f) : null;
+        return contour is null ? e : new FeatureError
+        {
+            Component = e.Component, Feature = e.Feature, Type = e.Type, Code = e.Code, Error = e.Error, Contour = contour, Warning = e.Warning,
+        };
+    }).ToList();
 
     // ------------------------------------------------------------------ doc_undo
 

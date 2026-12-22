@@ -1133,6 +1133,60 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, plain.Code);
     }
 
+    // ================================================================== model_review of the flat pattern
+
+    [Fact]
+    public async Task Review_says_whether_the_flat_pattern_builds_or_that_it_did_not_look()
+    {
+        // S179 (f): a cut that takes the bend's middle broke the flat pattern after model_review had passed: folded, SOLIDWORKS
+        // builds no flat pattern and reads no error of it, so the review has to say it did not look.
+        string doc = await SheetAsync("review_flat");
+        await new PropertiesService(S).MaterialSetAsync(doc, "AISI 1020");
+        await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [10, 0, -15], ToMm = [10, 0, 15] });
+        string path = Path.Combine(Path.GetTempPath(), $"swmcp_flat_{Guid.NewGuid():N}.sldprt");
+        var review = new ReviewService(S);
+        async Task<ReviewIssue> FlatAsync(string severity)
+        {
+            var r = await review.ReviewAsync(doc);
+            var i = Assert.Single(r.Issues, x => x.Kind == "flat_pattern");
+            Assert.True(i.Severity == severity && i.Where.StartsWith("Flat-Pattern", StringComparison.Ordinal), $"{i.Severity} {i.Where}: {i.Message}");
+            Assert.DoesNotContain(r.Issues, x => x.Where == i.Where && x != i);
+            return i;
+        }
+        async Task<bool> DirtyAsync() => (await new DocumentService(S).ListAsync()).Documents.Single(d => d.Handle == doc).Dirty;
+        try
+        {
+            await new DocumentService(S).SaveAsync(doc, "as", path, false);
+            Assert.False(await DirtyAsync());
+            double folded = await VolumeAsync(doc);
+            Assert.Contains("not checked", (await FlatAsync("info")).Message);
+            // A read: still folded, unchanged and not dirty.
+            Assert.False(await DirtyAsync());
+            Assert.Equal(folded, await VolumeAsync(doc), 1e-6);
+            Assert.False((await Sm.FlattenAsync(doc, false)).Changed);
+
+            await Sm.FlattenAsync(doc, true);
+            var flat = await review.ReviewAsync(doc);
+            Assert.Contains(flat.Checked, c => c.Contains("flat pattern") && c.Contains("builds"));
+            Assert.DoesNotContain(flat.Issues, i => i.Kind == "flat_pattern");
+            await Sm.FlattenAsync(doc, false);
+
+            await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+            await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [9, -1], RadiusMm = 1.2 }]);
+            await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, End = "mid_plane", DepthMm = 10, Cut = true });
+            Assert.Contains("not checked", (await FlatAsync("info")).Message);
+            var ex = await Assert.ThrowsAsync<SwException>(() => Sm.FlattenAsync(doc, true));
+            Assert.Equal(ErrorCodes.RebuildError, ex.Code);
+            var bad = await FlatAsync("warning"); // the error the flattening left, until the next rebuild
+            Assert.Contains("does not build", bad.Message);
+        }
+        finally
+        {
+            await new DocumentService(S).CloseAsync(doc, save: false, discard: true);
+            File.Delete(path);
+        }
+    }
+
     // ================================================================== sheetmetal_flatten
 
     [Fact]

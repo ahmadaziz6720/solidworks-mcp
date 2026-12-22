@@ -448,4 +448,46 @@ internal static class TestHooks
             d.EditRebuild3();
             return r;
         }, RunOptions.Write(doc));
+
+    /// <summary>
+    /// S303: an extrude no tool makes, from a named sketch, <paramref name="kind"/>: "thin" (a 2 mm wall, 5 mm high, along an
+    /// open line), "open_cut" (through all both ways, on one side of an open line) or "region" (5 mm, from the sketch's
+    /// first region picked as the feature's selected contour).
+    /// </summary>
+    public static Task<string> RawExtrudeAsync(SwSession s, string doc, string sketch, string kind) =>
+        s.RunAsync("test_raw_extrude", ctx =>
+        {
+            var d = ctx.Doc;
+            d.ClearSelection2(true);
+            var f = Geometry.EntityResolver.FeatureByName(d, sketch) ?? throw new SwException(ErrorCodes.EntityNotFound, $"No sketch '{sketch}'.");
+            bool sel = kind == "region"
+                ? ComArgs.Objects<SolidWorks.Interop.sldworks.ISketchRegion>((object?)((SolidWorks.Interop.sldworks.ISketch)f.Specific()!).GetSketchRegions())[0].Select(false, 0)
+                : f.Select2(false, 0);
+            var fm = d.FeatureManager;
+            object? made = !sel ? null : kind switch
+            {
+                "thin" => (object?)fm.FeatureExtrusionThin2(true, false, false, 0, 0, 0.005, 0, false, false, false, false, 0, 0, false, false, false,
+                    false, true, 0.002, 0, 0, 0, 0, false, 0.001, true, true, 0, 0, false),
+                "open_cut" => (object?)fm.FeatureCut4(false, false, false, 1, 1, 0, 0, false, false, false, false, 0, 0, false, false, false, false,
+                    false, true, true, true, true, false, 0, 0, false, false),
+                _ => (object?)fm.FeatureExtrusion3(true, false, false, 0, 0, 0.005, 0, false, false, false, false, 0, 0, false, false, false, false,
+                    true, true, true, 0, 0, false),
+            };
+            d.ClearSelection2(true);
+            return (made as SolidWorks.Interop.sldworks.IFeature)?.Name ?? throw new SwException(ErrorCodes.FeatureFailed, $"No {kind} extrude (selected: {sel}).");
+        }, RunOptions.Write(doc));
+
+    /// <summary>S303: draws a line (sketch mm) in a finished sketch and closes it without a rebuild (InsertSketch(false)).</summary>
+    public static Task DrawUnrebuiltAsync(SwSession s, string doc, string sketch, double[] from, double[] to) =>
+        s.RunAsync("test_draw_unrebuilt", ctx =>
+        {
+            var d = ctx.Doc;
+            d.ClearSelection2(true);
+            Geometry.EntityResolver.FeatureByName(d, sketch)!.Select2(false, 0);
+            d.EditSketch();
+            var line = (object?)d.SketchManager.CreateLine(from[0] / 1000, from[1] / 1000, 0, to[0] / 1000, to[1] / 1000, 0);
+            d.ClearSelection2(true);
+            d.SketchManager.InsertSketch(false);
+            return line is null ? throw new SwException(ErrorCodes.FeatureFailed, "No line drawn.") : true;
+        }, RunOptions.Write(doc));
 }

@@ -13,8 +13,8 @@ public sealed class ReviewIssue
 {
     /// <summary>error | warning | info.</summary>
     public required string Severity { get; init; }
-    /// <summary>rebuild_error | rebuild_warning | sketch_over_defined | sketch_under_defined | suppressed | no_material | geometry |
-    /// needs_rebuild | component_missing | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
+    /// <summary>rebuild_error | rebuild_warning | sketch_over_defined | sketch_under_defined | sketch_contour | sketch_gained_segments |
+    /// suppressed | flat_pattern | no_material | geometry | needs_rebuild | component_missing | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
     public required string Kind { get; init; }
     public required string Where { get; init; }
     public required string Message { get; init; }
@@ -34,8 +34,9 @@ public sealed class ReviewResult : ToolResult
 
 /// <summary>
 /// model_review: a health report in one call, read-only. Parts: features with rebuild errors or warnings
-/// (IFeature.GetErrorCode2), sketches that are over- or under-defined (ISketch.GetConstrainedStatus), suppressed features,
-/// a missing material, faulty geometry (IBody2.Check3) and a pending rebuild (IModelDocExtension.NeedsRebuild2).
+/// (IFeature.GetErrorCode2), sketches that are over- or under-defined (ISketch.GetConstrainedStatus) or whose contour
+/// broke under the feature that uses it (SketchContourState), suppressed features, the flat pattern, a missing material,
+/// faulty geometry (IBody2.Check3) and a pending rebuild (IModelDocExtension.NeedsRebuild2).
 /// Assemblies: those of the top document, plus missing, unloaded and suppressed components, floating (under-defined)
 /// components and mates with errors.
 /// </summary>
@@ -57,6 +58,7 @@ public sealed class ReviewService(SwSession session)
             // WalkAll meets an absorbed sketch twice (in the tree and under its feature): each name is looked at once.
             int features = 0, sketches = 0;
             var componentFaults = new List<FeatureError>();
+            var flats = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var f in Tree.WalkAll(d))
             {
@@ -81,9 +83,24 @@ public sealed class ReviewService(SwSession session)
                     if (mate) Add(warn ? "warning" : "error", "mate_error", name, $"mate {(warn ? "warning" : "error")} {error}");
                     else if (assembly && type == "Reference")
                         componentFaults.Add(new FeatureError { Feature = name, Type = type, Code = code, Error = error, Warning = warn ? true : null });
-                    else Add(warn ? "warning" : "error", warn ? "rebuild_warning" : "rebuild_error", name, $"{type}: {error}");
+                    else if (type != "FlatPattern")
+                        Add(warn ? "warning" : "error", warn ? "rebuild_warning" : "rebuild_error", name,
+                            $"{type}: {error}{(SketchContourState.OfFault(f) is { } contour ? $" ({contour})" : "")}");
                 }
-                if (Safe(() => f.IsSuppressed(), false) && !mate) Add("info", "suppressed", name, $"{type} is suppressed");
+                bool suppressed = Safe(() => f.IsSuppressed(), false);
+                if (type == "FlatPattern")
+                {
+                    // S179 (f): folded, SOLIDWORKS builds no flat pattern, so none of its errors is read; one a failed
+                    // flattening left stays until the next rebuild. Unfolding it here would change the part.
+                    if (code != 0)
+                        Add(warn ? "warning" : "error", "flat_pattern", name, $"the flat pattern does not build: {FeatureVerifier.ErrorName(code, type)}" +
+                            (suppressed ? " (read when the part was last flattened)" : ""));
+                    else if (suppressed)
+                        Add("info", "flat_pattern", name, "not checked: the part is folded, and a flat pattern that does not build shows only when it is " +
+                                                          "flattened (sheetmetal_flatten, then back)");
+                    else flats.Add(name);
+                }
+                else if (suppressed && !mate) Add("info", "suppressed", name, $"{type} is suppressed");
                 if (type is "ProfileFeature" or "3DProfileFeature" && (object?)Safe<object?>(() => f.GetSpecificFeature2(), null) is ISketch sk)
                 {
                     sketches++;
@@ -94,13 +111,15 @@ public sealed class ReviewService(SwSession session)
                         Add("error", "sketch_over_defined", name, "the sketch has no valid solution");
                     else if (status == (int)swConstrainedStatus_e.swUnderConstrained)
                         Add("info", "sketch_under_defined", name, "the sketch is under defined (it can move or change size)");
+                    if (type == "ProfileFeature" && code == 0 && Safe(() => SketchContourState.Broken(sk), false)) ReviewContour(f, sk, Add);
                 }
             }
             // S179 (d): a component's fault is named by its path, with the features at fault in its document.
             foreach (var e in FeatureManagementService.Located(d, componentFaults))
                 Add(e.Warning == true ? "warning" : "error", e.Warning == true ? "rebuild_warning" : "rebuild_error",
-                    e.Component ?? e.Feature, e.Type == "Reference" ? $"{e.Type}: {e.Error}" : $"'{e.Feature}' ({e.Type}): {e.Error}");
+                    e.Component ?? e.Feature, e.Type == "Reference" ? $"{e.Type}: {e.Error}" : $"'{e.Feature}' ({e.Type}): {e.Error}{(e.Contour is null ? "" : $" ({e.Contour})")}");
             checkedList.Add($"{features} feature(s), {sketches} sketch(es)");
+            foreach (var flat in flats) checkedList.Add($"flat pattern '{flat}' builds (the part is flattened)");
 
             if (AssemblyService.Pending(d))
             {
@@ -162,6 +181,25 @@ public sealed class ReviewService(SwSession session)
                 Truncated = ordered.Count > MaxIssues ? true : null,
             };
         }, RunOptions.Read(doc), ct);
+
+    /// <summary>
+    /// S179 (a): a sketch whose contour is broken, as far as the features that use it show it is not meant so: a converted
+    /// loop that gained segments, or a profile an extrude or revolve needs closed (it fails at its next rebuild; one that
+    /// already did tells it in its error). Open and mixed contours a feature takes as they are give nothing.
+    /// </summary>
+    private static void ReviewContour(IFeature f, ISketch sk, Action<string, string, string, string> add)
+    {
+        var users = Safe(() => f.ChildFeatures(), []).Where(u => !Safe(() => u.IsSuppressed(), true)).ToList();
+        if (users.Count == 0 || Safe(() => SketchContourState.Read(sk), null) is not { } state) return;
+        if (state.Gained.Count > 0)
+            add("warning", "sketch_gained_segments", f.Name,
+                $"a loop converted or offset from the model gained {SketchLoops.Count(state.Gained)}, regular lines where the rest is construction: the " +
+                $"model's outline changed under the sketch of {string.Join(", ", users.Take(3).Select(u => $"'{u.Name}'"))}. They are part of its contour " +
+                "and can fail the feature; make them construction too (sketch_construction_set), or delete the loop");
+        else if (state.Closed > 0 && users.FirstOrDefault(u => Safe(() => u.GetErrorCode2(out _), -1) == 0 && Safe(() => SketchContourState.NeedsClosed(u), false)) is { } user)
+            add("warning", "sketch_contour", f.Name,
+                $"the profile of '{user.Name}' {SketchLoops.Describe(state.Closed, state.Open, state.Problem)}: the feature fails at its next rebuild");
+    }
 
     private static T Safe<T>(Func<T> read, T fallback)
     {

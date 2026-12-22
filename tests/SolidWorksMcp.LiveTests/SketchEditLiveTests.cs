@@ -2605,4 +2605,197 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         await Fails(ErrorCodes.SketchState, () => Ed.OffsetAsync(doc, [Seg("Line1")], 5, "outward"));
         await Fails(ErrorCodes.SketchState, () => Ed.ConvertAsync(doc, [new EntityRef { Type = "edge", At = [0, 0, 0] }]));
     }
+
+    // ------------------------------------------------------------------ S303: a contour that broke under its feature
+
+    private static EntityRef BlockTop => new() { At = [40, 20, 20], Type = "face" };
+
+    /// <summary>A 100 x 20 x 60 block with a material, so a clean model_review of it reads 0 errors, 0 warnings.</summary>
+    private async Task<string> CleanBlockAsync(string name)
+    {
+        var (doc, _, _) = await SketchAsync(name, "top", Rect(100, 60));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        await new PropertiesService(S).MaterialSetAsync(doc, "AISI 1020");
+        return doc;
+    }
+
+    private async Task<string> SketchOnTopAsync(string doc, params SketchEntity[] entities)
+    {
+        var s = await Sk.StartAsync(doc, BlockTop, false);
+        await Sk.AddAsync(doc, entities);
+        return s.Sketch;
+    }
+
+    /// <summary>The block's top face converted into the open sketch, its first <paramref name="construction"/> segments made construction.</summary>
+    private async Task ConvertTopAsync(string doc, int construction = 4)
+    {
+        var c = await Ed.ConvertAsync(doc, [BlockTop]);
+        Assert.Equal(4, c.Created!.Count);
+        await Ed.ConstructionSetAsync(doc, c.Created.Take(construction).Select(x => Seg(x.Name)).ToArray(), true);
+    }
+
+    /// <summary>Cuts <paramref name="cut"/> through the block, inserted right after it (before the features that use its top face).</summary>
+    private async Task CutBeforeAsync(string doc, params SketchEntity[] cut)
+    {
+        var fm = new FeatureManagementService(S);
+        await fm.RollbackAsync(doc, "Boss-Extrude1");
+        await SketchOnTopAsync(doc, cut);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, End = "through_all", Cut = true });
+        await fm.RollbackAsync(doc, "end");
+    }
+
+    private static SketchEntity Corners(double x0, double y0, double x1, double y1) => new() { Kind = "rectangle", Corners = [[x0, y0], [x1, y1]] };
+
+    private static string Told(ReviewResult r) => $"{r.ErrorCount} errors, {r.WarningCount} warnings: " +
+        string.Join(" | ", r.Issues.Where(i => i.Severity != "info").Select(i => $"{i.Severity} {i.Kind} {i.Where}: {i.Message}"));
+
+    [Fact]
+    public async Task Review_warns_of_a_converted_loop_that_gained_segments()
+    {
+        // S179 (a): a hole's sketch held the face's outline as construction lines. A cut inserted before it notched the
+        // face: the loop gained 8 regular segments along the notches, and model_review read 0 errors, 0 warnings.
+        string doc = await CleanBlockAsync("s303_gain");
+        var hole = await new PartFeatureService(S).HoleAsync(new HoleRequest { Doc = doc, Points = [[-20, 20, 0]], DiameterMm = 5, End = "through_all" });
+        string sketch = hole.PlacementSketches![0].Sketch;
+        await Ed.EditAsync(doc, sketch);
+        await ConvertTopAsync(doc);
+        await Sk.FinishAsync(doc);
+        var review = new ReviewService(S);
+        var sound = await review.ReviewAsync(doc);
+        Assert.True(sound is { ErrorCount: 0, WarningCount: 0 }, Told(sound));
+
+        // The notch away from the outline first: the loop keeps its 4 segments, nothing to tell.
+        await CutBeforeAsync(doc, Circle([20, 0], 5));
+        var still = await review.ReviewAsync(doc);
+        Assert.True(still is { ErrorCount: 0, WarningCount: 0 }, Told(still));
+
+        await CutBeforeAsync(doc, Corners(-10, 20, 10, 40), Corners(-10, -40, 10, -20));
+        var info = await Ed.InfoAsync(doc, sketch);
+        Assert.Equal((12, 8), (info.SegmentCount, Solid(info, "line").Count()));
+        Assert.Equal("ManyOpen", info.Contours.Problem);
+        var r = await review.ReviewAsync(doc);
+        Assert.True(r is { ErrorCount: 0, WarningCount: 1 }, Told(r));
+        var w = Assert.Single(r.Issues, i => i.Severity == "warning");
+        Assert.Equal(("sketch_gained_segments", sketch), (w.Kind, w.Where));
+        Assert.Contains("8 segments", w.Message);
+        Assert.Contains(hole.Feature.Name, w.Message);
+    }
+
+    [Fact]
+    public async Task A_cut_that_failed_as_its_sketchs_loop_gained_segments_says_so_and_they_made_construction_repair_it()
+    {
+        string doc = await CleanBlockAsync("s303_cut");
+        var s = await Sk.StartAsync(doc, BlockTop, false);
+        await ConvertTopAsync(doc);
+        await Sk.AddAsync(doc, [Circle([-30, 0], 4), Circle([30, 0], 4)]);
+        string cut = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5, Cut = true })).Feature.Name;
+        await CutBeforeAsync(doc, Corners(-10, 20, 10, 40));
+        var fm = new FeatureManagementService(S);
+        var e = Assert.Single((await fm.RebuildAsync(doc, force: true)).Errors);
+        Assert.Equal((cut, 51), (e.Feature, e.Code));
+        Assert.Contains("1 open contour beside 2 closed", e.Contour);
+        Assert.Contains("gained 4 segments", e.Contour);
+        var w = Assert.Single((await new ReviewService(S).ReviewAsync(doc)).Issues, i => i.Kind == "sketch_gained_segments");
+        Assert.Equal(s.Sketch, w.Where);
+
+        await Ed.EditAsync(doc, s.Sketch);
+        var added = Solid(await Ed.InfoAsync(doc, null), "line").Select(l => Seg(l.Name)).ToArray();
+        Assert.Equal(4, added.Length);
+        await Ed.ConstructionSetAsync(doc, added, true);
+        await Sk.FinishAsync(doc);
+        Assert.Empty((await fm.RebuildAsync(doc, force: true)).Errors);
+        var r = await new ReviewService(S).ReviewAsync(doc);
+        Assert.True(r is { ErrorCount: 0, WarningCount: 0 }, Told(r));
+    }
+
+    [Fact]
+    public async Task Review_does_not_warn_of_a_contour_its_feature_uses_as_it_is()
+    {
+        // The sound side of S179 (a): sketches that are open, or hold more than one loop, or a loop part construction, by design.
+        string doc = await CleanBlockAsync("s303_sound");
+        string thin = await SketchOnTopAsync(doc, Line([-40, 10], [-20, 25]));
+        await Sk.FinishAsync(doc);
+        await TestHooks.RawExtrudeAsync(S, doc, thin, "thin");
+        // One side of the face's outline as a thin wall's line, the other three construction, as a user leaves them.
+        await Sk.StartAsync(doc, BlockTop, false);
+        await ConvertTopAsync(doc, 3);
+        string side = (await Sk.FinishAsync(doc)).Sketch;
+        await TestHooks.RawExtrudeAsync(S, doc, side, "thin");
+        // A selected contour of a rectangle crossed by a line.
+        string region = await SketchOnTopAsync(doc, Corners(0, -20, 20, 0), Line([10, -25], [10, 5]));
+        await Sk.FinishAsync(doc);
+        await TestHooks.RawExtrudeAsync(S, doc, region, "region");
+        // Several closed loops, one inside another, with a construction line.
+        await SketchOnTopAsync(doc, Circle([-30, -10], 6), Circle([-30, -10], 3), Circle([-10, 5], 2), Centerline([-40, -20], [0, 20]));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5, Cut = true });
+        // Two hole points, an open path, a sketch no feature uses.
+        await new PartFeatureService(S).HoleAsync(new HoleRequest { Doc = doc, Points = [[32, 20, 10], [32, 20, -10]], DiameterMm = 3, End = "through_all" });
+        var path = await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [Line([80, 0], [80, 40]), Line([80, 40], [110, 40])]);
+        await Sk.FinishAsync(doc);
+        await new AdvancedFeatureService(S).SweepAsync(new SweepRequest { Doc = doc, Path = new EntityRef { Name = path.Sketch }, CircularProfileDiameterMm = 4 });
+        await SketchOnTopAsync(doc, Corners(-45, -25, -40, -20), Line([-38, -25], [-38, -20]));
+        await Sk.FinishAsync(doc);
+        string open = await SketchOnTopAsync(doc, Line([46, -40], [46, 40]));
+        await Sk.FinishAsync(doc);
+        await TestHooks.RawExtrudeAsync(S, doc, open, "open_cut");
+
+        var r = await new ReviewService(S).ReviewAsync(doc);
+        Assert.True(r is { ErrorCount: 0, WarningCount: 0 }, Told(r));
+    }
+
+    [Fact]
+    public async Task Review_warns_of_a_profile_left_open_before_the_rebuild_fails_its_feature()
+    {
+        string doc = await CleanBlockAsync("s303_open");
+        string sketch = await SketchOnTopAsync(doc, Corners(0, -20, 20, 0));
+        string cut = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5, Cut = true })).Feature.Name;
+        await TestHooks.DrawUnrebuiltAsync(S, doc, sketch, [30, -20], [30, 0]);
+        var r = await new ReviewService(S).ReviewAsync(doc);
+        Assert.Equal(0, r.ErrorCount);
+        var w = Assert.Single(r.Issues, i => i.Kind == "sketch_contour");
+        Assert.Equal(("warning", sketch), (w.Severity, w.Where));
+        Assert.Contains($"'{cut}'", w.Message);
+        Assert.Contains("1 open contour", w.Message);
+    }
+
+    [Fact]
+    public async Task A_profile_that_crosses_itself_is_told_apart_from_a_lost_reference()
+    {
+        // S179 (c): a side wall grown past the opposite one folds the outline over itself. SOLIDWORKS gives error 51,
+        // swSketchErrorExtRefFail, on a sketch held collinear to model edges, which read as a lost reference.
+        string doc = await CleanBlockAsync("s303_cross");
+        string sketch = await SketchOnTopAsync(doc, new SketchEntity
+        {
+            Kind = "polyline", Closed = true,
+            Points = [[-50, -30], [50, -30], [50, 25], [40, 25], [40, -20], [-40, -20], [-40, 25], [-50, 25]],
+        });
+        EntityRef E(double x, double z) => new() { At = [x, 20, z], Type = "edge" };
+        await Ed.ConstrainAsync(doc, [Rel("collinear", Seg("Line8"), E(-50, 0)), Rel("collinear", Seg("Line2"), E(50, 0)),
+            Rel("collinear", Seg("Line1"), E(0, 30)), Dim("linear", 10, Seg("Line8"), Seg("Line6")), Dim("linear", 10, Seg("Line2"), Seg("Line4")),
+            Dim("linear", 10, Seg("Line1"), Seg("Line5"))]);
+        string boss = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5 })).Feature.Name;
+        const string Crosses = "crosses or touches itself";
+        var fm = new FeatureManagementService(S);
+        string wall = "D1@" + sketch;
+        var ex = await Fails(ErrorCodes.RebuildError, () => fm.DimensionSetAsync(doc, [new DimensionValue { Name = wall, Value = 95 }]));
+        Assert.Contains("swSketchErrorExtRefFail", ex.Message);
+        Assert.True(ex.Message.Contains(Crosses), "dimension_set: " + ex.Message);
+        Assert.Contains("no relation of it has lost its reference", ex.Message);
+
+        var props = new PropertiesService(S);
+        var set = await props.EquationSetAsync(doc, wall, "95");
+        string Rows(object? rows) => System.Text.Json.JsonSerializer.Serialize(rows);
+        Assert.True(Rows(set.FeatureErrors).Contains(Crosses), "equation_set: " + Rows(set.FeatureErrors));
+        Assert.Contains(set.Warnings!, w => w.Contains(boss) && w.Contains(Crosses));
+        var rebuilt = await fm.RebuildAsync(doc, force: true);
+        Assert.True(Rows(rebuilt.Errors).Contains(Crosses), "doc_rebuild: " + Rows(rebuilt.Errors));
+        var r = await new ReviewService(S).ReviewAsync(doc);
+        Assert.Contains(Crosses, Assert.Single(r.Issues, i => i.Kind == "rebuild_error" && i.Where == boss).Message);
+        Assert.DoesNotContain(r.Issues, i => i.Kind is "sketch_contour" or "sketch_gained_segments"); // told once
+
+        // The other cause of 51: the outline still closes, its reference is what went (a converted edge that a cut split).
+        await props.EquationSetAsync(doc, wall, "10");
+        Assert.Empty((await fm.RebuildAsync(doc, force: true)).Errors);
+    }
 }

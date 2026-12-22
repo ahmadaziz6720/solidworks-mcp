@@ -300,6 +300,16 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   two calls read 1 region. `ISketch.SetAutomaticSolve(false)` then `(true)` solves and refreshes them, with no undo
   step and the update stamp unchanged; a redraw, `EditRebuild3` (it closes the sketch) or `Extension.Rebuild` do not.
   VERIFIED on 2023.
+- **A finished sketch's contour, read cheaply** (VERIFIED 2026-12-22, 2023, S303). `ISketch.CheckFeatureUse(UNSET, …)` takes
+  1 to 2 ms: 0 for closed loops, and for one open contour alone (which `BASEEXTRUDE` gives as `WrongOpen`); `MixedContours`
+  or `ManyOpen` for more, its open and closed counts then 0; `EntUnspecBad` for an outline folded over itself, whose
+  `ISketchContour.IsClosed` still reads true. A sketch whose feature uses selected contours reads those only, and
+  `IExtrudeFeatureData2.GetContoursCount()` counts them without `AccessSelections`. An extrude on a sketch that fails the
+  check gets error 51 (`swSketchErrorExtRefFail`), no reference lost, the sketch itself free of errors.
+- **A converted loop follows the face's outline.** A notch cut in the face afterwards adds segments to the loop, regular
+  ones even where the loop is construction, each with its `OFFSETEDGE` relation. The converted loop's segments have
+  consecutive numbers (`ISketchSegment.GetID`, the second int, counted per type), added ones come two apart; both survive
+  a save and reopen. A hole's placement sketch that gained some stays free of errors. VERIFIED 2026-12-22 (S303).
 
 ## 4. Features (all VERIFIED by volume unless noted)
 | Feature | Call | Notes |
@@ -496,7 +506,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     false /*UseDefaultRelief*/, 0, 0.0001, 0.0001, 0.5, true, false /*merge*/, true, true)`.
   - It creates `Sheet-Metal1`, `Base-Flange1` and `Flat-Pattern1`, thickened toward −normal.
 - **Flatten** (VERIFIED). On the feature of type `FlatPattern`: `SetSuppression2(1 /*unsuppress*/, 1, null)` flattens it,
-  and `(0, 1, null)` folds it again.
+  and `(0, 1, null)` folds it again. While it is suppressed (folded) `GetErrorCode2` reads 0 of a flat pattern that does not
+  build; after a failed flattening it keeps the error, as a warning, until the next rebuild (VERIFIED 2026-12-22, S303).
 - **Flat DXF** (VERIFIED). `IPartDoc.ExportToDWG2(path, modelPath /*saved part*/, 1 /*sheet metal*/, true, null, false,
   false, 1 + 4 /*geometry + bend lines*/, null)`. Without a layer map everything is on layer `0`: the outline is
   `Continuous` and each **bend line is a `HIDDEN` LINE** (VERIFIED on an 80 x 40 blank with one sketched bend: 5 LINEs,
