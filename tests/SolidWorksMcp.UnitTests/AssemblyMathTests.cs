@@ -184,6 +184,32 @@ public class AssemblyMathTests
     }
 
     [Fact]
+    public void A_component_moved_into_a_subassembly_is_found_by_its_file_and_place()
+    {
+        // S244: SOLIDWORKS numbers it anew and its ids end.
+        static AsmMath.Placed P(string file, double x, string cfg = "Default") => new(file, cfg, [1, 0, 0, 0, 1, 0, 0, 0, 1, x, 0, 0, 1, 0, 0, 0]);
+        static int[] Match(AsmMath.Placed[] was, AsmMath.Placed[] now) => AsmMath.MatchPlaced(was, now, 1e-6);
+        Assert.Equal([1, 0], Match([P("a.sldprt", 0), P("a.sldprt", 1)], [P("a.sldprt", 1), P("A.SLDPRT", 0)]));
+        Assert.Equal([0, -1], Match([P("a.sldprt", 0), P("a.sldprt", 0)], [P("a.sldprt", 0), P("b.sldprt", 0)])); // each taken once
+        Assert.Equal([1, 0], Match([P("a.sldprt", 0), P("a.sldprt", 0, "Long")], [P("a.sldprt", 0, "Long"), P("a.sldprt", 0)]));
+        Assert.Equal([1, 0], Match([P("a.sldprt", 0), P("a.sldprt", 5)], [P("a.sldprt", 5), P("a.sldprt", 0.2)])); // one moved
+        Assert.Equal([0], Match([P("Part1^asm.sldprt", 0)], [P("Copy of Part1^sub.SLDPRT", 0)]));
+        Assert.Equal([-1], Match([P("Part1.sldprt", 0)], [P("Copy of Part1.sldprt", 0)])); // two files, not virtual
+        Assert.Equal([-1], Match([P("X^asm.sldprt", 0)], [P("Copy of X^asm.sldasm", 0)]));
+    }
+
+    [Fact]
+    public void A_renamed_virtual_part_keeps_its_quantity()
+    {
+        // S244.
+        var before = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["a.sldprt"] = 2, ["pin^asm.SLDPRT"] = 1, ["big pin^asm.SLDPRT"] = 3 };
+        Assert.Empty(AsmMath.QuantityChanges(before, new Dictionary<string, int>
+            { ["a.sldprt"] = 2, ["Copy of pin^sub.SLDPRT"] = 1, ["Copy of big pin^sub.SLDPRT"] = 2, ["big pin^asm.SLDPRT"] = 1 }));
+        Assert.Equal(["a.sldprt 2 → 1", "pin^asm.SLDPRT 1 → 0", "b.sldprt 0 → 1"], AsmMath.QuantityChanges(before,
+            new Dictionary<string, int> { ["a.sldprt"] = 1, ["b.sldprt"] = 1, ["Copy of big pin^sub.SLDPRT"] = 3 }));
+    }
+
+    [Fact]
     public void An_over_defined_hint_tells_an_existing_conflict_from_one_with_the_new_mate()
     {
         // S196.

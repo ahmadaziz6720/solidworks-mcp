@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S244 to S246, S250, S256, S258, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1527,8 +1527,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S210 (b) and (d): committed ((d) each overlapping pair has its box from the overlap body's extremes, the frame named once, a pair that only touches its center alone; (b) not reproduced, touching pairs across a subassembly's boundary are listed, a guard test kept; the item moved whole; no tool description changed; default model, 176k tokens, 15.5 min, 28 calls; f0d22c1)
 - [x] S254: committed (not the alignment: CreateMate makes no symmetric mate of a reference plane in any; made on faces, changed to the planes, solved from where the parts stood; closest tries the other alignment once and says so, a given one never swapped; two entities of one component taken; a component with no planar face still refused; the other live tests that add mates left to the group's run; asm_mate_add's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 31 min, 61 calls; f2f6f33)
 - [x] S243: committed (SOLIDWORKS' temporary axis, picked by a point on the wall and read back; in the part's own document where two axes lie on one line, given a window for that moment when it has none; asm_mate_add and model_measure only; a face not round refused, naming the wall and the reference axis by name; limit mates of an axis by AddMate5; made stricter: a distance mate of a line or axis and a plane is checked and keeps its side; not covered by a test: a part inside a subassembly, a cut made in the assembly; the other live tests that add mates left to the group's run; both descriptions changed, paid for in themselves, docs/tools.md updated; default model, 337k tokens, 33 min, 79 calls; 1ac1e5d)
-- [x] S259: probed (a lost mate can be re-pointed, by ModifyDefinition or EditMate4; asm_replace takes each to the one face of the same kind at the same place, reads it back and names it in matesRepointed, the rest in a warning with the reason; seven mate types, on flat, round, conical and spherical faces; two traps held by tests: an axis the other way swaps the alignment, other configurations' values and suppression are set again; not tested: cone and sphere faces, limits by configuration, the suppressing of a mate that would move a component; asm_replace's description changed, paid for in itself, docs/tools.md updated; default model, 255k tokens, 41 min, 70 calls)
-- [ ] S244: committed
+- [x] S259: probed (a lost mate can be re-pointed, by ModifyDefinition or EditMate4; asm_replace takes each to the one face of the same kind at the same place, reads it back and names it in matesRepointed, the rest in a warning with the reason; seven mate types, on flat, round, conical and spherical faces; two traps held by tests: an axis the other way swaps the alignment, other configurations' values and suppression are set again; not tested: cone and sphere faces, limits by configuration, the suppressing of a mate that would move a component; asm_replace's description changed, paid for in itself, docs/tools.md updated; default model, 255k tokens, 41 min, 70 calls; fba3936)
+- [x] S244: committed (not by persistent ids, which end with the move: found by file, place and configuration, a virtual part by its name before the ^; moved gives the names they have now; a form that fails is dissolved and read back, a file written is named and left; a saveTo that exists refused first; dissolve had the same slips, fixed with it; made stricter: dissolve fails when a component is not at the top level; known gap: a dissolve that fails its check is not rolled back; no description changed; default model, 207k tokens, 16 min, 32 calls)
 - [ ] S186 (a) and (b): committed
 - [ ] S292: committed
 - [ ] Group 8: full live tests and release (build: )
@@ -4370,24 +4370,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Deci
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S244 - `asm_structure {kind:"form"}` fails its check and leaves the parts in an unsaved virtual subassembly - OPEN 2026-12-18
-
-Sorted out of the entry of 2026-12-13 (4), point 4, build `20261130-090728`. `form` of four
-top-level parts with mates among them and to a fifth, with `saveTo`: `VERIFY_FAILED: Not in the
-subassembly afterwards: <the four>`, while the assembly then held a virtual subassembly with the
-four as its children, and no file at `saveTo`. Nothing was rolled back. `asm_structure
-{kind:"dissolve"}` put them back under new instance numbers, mates kept. The check likely looks
-the parts up by the names the form renumbers.
-
-Proposed: the check follows the components, not their names; a form that fails is dissolved, or
-its leftover named. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 10), builds
-up to `20261218-122110`: `asm_structure` form with several instances of one part,
-`VERIFY_FAILED` though right; the instances had been renumbered.
-
 ### S245 - `view_screenshot` does not say how the view is turned, and has no zoom to a component, free angle or named view - OPEN 2026-12-18
 
 Sorted out of the entries of 2026-12-13 (5), point 1 (build `20261130-090728`), 2026-12-15 ("a
@@ -5998,4 +5980,53 @@ Decided 2026-12-22 by the run, not the owner: a mate that would move a component
 it lost cannot be given back to it, and left active it would hold the component in the wrong place.
 Decided 2026-12-22 by the run, not the owner: a mate SOLIDWORKS kept without an error is left alone, also when its face
 stands elsewhere in the new part, because a changed copy relies on that.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S244 - `asm_structure {kind:"form"}` fails its check and leaves the parts in an unsaved virtual subassembly - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entry of 2026-12-13 (4), point 4, build `20261130-090728`. `form` of four
+top-level parts with mates among them and to a fifth, with `saveTo`: `VERIFY_FAILED: Not in the
+subassembly afterwards: <the four>`, while the assembly then held a virtual subassembly with the
+four as its children, and no file at `saveTo`. Nothing was rolled back. `asm_structure
+{kind:"dissolve"}` put them back under new instance numbers, mates kept. The check likely looks
+the parts up by the names the form renumbers.
+
+Proposed: the check follows the components, not their names; a form that fails is dissolved, or
+its leftover named. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 10), builds
+up to `20261218-122110`: `asm_structure` form with several instances of one part,
+`VERIFY_FAILED` though right; the instances had been renumbered.
+
+Probed 2026-12-22, 2023 SP3, five instances of one part, four of them formed: SOLIDWORKS makes each component moved anew,
+so neither its name nor its persistent id follows it. The id resolves to nothing (status 1), `GetID` is -1 and the
+pointer is dead; instances 2 to 5 stood in the subassembly as 1 to 4, so only the fifth was missed, and with other
+numbers the check passed while `moved` gave each part another one's name. A virtual part is renamed by each move
+(`X^asm` to `Copy of X^sub`), which failed the check of the quantities, by file name, as well. The file, the
+configuration, the place, fixed, suppression and the mates stay, dissolved again too.
+Fix: the components are found by file, place and configuration, each taken once, and a virtual one by its name before
+the `^`; `moved` gives the names they have now, in the order asked for, and `checks` lists old → new. One that stands
+elsewhere is warned of. The quantities take a renamed virtual part for the part it was. A form that fails after
+the subassembly is made is dissolved (deleted when nothing went into it) and read back: places, fixed states,
+suppression and mates as they were, or what is not, with the names SOLIDWORKS gave anew. A subassembly that stays is
+named with what is in it; a file written before the failure is named and left. A `saveTo` that exists, refused
+before only after the components had moved, is refused first. `dissolve` had the same slips, fixed with it: `moved` gave the
+names from inside the subassembly, nothing checked that the components arrived, and whether it was gone was
+judged by its name.
+Test before (`AssemblyStructureLiveTests`, all new): `Instances_renumbered_inside_the_new_subassembly_are_found_in_it`,
+"Not in the subassembly afterwards: st_chain-5"; `A_form_that_cannot_be_saved_is_dissolved_and_leaves_the_assembly_as_it_was`
+and `A_saveTo_that_exists_is_refused_before_anything_changes`, the virtual subassembly left in the assembly;
+`Virtual_parts_SOLIDWORKS_renames_are_followed_in_and_out_of_a_subassembly`, "Not in the subassembly afterwards" of both.
+Tests after: the class, 6/6 with the two older ones; unit tests 569/569 (two new: the match, the quantities);
+`check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB, no description changed).
+Not covered by a test: a failure after the file was written (a probe dissolved a saved subassembly by the same calls,
+its file staying), a subassembly that cannot be dissolved, SOLIDWORKS refusing the move, and components a move shifts.
+Known gap: a `dissolve` that fails its check is not rolled back.
+Made stricter: `dissolve` fails when a component is not at the top level afterwards.
+Decided 2026-12-22 by the run, not the owner: by file, place and configuration, not by the persistent ids the plan named,
+because those end with the move; two instances on the same place are not told apart, and need not be.
+Decided 2026-12-22 by the run, not the owner: a file written before the failure is left and named, not deleted, because
+the call does not delete files.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

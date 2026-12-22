@@ -24,6 +24,13 @@ internal static class TestHooks
             return true;
         }, RunOptions.Write(doc));
 
+    /// <summary>Makes a component, and every other instance of its file, virtual (IComponent2.MakeVirtual2).</summary>
+    public static Task MakeVirtualAsync(SwSession s, string doc, string component) =>
+        s.RunAsync("test_make_virtual", ctx =>
+            Geometry.EntityResolver.Component(ctx.Assembly(), component).MakeVirtual2(false)
+                ? true
+                : throw new SwException(ErrorCodes.FeatureFailed, $"'{component}' was not made virtual."), RunOptions.Write(doc));
+
     /// <summary>Creates a part through the raw API, bypassing the registry, so the session treats it as the user's.</summary>
     public static Task<string> NewForeignPartAsync(SwSession s) =>
         s.RunAsync("test_foreign_part", ctx =>

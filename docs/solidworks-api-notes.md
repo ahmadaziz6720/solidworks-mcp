@@ -1268,7 +1268,12 @@ The plan that uses them is DESIGN §7.2.
 - **Renders.** `ISldWorks.GetRayTraceRenderer(swPhotoView)` returns nothing in SOLIDWORKS 2025.
 - **Subassemblies** (VERIFIED). `IAssemblyDoc.InsertNewVirtualAssembly(out comp)`, then
   `ReorganizeComponents(Component2[] components, comp)`: a typed array; object arrays and dispatch arrays return false.
-  Dissolve: select the subassembly, `DissolveSubAssembly()`. SpeedPak: `IConfigurationManager.AddSpeedPak2(1, 1.0)`,
+  Dissolve: select the subassembly, `DissolveSubAssembly()`.
+  Both make each component moved anew (VERIFIED, 2023, S244): another instance number, sometimes one another component
+  had, and its persistent reference (status 1), `GetID` (-1) and pointer end. A virtual one's file is renamed too
+  (`X^asm` to `Copy of X^sub`). What stays: the file, the configuration, the place, fixed, suppression, and the mates
+  under other names. The subassembly's own pointer lives on, through `SaveVirtualComponent` too.
+  SpeedPak: `IConfigurationManager.AddSpeedPak2(1, 1.0)`,
   checked with `IConfiguration.IsSpeedPak()`.
 - **Contact sets** (VERIFIED). `ICWContactManager.CreateContactSet2(swsContactSetTypeStaticNonLinearNoPenetration 0,
   swsSelectionFaceEdgeVertexPoint 0, source faces, target faces, out error)` with the same array flavours the loads use;

@@ -121,6 +121,61 @@ internal static class AsmMath
         return moved;
     }
 
+    /// <summary>S244: what stays of a component moved in or out of a subassembly: its file, configuration and place in the top assembly.</summary>
+    public sealed record Placed(string File, string? Config, double[] Raw);
+
+    /// <summary>
+    /// S244: which of <paramref name="now"/> each of <paramref name="was"/> has become, by index (-1: none), each taken once.
+    /// SOLIDWORKS makes a moved component anew: another name, and neither its persistent id nor its pointer is good any more
+    /// (VERIFIED). So it is found by its file, then its place, then its configuration; one that stands elsewhere is the nearest left.
+    /// </summary>
+    public static int[] MatchPlaced(IReadOnlyList<Placed> was, IReadOnlyList<Placed> now, double tol)
+    {
+        static double Far(double[] a, double[] b) => a.Length < 13 || b.Length < 13 ? double.MaxValue
+            : new Vec3(a[9], a[10], a[11]).DistanceTo(new Vec3(b[9], b[10], b[11]));
+        var pairs = new List<(int W, int N, bool Off, bool OtherConfig, double Far)>();
+        for (int w = 0; w < was.Count; w++)
+            for (int n = 0; n < now.Count; n++)
+                if (SameFile(was[w].File, now[n].File))
+                    pairs.Add((w, n, Changed(was[w].Raw, now[n].Raw, tol),
+                        !string.Equals(was[w].Config, now[n].Config, StringComparison.OrdinalIgnoreCase), Far(was[w].Raw, now[n].Raw)));
+        var found = Enumerable.Repeat(-1, was.Count).ToArray();
+        var taken = new HashSet<int>();
+        foreach (var x in pairs.OrderBy(x => x.Off).ThenBy(x => x.OtherConfig).ThenBy(x => x.Off ? x.Far : 0).ThenBy(x => x.W).ThenBy(x => x.N))
+            if (found[x.W] < 0 && taken.Add(x.N)) found[x.W] = x.N;
+        return found;
+    }
+
+    /// <summary>
+    /// The same file, or the same virtual component: SOLIDWORKS renames that one when it moves, "Part1^asm" to
+    /// "Copy of Part1^sub" (VERIFIED), with one more prefix on each move.
+    /// </summary>
+    public static bool SameFile(string was, string now) =>
+        string.Equals(was, now, StringComparison.OrdinalIgnoreCase) || (VirtualName(was) is { } a && VirtualName(now) is { } b &&
+            string.Equals(Path.GetExtension(was), Path.GetExtension(now), StringComparison.OrdinalIgnoreCase) &&
+            (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) || b.EndsWith(" " + a, StringComparison.OrdinalIgnoreCase)));
+
+    private static string? VirtualName(string path)
+    {
+        string f = Path.GetFileName(path);
+        int i = f.IndexOf('^');
+        return i > 0 ? f[..i] : null;
+    }
+
+    /// <summary>S244: the files whose quantity differs, in words; a virtual part renamed by the move is the part it was.</summary>
+    public static List<string> QuantityChanges(IReadOnlyDictionary<string, int> before, IReadOnlyDictionary<string, int> after)
+    {
+        var now = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (file, n) in after)
+        {
+            // The longest name wins: "Copy of big pin" was "big pin", not "pin".
+            string was = before.ContainsKey(file) ? file : before.Keys.Where(b => SameFile(b, file)).MaxBy(b => b.IndexOf('^')) ?? file;
+            now[was] = now.GetValueOrDefault(was) + n;
+        }
+        return before.Keys.Union(now.Keys, StringComparer.OrdinalIgnoreCase).Where(k => before.GetValueOrDefault(k) != now.GetValueOrDefault(k))
+            .Select(k => $"{k} {before.GetValueOrDefault(k)} → {now.GetValueOrDefault(k)}").ToList();
+    }
+
     /// <summary>S196: where a component stands beside where it was, from two readings of its ArrayData, in words (mm, degrees).</summary>
     public static string StandsAt(double[] was, double[] now)
     {

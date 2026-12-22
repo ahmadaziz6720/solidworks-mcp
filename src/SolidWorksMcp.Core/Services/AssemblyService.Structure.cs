@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Runtime.InteropServices;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
@@ -20,7 +22,7 @@ public sealed class AsmStructureResult : ToolResult
 {
     public required string Kind { get; init; }
     public required string Subassembly { get; init; }
-    /// <summary>The components moved (form: now inside the subassembly; dissolve: now at the top level).</summary>
+    /// <summary>The components moved, by the names they have now (form: inside the subassembly, in the order given; dissolve: at the top level).</summary>
     public required IReadOnlyList<string> Moved { get; init; }
     public required IReadOnlyList<string> TopLevel { get; init; }
     /// <summary>Part file → quantity in the whole tree, the same before and after.</summary>
@@ -34,8 +36,8 @@ public sealed partial class AssemblyService
     /// <summary>
     /// asm_structure. form: IAssemblyDoc.InsertNewVirtualAssembly, then ReorganizeComponents moves the components into it
     /// (optionally saved to a file with SaveVirtualComponent). dissolve: the subassembly selected, DissolveSubAssembly.
-    /// Verified: the top level and the subassembly hold the expected components, and every part's quantity in the whole
-    /// tree is unchanged.
+    /// Verified: the top level and the subassembly hold the expected components, found by file and place, as SOLIDWORKS names
+    /// them anew (S244), and every part's quantity in the whole tree is unchanged. A form that fails is dissolved again.
     /// </summary>
     public Task<AsmStructureResult> StructureAsync(AsmStructureRequest q, CancellationToken ct = default) =>
         session.RunAsync("asm_structure", ctx =>
@@ -50,54 +52,45 @@ public sealed partial class AssemblyService
                                                     "asm_component_list shows the names, e.g. bracket-1.")).ToList();
             if (comps.Any(c => (object?)c.GetParent() is IComponent2))
                 throw SwException.InvalidArgument("Give top-level components (not ones inside a subassembly).");
+            comps = comps.DistinctBy(c => c.Name2, StringComparer.OrdinalIgnoreCase).ToList();
+            // S244: a file that cannot be written is refused before anything changes.
+            string? path = kind == "form" && !string.IsNullOrWhiteSpace(q.SaveTo)
+                ? ctx.Paths.ForWrite(q.SaveTo!.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) ? q.SaveTo : q.SaveTo + ".sldasm", false, out _, "saveTo")
+                : null;
             var before = Quantities(d);
             var checks = new List<string>();
             string sub;
             List<string> moved;
-            string? saved = null;
+            Dictionary<string, int> after;
             if (kind == "form")
             {
+                var was = ReadTop(d, asm);
                 int st = asm.InsertNewVirtualAssembly(out Component2 made);
                 var newSub = (object?)made as IComponent2
                              ?? throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS made no subassembly (InsertNewVirtualAssembly status {st}).");
-                sub = newSub.Name2;
-                moved = comps.Select(c => c.Name2).ToList();
-                // The source array's flavour matters to some members (typed arrays worked where object[] didn't): try each.
-                var tried = new List<string>();
-                bool moved0 = false;
-                foreach (var (how, arr) in new (string, object)[]
-                         {
-                             ("Component2[]", comps.Cast<Component2>().ToArray()),
-                             ("dispatch array", ComArgs.DispatchArray(comps)),
-                             ("object[]", comps.Cast<object>().ToArray()),
-                         })
+                int subId = newSub.GetID();
+                try
                 {
-                    moved0 = asm.ReorganizeComponents(arr, newSub);
-                    tried.Add($"{how}: {moved0}");
-                    if (moved0) break;
+                    moved = Form(ctx, asm, newSub, comps, checks);
+                    if (path is not null)
+                    {
+                        if (!newSub.SaveVirtualComponent(path) || !File.Exists(path))
+                            throw new SwException(ErrorCodes.IoError, $"The subassembly was not saved to '{path}'.");
+                        ctx.Paths.RecordWritten(path);
+                        checks.Add($"saved as {Path.GetFileName(path)}");
+                    }
+                    sub = newSub.Name2;
+                    after = CheckQuantities(d, before, checks);
                 }
-                if (!moved0) ctx.Warn($"ReorganizeComponents: {string.Join("; ", tried)}");
-                if (!moved0)
+                catch (Exception e) when (e is SwException || (e is COMException ce && !ComArgs.IsDisconnect(ce)))
                 {
-                    TryDelete(d, newSub);
-                    throw new SwException(ErrorCodes.FeatureFailed, "SOLIDWORKS did not move the components into the new subassembly.",
-                        "Components that share mates with ones staying behind may need those mates first.");
-                }
-                newSub = (object?)asm.GetComponentByName(sub) as IComponent2 ?? newSub;
-                var inside = ComArgs.Objects<IComponent2>((object?)newSub.GetChildren()).Select(c => Leaf(c.Name2)).ToList();
-                var missing = moved.Where(m => !inside.Contains(m, StringComparer.OrdinalIgnoreCase)).ToList();
-                if (missing.Count > 0) throw new SwException(ErrorCodes.VerifyFailed, $"Not in the subassembly afterwards: {string.Join(", ", missing)}.");
-                checks.Add($"{moved.Count} component(s) moved into {sub} ({tried[^1].Split(':')[0]})");
-                if (!string.IsNullOrWhiteSpace(q.SaveTo))
-                {
-                    string path = ctx.Paths.ForWrite(q.SaveTo!.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) ? q.SaveTo : q.SaveTo + ".sldasm",
-                        false, out _, "saveTo");
-                    if (!newSub.SaveVirtualComponent(path) || !File.Exists(path))
-                        throw new SwException(ErrorCodes.IoError, $"The subassembly was not saved to '{path}'.");
-                    ctx.Paths.RecordWritten(path);
-                    saved = path;
-                    sub = ((object?)asm.GetComponentByName(Path.GetFileNameWithoutExtension(path) + "-1") as IComponent2)?.Name2 ?? sub;
-                    checks.Add($"saved as {Path.GetFileName(path)}");
+                    string back = RollBackForm(ctx, d, asm, newSub, subId, was);
+                    if (path is not null && File.Exists(path))
+                    {
+                        ctx.Paths.RecordWritten(path);
+                        back += $" The file '{path}', written before the failure, is left; delete it or give another saveTo.";
+                    }
+                    throw new SwException((e as SwException)?.Code ?? ErrorCodes.FeatureFailed, $"{e.Message} {back}", (e as SwException)?.Hint, e);
                 }
             }
             else
@@ -107,30 +100,201 @@ public sealed partial class AssemblyService
                 if ((object?)s.GetModelDoc2() is not IModelDoc2 sm || sm.GetType() != (int)swDocumentTypes_e.swDocASSEMBLY)
                     throw SwException.InvalidArgument($"'{s.Name2}' is not a subassembly.");
                 sub = s.Name2;
-                moved = ComArgs.Objects<IComponent2>((object?)s.GetChildren()).Select(c => Leaf(c.Name2)).ToList();
+                int subId = s.GetID();
+                var children = s.AsmChildren().Select(c => (Name: Leaf(c.Name2), At: PlacedOf(c))).ToList();
+                var stayed = asm.Components(true).Select(c => c.GetID()).ToHashSet();
                 d.ClearSelection2(true);
                 s.Select4(false, null, false);
                 if (!asm.DissolveSubAssembly())
                     throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS did not dissolve '{sub}'.");
                 d.ClearSelection2(true);
-                if ((object?)asm.GetComponentByName(sub) is IComponent2)
+                var nowTop = asm.Components(true);
+                if (nowTop.Any(c => c.GetID() == subId))
                     throw new SwException(ErrorCodes.VerifyFailed, $"'{sub}' is still in the assembly.");
+                moved = Find(ctx, children, nowTop.Where(c => !stayed.Contains(c.GetID())).ToList(), "at the top level", $"dissolving of '{sub}'", checks);
                 checks.Add($"{sub} dissolved; its {moved.Count} component(s) are at the top level");
+                after = CheckQuantities(d, before, checks);
             }
-            d.EditRebuild3();
-            var after = Quantities(d);
-            var diff = before.Keys.Union(after.Keys).Where(k => before.GetValueOrDefault(k) != after.GetValueOrDefault(k)).ToList();
-            if (diff.Count > 0)
-                throw new SwException(ErrorCodes.VerifyFailed,
-                    $"Part quantities changed: {string.Join(", ", diff.Select(k => $"{k} {before.GetValueOrDefault(k)} → {after.GetValueOrDefault(k)}"))}.");
-            checks.Add($"part quantities unchanged ({after.Values.Sum()} part(s))");
-            var top = ComArgs.Objects<IComponent2>((object?)((IConfiguration)d.ConfigurationManager.ActiveConfiguration).GetRootComponent3(true).GetChildren())
-                .Select(c => c.Name2).ToList();
             return new AsmStructureResult
             {
-                Doc = ctx.Title(d), Kind = kind, Subassembly = sub, Moved = moved, TopLevel = top, PartQuantities = after, SavedTo = saved, Checks = checks,
+                Doc = ctx.Title(d), Kind = kind, Subassembly = sub, Moved = moved, TopLevel = asm.Components(true).Select(c => c.Name2).ToList(),
+                PartQuantities = after, SavedTo = path, Checks = checks,
             };
         }, RunOptions.Write(q.Doc) with { Timeout = TimeSpan.FromSeconds(300) }, ct);
+
+    /// <summary>Moves the components into the new subassembly; returns their names in it, in the order given.</summary>
+    private static List<string> Form(SwContext ctx, IAssemblyDoc asm, IComponent2 newSub, List<IComponent2> comps, List<string> checks)
+    {
+        string sub = newSub.Name2;
+        var given = comps.Select(c => (Name: c.Name2, At: PlacedOf(c))).ToList();
+        // The source array's flavour matters to some members (typed arrays worked where object[] didn't): try each.
+        var tried = new List<string>();
+        bool ok = false;
+        foreach (var (how, arr) in new (string, object)[]
+                 {
+                     ("Component2[]", comps.Cast<Component2>().ToArray()),
+                     ("dispatch array", ComArgs.DispatchArray(comps)),
+                     ("object[]", comps.Cast<object>().ToArray()),
+                 })
+        {
+            ok = asm.ReorganizeComponents(arr, newSub);
+            tried.Add($"{how}: {ok}");
+            if (ok) break;
+        }
+        if (!ok)
+        {
+            ctx.Warn($"ReorganizeComponents: {string.Join("; ", tried)}");
+            throw new SwException(ErrorCodes.FeatureFailed, "SOLIDWORKS did not move the components into the new subassembly.",
+                "Components that share mates with ones staying behind may need those mates first.");
+        }
+        var moved = Find(ctx, given, newSub.AsmChildren(), "in the subassembly", $"move into '{sub}'", checks);
+        checks.Add($"{moved.Count} component(s) moved into {sub} ({tried[^1].Split(':')[0]})");
+        return moved;
+    }
+
+    /// <summary>
+    /// S244: the names that <paramref name="given"/> have among <paramref name="now"/>, matched by file and place, as a move
+    /// in or out of a subassembly names them anew and ends their ids. Throws for one that is not there, warns of one that
+    /// stands elsewhere, and puts the new names in <paramref name="checks"/>.
+    /// </summary>
+    private static List<string> Find(SwContext ctx, List<(string Name, AsmMath.Placed At)> given, List<IComponent2> now, string where,
+        string what, List<string> checks)
+    {
+        var at = now.Select(PlacedOf).ToList();
+        var found = AsmMath.MatchPlaced([.. given.Select(g => g.At)], at, PosTol);
+        var missing = given.Where((_, i) => found[i] < 0).Select(g => g.Name).ToList();
+        if (missing.Count > 0) throw new SwException(ErrorCodes.VerifyFailed, $"Not {where} afterwards: {string.Join(", ", missing)}.");
+        var names = found.Select(i => Leaf(now[i].Name2)).ToList();
+        var shifted = given.Select((g, i) => (Name: names[i], Was: g.At.Raw, Now: at[found[i]].Raw))
+            .Where(x => AsmMath.Changed(x.Was, x.Now, PosTol)).ToList();
+        if (shifted.Count > 0)
+            ctx.Warn($"The {what} moved {shifted.Count} component(s): " +
+                     string.Join("; ", shifted.Take(5).Select(x => $"'{x.Name}' stands with {AsmMath.StandsAt(x.Was, x.Now)}")) +
+                     $"{(shifted.Count > 5 ? $"; and {shifted.Count - 5} more" : "")}.");
+        var renamed = given.Zip(names).Where(x => !Eq(x.First.Name, x.Second)).Select(x => $"{x.First.Name} → {x.Second}").ToList();
+        if (renamed.Count > 0) checks.Add($"named anew by SOLIDWORKS: {Some(renamed)}");
+        return names;
+    }
+
+    private static string Some(IReadOnlyList<string> names) =>
+        string.Join(", ", names.Take(10)) + (names.Count > 10 ? $" and {names.Count - 10} more" : "");
+
+    private static AsmMath.Placed PlacedOf(IComponent2 c) =>
+        new(CompPath(c), Safe(() => c.ReferencedConfiguration, ""), Safe(() => c.AsmXformQuick(), Array.Empty<double>()));
+
+    private static Dictionary<string, int> CheckQuantities(IModelDoc2 d, Dictionary<string, int> before, List<string> checks)
+    {
+        d.EditRebuild3();
+        var after = Quantities(d);
+        var diff = AsmMath.QuantityChanges(before, after);
+        if (diff.Count > 0) throw new SwException(ErrorCodes.VerifyFailed, $"Part quantities changed: {string.Join(", ", diff)}.");
+        checks.Add($"part quantities unchanged ({after.Values.Sum()} part(s))");
+        return after;
+    }
+
+    private sealed record TopComponent(string Name, int Id, AsmMath.Placed At, bool Fixed, int Suppression);
+
+    /// <summary>A mate: what it is but for its name (type, value, suppressed, error), and the components it holds.</summary>
+    private sealed record TopMate(string Name, string What, IReadOnlyList<string> Holds);
+
+    /// <summary>S244: what a form that fails must leave as it was.</summary>
+    private sealed record TopState(List<TopComponent> Components, Dictionary<string, (string? Parent, double[] Raw)> Places, List<TopMate> Mates);
+
+    private static TopState ReadTop(IModelDoc2 d, IAssemblyDoc asm) => new(
+        asm.Components(true).Select(c => new TopComponent(c.Name2, c.GetID(), PlacedOf(c), IsFixedComponent(c), Safe(() => c.GetSuppression2(), -1))).ToList(),
+        PlacementMap(Placements(asm)),
+        Mates(d).Select(m => new TopMate(m.Name,
+            string.Create(CultureInfo.InvariantCulture,
+                $"{Safe(() => m.Mate.Type, -1)}|{MateValue(m.Feature):0.######}|{Safe(() => m.Feature.IsSuppressed(), false)}|{MateError(m).Error}"),
+            MateComponents(m.Mate).Select(Top).ToList())).ToList());
+
+    /// <summary>"sub-1/bracket-1" → "sub-1".</summary>
+    private static string Top(string name) => name.Contains('/') ? name[..name.IndexOf('/')] : name;
+
+    /// <summary>
+    /// S244: dissolves the subassembly a failed form made (deletes it when nothing went into it) and reads back that it is
+    /// gone and that the components stand, are fixed, suppressed and mated as before. Returns what was done, what could not
+    /// be, and the names SOLIDWORKS gave anew.
+    /// </summary>
+    private static string RollBackForm(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm, IComponent2 sub, int subId, TopState was)
+    {
+        string name = Safe(() => sub.Name2, "") ?? "";
+        try
+        {
+            int inside = sub.AsmChildren().Count;
+            if (inside == 0) TryDelete(d, sub);
+            else
+            {
+                if (SelectComponent(d, sub, false, 0)) asm.DissolveSubAssembly();
+                d.ClearSelection2(true);
+            }
+            if (asm.Components(true).FirstOrDefault(c => c.GetID() == subId) is IComponent2 left)
+            {
+                var kids = left.AsmChildren().Select(c => Leaf(c.Name2)).ToList();
+                return $"Rollback incomplete: the subassembly '{left.Name2}' is still in the assembly" +
+                       (kids.Count > 0 ? $" with {Some(kids)} in it; asm_structure kind dissolve takes it apart." : ", empty; feature_delete removes it.");
+            }
+            d.EditRebuild3();
+            return (inside == 0 ? $"Rolled back: the empty subassembly '{name}' was deleted." : $"Rolled back: the subassembly '{name}' was dissolved.") +
+                   " " + TellTop(ctx, d, asm, was);
+        }
+        catch (Exception e) when (e is SwException || (e is COMException ce && !ComArgs.IsDisconnect(ce)))
+        {
+            return $"Rollback incomplete ({e.Message}): look for the subassembly '{name}' (asm_component_list).";
+        }
+    }
+
+    /// <summary>The assembly beside <paramref name="was"/>, in sentences; a component that moved is put back (<see cref="RestoreMoved"/>).</summary>
+    private static string TellTop(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm, TopState was)
+    {
+        var top = ReadTop(d, asm).Components;
+        static bool Same(TopComponent a, TopComponent b) => a.Id == b.Id && Eq(a.Name, b.Name);
+        var old = was.Components.Where(w => !top.Any(t => Same(w, t))).ToList();
+        var fresh = top.Where(t => !was.Components.Any(w => Same(w, t))).ToList();
+        var found = AsmMath.MatchPlaced([.. old.Select(o => o.At)], [.. fresh.Select(f => f.At)], PosTol);
+        var named = was.Components.Except(old).ToDictionary(w => w.Name, w => w.Name, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < old.Count; i++)
+            if (found[i] >= 0) named[old[i].Name] = fresh[found[i]].Name;
+        string Now(string n) => named.TryGetValue(Top(n), out var t) ? t + n[Top(n).Length..] : n;
+
+        var text = new List<string>();
+        var gone = old.Where((_, i) => found[i] < 0).Select(o => o.Name).ToList();
+        if (gone.Count > 0) text.Add($"Not found at the top level: {Some(gone)}.");
+        var places = was.Places.Where(p => named.ContainsKey(Top(p.Key)))
+            .Select(p => (Name: Now(p.Key), Parent: p.Value.Parent is { } parent ? Now(parent) : null, p.Value.Raw)).ToList();
+        string moved = RestoreMoved(ctx, d, asm, PlacementMap(places)).Trim();
+        if (moved.Length > 0) text.Add(moved);
+
+        var now = ReadTop(d, asm);
+        foreach (var w in was.Components)
+        {
+            if (!named.TryGetValue(w.Name, out var n) || now.Components.FirstOrDefault(c => Eq(c.Name, n)) is not { } c) continue;
+            if (c.Fixed != w.Fixed) text.Add($"'{n}' is {(c.Fixed ? "fixed" : "floating")} now, not before.");
+            if (c.Suppression != w.Suppression) text.Add($"'{n}' is {AsmParse.SuppressionName(c.Suppression)}, was {AsmParse.SuppressionName(w.Suppression)}.");
+        }
+
+        static string Key(string what, IEnumerable<string> holds) => $"{what}|{string.Join("|", holds.Order(StringComparer.OrdinalIgnoreCase))}";
+        var mates = now.Mates.ToList();
+        var lost = new List<string>();
+        var mateNames = new List<string>();
+        foreach (var m in was.Mates.OrderBy(m => !mates.Any(x => Eq(x.Name, m.Name))).ToList()) // those that kept their name first
+        {
+            var same = mates.Where(x => Eq(Key(x.What, x.Holds), Key(m.What, m.Holds.Select(Now)))).ToList();
+            if ((same.FirstOrDefault(x => Eq(x.Name, m.Name)) ?? same.FirstOrDefault()) is not { } it)
+            {
+                lost.Add(m.Name);
+                continue;
+            }
+            mates.Remove(it);
+            if (!Eq(it.Name, m.Name)) mateNames.Add($"{m.Name} → {it.Name}");
+        }
+        if (lost.Count > 0) text.Add($"{lost.Count} mate(s) are not as they were: {Some(lost)} (asm_mate_list).");
+        if (text.Count == 0) text.Add("The components' places, fixed states, suppression and mates are as they were.");
+        var names = named.Where(x => !Eq(x.Key, x.Value)).Select(x => $"{x.Key} → {x.Value}").ToList();
+        if (names.Count > 0) text.Add($"SOLIDWORKS named components anew: {Some(names)}.");
+        if (mateNames.Count > 0) text.Add($"SOLIDWORKS named mates anew: {Some(mateNames)}.");
+        return string.Join(" ", text);
+    }
 
     /// <summary>"Assem2^asm-1/bracket-1" → "bracket-1".</summary>
     private static string Leaf(string name) => name.Contains('/') ? name[(name.LastIndexOf('/') + 1)..] : name;
