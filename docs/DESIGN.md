@@ -1112,7 +1112,7 @@ What changes the plan:
 - Oracle: the tree per level before and after (BOM quantities unchanged); a hole through each part; the lightweight
   state read back; a screw mate's travel per turn measured by rotating the component.
 - Done: `asm_structure` (form: `InsertNewVirtualAssembly`, then `ReorganizeComponents` with a typed `Component2[]`,
-  which object arrays don't do; optionally saved with `SaveVirtualComponent`; dissolve: `DissolveSubAssembly`), `config_add
+  which object arrays don't do; optionally saved with its document's `SaveAs3`; dissolve: `DissolveSubAssembly`), `config_add
   {kind:"speedpak"}` (`AddSpeedPak2`, checked with `IsSpeedPak`); lightweight components were already in
   `asm_component_set`. Live: two of three components formed into a subassembly and dissolved again with the part
   quantities unchanged, and a SpeedPak of a saved assembly. Left: hole series (no API creates one) and screw mates

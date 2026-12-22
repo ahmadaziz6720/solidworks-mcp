@@ -490,7 +490,7 @@ public sealed class DocumentService(SwSession session)
         return refs;
     }
 
-    private static string? AlsoWrote(List<string> parts) =>
+    internal static string? AlsoWrote(List<string> parts) =>
         parts.Count > 0
             ? $"Also wrote {string.Join(", ", parts.Take(10).Select(p => $"'{p}'"))}{(parts.Count > 10 ? $" and {parts.Count - 10} more" : "")}: component files that were not on disk."
             : null;
@@ -520,7 +520,7 @@ public sealed class DocumentService(SwSession session)
     /// S305: SOLIDWORKS' save of an assembly writes an import's documents that have no file yet to the paths the import gave
     /// them, over any file put there since; a part's own save does too. Refused before anything is written.
     /// </summary>
-    private static void RefuseOverOthersFiles(SwContext ctx, IModelDoc2 doc)
+    internal static void RefuseOverOthersFiles(SwContext ctx, IModelDoc2 doc)
     {
         var over = new List<string>();
         void Check(string path, Func<IModelDoc2?> model)

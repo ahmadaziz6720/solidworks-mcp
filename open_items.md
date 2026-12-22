@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308, S311.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S299 to S301, S308, S311.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1598,8 +1598,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S227, S242 and S216: committed (a refused batch of a part is put back, tried row by row for at most 20 s and put back again: the rows that hold, their order and those refused alone named; sqrt, a decimal with deg and rad get the form SOLIDWORKS takes, never S92's hint; a row above that reads the variable is named, though its refusal was not reproduced; the bare-number warning once a call and only for what stands for a length, a whole number alone on a new global no longer; a rollback checks faces and centre of mass too; S92's hint held by unit test only; equation_set's description changed, docs/tools.md updated; default model, 307k tokens, 29 min, 61 calls; 988f0c8)
 - [x] S185 (a) and (c): committed (S310: sketch_info and feature_info list a feature's external references with their status, model_review warns of a lost one by the feature that holds it, also where SOLIDWORKS reads no error, feature_delete names dry and real the features of other parts that refer to what goes; asm_part_new had the status names wrong, fixed; 60 components: 3 to 8 ms with none, 300 ms for a dry run with five, was 85; gaps: a face or edge is only named so, a non-English UI names no component, a closed assembly not looked at; a lead for (b) written into S185, UpdateExternalFileReferences locks and unlocks; three descriptions changed, docs/tools.md updated; default model, 323k tokens, 42.5 min, 82 calls; da76b8f)
 - [x] S256: probed (not reproduced: 271 batches of three dimensions in 22 arrangements, none past 2.4 s, and 41 on the finding's commit, one there stopped at 18 s with SOLIDWORKS busy, not idle; parked until met again, decided by the run; S311 filed, values with no solution, the next plan's; no code changed; default model, 235k tokens, 24.5 min, 47 calls; 3587538)
-- [x] S241: committed (doc_open and body_save matched the documents after them with those before pair by pair, two paths a pair; they match through OpenIndex now, and the components of the server's assemblies are read once a step for all documents tracked in it: with 64 documents loaded a small doc_open 4615 to 141 path reads, 1.6 to 1.9 s to 1.1 to 1.35 s, body_save 5085 to 279, doc_close unchanged at 0.8 s; whose a document is stays decided as before; S230's and S211's helpers read in the code, not counted; no tool description changed; default model, 295k tokens, 35 min, 56 calls)
-- [ ] S298: committed
+- [x] S241: committed (doc_open and body_save matched the documents after them with those before pair by pair, two paths a pair; they match through OpenIndex now, and the components of the server's assemblies are read once a step for all documents tracked in it: with 64 documents loaded a small doc_open 4615 to 141 path reads, 1.6 to 1.9 s to 1.1 to 1.35 s, body_save 5085 to 279, doc_close unchanged at 0.8 s; whose a document is stays decided as before; S230's and S211's helpers read in the code, not counted; no tool description changed; default model, 295k tokens, 35 min, 56 calls; b9071a3)
+- [x] S298: committed ((a) true and wider: SaveVirtualComponent wrote every component inside marked unsaved, the user's too, and an import's part over another file at its path; the subassembly is saved by its document's SaveAs3, its own file only, what stays unsaved named in checks, an import's part with no file yet written and named in a warning, refused before the move where another file stands at its path; (b) moved gives the names usable from the top; gap: with an unsaved part inside the new subassembly is marked unsaved right after its save; a part opened read-only not tried; no tool description changed; default model, 242k tokens, 21 min, 47 calls)
 - [ ] S299: committed
 - [ ] S300: committed
 - [ ] S301: committed
@@ -4212,27 +4212,6 @@ Proposed: a probe from a detached process, the foreground read before and after;
 ended early with the reason. The test's check for "front" to allow an import that needed none. Local. Not decided. Left by the
 run of 2026-11-27, group 8.
 
-### S298 - `asm_structure {kind:"form"}`: `saveTo` seems to write a moved part's own unsaved changes to its file, unsaid, and `moved` gives names not usable from the top - OPEN 2026-12-22
-
-Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 18 and 21 (b).
-(a) `asm_structure {kind:"form", saveTo}` seems to have written the moved part's own file too: the
-file of a part with unsaved changes carries a time 0.09 s before the subassembly's; the result
-names only `savedTo`. Read from the file times, not isolated in a run of its own. The changes were
-only a rebuild's there; an unsaved edit would go to disk unsaid.
-(b) `moved` gives the names inside the new subassembly without it ("part-1"), the same as a
-component left at the top level has; the name a call takes is "sub-1/part-1".
-Bears on S244 (closed). Local.
-Decided 2026-12-22 by the run, not the owner: taken into group 9, after S297, default model,
-because (a) would write a user's or a session's unsaved edit with no word, which is that group's
-subject (saving), and (b) is the same result. (a) is isolated first: found true, the part's file is
-left as it was, or, where SOLIDWORKS saves it with the subassembly whatever is asked, each file
-written is named in the result with a warning; not true, (a) is closed with the probe recorded.
-(b): `moved` gives the names usable from the top assembly.
-Test to start from: a part saved, then its dimension changed and not saved, formed with `saveTo`,
-its file's bytes and the result read (expected to fail now: the file changed, only `savedTo`
-named); a name from `moved` passed to `asm_component_set` or `face_list {component}` (fails now:
-not that component).
-
 ### S299 - `model_measure` of a plane against a body names a side face, not the parallel one, when both are equally near - OPEN 2026-12-22
 
 Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 19. A plane 10 mm off a block's end face and parallel to it: the end face and the side
@@ -6124,4 +6103,53 @@ Decided 2026-12-23 by the run, not the owner: the update stamps S187's save plan
 they are, because they are no path reads, took 0.14 s of 10.6 s for 61 documents saved, and tell the user's changes from the server's.
 Decided 2026-12-23 by the run, not the owner: what `LoaderFiles` read is dropped after each step, not kept between calls, because a component
 added or replaced since would otherwise change whose a document is.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S298 - `asm_structure {kind:"form", saveTo}` wrote every unsaved part inside to its file, the user's too, unsaid, and `moved` gave names not usable from the top - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 18 and 21 (b).
+(a) `asm_structure {kind:"form", saveTo}` seems to have written the moved part's own file too: the
+file of a part with unsaved changes carries a time 0.09 s before the subassembly's; the result
+names only `savedTo`. Read from the file times, not isolated in a run of its own. The changes were
+only a rebuild's there; an unsaved edit would go to disk unsaid.
+(b) `moved` gives the names inside the new subassembly without it ("part-1"), the same as a
+component left at the top level has; the name a call takes is "sub-1/part-1".
+Bears on S244 (closed). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, after S297, default model,
+because (a) would write a user's or a session's unsaved edit with no word, which is that group's
+subject (saving), and (b) is the same result. (a) is isolated first: found true, the part's file is
+left as it was, or, where SOLIDWORKS saves it with the subassembly whatever is asked, each file
+written is named in the result with a warning; not true, (a) is closed with the probe recorded.
+(b): `moved` gives the names usable from the top assembly.
+Test to start from: a part saved, then its dimension changed and not saved, formed with `saveTo`,
+its file's bytes and the result read (expected to fail now: the file changed, only `savedTo`
+named); a name from `moved` passed to `asm_component_set` or `face_list {component}` (fails now:
+not that component).
+
+(a) isolated 2026-12-23 on 2023 SP3, true and wider than read from the file times. The form itself writes nothing. `IComponent2.SaveVirtualComponent`,
+which saved the subassembly, writes the file of every component inside, at any level, whose document is marked unsaved: the server's edited part, the
+user's (foreign) edited part, those only a forced rebuild had marked, a subassembly and the part in it; not one unmarked, nor a part left outside.
+It also wrote an import's part that had no file yet over a file put at its path since (S305's fault, in this call too), with no error.
+`SaveAs3` of the subassembly's document, silent, writes its own file only; every other file and save flag stays, and name, path and `IsVirtual`
+come out the same.
+Fix: (a) `saveTo` saves by that `SaveAs3`: no part's file is written, the server's or the user's. `checks` names what is inside and still unsaved
+("marked unsaved and not saved by this call: ..."). An import's part with no file yet is written, as `doc_save` does (S305), and named in a warning;
+where a file came to its path since, the call is refused with `IO_ERROR` before anything moves. The file saved is recorded, and the new subassembly
+is the server's own (`owned`). (b) `moved` gives the full names, read after the save, which names the subassembly and a virtual part in it anew;
+`checks` lists old → new so too. `dissolve` gave names of the top level already, and still does. No tool description changed; `docs/DESIGN.md` and
+`docs/solidworks-api-notes.md` say so.
+Tests before (live, new): `AssemblyStructureLiveTests.A_form_saved_to_a_file_leaves_the_files_of_its_parts_as_they_were`: "written: st_own_....sldprt,
+st_marked_....sldprt, st_users_....sldprt", the result naming only `SavedTo`; `The_names_in_moved_are_taken_by_the_next_call`, virtual and saved: "Expected: 50,
+Actual: 0", the name being that of the instance left at the top level;
+`AssemblyLiveTests.A_form_of_an_import_s_part_saved_to_a_file_names_the_part_file_it_wrote`: "the file put at the part's path was written over (no error)".
+Tests after: these 4/4 (the second in both forms), the names used in `asm_component_set` and `face_list {component}` after a form and after a dissolve,
+and the saved assembly closed and opened again with every part, a virtual one too, at its place; the class's five older ones of form and dissolve
+5/5; two of S305's saves 2/2; unit tests 732/732; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB).
+Changed in two tests: they expected `moved` without the subassembly's name.
+Made stricter: `saveTo` with an import's part whose path holds a file of someone else's is refused.
+Known gaps: with an unsaved part inside, SOLIDWORKS marks the new subassembly unsaved again right after its save. A part opened read-only was not
+tried. A failure after the file was written still has no test (S244).
+Decided 2026-12-23 by the run, not the owner: the server's own unsaved parts are not saved either, only named, because the call was asked for the
+subassembly's file; `doc_save {references:true}` saves them.
+Decided 2026-12-23 by the run, not the owner: what stays unsaved is a line in `checks`, not a warning, because a rebuild marks every part and nothing is lost.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

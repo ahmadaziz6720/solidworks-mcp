@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
+using SolidWorksMcp.Core.Documents;
 using SolidWorksMcp.Core.Model;
 
 namespace SolidWorksMcp.Core.Services;
@@ -22,7 +23,10 @@ public sealed class AsmStructureResult : ToolResult
 {
     public required string Kind { get; init; }
     public required string Subassembly { get; init; }
-    /// <summary>The components moved, by the names they have now (form: inside the subassembly, in the order given; dissolve: at the top level).</summary>
+    /// <summary>
+    /// The components moved, by the names other tools take for them in this assembly now: form "sub-1/part-1" (S298), in the
+    /// order given; dissolve "part-1".
+    /// </summary>
     public required IReadOnlyList<string> Moved { get; init; }
     public required IReadOnlyList<string> TopLevel { get; init; }
     /// <summary>Part file → quantity in the whole tree, the same before and after.</summary>
@@ -35,7 +39,7 @@ public sealed partial class AssemblyService
 {
     /// <summary>
     /// asm_structure. form: IAssemblyDoc.InsertNewVirtualAssembly, then ReorganizeComponents moves the components into it
-    /// (optionally saved to a file with SaveVirtualComponent). dissolve: the subassembly selected, DissolveSubAssembly.
+    /// (optionally saved to a file, <see cref="SaveFormed"/>). dissolve: the subassembly selected, DissolveSubAssembly.
     /// Verified: the top level and the subassembly hold the expected components, found by file and place, as SOLIDWORKS names
     /// them anew (S244), and every part's quantity in the whole tree is unchanged. A form that fails is dissolved again.
     /// </summary>
@@ -64,6 +68,10 @@ public sealed partial class AssemblyService
             Dictionary<string, int> after;
             if (kind == "form")
             {
+                // S305: an import's part never saved would be written over a file put at its path since: refused before the move.
+                if (path is not null)
+                    foreach (var c in comps)
+                        if ((object?)c.GetModelDoc2() is IModelDoc2 m) DocumentService.RefuseOverOthersFiles(ctx, m);
                 var was = ReadTop(d, asm);
                 int st = asm.InsertNewVirtualAssembly(out Component2 made);
                 var newSub = (object?)made as IComponent2
@@ -71,15 +79,11 @@ public sealed partial class AssemblyService
                 int subId = newSub.GetID();
                 try
                 {
-                    moved = Form(ctx, asm, newSub, comps, checks);
-                    if (path is not null)
-                    {
-                        if (!newSub.SaveVirtualComponent(path) || !File.Exists(path))
-                            throw new SwException(ErrorCodes.IoError, $"The subassembly was not saved to '{path}'.");
-                        ctx.Paths.RecordWritten(path);
-                        checks.Add($"saved as {Path.GetFileName(path)}");
-                    }
+                    var given = Form(ctx, asm, newSub, comps, checks);
+                    if (path is not null) SaveFormed(ctx, newSub, path, checks);
+                    // After the save, which names the subassembly anew, and with it a virtual component inside.
                     sub = newSub.Name2;
+                    moved = Find(ctx, given, newSub.AsmChildren(), "in the subassembly", $"move into '{sub}'", checks);
                     after = CheckQuantities(d, before, checks);
                 }
                 catch (Exception e) when (e is SwException || (e is COMException ce && !ComArgs.IsDisconnect(ce)))
@@ -122,8 +126,47 @@ public sealed partial class AssemblyService
             };
         }, RunOptions.Write(q.Doc) with { Timeout = TimeSpan.FromSeconds(300) }, ct);
 
-    /// <summary>Moves the components into the new subassembly; returns their names in it, in the order given.</summary>
-    private static List<string> Form(SwContext ctx, IAssemblyDoc asm, IComponent2 newSub, List<IComponent2> comps, List<string> checks)
+    /// <summary>
+    /// S298: saves the new subassembly to <paramref name="path"/> by its document's SaveAs3, which writes that file and the
+    /// virtual components in it. Not by IComponent2.SaveVirtualComponent: that one also writes the file of every component
+    /// inside, at any level, whose document is marked unsaved, the user's too (VERIFIED 2026-12-23 on 2023 SP3). An import's
+    /// part that has no file yet is written first, as doc_save does, and named; what stays unsaved is told in the checks.
+    /// </summary>
+    private static void SaveFormed(SwContext ctx, IComponent2 newSub, string path, List<string> checks)
+    {
+        var m = (object?)newSub.GetModelDoc2() as IModelDoc2
+                ?? throw new SwException(ErrorCodes.IoError, $"The subassembly was not saved to '{path}': SOLIDWORKS gives no document for it.");
+        using var saving = ctx.Paths.Saving(); // S307
+        var wrote = DocumentService.WriteUnwrittenComponents(ctx, m);
+        try
+        {
+            int errors = 0, warnings = 0;
+            if (!m.Extension.SaveAs3(path, (int)swSaveAsVersion_e.swSaveAsCurrentVersion, (int)swSaveAsOptions_e.swSaveAsOptions_Silent,
+                    null, null, ref errors, ref warnings) || errors != 0 || !File.Exists(path))
+                throw new SwException(ErrorCodes.IoError, $"The subassembly was not saved to '{path}' ({DocumentService.SaveErrors(errors)}).");
+            ctx.Paths.RecordWritten(path);
+            ctx.Documents.SetClass(m, DocClass.Owned, "asm_structure");
+            wrote = DocumentService.CheckComponentFiles(ctx, m, path, wrote);
+            ctx.Documents.RememberFiles(); // S306
+        }
+        catch (SwException e) when (DocumentService.AlsoWrote(wrote) is { } also)
+        {
+            throw new SwException(e.Code, $"{e.Message} {also}", e.Hint, e);
+        }
+        checks.Add($"saved as {Path.GetFileName(path)}");
+        if (DocumentService.AlsoWrote(wrote) is { } told) ctx.Warn(told);
+        var unsaved = ((IAssemblyDoc)m).Components(false).Where(c => !Safe(() => c.IsVirtual, false))
+            .DistinctBy(CompPath, StringComparer.OrdinalIgnoreCase)
+            .Where(c => Safe(() => (object?)c.GetModelDoc2() is IModelDoc2 x && x.GetSaveFlag(), false))
+            .Select(c => Path.GetFileName(CompPath(c))).ToList();
+        if (unsaved.Count > 0) checks.Add($"inside it, marked unsaved and not saved by this call: {Some(unsaved)} (doc_save)");
+    }
+
+    /// <summary>
+    /// Moves the components into the new subassembly and checks that each is in it; returns what they were, to find them by
+    /// (<see cref="Find"/>).
+    /// </summary>
+    private static List<(string Name, AsmMath.Placed At)> Form(SwContext ctx, IAssemblyDoc asm, IComponent2 newSub, List<IComponent2> comps, List<string> checks)
     {
         string sub = newSub.Name2;
         var given = comps.Select(c => (Name: c.Name2, At: PlacedOf(c))).ToList();
@@ -147,31 +190,39 @@ public sealed partial class AssemblyService
             throw new SwException(ErrorCodes.FeatureFailed, "SOLIDWORKS did not move the components into the new subassembly.",
                 "Components that share mates with ones staying behind may need those mates first.");
         }
-        var moved = Find(ctx, given, newSub.AsmChildren(), "in the subassembly", $"move into '{sub}'", checks);
-        checks.Add($"{moved.Count} component(s) moved into {sub} ({tried[^1].Split(':')[0]})");
-        return moved;
+        MatchMoved(given, newSub.AsmChildren().Select(PlacedOf).ToList(), "in the subassembly");
+        checks.Add($"{given.Count} component(s) moved into {sub} ({tried[^1].Split(':')[0]})");
+        return given;
+    }
+
+    /// <summary>Which of <paramref name="now"/> each of <paramref name="given"/> is (S244), by index; throws for one that is not there.</summary>
+    private static int[] MatchMoved(List<(string Name, AsmMath.Placed At)> given, List<AsmMath.Placed> now, string where)
+    {
+        var found = AsmMath.MatchPlaced([.. given.Select(g => g.At)], now, PosTol);
+        var missing = given.Where((_, i) => found[i] < 0).Select(g => g.Name).ToList();
+        if (missing.Count > 0) throw new SwException(ErrorCodes.VerifyFailed, $"Not {where} afterwards: {string.Join(", ", missing)}.");
+        return found;
     }
 
     /// <summary>
     /// S244: the names that <paramref name="given"/> have among <paramref name="now"/>, matched by file and place, as a move
-    /// in or out of a subassembly names them anew and ends their ids. Throws for one that is not there, warns of one that
-    /// stands elsewhere, and puts the new names in <paramref name="checks"/>.
+    /// in or out of a subassembly names them anew and ends their ids: the full names, which the next call takes (S298).
+    /// Throws for one that is not there, warns of one that stands elsewhere, and puts in <paramref name="checks"/> the new
+    /// names of those whose own part of the name changed.
     /// </summary>
     private static List<string> Find(SwContext ctx, List<(string Name, AsmMath.Placed At)> given, List<IComponent2> now, string where,
         string what, List<string> checks)
     {
         var at = now.Select(PlacedOf).ToList();
-        var found = AsmMath.MatchPlaced([.. given.Select(g => g.At)], at, PosTol);
-        var missing = given.Where((_, i) => found[i] < 0).Select(g => g.Name).ToList();
-        if (missing.Count > 0) throw new SwException(ErrorCodes.VerifyFailed, $"Not {where} afterwards: {string.Join(", ", missing)}.");
-        var names = found.Select(i => Leaf(now[i].Name2)).ToList();
+        var found = MatchMoved(given, at, where);
+        var names = found.Select(i => now[i].Name2).ToList();
         var shifted = given.Select((g, i) => (Name: names[i], Was: g.At.Raw, Now: at[found[i]].Raw))
             .Where(x => AsmMath.Changed(x.Was, x.Now, PosTol)).ToList();
         if (shifted.Count > 0)
             ctx.Warn($"The {what} moved {shifted.Count} component(s): " +
                      string.Join("; ", shifted.Take(5).Select(x => $"'{x.Name}' stands with {AsmMath.StandsAt(x.Was, x.Now)}")) +
                      $"{(shifted.Count > 5 ? $"; and {shifted.Count - 5} more" : "")}.");
-        var renamed = given.Zip(names).Where(x => !Eq(x.First.Name, x.Second)).Select(x => $"{x.First.Name} → {x.Second}").ToList();
+        var renamed = given.Zip(names).Where(x => !Eq(x.First.Name, Leaf(x.Second))).Select(x => $"{x.First.Name} → {x.Second}").ToList();
         if (renamed.Count > 0) checks.Add($"named anew by SOLIDWORKS: {Some(renamed)}");
         return names;
     }

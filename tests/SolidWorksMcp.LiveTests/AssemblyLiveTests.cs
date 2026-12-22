@@ -1292,6 +1292,31 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_form_of_an_import_s_part_saved_to_a_file_names_the_part_file_it_wrote()
+    {
+        // S298: an import's parts have no file yet. The one moved is written, so that the subassembly's file finds it, and said so.
+        string asm = await ImportAsync(await NestedStepFileAsync("impform", "vendor"));
+        async Task<AsmComponentInfo> Cube() => (await Asm.ComponentListAsync(asm, false, 100, 0)).Components.Single(c => c.Name.Contains("_cube", StringComparison.Ordinal));
+        string file = (await Cube()).Path!;
+        Assert.False(File.Exists(file));
+        // A file put at the part's path since is not written over.
+        File.Copy(await UsersFileAsync("impform_l"), file);
+        byte[] was = Bytes(file);
+        string there = Path.Combine(_dir, "out", $"impform_no_{_tag}.sldasm"), sub = Path.Combine(_dir, "out", $"impform_new_{_tag}.sldasm");
+        string cube = (await Cube()).Name;
+        var ex = await Record.ExceptionAsync(() => Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = [cube], SaveTo = there }));
+        Assert.True(was.SequenceEqual(Bytes(file)), $"the file put at the part's path was written over ({ex?.Message ?? "no error"})");
+        Assert.Equal(ErrorCodes.IoError, Assert.IsType<SwException>(ex).Code);
+        Assert.False(File.Exists(there));
+        File.Delete(file);
+
+        cube = (await Cube()).Name;
+        var r = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = [cube], SaveTo = sub });
+        Assert.True(File.Exists(file), Dump(r));
+        Assert.Contains(r.Warnings ?? [], w => w.Contains(Path.GetFileName(file), StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again()
     {
         // S187 (a) and (b): edited with no allowEdit after the import, and again once saved, closed and opened.

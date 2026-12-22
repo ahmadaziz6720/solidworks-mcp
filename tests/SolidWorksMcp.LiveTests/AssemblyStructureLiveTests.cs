@@ -65,7 +65,7 @@ public class AssemblyStructureLiveTests(LiveFixture fx) : LiveTest(fx)
         var (asm, n) = await AssemblyAsync((small, 0), (small, 50), (big, 120));
 
         var f = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = [n[0], n[1]] });
-        Assert.Equal([n[0], n[1]], f.Moved);
+        Assert.Equal([$"{f.Subassembly}/{n[0]}", $"{f.Subassembly}/{n[1]}"], f.Moved); // S298: the names the next call takes
         Assert.Contains(f.Checks, c => c.Contains("moved into", StringComparison.Ordinal));
         TestContext.Current.SendDiagnosticMessage(string.Join(" | ", f.Checks));
         Assert.Contains(f.Subassembly, f.TopLevel);
@@ -124,7 +124,7 @@ public class AssemblyStructureLiveTests(LiveFixture fx) : LiveTest(fx)
         var all = (await Asm.ComponentListAsync(asm, true, 100, 0)).Components;
         Assert.Equal(4, f.Moved.Count);
         for (int i = 1; i < 5; i++) // in the order asked for, each where it stood
-            Assert.Equal(i * 40, all.Single(c => c.Name == $"{f.Subassembly}/{f.Moved[i - 1]}").OriginMm![0], 3);
+            Assert.Equal(i * 40, all.Single(c => c.Name == f.Moved[i - 1]).OriginMm![0], 3);
         Assert.Equal(0, (await Asm.MateListAsync(asm)).InError);
     }
 
@@ -183,6 +183,115 @@ public class AssemblyStructureLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(2, d.Moved.Count);
         Assert.All(d.Moved, m => Assert.Contains(m, d.TopLevel)); // the names they have now
         Assert.Equal(3, d.TopLevel.Count);
+    }
+
+    private async Task<DocInfo> LoadedAsync(string path) =>
+        (await Docs.ListAsync()).Documents.Single(d => string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
+
+    private static byte[] Bytes(string file)
+    {
+        using var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var m = new MemoryStream();
+        f.CopyTo(m);
+        return m.ToArray();
+    }
+
+    /// <summary>Closes every document of this test, the user's parts too, dropping what is unsaved.</summary>
+    private async Task CloseAllRawAsync()
+    {
+        for (int pass = 0; pass < 3; pass++)
+            foreach (var d in (await Docs.ListAsync()).Documents.Where(d => d.Path?.StartsWith(_dir, StringComparison.OrdinalIgnoreCase) == true))
+                await TestHooks.CloseRawAsync(S, d.Title);
+    }
+
+    [Fact]
+    public async Task A_form_saved_to_a_file_leaves_the_files_of_its_parts_as_they_were()
+    {
+        // S298 (a): SaveVirtualComponent wrote every part inside that was marked unsaved, the user's too, and said nothing.
+        string own = await BoxAsync("st_own", 20), marked = await BoxAsync("st_marked", 20);
+        string users = Path.Combine(_dir, $"st_users_{_tag}.sldprt");
+        await TestHooks.SaveCopyRawAsync(S, (await LoadedAsync(own)).Handle, users);
+        var (asm, n) = await AssemblyAsync((own, 0), (marked, 50), (users, 100), (marked, 150));
+        string top = Path.Combine(_dir, $"struct_asm_{_tag}.sldasm"), sub = Path.Combine(_dir, $"st_sub_{_tag}.sldasm");
+        try
+        {
+            await new FeatureManagementService(S).RebuildAsync(asm, force: true);
+            var mine = await LoadedAsync(own);
+            var theirs = await LoadedAsync(users);
+            Assert.Equal(("owned", "foreign"), (mine.Access, theirs.Access));
+            await TestHooks.SetDimensionRawAsync(S, mine.Handle, "D1@Boss-Extrude1", 15);
+            await TestHooks.SetDimensionRawAsync(S, theirs.Handle, "D1@Boss-Extrude1", 15, asUser: true);
+            string[] files = [own, marked, users];
+            foreach (string f in files) Assert.True((await LoadedAsync(f)).Dirty, f);
+            var was = files.ToDictionary(f => f, Bytes);
+
+            var r = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = n[..3], SaveTo = sub });
+            string said = System.Text.Json.JsonSerializer.Serialize(r);
+            TestContext.Current.SendDiagnosticMessage(said);
+            var written = files.Where(f => !was[f].SequenceEqual(Bytes(f))).Select(Path.GetFileName).ToList();
+            Assert.True(written.Count == 0, $"written: {string.Join(", ", written)}; {said}");
+            foreach (string f in files)
+            {
+                Assert.True((await LoadedAsync(f)).Dirty, $"{f} reads saved");
+                Assert.Contains(r.Checks, c => c.Contains("not saved", StringComparison.Ordinal) && c.Contains(Path.GetFileName(f), StringComparison.OrdinalIgnoreCase));
+            }
+            Assert.Equal("owned", (await LoadedAsync(sub)).Access);
+
+            // What was written is whole: the assembly opened again finds the subassembly and each part at its place.
+            await Docs.SaveAsync(asm, "inPlace", null, false);
+            await CloseAllRawAsync();
+            var o = await new OpenService(S).OpenAsync(top, false, null);
+            _asms.Add(o.Document.Handle);
+            var all = (await Asm.ComponentListAsync(o.Document.Handle, true, 100, 0)).Components;
+            Assert.All(all, c => Assert.Equal("resolved", c.Suppression));
+            for (int i = 0; i < 3; i++) Assert.Equal(i * 50, all.Single(c => c.Name == r.Moved[i]).OriginMm![0], 3);
+        }
+        finally { await CloseAllRawAsync(); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_names_in_moved_are_taken_by_the_next_call(bool saved)
+    {
+        // S298 (b): "part-1" was given for "sub-1/part-1", which is also the name of an instance left at the top level.
+        string small = await BoxAsync("st_name", 20), virt = await BoxAsync("st_nvirt", 20);
+        var (asm, n) = await AssemblyAsync((small, 0), (small, 50), (virt, 100));
+        await TestHooks.MakeVirtualAsync(S, asm, n[2]);
+        async Task<List<AsmComponentInfo>> All() => [.. (await Asm.ComponentListAsync(asm, true, 100, 0)).Components];
+        string v = (await All()).Single(c => Math.Abs(c.OriginMm![0] - 100) < 1e-3).Name;
+        string? file = saved ? Path.Combine(_dir, $"st_named_{_tag}.sldasm") : null;
+
+        async Task Usable(IReadOnlyList<string> moved)
+        {
+            Assert.Equal(2, moved.Count);
+            for (int i = 0; i < 2; i++)
+            {
+                var c = (await All()).SingleOrDefault(c => c.Name == moved[i]);
+                Assert.True(c is not null, $"no component '{moved[i]}' of {string.Join(", ", (await All()).Select(x => x.Name))}");
+                Assert.Equal(50 * (i + 1), c.OriginMm![0], 3);
+                Assert.Equal(6, (await new InspectService(S).FaceListAsync(asm, new EntityFilter { Component = moved[i] }, 50, 0)).Total);
+                await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = moved[i], Suppressed = true });
+                Assert.Equal(moved[i], Assert.Single(await All(), c => c.Suppression == "suppressed").Name);
+                await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = moved[i], Suppressed = false });
+            }
+        }
+
+        var f = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = [n[1], v], SaveTo = file });
+        TestContext.Current.SendDiagnosticMessage(string.Join(", ", f.Moved) + " | " + string.Join(" | ", f.Checks));
+        await Usable(f.Moved);
+        if (saved)
+        {
+            // The subassembly's file holds the virtual part too: both are there when the assembly is opened again.
+            string top = (await Docs.SaveAsync(asm, "inPlace", null, false)).SavedTo!;
+            await CloseAllRawAsync();
+            asm = (await new OpenService(S).OpenAsync(top, false, null)).Document.Handle;
+            _asms.Add(asm);
+            await Usable(f.Moved);
+        }
+        var d = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "dissolve", Components = [f.Subassembly] });
+        TestContext.Current.SendDiagnosticMessage(string.Join(", ", d.Moved) + " | " + string.Join(" | ", d.Checks));
+        await Usable([.. d.Moved.OrderBy(m => m.Contains("nvirt", StringComparison.Ordinal))]);
     }
 
     [Fact]

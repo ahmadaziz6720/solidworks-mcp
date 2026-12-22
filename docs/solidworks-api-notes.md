@@ -1398,7 +1398,10 @@ The plan that uses them is DESIGN §7.2.
   Both make each component moved anew (VERIFIED, 2023, S244): another instance number, sometimes one another component
   had, and its persistent reference (status 1), `GetID` (-1) and pointer end. A virtual one's file is renamed too
   (`X^asm` to `Copy of X^sub`). What stays: the file, the configuration, the place, fixed, suppression, and the mates
-  under other names. The subassembly's own pointer lives on, through `SaveVirtualComponent` too.
+  under other names. The subassembly's own pointer lives on when it is saved to a file too.
+  Save it with `SaveAs3` of its document (`Silent`): that writes its own file, the virtual components with it, and makes it
+  no longer virtual. `IComponent2.SaveVirtualComponent` also writes the file of every component inside, at any level,
+  whose document is marked unsaved, the user's and those only a rebuild marked too (VERIFIED, 2023, S298).
   SpeedPak: `IConfigurationManager.AddSpeedPak2(1, 1.0)`,
   checked with `IConfiguration.IsSpeedPak()`.
 - **Contact sets** (VERIFIED). `ICWContactManager.CreateContactSet2(swsContactSetTypeStaticNonLinearNoPenetration 0,
