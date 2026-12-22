@@ -62,8 +62,8 @@ public sealed class MeasureResult : ToolResult
     public double? DiameterMm { get; init; }
     public double? ArcLengthMm { get; init; }
 
-    /// <summary>A curve and a face Measure gives nothing for: the points where the curve crosses the face (distance 0).</summary>
-    public IReadOnlyList<double[]>? CrossingsMm { get; init; }
+    /// <summary>A curve and a face Measure gives no distance for: the points where the curve crosses the face (distance 0).</summary>
+    public IReadOnlyList<double[]>? CrossingsMm { get; set; }
 
     /// <summary>A body measured against an entity: the id of the body's face the distance is to (the minimum over its faces).</summary>
     public string? NearestFace { get; set; }
@@ -268,7 +268,7 @@ public sealed class MeasureService(SwSession session)
             double mm;
             Vec3? delta = null;
             MeasureResult? pair = null;
-            if (Closest(d, entity, f) is { } c)
+            if (Closest(d, entity, face) is { } c)
             {
                 mm = c.Distance <= MeetTol ? 0 : Mm(c.Distance);
                 delta = mm == 0 ? Vec3.Zero : bodyFirst ? -c.Delta : c.Delta;
@@ -299,21 +299,80 @@ public sealed class MeasureService(SwSession session)
 
     /// <summary>
     /// The least distance (m) from an entity to a face within its bounds, 0 where they meet, and the vector between the
-    /// closest points; planes and axes are unbounded. Null when SOLIDWORKS doesn't read the pair (-1).
+    /// closest points; planes and axes are unbounded. Null when SOLIDWORKS doesn't read the pair (-1), or gives the distance
+    /// between two axes or centers, its points on neither (S266: circles on one plane, parallel cylinders).
     /// </summary>
-    private static (double Distance, Vec3 Delta)? Closest(IModelDoc2 d, Resolved entity, IFace2 face)
+    private static (double Distance, Vec3 Delta)? Closest(IModelDoc2 d, Resolved entity, Resolved face)
     {
         try
         {
             object from = entity.Obj is IFeature f && f.Specific() is { } geometry ? geometry : entity.Obj;
-            double dist = d.ClosestDistance(from, face, out object a, out object b);
+            double dist = d.ClosestDistance(from, face.Obj, out object a, out object b);
             var (p, q) = (ComArgs.Doubles(a), ComArgs.Doubles(b));
             if (!double.IsFinite(dist) || dist < 0 || p.Length < 3 || q.Length < 3) return null;
             var delta = Vec3.From(q) - Vec3.From(p);
             // The points must bear the distance out, or it is not taken.
-            return Math.Abs(delta.Length - dist) <= 1e-7 ? (dist, delta) : null;
+            return Math.Abs(delta.Length - dist) <= 1e-7 && LiesOn(entity, Vec3.From(p)) && LiesOn(face, Vec3.From(q)) ? (dist, delta) : null;
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
+
+    /// <summary>Whether a point (m, document space) is on the face or edge; true for any other entity, which is not checked.</summary>
+    private static bool LiesOn(Resolved r, Vec3 p)
+    {
+        if (r.Obj is not (IFace2 or IEdge)) return true;
+        var q = ReferenceService.ToDoc(r).Inverse().ApplyPoint(p);
+        var c = r.Obj is IFace2 f ? f.ClosestPoint(q) : ((IEdge)r.Obj).ClosestPoint(q);
+        return c.Length >= 3 && q.DistanceTo(Vec3.From(c)) <= 1e-6;
+    }
+
+    /// <summary>
+    /// S266: the least distance (m) from a curve, over its own span, to a face within its bounds: SOLIDWORKS' closest
+    /// distance, or, where that is not between points of the two, the curve sampled against the face. Null for any other pair.
+    /// </summary>
+    private static (double Distance, Vec3 Delta)? CurveToFace(IModelDoc2 d, Resolved a, Resolved b)
+    {
+        var (curve, face) = a.Obj is IFace2 ? (b, a) : (a, b);
+        if (face.Obj is not IFace2 f || curve.Obj is not (IEdge or ISketchSegment)) return null;
+        if (Closest(d, curve, face) is { } c) return c;
+        if (CurveSampler(curve) is not var (at, t0, t1)) return null;
+        try
+        {
+            var toDoc = ReferenceService.ToDoc(face);
+            var toFace = toDoc.Inverse();
+            (double Distance, Vec3 Delta) best = (double.PositiveInfinity, Vec3.Zero);
+            double Dist(double t)
+            {
+                var p = at(t);
+                var near = f.ClosestPoint(toFace.ApplyPoint(p));
+                if (near.Length < 3) return double.PositiveInfinity;
+                var delta = toDoc.ApplyPoint(Vec3.From(near)) - p;
+                if (delta.Length < best.Distance) best = (delta.Length, delta);
+                return delta.Length;
+            }
+            const int n = 256;
+            var ds = new double[n + 1];
+            for (int i = 0; i <= n; i++) ds[i] = Dist(t0 + (t1 - t0) * i / n);
+            // The lowest of the local minima, refined (a curve concentric with the face has them everywhere, all alike).
+            var minima = Enumerable.Range(0, n + 1).Where(i => (i == 0 || ds[i - 1] >= ds[i]) && (i == n || ds[i + 1] >= ds[i]));
+            foreach (int i in minima.OrderBy(i => ds[i]).Take(4).ToList())
+                GoldenMin(Dist, t0 + (t1 - t0) * Math.Max(0, i - 1) / n, t0 + (t1 - t0) * Math.Min(n, i + 1) / n, 45);
+            return double.IsFinite(best.Distance) ? best : null;
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
+
+    /// <summary>The parameter of a function's minimum between two bounds, by golden section.</summary>
+    private static double GoldenMin(Func<double, double> f, double lo, double hi, int steps)
+    {
+        const double g = 0.6180339887498949;
+        double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), f1 = f(x1), f2 = f(x2);
+        for (int k = 0; k < steps && hi - lo > 1e-15 * Math.Max(1, Math.Abs(hi)); k++)
+        {
+            if (f1 <= f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo); f1 = f(x1); }
+            else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi - lo); f2 = f(x2); }
+        }
+        return f1 <= f2 ? x1 : x2;
     }
 
     /// <summary>One Measure of the entity (or the two) selected as given, as the result of the tool.</summary>
@@ -386,6 +445,19 @@ public sealed class MeasureService(SwSession session)
             throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS reported no applicable measurement for {Describe(ra, rb)}.",
                 "Try other entities (e.g. faces or edges instead of features).");
         }
+        // S266: beside a cylinder, Measure gives an arc on a plane square to the axis (a sketch arc, a partial circular edge)
+        // its center-to-axis distance as the minimum, and a circle that crosses the wall no distance at all.
+        if (arcs && CurveToFace(d, ra, rb!) is { } least)
+        {
+            double mm = least.Distance <= MeetTol ? 0 : Mm(least.Distance);
+            if (r.DistanceMm is not double read || Math.Abs(read - mm) > 1e-5)
+            {
+                r.DistanceMm = mm;
+                // Unsigned, as Measure gives them.
+                r.DeltaMm = mm == 0 ? [0, 0, 0] : [Mm(Math.Abs(least.Delta.X)), Mm(Math.Abs(least.Delta.Y)), Mm(Math.Abs(least.Delta.Z))];
+                if (mm == 0 && Crossings(ra, rb!) is { Count: > 0 } met) r.CrossingsMm = met;
+            }
+        }
         return r;
     }
 
@@ -454,14 +526,7 @@ public sealed class MeasureService(SwSession session)
             {
                 if ((i > 0 && d[i - 1] < d[i]) || (i < n && d[i + 1] < d[i])) continue;
                 double lo = t0 + (t1 - t0) * Math.Max(0, i - 1) / n, hi = t0 + (t1 - t0) * Math.Min(n, i + 1) / n;
-                const double g = 0.6180339887498949;
-                double x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo), f1 = Dist(x1, out _), f2 = Dist(x2, out _);
-                for (int k = 0; k < 80 && hi - lo > 1e-15 * Math.Max(1, Math.Abs(hi)); k++)
-                {
-                    if (f1 <= f2) { hi = x2; x2 = x1; f2 = f1; x1 = hi - g * (hi - lo); f1 = Dist(x1, out _); }
-                    else { lo = x1; x1 = x2; f1 = f2; x2 = lo + g * (hi - lo); f2 = Dist(x2, out _); }
-                }
-                double tm = f1 <= f2 ? x1 : x2;
+                double tm = GoldenMin(t => Dist(t, out _), lo, hi, 80);
                 if (Dist(tm, out var pm) <= MeetTol && !hits.Any(h => h.DistanceTo(pm) <= 1e-6)) hits.Add(pm);
             }
             return hits.Select(h => Clean(Units.Mm(h))).ToList();

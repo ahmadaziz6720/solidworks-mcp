@@ -678,6 +678,91 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task An_arc_beside_a_hole_measures_the_least_distance_over_its_own_span()
+    {
+        // S266: a Ø5.5 hole along y at x = -20, arcs on the top plane centred 4 mm from its axis. An arc of radius 4 about
+        // (-16, 0) from -60° to 60° on the far side is nearest at its ends, 8·cos 30° from the axis; an arc of radius 10
+        // about (-24, 0) from -60° to 60° passes 6 from it. Both read 4, the center distance.
+        string doc = await BlockAsync("measure_arc_span");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [-20, 0], DiameterMm = 5.5 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" });
+        double s = Math.Sqrt(3) / 2;
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        var add = await sk.AddAsync(doc, [
+            new SketchEntity { Kind = "arc", Start = [-14, -4 * s], Mid = [-12, 0], End = [-14, 4 * s] },
+            new SketchEntity { Kind = "arc", Start = [-19, -10 * s], Mid = [-14, 0], End = [-19, 10 * s] },
+        ]);
+        await sk.FinishAsync(doc);
+        EntityRef Seg(int i) => new() { Type = "sketch_segment", Name = add.Entities[i].Segments[0], Sketch = add.Sketch };
+        var wall = Face(-17.25, 10, 0);
+        var wrong = new List<string>();
+        foreach (var (a, b, expected) in new[]
+                 {
+                     (Seg(0), wall, 8 * s - 2.75), (wall, Seg(0), 8 * s - 2.75), (Seg(1), wall, 3.25), (wall, Seg(1), 3.25),
+                 })
+        {
+            var r = await Measure.MeasureAsync(doc, a, b);
+            if (Math.Abs(r.DistanceMm!.Value - expected) > 1e-5) wrong.Add(FormattableString.Invariant($"{r.DistanceMm} for {expected:0.###}"));
+            Assert.Equal(4, r.CenterDistanceMm!.Value, L);
+        }
+        Assert.True(wrong.Count == 0, $"distanceMm {string.Join(", ", wrong)}");
+    }
+
+    [Fact]
+    public async Task Circles_partial_edges_and_a_body_beside_a_hole_measure_the_least_distance()
+    {
+        // S266, the same fault's other pairs, a Ø5.5 hole along y at x = -20: circles on the top plane; a half cylinder of
+        // radius 5 about x = 70, its round side away from the hole, whose partial circular edge read 90 (its nearest points
+        // are its ends, (70, ±5)); a Ø2 pin in the hole, 1 mm off its axis, whose faces read 3 from an arc centred 3 away.
+        string doc = await BlockAsync("measure_arc_class");
+        var sk = new SketchService(S);
+        async Task ExtrudeAsync(bool cut, params SketchEntity[] entities)
+        {
+            await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await sk.AddAsync(doc, entities);
+            await new FeatureService(S).ExtrudeAsync(cut
+                ? new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" }
+                : new ExtrudeRequest { Doc = doc, DepthMm = 20, Merge = false });
+        }
+        await ExtrudeAsync(true, new SketchEntity { Kind = "circle", Center = [-20, 0], DiameterMm = 5.5 });
+        await ExtrudeAsync(false, new SketchEntity { Kind = "arc", Start = [70, -5], Mid = [75, 0], End = [70, 5] },
+            new SketchEntity { Kind = "line", From = [70, 5], To = [70, -5] });
+        await ExtrudeAsync(false, new SketchEntity { Kind = "circle", Center = [-19, 0], DiameterMm = 2 });
+        double s = Math.Sqrt(3) / 2;
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        var add = await sk.AddAsync(doc, [
+            new SketchEntity { Kind = "arc", Start = [-14, -4 * s], Mid = [-12, 0], End = [-14, 4 * s] },
+            new SketchEntity { Kind = "circle", Center = [-24, 0], DiameterMm = 20 },
+            new SketchEntity { Kind = "circle", Center = [-20, 0], DiameterMm = 12 },
+            new SketchEntity { Kind = "circle", Center = [-17, 0], DiameterMm = 5 },
+        ]);
+        await sk.FinishAsync(doc);
+        EntityRef Seg(int i) => new() { Type = "sketch_segment", Name = add.Entities[i].Segments[0], Sketch = add.Sketch };
+        var wall = Face(-22.75, 10, 0);
+        double ends = Math.Sqrt(90 * 90 + 5 * 5) - 2.75;
+        foreach (var (a, b, expected) in new[]
+                 {
+                     (Seg(1), wall, 3.25), (Seg(2), wall, 3.25),                                // full circles, one concentric
+                     (Edge(75, 20, 0), wall, ends), (Edge(75, 20, 0), Edge(-22.75, 20, 0), ends), // a partial edge to the wall, to its edge
+                     (Seg(0), Edge(-22.75, 0, 0), 8 * s - 2.75), (Seg(0), Seg(2), 8 * s - 6),   // an arc to a circular edge, to a circle
+                     (Face(-18, 10, 0), wall, 0.75),                                            // the pin's wall in the hole
+                 })
+            foreach (var r in new[] { await Measure.MeasureAsync(doc, a, b), await Measure.MeasureAsync(doc, b, a) })
+                Assert.Equal(expected, r.DistanceMm!.Value, 1e-5);
+        // A circle of radius 2.5 about (-17, 0) crosses the wall twice; Measure gives the pair its center distance only.
+        var x = await Measure.MeasureAsync(doc, Seg(3), wall);
+        Assert.Equal(0, x.DistanceMm!.Value, L);
+        Assert.Equal(3, x.CenterDistanceMm!.Value, L);
+        Assert.Equal(2, x.CrossingsMm!.Count);
+        foreach (var c in x.CrossingsMm) Assert.Equal(2.75, Math.Sqrt((c[0] + 20) * (c[0] + 20) + c[2] * c[2]), 1e-5);
+        // The arc to the pin's body: from its ends, (-14, ±2√3), to the wall of radius 1 about (-19, 0).
+        var pin = (await Measure.BodyListAsync(doc)).Bodies.Single(b => b.Faces == 3);
+        Assert.Equal(Math.Sqrt(25 + 12) - 1, (await Measure.MeasureAsync(doc, Seg(0), new EntityRef { Type = "body", Id = pin.Id })).DistanceMm!.Value, 1e-5);
+    }
+
+    [Fact]
     public async Task A_point_measures_its_distance_to_a_body_by_the_nearest_face()
     {
         // S172: a point at (150, 5, 0) between the block (x up to 50) and the small box (x from 190): 40 from the box's x = 190

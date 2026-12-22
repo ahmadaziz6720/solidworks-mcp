@@ -353,6 +353,33 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_partial_circular_edge_and_another_component_s_hole_measure_the_least_distance()
+    {
+        // S266 between components: a half cylinder of radius 5 turned 180° about y at x = -60, its round side away from the
+        // Ø5.5 hole at the origin; the edge's nearest points are its ends, (-60, ±5), not its center, 60 from the axis.
+        var plate = await HolePlateAsync("hole55_arc", 5.5);
+        string doc = await NewPartAsync("half_round");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [
+            new SketchEntity { Kind = "arc", Start = [0, -5], Mid = [5, 0], End = [0, 5] },
+            new SketchEntity { Kind = "line", From = [0, 5], To = [0, -5] },
+        ]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        var half = await SaveAsync(doc, "half_round");
+        string asm = await NewAssemblyAsync("asm_arc");
+        string a = (await InsertAsync(asm, plate.Path, [0, 0, 0])).Component.Name;
+        string b = (await InsertAsync(asm, half.Path, [-60, 0, 0], Rot([0, 1, 0], 180))).Component.Name;
+        var wall = new EntityRef { Type = "face", Component = a, At = [2.75, 5, 0] };
+        var edge = new EntityRef { Type = "edge", Component = b, At = [5, 10, 0] };
+        var measure = new MeasureService(S);
+        foreach (var r in new[] { await measure.MeasureAsync(asm, edge, wall), await measure.MeasureAsync(asm, wall, edge) })
+        {
+            Assert.Equal(Math.Sqrt(60 * 60 + 5 * 5) - 2.75, r.DistanceMm!.Value, 1e-5);
+            Assert.Equal(60, r.CenterDistanceMm!.Value, P);
+        }
+    }
+
+    [Fact]
     public async Task A_tilted_component_s_box_is_its_body_s_extremes()
     {
         // S52 (b): a shaft r 5 along +y (y 0..30) turned 45° about [1, 1, 0]. Its box was the part's box turned and

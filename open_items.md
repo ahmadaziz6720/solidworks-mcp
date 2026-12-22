@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S266, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1507,8 +1507,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 7 again (3): scenario test, on build `20261221-102904` (session id: 936617ae-e7e0-492e-8340-6257be1369ca; launcher `run-1127\check7c.ps1`, output `check7c.out.txt`; 2.10 GB free, SOLIDWORKS pid 6400 started from its exe at 10.30; started 10:30 through `Win32_Process.Create`, launcher pid 11960, `EXIT 0` 10:35, 50 calls, 0 errors, entry 728fb34; S262 and S291 held, closed; S239 checked; S292 new, into group 8; group 7 done), its entry committed and sorted
 - Added 2026-12-21 by the sort of group 7's third check: S262 and S291 held on build `20261221-102904`, so group 7 is done. S292, a small point of S291's kind found by the same check, goes into group 8, before its live tests (decided by the run, not the owner)
 - For the report, from group 7 (2026-12-21): group 7's first check (session 00027b37) opened a blank tab in the owner's Notepad window and left it there; test files left on disk, none in the repo: `Documents\solidworks-mcp\s284` (S284's subagent), `Documents\solidworks-mcp\uji-072222` and `uji-102904` (the second and third checks' saved parts); the third check's sort subagent cost 129k tokens, 3 min, 30 calls; group 7 took three builds (040058, 072222, 102904), S262 three fixes (the circles counted per centre, then the marks read in the view's own axes)
-- [x] S265: committed (the least over the faces now from `IModelDoc2.ClosestDistance`, 0 where they cross or touch, Measure read once on the nearest face; the same fault held for an axis, a line and a point; no description changed; default model, 175k tokens, 10 min, 29 calls)
-- [ ] S266: committed
+- [x] S265: committed (the least over the faces now from `IModelDoc2.ClosestDistance`, 0 where they cross or touch, Measure read once on the nearest face; the same fault held for an axis, a line and a point; no description changed; default model, 175k tokens, 10 min, 29 calls; a4ea29a)
+- [x] S266: committed (Measure gives the center distance only for an arc on a plane square to a full cylinder's axis; a curve against a face now read by `ClosestDistance`, or sampled over its span; `ClosestDistance` reads center to center for coplanar circles and parallel cylinders, which S265's fix had taken (a pin's body 3 for 5.083), corrected here; no description changed; default model, 192k tokens, 17 min, 36 calls)
 - [ ] S197 (a): committed
 - [ ] S197 (b) and S203: committed
 - [ ] S196: committed
@@ -4713,21 +4713,6 @@ refusal names a model edge by its `edge_list` id as `sketch_info` does. Test to 
 U of point 2 (fails now: no sentence on what is under) and point 5's coincident to a model edge
 (fails now: "a model entity").
 
-### S266 - `model_measure` of a sketch arc and a cylindrical face gives the centre-to-axis distance as `distanceMm`, reported `ok` - OPEN 2026-12-18
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
-of group 4, build `20261217-164952`), point 4. `model_measure` of a sketch arc against a hole's
-cylindrical face read the arc's centre-to-axis distance as `distanceMm`, with `arcOption:
-"minimum"`, reported `ok`: an arc of r 4 centred 4 mm from a Ø5.5 hole's axis, spanning ±60° on
-the far side, gave 4 (its nearest points, the arc's ends, are 8·cos 30° − 2.75 = 4.178 from the
-wall); an arc of r 10 whose middle passes 6 mm from the axis gave 4 as well (true 3.25),
-`distanceMm` equal to `centerDistanceMm` both times. No crossings were reported off the arc
-(S173's arc case held). Bears on S173 (closed). Local.
-Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, group 8, second
-after S265, default model, test first, because it is a result reported `ok` while wrong in the
-same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
-entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
-
 ### S292 - `sheetmetal_bend`'s check line gives the sheet's thickness as the reach of a strip that rises less, and reads its window as ± 5 mm - OPEN 2026-12-21
 
 **A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
@@ -5447,5 +5432,58 @@ its leaving out of the entity's own face are dropped, because `ClosestDistance` 
 the step says never skipped.
 Decided 2026-12-22 by the run, not the owner: a point inside a solid keeps reading the distance to
 the nearest face, not 0, because the description says the least over the faces.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S266 - `model_measure` of a sketch arc and a cylindrical face gives the centre-to-axis distance as `distanceMm`, reported `ok` - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
+of group 4, build `20261217-164952`), point 4. `model_measure` of a sketch arc against a hole's
+cylindrical face read the arc's centre-to-axis distance as `distanceMm`, with `arcOption:
+"minimum"`, reported `ok`: an arc of r 4 centred 4 mm from a Ø5.5 hole's axis, spanning ±60° on
+the far side, gave 4 (its nearest points, the arc's ends, are 8·cos 30° − 2.75 = 4.178 from the
+wall); an arc of r 10 whose middle passes 6 mm from the axis gave 4 as well (true 3.25),
+`distanceMm` equal to `centerDistanceMm` both times. No crossings were reported off the arc
+(S173's arc case held). Bears on S173 (closed). Local.
+Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, group 8, second
+after S265, default model, test first, because it is a result reported `ok` while wrong in the
+same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
+entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
+
+Probed 2026-12-22 (54 pairs, each in both orders). Measure with ArcOption minimum gave the center
+distance for one kind of pair only: an arc on a plane square to a full cylinder's axis, a sketch arc
+or a partial circular edge (90 for 87.389), in a part and between components (60 for 57.458). A full
+circle, an arc against an arc or a circular edge, two cylinders and a partial cylinder's wall read
+right, in either order. A circle on such a plane that crosses the wall read its center distance and
+no `distanceMm`, no crossings. `IModelDoc2.ClosestDistance` is no way out by itself: for circles on
+one plane, parallel cylinders and these arcs it gives the distance between the centers or axes,
+with the points there, on neither entity (40 for two hole walls 34.65 apart). S265's helper took
+it: arc A against a pin's body read 3 (5.083).
+Cause: SOLIDWORKS' own reading, passed on unchecked.
+Fix: `MeasureService.Closest` takes `ClosestDistance` only when its points lie on the face and on
+the entity (a face or an edge); for an edge or sketch segment against a face, a pair Measure treats
+as an arc's, `CurveToFace` (new) uses it, or, where it is refused, samples the curve over its own span
+against the face (`CurveSampler`, S173) and refines the lowest minima. `distanceMm` and `deltaMm`
+are replaced where they differ from Measure's; a curve that meets the face reads 0 with its
+`crossingsMm`. `centerDistanceMm` is Measure's as before. `docs/solidworks-api-notes.md`, section
+12, corrected. No description changed.
+Test before: live `ReferenceLiveTests.An_arc_beside_a_hole_measures_the_least_distance_over_its_own_span`
+(the entry's two arcs, both orders) failed: "distanceMm 4 for 4.178, 4 for 4.178, 4 for 3.25, 4 for
+3.25". New `ReferenceLiveTests.Circles_partial_edges_and_a_body_beside_a_hole_measure_the_least_distance`
+failed: "Expected: 87.38878188659973, Actual: 90"; new
+`AssemblyLiveTests.A_partial_circular_edge_and_another_component_s_hole_measure_the_least_distance`:
+"Expected: 57.457972893961475, Actual: 60".
+Tests after: the three pass; with the other live tests that call `model_measure` in these two
+classes (S145, S153, S172, S173 and S265's among them) 17/17; unit tests 557/557; `check_repo` ok.
+Made stricter: none; an edge or segment that touches or crosses a cylinder's wall reads 0 where it
+had only its center distance.
+Decided 2026-12-22 by the run, not the owner: the arc options the step names are Measure's; the tool
+has no such argument, so `arcOption` stays "minimum" and the center reading `centerDistanceMm`.
+Decided 2026-12-22 by the run, not the owner: S265's helper is corrected in this step, because the
+same reading put the center distance into a body's least distance.
+Decided 2026-12-22 by the run, not the owner: `deltaMm` of a replaced distance is unsigned, because
+Measure gives it so in either order.
+Decided 2026-12-22 by the run, not the owner: two faces that touch, a cylinder's wall and the face
+it ends on, stay refused as before, because the step is an arc's distance.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

@@ -1000,6 +1000,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   coordinate system (`IFeature.GetSpecificFeature2`, not the feature). Measure gives an angle and no distance for two
   faces, or a plane and a face, that are not parallel, and read a cylinder's end face 53.85 from a face 44.72 away.
   `IEntity.GetDistance` measures untrimmed surfaces (0 for faces 20 apart) and returns -1 for reference geometry.
+  **Not for circles on one plane, or parallel cylinders** (S266): there it gives the distance between the centers or axes,
+  its two points on neither entity (40 for hole walls 34.65 apart), whatever `ArcOption` was; check that the points lie on
+  the entities (`IFace2.GetClosestPointOn`). Measure reads those pairs right with `ArcOption = 1`, except an arc (a sketch
+  arc, a partial circular edge) on a plane square to a full cylinder's axis: the center distance again, and a circle there
+  that crosses the wall gets no `Distance` (-1). Sample the curve over its span against the face.
 
 ## 13. Display, views, images
 - **Named views.** `IModelDoc2.ShowNamedView2("*Isometric", -1)`, then `ViewZoomtofit2()`.
