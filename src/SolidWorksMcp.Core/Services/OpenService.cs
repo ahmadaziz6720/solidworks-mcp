@@ -182,6 +182,7 @@ public sealed class OpenService(SwSession session)
         }
         ctx.Documents.Target = doc;
         entry.StampAfterLastOp = doc.GetUpdateStamp();
+        if (!readOnly) entry.OnlyOpened = false; // S187: opened by name for editing now
 
         string? cfg = ActiveConfiguration(doc);
         if (config is not null && !string.Equals(cfg, config, StringComparison.OrdinalIgnoreCase))

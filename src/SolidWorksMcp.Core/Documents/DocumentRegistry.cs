@@ -39,6 +39,8 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     /// then: while it reads the same, the document was never saved, and a file at its path is someone else's.
     /// </summary>
     private readonly Dictionary<string, string> _noFileYet = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>S187: the files this server saved in place, which PathPolicy does not count as written by it (an overwrite backs them up).</summary>
+    private readonly HashSet<string> _saved = new(StringComparer.OrdinalIgnoreCase);
     private int _next;
     private string? _file;
 
@@ -94,6 +96,11 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         /// this entry stands for its own document object only, not for any document at its path.
         /// </summary>
         public bool Imported { get; set; }
+        /// <summary>
+        /// S187: the server's by S62 (d) alone: an assembly loaded it, from a file the server once opened and never wrote, so what
+        /// is in the file may be the user's. doc_save {all} leaves it out until the server opens or saves it by name.
+        /// </summary>
+        public bool OnlyOpened { get; set; }
         /// <summary>S306: a call of this server's loaded it as a reference (asm_insert, doc_open of an assembly).</summary>
         public bool LoadedByServer { get; set; }
         /// <summary>S306: it had no window until this server brought it to the front.</summary>
@@ -217,6 +224,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
             e.Class = DocClass.Owned;
             e.How = $"loaded by {loader.Handle} from a file this server owned or wrote";
             e.LoadedBy = loader.Handle;
+            e.OnlyOpened = !_saved.Contains(path) && !paths.WroteThisSession(path);
         }
         return e;
     }
@@ -273,6 +281,13 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
 
     /// <summary>The server wrote <paramref name="path"/>: it is its document's file from now on.</summary>
     public void Written(string path) => _noFileYet.Remove(path);
+
+    /// <summary>The server saved <paramref name="doc"/> to the file it has (S187).</summary>
+    public void SavedInPlace(IModelDoc2 doc, string path)
+    {
+        _saved.Add(path);
+        Track(doc).OnlyOpened = false;
+    }
 
     /// <summary>SOLIDWORKS' save date of a document (of its template for one never saved); null when it cannot be read.</summary>
     private static string? SaveDate(IModelDoc2 doc)
@@ -354,6 +369,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         _entries.Clear();
         _ownedFiles.Clear();
         _noFileYet.Clear();
+        _saved.Clear();
         Target = null;
         _file = null;
     }
@@ -452,7 +468,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     // ------------------------------------------------------------------ persistence
 
     private sealed record Saved(string Handle, string Title, string Path, DocClass Class, string How, string? BackupPath, bool ReadOnly = false,
-        bool Imported = false, string? NoFileThen = null);
+        bool Imported = false, string? NoFileThen = null, bool OnlyOpened = false);
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
@@ -477,6 +493,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
                 e.How = s.How + " (re-claimed)";
                 e.BackupPath = s.BackupPath;
                 e.ReadOnly = s.ReadOnly;
+                e.OnlyOpened = s.OnlyOpened;
             }
         }
         catch (Exception ex) when (ex is IOException or JsonException) { /* start fresh */ }
@@ -489,7 +506,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         {
             var data = _entries.Where(e => e.Class != DocClass.Foreign)
                 .Select(e => new Saved(e.Handle, e.Title, e.Path, e.Class, e.How, e.BackupPath, e.ReadOnly,
-                    e.Imported, _noFileYet.GetValueOrDefault(e.Path))).ToList();
+                    e.Imported, _noFileYet.GetValueOrDefault(e.Path), e.OnlyOpened)).ToList();
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_file)!);
             File.WriteAllText(_file + ".tmp", JsonSerializer.Serialize(data, Json));
             File.Move(_file + ".tmp", _file, overwrite: true);

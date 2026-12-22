@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301, S307.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301, S307.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1582,8 +1582,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S215: committed (absorbed sketches and children the first pass leaves go in a second one with their equations, both one undo step; a call that leaves a feature asked for is undone and says so; names read from the tree, so no '?' on a sheet-metal part; keptEquations lists what stays; gaps: the fillet with error 51 not reproduced, keptEquations and an undo that fails without a test; S304 filed: a later doc_undo after a delete of driven dimensions crashes SOLIDWORKS, HEAD too; no tool description changed; default model, 294k tokens, 31.5 min, 64 calls; 3df7f0b)
 - [x] S304: probed (the server's own fault: dimension objects it had looked up before a delete, an equation's or feature_info's, released after it, made the undo bring back freed memory, the user's Ctrl+Z too; feature_delete releases them right before it deletes; no refusal, no warning; S215's put-back covered by the same; gap: the server's other deletes, the rollback of a failed feature among them, do not release first; no tool description changed; default model, 250k tokens, 20.5 min, 49 calls; 01b0b89)
 - [x] S187 (a) and (b): committed (S305: SOLIDWORKS lists an import's parts only once a component is asked for its document, so they read foreign; doc_open claims them, by the document and not its path, and leaves foreign what was open or on disk before; doc_save writes those not on disk yet; two faults that wrote over a user's file fixed: a save over a file put at an import's path since, and asm_insert of a part's STEP over an existing <step>.SLDPRT, both refused now; asm_insert of an assembly STEP, which never worked, refused with the reason, S5's line corrected; gap: after a server restart the parts of a reopened assembly are foreign again; M0's test of 36 documents left to the group's run; no tool description changed; default model, 345k tokens, 31 min, 64 calls; 7adb0fb)
-- [x] S187 (f): committed (S306: a part with no window that the server's assembly loads is the server's when the server owned or wrote its file and the file is as it left it; doc_close {discard} closes an adopted document the user has no window of when all its unsaved changes are the server's, a copy to the backup folder first, else refused with the reason; S62 (d)'s claim asks the file's state too; gaps: a property or colour set by hand over the server's unsaved change is only in the copy, after a server restart such a discard is refused; S307 filed; doc_close's and doc_activate's descriptions and the guide changed, docs/tools.md updated; default model, 272k tokens, 28 min, 49 calls)
-- [ ] S187 (c) to (e): committed
+- [x] S187 (f): committed (S306: a part with no window that the server's assembly loads is the server's when the server owned or wrote its file and the file is as it left it; doc_close {discard} closes an adopted document the user has no window of when all its unsaved changes are the server's, a copy to the backup folder first, else refused with the reason; S62 (d)'s claim asks the file's state too; gaps: a property or colour set by hand over the server's unsaved change is only in the copy, after a server restart such a discard is refused; S307 filed; doc_close's and doc_activate's descriptions and the guide changed, docs/tools.md updated; default model, 272k tokens, 28 min, 49 calls; 47810e1)
+- [x] S187 (c) to (e): committed (S187 whole: doc_save {all} saves every unsaved document the server owns and {references} the target and what it references, parts first, then assemblies from the innermost, then drawings, the flags read once at the end; foreign, read-only, never saved and adopted ones skipped and listed with why; a failed save named, the rest go on; doc_close counts what closed along as saved, unchanged or not saved; doc_save's and doc_close's descriptions changed, doc_new, doc_list, doc_activate and doc_pack trimmed to pay, docs/tools.md updated; default model, 314k tokens, 29.5 min, 66 calls)
 - [ ] S307: committed
 - [ ] S211: committed
 - [ ] S250: committed
@@ -3797,42 +3797,6 @@ Decided 2026-12-05 by the owner: taken into the run of 2026-11-27: (a) and (b) i
 (a) and (b) done in the run of 2026-11-27, group 8, split out as S294 (Waiting): an import's parts, theirs, are not virtual but in
 memory with no file; a truly virtual part does resolve after a suppress. (c) stays.
 
-### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
-swapped", point 5), 2026-12-02 ("a vendor STEP assembly imported, one part cut", points 3 and
-4), 2026-12-03 ("an in-context part's sketch redrawn", point 1; "a check before an export",
-point 10), build `20261130-090728`; bears on S27 and S170 (closed). (a) and (b), the import's own
-documents, moved to S305. (c) `doc_close {save:true}` of that assembly closed six
-subassemblies it loaded, dirty and `foreign` just before, with "SOLIDWORKS also closed: ..." and
-no word whether they were saved. (d) Asked to save everything open: 37 dirty documents, most
-`foreign` and dirty from an assembly rebuild only, about 74 calls by tools; one `vba_run` over
-`GetDocuments`, parts then assemblies, `Save3(1, ...)` where `GetSaveFlag` and not read-only:
-36 saved, the read-only one skipped. (e) A forced rebuild of an assembly, or a saved part placed
-in a new assembly, leaves the parts under it dirty (S170's `leftDirtyOwned`, right), so parts
-saved before their assemblies were built are left dirty; saved bottom-up after the last forced
-rebuild.
-
-Proposed by the sessions: `doc_save {references:true}` and `doc_save {all:true}` (parts, then assemblies bottom-up,
-read-only ones listed as skipped, what stays dirty read back); `doc_close` saying of each
-document it took with it whether it was saved. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, in two steps: (a) and (b) the documents a server import made counted as its own; (c) to (e) `doc_save {all}` and `{references}`, and `doc_close` saying what it saved (`## Run 2026-11-27`).
-Met again 2026-12-08 and 12-09, six times (findings 2026-12-08, "an assembly copied to a new
-folder", point 6; "a multibody drum part lengthened", point 3; "a hung macro engine", point 4;
-"a hole in a weldment part's plate", point 2; "printed parts edited across a two-stand
-assembly", point 3; 2026-12-09, "two driven parts re-parameterised by three equations", point
-3), build `20261130-090728`: (d) saved with references by `vba_run` `Save3(1+4)`; (c)
-`doc_close {save:true}` returned `"dirty": true` and no word of a save for parts that were
-written (file times), twice; (e) a forced rebuild left 80 documents dirty, most of them vendor
-parts, and left owned parts saved just before dirty again (10 more `doc_save` calls, each
-warning "Re-activated …").
-Met again 2026-12-16 ((e); findings 2026-12-16, "a sheet-metal console", point 19; "a turned and
-drilled tube", point 9), build `20261214-135811`: a forced rebuild left 37 documents dirty,
-foreign ones too, and listed read-only parts from other folders as dirty with access `owned`. A
-save of every dirty document ((d)) would have written those: `all` has to leave out what was
-opened read-only and what the server did not open by itself.
-(f), a copy the server wrote read `foreign` and an adopted document not closed without saving, moved to S306.
-
 ### S188 - A call that outlives its caller: a cancelled launch still started SOLIDWORKS, an import past its limit stopped on a dialog and completed with no document listed - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
@@ -5534,7 +5498,7 @@ Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstre
 
 ### S305 - S187 (a) and (b): the parts a STEP import made read `foreign`, so `doc_save` left them unwritten and an edit needed `allowEdit`; a save could write over a user's file at their path - BUILT 2026-12-23, proof: the scenario test of the group 9 build
 
-S187 (a) and (b), split out of S187 (which stays Open for (c) to (f)) in the run of 2026-11-27, group 9. Sorted out of the entries of
+S187 (a) and (b), split out of S187 (its (c) to (f) apart) in the run of 2026-11-27, group 9. Sorted out of the entries of
 2026-12-01 ("a vendor STEP assembly imported, one nested part swapped", point 5) and 2026-12-02 ("a vendor STEP assembly imported, one
 part cut", point 3), build `20261130-090728`. (a) `doc_save {mode:"as"}` of a STEP-imported assembly saved the top file only and warned
 per component "which is not on disk (its document is not the server's to save)": the 21 documents the import made were listed `foreign`.
@@ -5584,7 +5548,7 @@ Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstre
 
 ### S306 - S187 (f): a part file `doc_save` wrote as a copy read `foreign` once an assembly loaded it, and a document adopted by `allowEdit` could not be closed without saving - BUILT 2026-12-23, proof: the scenario test of the group 9 build
 
-S187 (f), split out of S187 (which stays Open for (c) to (e)) in the run of 2026-11-27, group 9. Sorted out of the entry of 2026-12-20 (the
+S187 (f), split out of S187 (its (c) to (e) apart) in the run of 2026-11-27, group 9. Sorted out of the entry of 2026-12-20 (the
 scenario test of group 5, build `20261220-020103`), point 3; bears on S62 (d) (closed) and S230. A part file written by `doc_save {mode:"copy"}`,
 never open under that path, then inserted into an assembly the server made: `doc_open` of it said "already open in SOLIDWORKS (the user's
 document)", `access: foreign`, `dimension_set` `NOT_OWNED`. After `doc_activate {allowEdit:true}` and one `dimension_set`, `doc_close
@@ -5624,4 +5588,78 @@ away what the user has in front of them; `allowEdit` covers the edit, not that.
 Decided 2026-12-23 by the run, not the owner: the discard is refused when no copy can be written, because the stamp does not tell every edit by hand.
 Decided 2026-12-23 by the run, not the owner: the file's state on disk is asked of S62 (d)'s claim as well, because a file put over the server's own is
 the user's in both cases.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
+swapped", point 5), 2026-12-02 ("a vendor STEP assembly imported, one part cut", points 3 and
+4), 2026-12-03 ("an in-context part's sketch redrawn", point 1; "a check before an export",
+point 10), build `20261130-090728`; bears on S27 and S170 (closed). (a) and (b), the import's own
+documents, moved to S305. (c) `doc_close {save:true}` of that assembly closed six
+subassemblies it loaded, dirty and `foreign` just before, with "SOLIDWORKS also closed: ..." and
+no word whether they were saved. (d) Asked to save everything open: 37 dirty documents, most
+`foreign` and dirty from an assembly rebuild only, about 74 calls by tools; one `vba_run` over
+`GetDocuments`, parts then assemblies, `Save3(1, ...)` where `GetSaveFlag` and not read-only:
+36 saved, the read-only one skipped. (e) A forced rebuild of an assembly, or a saved part placed
+in a new assembly, leaves the parts under it dirty (S170's `leftDirtyOwned`, right), so parts
+saved before their assemblies were built are left dirty; saved bottom-up after the last forced
+rebuild.
+
+Proposed by the sessions: `doc_save {references:true}` and `doc_save {all:true}` (parts, then assemblies bottom-up,
+read-only ones listed as skipped, what stays dirty read back); `doc_close` saying of each
+document it took with it whether it was saved. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, in two steps: (a) and (b) the documents a server import made counted as its own; (c) to (e) `doc_save {all}` and `{references}`, and `doc_close` saying what it saved (`## Run 2026-11-27`).
+Met again 2026-12-08 and 12-09, six times (findings 2026-12-08, "an assembly copied to a new
+folder", point 6; "a multibody drum part lengthened", point 3; "a hung macro engine", point 4;
+"a hole in a weldment part's plate", point 2; "printed parts edited across a two-stand
+assembly", point 3; 2026-12-09, "two driven parts re-parameterised by three equations", point
+3), build `20261130-090728`: (d) saved with references by `vba_run` `Save3(1+4)`; (c)
+`doc_close {save:true}` returned `"dirty": true` and no word of a save for parts that were
+written (file times), twice; (e) a forced rebuild left 80 documents dirty, most of them vendor
+parts, and left owned parts saved just before dirty again (10 more `doc_save` calls, each
+warning "Re-activated …").
+Met again 2026-12-16 ((e); findings 2026-12-16, "a sheet-metal console", point 19; "a turned and
+drilled tube", point 9), build `20261214-135811`: a forced rebuild left 37 documents dirty,
+foreign ones too, and listed read-only parts from other folders as dirty with access `owned`. A
+save of every dirty document ((d)) would have written those: `all` has to leave out what was
+opened read-only and what the server did not open by itself.
+(f), a copy the server wrote read `foreign` and an adopted document not closed without saving, moved to S306.
+
+Cause: no option saved more than one document; `doc_close` read the flag before its save and named what closed with it by title only.
+Probed 2026-12-23 on 2023 SP3: a forced rebuild marks every document of the assembly unsaved, the user's, the read-only and the virtual
+ones too; `Save3` of an assembly writes its own file and its virtual parts, and leaves the file and flag of every other part and
+subassembly as they were. So saved parts first, then the subassembly, then the assembly, nothing is unsaved again, and a foreign part under
+an assembly is not written by the assembly's save.
+Fix: `doc_save {all:true}` saves every unsaved document the server owns, `doc_save {references:true}` the target (or `doc`) and what it
+references at any level, each to its own file: parts, then assemblies from the innermost, then drawings, through the same checks as one
+save (S305's refusal and component files, S100's library features, the file read back as rewritten), and one read of the flags at the end.
+The result: `saved` with the first five names, `skipped` by reason with counts and first names, `failed` and `failedDocuments` with the
+reason (the rest are saved all the same; nothing saved and one failed is `IO_ERROR`), `stillDirty`. Skipped: foreign; opened read-only
+(by `readOnly` or by the file, whatever its access); never saved; adopted; and one that is `owned` only because an assembly loaded it from a
+file the server once opened and never wrote. `doc_save` with its `doc` still saves the last two. A virtual part goes with its assembly and is
+not listed. `all` or `references` with a path, `overwrite` or mode `as` or `copy`, both at once, or `all` with `doc`: `INVALID_ARGUMENT`.
+`doc_close` counts what closed along as saved, unchanged or "with changes NOT saved", with the first names, says "Saved and closed", and
+its `document.dirty` reads as at the close. The rules are in `SavePlan` (interop-free).
+Tests before (live, new, `AssemblyLiveTests`; no such option, so with `doc_save` of the assembly in its place):
+`Save_all_writes_every_unsaved_document_of_the_server_s_and_none_of_the_user_s`: "4 out of 5 items ... did not pass: s187a_....sldprt was not
+written"; `Save_references_writes_a_document_and_what_it_references_only`: `"Saved":1` of 3.
+`Closing_says_of_each_document_that_closed_along_whether_it_was_saved`: `"Dirty":true` after `save:true`, "SOLIDWORKS also closed: s187own_...,
+..." with no word more.
+Tests after: these and `Save_all_names_what_could_not_be_saved_and_saves_the_rest` (new, not run before the fix) 4/4, twice; the live tests that
+save in place, close with a save, or tell whose a document is, 20/20 (`AssemblyLiveTests` 15, `WeldmentLiveTests` 2, `DrawingLiveTests` 1,
+`M0LiveTests` 1, `TopDownLiveTests` 1); unit tests 613/613 (`SavePlanTests` new); `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok
+(165 tools, 247.6 KB). Two of the 20 failed first: one on equations refused (S92's state), passed after a restart; one on Double2 (S158), twice
+beside others, then passed alone three times.
+Descriptions changed: `doc_save` (`all`, `references`), `doc_close`; trimmed to pay for them: `doc_new`, `doc_list`, `doc_activate`,
+`doc_pack`. `docs/tools.md`, the guide, `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Known gaps: a foreign or adopted part a session works on still costs a `doc_save` of its own. An owned document with changes made outside this
+server is saved, and a warning names it, as one save does. `doc_close {save:true}` saves its own document only, as before, and now says what was
+lost; `doc_save {references:true}` first keeps them. Which files the server saved in place is remembered for one server process.
+Decided 2026-12-23 by the run, not the owner: an adopted document is left out unless it is the one the call names, because `all` writes nothing of
+the user's, and `allowEdit` was given for that document, not for a save of everything.
+Decided 2026-12-23 by the run, not the owner: a part that is owned only by S62 (d)'s claim, from a file the server opened and never wrote, is left out
+too, because the server did not open that document itself and the file may be the user's; `doc_open` or a `doc_save` of it by name lets it in.
+Decided 2026-12-23 by the run, not the owner: a save that fails does not stop the others, because each writes its own file and stopping leaves
+more unsaved; the call fails only when nothing was saved.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

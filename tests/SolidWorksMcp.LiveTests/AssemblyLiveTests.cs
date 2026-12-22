@@ -5175,6 +5175,191 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         finally { await TestHooks.CloseRawAsync(S, title); }
     }
 
+    // ------------------------------------------------------------------ doc_save {all} and {references}, doc_close's word (S187 c to e)
+
+    private Task<SaveManyResult> SaveManyAsync(string? doc = null) => Docs.SaveManyAsync(doc, all: doc is null);
+
+    private Task RebuiltAsync(string asm) => new FeatureManagementService(S).RebuildAsync(asm, force: true);
+
+    private async Task<List<string>> DirtyFilesAsync() =>
+        (await Docs.ListAsync("dirty")).Documents.Where(d => d.Dirty).Select(d => d.Path is null ? d.Title : Path.GetFileName(d.Path).ToLowerInvariant()).Order().ToList();
+
+    private static (long, DateTime) MarkOf(string f) => (new FileInfo(f).Length, File.GetLastWriteTimeUtc(f));
+
+    private static string Dump(object r) => System.Text.Json.JsonSerializer.Serialize(r);
+
+    /// <summary>An assembly of the parts at <paramref name="files"/>, 40 mm apart, saved: its handle and file.</summary>
+    private async Task<(string Doc, string Path)> SavedAssemblyAsync(string name, params string[] files)
+    {
+        string asm = await NewAssemblyAsync(name);
+        for (int i = 0; i < files.Length; i++) await InsertAsync(asm, files[i], [40 * i, 0, 0]);
+        return (asm, (await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"{name}_{_tag}.sldasm"), overwrite: false)).SavedTo!);
+    }
+
+    [Fact]
+    public async Task Save_all_writes_every_unsaved_document_of_the_server_s_and_none_of_the_user_s()
+    {
+        // S187 (d), (e): a forced rebuild left 37 documents unsaved, the user's and read-only ones too: 74 calls, or a macro.
+        var a = await CubeAsync("s187a");
+        var c = await CubeAsync("s187c");
+        string users = await CopyOfAsync(a, "s187users", users: true), readOnly = await CopyOfAsync(a, "s187ro", users: true);
+        string once = await CopyOfAsync(a, "s187once", users: true), adopted = await CopyOfAsync(a, "s187adopted", users: true);
+        var open = new OpenService(S);
+        await Docs.CloseAsync((await open.OpenAsync(once, false, null)).Document.Handle, save: false, discard: false);
+        await open.OpenAsync(readOnly, true, null);
+        var sub = await SavedAssemblyAsync("s187sub", c.Path);
+        var asm = await SavedAssemblyAsync("s187asm", sub.Path, a.Path, users, readOnly, once, adopted);
+        try
+        {
+            await Docs.ActivateAsync((await LoadedAsync(adopted))!.Handle, allowEdit: true);
+            var dr = await Docs.NewAsync("drawing", "mmgs", null, $"s187drw_{_tag}");
+            _asms.Add(dr.Document.Handle);
+            await new DrawingService(S).ViewsStandardAsync(a.Path, ["front"], null, dr.Document.Handle);
+            string drw = (await Docs.SaveAsync(dr.Document.Handle, "as", Path.Combine(_dir, $"s187drw_{_tag}.slddrw"), overwrite: false)).SavedTo!;
+            string fresh = await NewPartAsync("s187new");
+            await Sk.StartAsync(fresh, new EntityRef { Name = "front" }, false);
+            await Sk.AddAsync(fresh, [new SketchEntity { Kind = "circle", Center = [0, 0], RadiusMm = 5 }]);
+            await Sk.FinishAsync(fresh);
+            await DepthAsync(a.Doc, 24);
+            await RebuiltAsync(asm.Doc);
+            await TestHooks.SetSaveFlagRawAsync(S, (await LoadedAsync(drw))!.Title);
+            Assert.Equal("owned", (await LoadedAsync(once))!.Access); // S62 (d): the user's file, once opened by the server
+            string[] theirs = [users, readOnly, once, adopted], ours = [a.Path, c.Path, sub.Path, asm.Path, drw];
+            var dirty = await DirtyFilesAsync();
+            foreach (string f in theirs.Concat(ours)) Assert.Contains(Path.GetFileName(f).ToLowerInvariant(), dirty);
+            var was = theirs.Concat(ours).ToDictionary(f => f, MarkOf);
+            var at = await Docs.ListAsync();
+
+            var r = await SaveManyAsync();
+            string dump = Dump(r);
+            Assert.All(theirs, f => Assert.True(was[f] == MarkOf(f), $"{f} was written: {dump}"));
+            Assert.All(ours, f => Assert.True(was[f] != MarkOf(f), $"{f} was not written: {dump}"));
+            dirty = await DirtyFilesAsync();
+            Assert.All(ours, f => Assert.DoesNotContain(Path.GetFileName(f).ToLowerInvariant(), dirty));
+            Assert.True(r is { Saved: 5, Failed: null, StillDirty: null }, dump);
+            var times = ours.Select(f => MarkOf(f).Item2).ToList();
+            Assert.True(times[0] <= times[2] && times[1] <= times[2] && times[2] <= times[3] && times[3] <= times[4], $"order: {string.Join(", ", times.Select(t => t.ToString("ss.fff")))}");
+            foreach (var (file, why) in new[] { (users, "foreign"), (readOnly, "read-only"), (once, "never wrote"), (adopted, "adopted") })
+            {
+                var g = Assert.Single(r.Skipped!, g => g.Why.Contains(why, StringComparison.Ordinal));
+                Assert.Contains(Path.GetFileName(file), Assert.Single(g.Documents), StringComparison.OrdinalIgnoreCase);
+            }
+            Assert.Contains("s187new", Assert.Single(Assert.Single(r.Skipped!, g => g.Why.Contains("mode 'as'", StringComparison.Ordinal)).Documents), StringComparison.Ordinal);
+            Assert.Equal(5, r.Skipped!.Count);
+            var now = await Docs.ListAsync();
+            Assert.Equal((at.Active, at.Target), (now.Active, now.Target));
+
+            // The part that only S62 (d) makes the server's is saved once the call names it.
+            await Docs.SaveAsync(once, "inPlace", null, overwrite: false);
+            Assert.NotEqual(was[once], MarkOf(once));
+            var none = await SaveManyAsync();
+            Assert.True(none.Saved == 0 && none.Message is { } m && m.Contains("skipped", StringComparison.Ordinal), Dump(none));
+        }
+        finally { await CloseWithPartsAsync(asm.Doc, users, once, adopted, readOnly); }
+    }
+
+    [Fact]
+    public async Task Save_references_writes_a_document_and_what_it_references_only()
+    {
+        var a = await CubeAsync("s187ra");
+        var other = await CubeAsync("s187rb");
+        string users = await CopyOfAsync(a, "s187rusers", users: true);
+        var sub = await SavedAssemblyAsync("s187rsub", a.Path);
+        var asm = await SavedAssemblyAsync("s187rasm", sub.Path, users);
+        try
+        {
+            await DepthAsync(a.Doc, 24);
+            await DepthAsync(other.Doc, 24);
+            await RebuiltAsync(asm.Doc);
+            var was = MarkOf(users);
+            var r = await SaveManyAsync(asm.Doc);
+            Assert.True(r is { Saved: 3, Failed: null, StillDirty: null }, Dump(r));
+            Assert.Contains("foreign", Assert.Single(r.Skipped!).Why, StringComparison.Ordinal);
+            Assert.Equal(was, MarkOf(users));
+            Assert.Equal(new[] { other.Path, users }.Select(f => Path.GetFileName(f).ToLowerInvariant()).Order(), await DirtyFilesAsync());
+
+            // A drawing and its model; an adopted part named by the call.
+            var dr = await Docs.NewAsync("drawing", "mmgs", null, $"s187rdrw_{_tag}");
+            _asms.Add(dr.Document.Handle);
+            await new DrawingService(S).ViewsStandardAsync(a.Path, ["front"], null, dr.Document.Handle);
+            Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => SaveManyAsync(dr.Document.Handle))).Code);
+            await Docs.SaveAsync(dr.Document.Handle, "as", Path.Combine(_dir, $"s187rdrw_{_tag}.slddrw"), overwrite: false);
+            await DepthAsync(a.Doc, 22);
+            r = await SaveManyAsync(dr.Document.Handle);
+            Assert.True(r.SavedDocuments?.Any(n => n.StartsWith("s187ra", StringComparison.OrdinalIgnoreCase)) == true, Dump(r));
+            Assert.DoesNotContain(Path.GetFileName(a.Path).ToLowerInvariant(), await DirtyFilesAsync());
+            string part = (await LoadedAsync(users))!.Handle;
+            Assert.Equal(ErrorCodes.NotOwned, (await Assert.ThrowsAsync<SwException>(() => SaveManyAsync(part))).Code);
+            await Docs.ActivateAsync(part, allowEdit: true);
+            Assert.Equal(1, (await SaveManyAsync(part)).Saved);
+            Assert.NotEqual(was, MarkOf(users));
+        }
+        finally { await CloseWithPartsAsync(asm.Doc, users); }
+    }
+
+    [Fact]
+    public async Task Save_all_names_what_could_not_be_saved_and_saves_the_rest()
+    {
+        // An import's part whose path someone put a file at since (S305), beside its other parts and a file locked by its attribute.
+        string users = await UsersFileAsync("s187l");
+        var locked = await CubeAsync("s187locked");
+        string asm = await ImportAsync(await NestedStepFileAsync("s187imp", "vendor"));
+        var files = await ComponentFilesAsync(asm);
+        string file = files.Single(f => f.Contains("s187imp_box", StringComparison.OrdinalIgnoreCase));
+        File.Copy(users, file);
+        byte[] was = Bytes(file);
+        await DepthAsync(locked.Doc, 24);
+        File.SetAttributes(locked.Path, FileAttributes.ReadOnly);
+        try
+        {
+            var r = await SaveManyAsync();
+            string dump = Dump(r);
+            Assert.True(was.SequenceEqual(Bytes(file)), $"the file put at the part's path was written over: {dump}");
+            Assert.Contains(r.FailedDocuments ?? [], f => f.Contains(Path.GetFileName(file), StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(r.FailedDocuments ?? [], f => f.StartsWith("s187locked", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(r.Failed, r.FailedDocuments!.Count);
+            Assert.True(r.Saved > 0, dump);
+            Assert.Contains(files, f => f != file && File.Exists(f));
+            Assert.Contains(r.Skipped ?? [], g => g.Why.StartsWith("never saved", StringComparison.Ordinal)); // the assembly itself
+            Assert.Contains(r.Warnings ?? [], w => w.Contains("not saved", StringComparison.Ordinal));
+        }
+        finally { File.SetAttributes(locked.Path, FileAttributes.Normal); }
+    }
+
+    [Fact]
+    public async Task Closing_says_of_each_document_that_closed_along_whether_it_was_saved()
+    {
+        // S187 (c): "SOLIDWORKS also closed: ..." with no word whether they were saved, and "dirty": true for one just saved.
+        var cube = await CubeAsync("s187k");
+        string own = await CopyOfAsync(cube, "s187own"), users = await CopyOfAsync(cube, "s187kusers", users: true);
+        var asm = await SavedAssemblyAsync("s187kasm", own, users, cube.Path);
+        string doc = asm.Doc;
+        try
+        {
+            await TestHooks.MakeVirtualAsync(S, doc, (await Asm.ComponentListAsync(doc, true, 100, 0)).Components.Single(c => c.Name.StartsWith("s187k_", StringComparison.OrdinalIgnoreCase)).Name);
+            await RebuiltAsync(doc);
+            var was = MarkOf(own);
+            var closed = await Docs.CloseAsync(doc, save: true, discard: false);
+            Assert.False(closed.Document.Dirty, Dump(closed));
+            Assert.StartsWith("Saved and closed", closed.Message, StringComparison.Ordinal);
+            string w = Assert.Single(closed.Warnings ?? [], w => w.StartsWith("SOLIDWORKS also closed: ", StringComparison.Ordinal));
+            Assert.Matches(@"1 saved \([^)]*\^", w); // the virtual part, written with the assembly
+            Assert.Matches(@"2 with changes NOT saved \([^)]*\)", w);
+            Assert.Contains("s187own", w, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(was, MarkOf(own));
+
+            // Saved with its references before the close, its own part is unchanged by it.
+            doc = (await new OpenService(S).OpenAsync(asm.Path, false, null)).Document.Handle;
+            await RebuiltAsync(doc);
+            Assert.Equal(2, (await SaveManyAsync(doc)).Saved);
+            closed = await Docs.CloseAsync(doc, save: false, discard: false);
+            w = Assert.Single(closed.Warnings ?? [], w => w.StartsWith("SOLIDWORKS also closed: ", StringComparison.Ordinal));
+            Assert.Matches(@"unchanged \([^)]*s187own", w);
+            Assert.Matches(@"1 with changes NOT saved \([^)]*s187kusers", w);
+        }
+        finally { await CloseWithPartsAsync(doc, own, users); }
+    }
+
     [Fact]
     public async Task Activating_a_part_an_assembly_loaded_leaves_the_rebuild_preference_as_it_was()
     {

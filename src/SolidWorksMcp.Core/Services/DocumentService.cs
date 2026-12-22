@@ -42,6 +42,22 @@ public sealed class DocResult : ToolResult
     public string? BackupPath { get; init; }
 }
 
+/// <summary>doc_save {all} or {references} (S187): counts, and the first names of each list.</summary>
+public sealed class SaveManyResult : ToolResult
+{
+    public required int Saved { get; init; }
+    public IReadOnlyList<string>? SavedDocuments { get; init; }
+    /// <summary>Unsaved documents left as they are, by reason.</summary>
+    public IReadOnlyList<SkippedDocs>? Skipped { get; init; }
+    /// <summary>Documents whose save failed or was refused, with the reason; the others were saved all the same.</summary>
+    public int? Failed { get; init; }
+    public IReadOnlyList<string>? FailedDocuments { get; init; }
+    /// <summary>Read back at the end: saved here and unsaved again, or made unsaved by these saves.</summary>
+    public int? StillDirty { get; init; }
+    public IReadOnlyList<string>? StillDirtyDocuments { get; init; }
+    public string? Message { get; init; }
+}
+
 public sealed class DocListResult : ToolResult
 {
     public required IReadOnlyList<DocInfo> Documents { get; init; }
@@ -248,19 +264,10 @@ public sealed class DocumentService(SwSession session)
                         throw SwException.InvalidArgument("mode 'inPlace' takes no path.", "Use mode 'as' or 'copy' to write another file.");
                     saved = DocumentRegistry.SafePath(target);
                     if (saved.Length == 0)
-                        throw SwException.InvalidArgument($"'{ctx.Title(target)}' has never been saved, so it has no file yet.",
-                            "Use mode 'as' with a path (e.g. bracket.sldprt, saved under the output folder).");
-                    RefuseEmptyLibraryFeatureSave(saved, libBefore);
-                    CheckVersionUpgrade(ctx, saved);
-                    parts = WriteUnwrittenComponents(ctx, target);
-                    if (ctx.Documents.GivenByImport(saved) && !File.Exists(saved))
-                    {
-                        // S305: an import's own part or subassembly, given a path and no file yet.
-                        if (TryWrite(ctx, target, saved) is { } why) throw new SwException(ErrorCodes.IoError, $"Save failed: {why}");
-                        break;
-                    }
-                    if (!target.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref warnings) || errors != 0)
-                        throw new SwException(ErrorCodes.IoError, $"Save failed ({SaveErrors(errors)}).", "Check that the file isn't read-only or open elsewhere.");
+                        throw NoFile(ctx, target);
+                    if (OlderVersion(ctx, saved) is { } version)
+                        ctx.Warn($"'{Path.GetFileName(saved)}' was last saved by an older SOLIDWORKS (file version {version}); saving upgraded it to this release's format.");
+                    parts = WriteInPlace(ctx, target, saved, libBefore, out warnings);
                     break;
                 case "as" or "copy":
                     bool copy = mode.Trim().Equals("copy", StringComparison.OrdinalIgnoreCase);
@@ -289,10 +296,7 @@ public sealed class DocumentService(SwSession session)
                 default:
                     throw SwException.InvalidArgument($"Unknown save mode '{mode}'.", "Use inPlace, as or copy.");
             }
-            var fi = new FileInfo(saved);
-            if (!fi.Exists || fi.Length == 0)
-                throw new SwException(ErrorCodes.VerifyFailed, $"SOLIDWORKS reported success but '{saved}' is missing or empty.");
-            CheckLibraryFeature(target, saved, libBefore);
+            long size = CheckWritten(target, saved, libBefore);
             if (warnings != 0) ctx.Warn($"Save warnings: {SaveWarnings(warnings)}.");
             parts = CheckComponentFiles(ctx, target, saved, parts);
             ctx.Documents.RememberFiles(); // S306
@@ -301,11 +305,184 @@ public sealed class DocumentService(SwSession session)
                 Doc = ctx.Title(target),
                 Document = Info(ctx, target),
                 SavedTo = saved,
-                FileSizeBytes = fi.Length,
+                FileSizeBytes = size,
                 BackupPath = backup,
                 Message = AlsoWrote(parts),
             };
         }, RunOptions.Write(doc) with { ReadOnlyOk = mode.Trim().Equals("copy", StringComparison.OrdinalIgnoreCase) }, ct);
+
+    /// <summary>
+    /// Saves a document to the file it has; returns the component files the save wrote first
+    /// (<see cref="WriteUnwrittenComponents"/>).
+    /// </summary>
+    private static List<string> WriteInPlace(SwContext ctx, IModelDoc2 d, string saved, List<string>? libBefore, out int warnings)
+    {
+        int errors = 0;
+        warnings = 0;
+        RefuseEmptyLibraryFeatureSave(saved, libBefore);
+        var parts = WriteUnwrittenComponents(ctx, d);
+        if (ctx.Documents.GivenByImport(saved) && !File.Exists(saved))
+        {
+            // S305: an import's own part or subassembly, given a path and no file yet.
+            if (TryWrite(ctx, d, saved) is { } why) throw new SwException(ErrorCodes.IoError, $"Save failed: {why}");
+        }
+        else if (!d.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref warnings) || errors != 0)
+            throw new SwException(ErrorCodes.IoError, $"Save failed ({SaveErrors(errors)}).", "Check that the file isn't read-only or open elsewhere.");
+        ctx.Documents.SavedInPlace(d, saved);
+        return parts;
+    }
+
+    /// <summary>The size of the file a save wrote, once it is there and its library feature holds what it held.</summary>
+    private static long CheckWritten(IModelDoc2 d, string saved, List<string>? libBefore)
+    {
+        var fi = new FileInfo(saved);
+        if (!fi.Exists || fi.Length == 0)
+            throw new SwException(ErrorCodes.VerifyFailed, $"SOLIDWORKS reported success but '{saved}' is missing or empty.");
+        CheckLibraryFeature(d, saved, libBefore);
+        return fi.Length;
+    }
+
+    /// <summary>
+    /// doc_save {all} (every open document with unsaved changes) or {references} (<paramref name="doc"/>, else the target, and
+    /// what it references), S187 (c) to (e): parts, then assemblies from the innermost, then drawings, and one read of the save
+    /// flags at the end. What <see cref="SavePlan.Skip"/> gives a reason for is not written: a forced rebuild marks the user's and
+    /// the read-only parts too. A save that fails is named and the rest go on. SOLIDWORKS' own save of an assembly leaves its
+    /// parts' files as they are (VERIFIED 2026-12-23 on 2023 SP3), so none is written unasked.
+    /// </summary>
+    public Task<SaveManyResult> SaveManyAsync(string? doc, bool all, CancellationToken ct = default) =>
+        session.RunAsync("doc_save", ctx =>
+        {
+            var target = all ? null : ctx.Doc;
+            if (target is null)
+            {
+                ctx.Documents.Prune(ctx.App.Documents());
+                ctx.CheckUserCommand();
+            }
+            else if (DocumentRegistry.SafePath(target).Length == 0) throw NoFile(ctx, target);
+            string Name(IModelDoc2 d) => $"{ctx.Title(d)} ({ctx.Documents.Track(d).Handle})";
+            List<IModelDoc2> Unsaved() => ctx.App.Documents().Where(d => d.GetSaveFlag() && !SavePlan.IsVirtual(DocumentRegistry.SafePath(d))).ToList();
+
+            var scope = target is null ? null : new HashSet<object>(WithReferences(ctx, target), ReferenceEqualityComparer.Instance);
+            var unsaved = Unsaved();
+            var before = new HashSet<object>(unsaved, ReferenceEqualityComparer.Instance);
+            var skipped = new List<(string Name, string Why)>();
+            var work = new List<IModelDoc2>();
+            foreach (var d in unsaved.Where(d => scope is null || scope.Contains(d)))
+            {
+                var e = ctx.Documents.Track(d);
+                if (SavePlan.Skip(e.Access, OpenService.SafeReadOnly(d), e.Path.Length > 0, e.OnlyOpened, ReferenceEquals(d, target)) is { } why)
+                    skipped.Add((Name(d), why));
+                else work.Add(d);
+            }
+            var index = work.Select((d, i) => (d, i)).ToDictionary(x => (object)x.d, x => x.i, ReferenceEqualityComparer.Instance);
+            var byPath = ByPath(ctx);
+            var order = SavePlan.Order(work.Select(d => Rank(d.GetType())).ToList(),
+                work.Select(d => (IReadOnlyCollection<int>)References(d, byPath).Where(index.ContainsKey).Select(r => index[r]).ToList()).ToList());
+
+            List<string> saved = [], failed = [], older = [], outside = [];
+            var notes = new List<(string Name, string Why)>();
+            var written = new HashSet<object>(ReferenceEqualityComparer.Instance);
+            foreach (var d in order.Select(i => work[i]))
+            {
+                string name = Name(d);
+                var e = ctx.Documents.Track(d);
+                // The target's own record is kept by the call itself (SwContext.AfterWrite), which also warns of such a change.
+                if (!ReferenceEquals(d, target) && e.StampSeen is int seen && seen != d.GetUpdateStamp()) outside.Add(name);
+                var record = ReferenceEquals(d, target) ? null : ctx.ServerRebuild(d);
+                try
+                {
+                    var was = Files.FileMark.Of(e.Path);
+                    var lib = LibraryFeatureContents(d);
+                    bool old = OlderVersion(ctx, e.Path) is not null;
+                    var parts = WriteInPlace(ctx, d, e.Path, lib, out int warnings);
+                    CheckWritten(d, e.Path, lib);
+                    if (was is not null && Files.FileMark.Of(e.Path) == was)
+                        throw new SwException(ErrorCodes.VerifyFailed, $"SOLIDWORKS reported success but did not rewrite '{e.Path}'.");
+                    CheckComponentFiles(ctx, d, e.Path, parts);
+                    if (old) older.Add(name);
+                    if (warnings != 0) notes.Add((name, SaveWarnings(warnings)));
+                    e.FlagOnlyFrom = null;
+                    written.Add(d);
+                    saved.Add(name);
+                }
+                catch (SwException ex) { failed.Add($"{name}: {ex.Message}"); }
+                record?.Invoke();
+            }
+            ctx.Documents.RememberFiles(); // S306
+            if (saved.Count == 0 && failed.Count > 0)
+                throw new SwException(ErrorCodes.IoError, $"Nothing was saved. {string.Join(" ", failed.Take(ListTrim.FirstNames))}",
+                    "Check that the files aren't read-only or open elsewhere.");
+            if (failed.Count > 0) ctx.Warn($"{failed.Count} not saved: see failedDocuments.");
+            if (outside.Count > 0) ctx.Warn($"Saved with changes made outside this server since its last one (by the user?): {SavePlan.Names(outside)}.");
+            if (older.Count > 0) ctx.Warn($"Last saved by an older SOLIDWORKS; saving upgraded them to this release's format: {SavePlan.Names(older)}.");
+            foreach (var g in notes.GroupBy(n => n.Why)) ctx.Warn($"Save warnings ({g.Key}): {SavePlan.Names(g.Select(n => n.Name).ToList())}.");
+
+            var again = Unsaved().Where(d => written.Contains(d) || !before.Contains(d)).Select(Name).ToList();
+            return new SaveManyResult
+            {
+                Doc = target is null ? null : ctx.Title(target),
+                Saved = saved.Count,
+                SavedDocuments = ListTrim.First(saved),
+                Skipped = SavePlan.Group(skipped),
+                Failed = failed.Count > 0 ? failed.Count : null,
+                FailedDocuments = ListTrim.First(failed),
+                StillDirty = again.Count > 0 ? again.Count : null,
+                StillDirtyDocuments = ListTrim.First(again),
+                Message = saved.Count > 0 ? null
+                    : skipped.Count > 0 ? "Nothing was saved: every document with unsaved changes was skipped."
+                    : $"Nothing to save: {(all ? "no open document" : "neither it nor what it references")} has unsaved changes.",
+            };
+        }, (all ? new RunOptions() : RunOptions.Write(doc)) with
+        {
+            Timeout = TimeSpan.FromSeconds(Math.Max(300, session.Options.DefaultTimeout.TotalSeconds)),
+        }, ct);
+
+    private static int Rank(int docType) => docType switch
+    {
+        (int)swDocumentTypes_e.swDocPART => 0,
+        (int)swDocumentTypes_e.swDocASSEMBLY => 1,
+        _ => 2,
+    };
+
+    private static SwException NoFile(SwContext ctx, IModelDoc2 d) =>
+        SwException.InvalidArgument($"'{ctx.Title(d)}' has never been saved, so it has no file yet.",
+            "Use mode 'as' with a path (e.g. bracket.sldprt, saved under the output folder).");
+
+    private static ILookup<string, IModelDoc2> ByPath(SwContext ctx) =>
+        ctx.App.Documents().ToLookup(DocumentRegistry.SafePath, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary><paramref name="doc"/> and the open documents it references at any level.</summary>
+    private static List<IModelDoc2> WithReferences(SwContext ctx, IModelDoc2 doc)
+    {
+        var byPath = ByPath(ctx);
+        var found = new List<IModelDoc2> { doc };
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance) { doc };
+        for (int i = 0; i < found.Count; i++)
+            foreach (var r in References(found[i], byPath))
+                if (seen.Add(r)) found.Add(r);
+        return found;
+    }
+
+    /// <summary>
+    /// The open documents <paramref name="d"/> references: an assembly's components, all levels, by their own document (S305: the
+    /// user's import of the same STEP has the same paths), the rest (a drawing's model, a base part) by path.
+    /// </summary>
+    private static List<IModelDoc2> References(IModelDoc2 d, ILookup<string, IModelDoc2> byPath)
+    {
+        var refs = new List<IModelDoc2>();
+        var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "" };
+        if (d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
+            foreach (var c in ((IAssemblyDoc)d).Components(false))
+            {
+                string p = Try(() => c.GetPathName()) ?? "";
+                if (!known.Add(p)) continue;
+                if (Try(() => (object?)c.GetModelDoc2() as IModelDoc2) is { } m) refs.Add(m);
+                else refs.AddRange(byPath[p]);
+            }
+        foreach (string p in Try(() => d.DependencyPairs(traverse: true)) ?? [])
+            if (known.Add(p)) refs.AddRange(byPath[p]);
+        return refs;
+    }
 
     private static string? AlsoWrote(List<string> parts) =>
         parts.Count > 0
@@ -435,19 +612,18 @@ public sealed class DocumentService(SwSession session)
         catch (System.Runtime.InteropServices.COMException) { return default; }
     }
 
-    /// <summary>Refuses an in-place save that would silently upgrade a file written by an older SOLIDWORKS.</summary>
-    private static void CheckVersionUpgrade(SwContext ctx, string path)
+    /// <summary>The version of a file an older SOLIDWORKS saved last, which a save in place upgrades; else null.</summary>
+    private static int? OlderVersion(SwContext ctx, string path)
     {
         try
         {
             var history = ComArgs.Strings((object?)ctx.App.VersionHistory(path));
-            if (history.Length == 0) return;
+            if (history.Length == 0) return null;
             string last = history[^1]; // e.g. "sldprt 4000" — the number after the type is the file version
             var digits = new string(last.SkipWhile(c => !char.IsDigit(c)).TakeWhile(char.IsDigit).ToArray());
-            if (int.TryParse(digits, out int fileVersion) && fileVersion < ctx.App.GetLatestSupportedFileVersion())
-                ctx.Warn($"'{Path.GetFileName(path)}' was last saved by an older SOLIDWORKS (file version {fileVersion}); saving upgraded it to this release's format.");
+            return int.TryParse(digits, out int version) && version < ctx.App.GetLatestSupportedFileVersion() ? version : null;
         }
-        catch { /* informational only */ }
+        catch { return null; /* informational only */ }
     }
 
     // ------------------------------------------------------------------ close
@@ -465,6 +641,9 @@ public sealed class DocumentService(SwSession session)
             var entry = ctx.DocEntry;
             var info = Info(ctx, target);
             bool dirty = target.GetSaveFlag();
+            // S187 (c): each open document as it is now, to say of those that close along what became of their changes.
+            var atStart = ctx.App.Documents().Where(d => !ReferenceEquals(d, target)).ToDictionary(d => (object)d,
+                d => (Dirty: d.GetSaveFlag(), File: Files.FileMark.Of(DocumentRegistry.SafePath(d))), ReferenceEqualityComparer.Instance);
             if (entry.Class == DocClass.Foreign)
                 throw new SwException(ErrorCodes.NotOwned, OwnerWording.CloseRefused(info.Title, entry.ReopenedOutsideFrom),
                     OwnerWording.CloseHint(entry.ReopenedOutsideFrom));
@@ -494,7 +673,9 @@ public sealed class DocumentService(SwSession session)
                 if (!target.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref e, ref w) || e != 0)
                     throw new SwException(ErrorCodes.IoError, $"Saving before close failed ({SaveErrors(e)}).");
                 if (AlsoWrote(CheckComponentFiles(ctx, target, info.Path!, parts)) is { } also) ctx.Warn(also);
+                ctx.Documents.SavedInPlace(target, info.Path!);
                 ctx.Documents.RememberFiles(); // S306: the close below can close them too
+                info = Info(ctx, target); // S187 (c): as it closes, not as it was before the save
             }
 
             // Close by identity: CloseDoc takes a title, so make sure that title names exactly this document.
@@ -503,15 +684,21 @@ public sealed class DocumentService(SwSession session)
             if (open.Count(d => string.Equals(ctx.Title(d), title, StringComparison.OrdinalIgnoreCase)) != 1)
                 throw new SwException(ErrorCodes.EntityAmbiguous, $"Several open documents are titled '{title}', so closing by title is unsafe.",
                     "Ask the user to close it.");
-            // Titles now: a document SOLIDWORKS closes along with this one has no title to read afterwards.
-            var others = open.Where(d => !ReferenceEquals(d, target)).Select(d => (Doc: d, Title: ctx.Title(d))).ToList();
+            // Read now: a document SOLIDWORKS closes along with this one has no title or flag to read afterwards.
+            var others = open.Where(d => !ReferenceEquals(d, target)).Select(d =>
+            {
+                var was = atStart.TryGetValue(d, out var w) ? w : (Dirty: false, File: null);
+                bool written = Files.FileMark.Of(DocumentRegistry.SafePath(d)) is { } mark && mark != was.File;
+                string t = ctx.Title(d);
+                return (Doc: d, Title: t.Length > 0 ? t : "(untitled)", Fate: SavePlan.FateOf(was.Dirty, d.GetSaveFlag(), written));
+            }).ToList();
             ctx.App.CloseDoc(title);
             var after = ctx.App.Documents();
             if (after.Any(d => ReferenceEquals(d, target)))
                 throw new SwException(ErrorCodes.VerifyFailed, $"'{title}' is still open after CloseDoc.",
                     "A dialog may have interrupted the close; check dialog_list.");
-            var lost = others.Where(o => !after.Any(a => ReferenceEquals(a, o.Doc))).Select(o => o.Title.Length > 0 ? o.Title : "(untitled)").ToList();
-            if (lost.Count > 0) ctx.Warn($"SOLIDWORKS also closed: {string.Join(", ", lost)}.");
+            var along = others.Where(o => !after.Any(a => ReferenceEquals(a, o.Doc))).Select(o => (o.Title, o.Fate)).ToList();
+            if (SavePlan.AlsoClosed(along) is { } line) ctx.Warn(line);
             ctx.Documents.Remove(target);
             ctx.Entities.Forget(target);
             var now = ctx.ActiveDocOrNull;
@@ -521,7 +708,8 @@ public sealed class DocumentService(SwSession session)
                 Document = info,
                 Message = (readOnlyDiscard
                     ? $"Closed '{title}'. It was opened read-only, so its unsaved changes were discarded (they could not be saved in place)."
-                    : $"Closed '{title}'.") + (only.Length > 0 && !save ? " " + only : "") +
+                    : !save ? $"Closed '{title}'."
+                    : dirty ? $"Saved and closed '{title}'." : $"Closed '{title}': it had no unsaved changes to save.") + (only.Length > 0 && !save ? " " + only : "") +
                     (dropped is null ? "" : " This server's unsaved changes in it were discarded, its file left as it was; backupPath is a copy with them."),
                 BackupPath = dropped,
                 DiscardedChanges = dirty && !save ? true : null,

@@ -241,6 +241,8 @@ public static class Guide
         6. Keep it the way the user wants: doc_save {mode:"inPlace"} (overwrites), doc_save {mode:"copy",
            path:"bracket_v2.sldprt"} (a copy; the document is unchanged) or doc_save {mode:"as", path:"bracket_v2.sldprt"}
            (documents you own). model_export {path:"bracket_v2.step"} for neutral formats.
+           Several at once, after the last forced rebuild: doc_save {references:true} (an assembly or drawing with what it
+           references) or doc_save {all:true}. Read "skipped" and "stillDirty": the user's documents are never among the saved.
 
         A change no tool covers (sw_help {topic:"tools"} lists them): tell the user. vba_run is the last resort, and only
         when the user enabled it.

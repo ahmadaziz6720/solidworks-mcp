@@ -280,8 +280,16 @@ call. They come back in `warnings[]`.
       a write that failed, and a change a write made through another document, count as the server's; so does what a
       read call (`vba_run`, a check's rebuild) changes in a document whose stamp was on record and unchanged when it
       began, as the stamp seen only (`doc_undo`'s count stays with the writes).
+- **Saving several (S187).** `doc_save {all}` takes every unsaved document, `{references}` the target and what it references at any
+  level: parts first, then assemblies from the innermost, drawings last, and one read of the save flags at the end
+  (`stillDirty`), not a loop. A forced rebuild marks the user's and the read-only parts too, so only owned documents are written.
+  Left out, by reason (`skipped`): foreign, opened read-only, never saved, adopted, and a part that is owned only because an
+  assembly loaded it from a file the server once opened and never wrote; `doc_save` with `doc` still saves the last two. A save that
+  fails is named (`failedDocuments`) and the rest go on. A virtual part is written with its assembly and not listed. The rules
+  are in `SavePlan`.
 - **Close.** It closes by identity: it refuses when two open documents share the title, and it reports any other
-  document that disappeared. A dirty document needs `save:true` or `discard:true`. Foreign documents are never
+  document that disappeared: how many were saved, were unchanged, or had changes not saved (the save flag and the file's size and
+  time, read before the save and before the close). A dirty document needs `save:true` or `discard:true`. Foreign documents are never
   closed. Of an adopted document `discard` drops the server's own changes only (S306): it is refused (`NOT_OWNED`) when the
   document is in a window the server did not open, or when unsaved changes were in it at the adoption or came since from
   someone else (its save flag and update stamp, followed over the server's calls; after a restart of the server what is
@@ -469,8 +477,8 @@ Conventions:
 | `doc_open` | Open a native file (silent; it reports missing references), or import STEP/IGES/Parasolid/STL via `LoadFile4`. An already open file is returned as foreign with `alreadyOpen`. | ⏳ M1 |
 | `doc_list` | Open documents: handle, title, path, type, dirty, access (owned / adopted / foreign), active, target, units; `filter` owned / dirty. | ⏳ |
 | `doc_activate` | Make a document active and the target; `allowEdit:true` adopts a user document (with a backup). | ⏳ |
-| `doc_save` | `mode`: `inPlace`, `as` (renames; owned only) or `copy`. Overwrite policy; it warns when an older file is upgraded. | ⏳ |
-| `doc_close` | Close by identity; a dirty document needs `save` or `discard`; foreign documents are never closed. | ⏳ |
+| `doc_save` | `mode`: `inPlace`, `as` (renames; owned only) or `copy`. Overwrite policy; it warns when an older file is upgraded. `references` / `all`: several documents in place (§3.7). | ⏳ |
+| `doc_close` | Close by identity; a dirty document needs `save` or `discard`; foreign documents are never closed. Says what closed along, and whether that was saved. | ⏳ |
 | `doc_rebuild` | Rebuild (`force` for a full rebuild); returns the features with errors (`GetWhatsWrong`). | ⏳ M1 |
 | `doc_undo` | Undo the last N server operations (stamp-guarded). | ⏳ M1 |
 | `doc_units_set` | Set the unit system (owned documents; it refuses when equations contain unitless numbers). | ⏳ M1 |

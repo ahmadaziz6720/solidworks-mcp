@@ -44,6 +44,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   same files under Documents listed both parts). `ISldWorks.GetDocumentDependencies2(path, true, false, false)` (pairs of
   name and full path as last saved) shows what the file needs, so compare before saving; on the copies it confirms they
   reference each other. `ISldWorks.CopyDocument` would rename references too, but needs every document closed.
+- **Saving an assembly's parts.** `Save3(swSaveAsOptions_Silent)` of an assembly writes its own file and its virtual parts (in
+  the `VC~~` folder of SOLIDWORKS' temp folder), and leaves the file and the save flag of every other part and subassembly as they
+  are. Saved parts first, then subassemblies, then the assembly, none is unsaved again (VERIFIED 2026-12-23 on 2023 SP3, S187).
 - **Close.** `ISldWorks.CloseDoc(title)` closes without prompting; unsaved changes are discarded.
   - Closing a document that has **Simulation studies** shows a modal "Do you want to save Simulation data?" (Yes/No)
     dialog.
