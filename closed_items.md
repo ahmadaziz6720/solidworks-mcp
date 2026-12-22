@@ -10720,6 +10720,978 @@ Local: on `sw2023`, in the commit that moves it here; in build `20261221-102904`
 
 Held 2026-12-21: the scenario test of build `20261221-102904` (findings 2026-12-21, its third entry, point 2): `sheetmetal_bend` on a 50 x 30 x 2 plate (radius 1, K 0.5), 90°, its line 0.26 mm from an edge, the larger side staying: `ok`, check "the bent side reaches 2 mm off the face (expected 0.26 mm x sin 90° = 0.26 mm, within 5 mm for the bend radius and thickness)"; a 45° bend 10 mm from the other edge: "reaches 7.13192 mm off the face (expected 10 mm x sin 45° = 7.071068 mm, within 5 mm ...)", 7.13192 the box's top, so the line names the figure it compares. The first bend's 2 mm is the sheet's thickness, not the strip's reach, and "within 5 mm" is not the window held: S292 (point 3).
 
+### S265 - `model_measure` of a plane and a body skips the faces that give no distance, so a plane through the body reads 50, reported `ok` - CLOSED 2026-12-22
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
+of group 4, build `20261217-164952`), point 3. `model_measure {a:{name:'right'}, b:{type:'body',
+name}}` on a 100 × 20 × 60 block centred on the origin read `distanceMm` 50, `nearestFace` an
+end face, `parallel: true`, reported `ok`. The Right plane cuts the body through its middle: the
+distance is 0. The plane against a face perpendicular to it gives an angle and no distance, so
+the least over the faces kept only the two parallel end faces. Bears on S172 (closed: a body's
+least distance taken over its faces). Local.
+Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, first in group
+8, default model, test first, because it is a result reported `ok` while wrong in S172's code
+(`MeasureService.cs`), which the run's order puts first: the body's least distance counts a face
+that crosses or touches the plane as 0, and a face that gives no distance is measured otherwise,
+never skipped. Test to start from: the 100 × 20 × 60 block centred on the origin against the
+Right plane, 0 expected (fails now: 50).
+
+Cause: `MeasureService.NearestFace` took the least of Measure's distances, and Measure gives an
+angle and no distance for a plane and a face that are not parallel, and nothing for a pair that
+touches; such a face was skipped.
+Probed 2026-12-22 (19 entities against a block and a cylinder, on the code before): the fault was
+not the plane's alone. An axis through the block read 10, a sketch line through it 30, a point on
+its end face 10 (each 0), and a cylinder's end face 53.85 from the block (44.72, the nearest face
+skipped). `IModelDoc2.ClosestDistance` read every pair right, within the faces' bounds, planes and
+axes unbounded, 0 where they cross or touch; `IEntity.GetDistance` did not (untrimmed surfaces, -1
+for reference geometry). In `docs/solidworks-api-notes.md`, section 12.
+Fix: the least over the body's faces is taken from `ClosestDistance`, each result held to its two
+points; the nearest face's pair is then measured once for the other fields (angle, parallel,
+crossings), its distance and delta replaced where Measure gives none or another. A face
+`ClosestDistance` can't read is measured as a pair as before, and one neither reads is named in a
+warning that the body may be nearer. No description changed.
+Test before: live `ReferenceLiveTests.A_plane_through_a_body_measures_0` (the block centred on the
+origin, the right, top and front planes) failed: "Assert.Equal() Failure: Values are not within
+tolerance ... Expected: 0, Actual: 50".
+Tests after: it passes, with both orders, a plane on the end face (0) and one 30 beyond it (30,
+parallel, that face named); new `A_slanted_plane_measures_the_least_distance_to_a_block_and_a_cylinder`
+(the plane x + y = 1000: 930/√2 to the block's edge, 900/√2 - 10 to the cylinder's wall; the plane
+x + y = 100: 0 and 30/√2) and `A_line_through_a_body_or_a_point_on_it_measures_0`; with the
+point-to-body, body-name, both curve-crossing, hole-edge and bad-reference tests 9/9 live; unit
+tests 557/557; `check_repo` ok. A second probe on the fix read a coordinate system, a spline, an
+arc over its own span, a vertex, the origin and another body's face right.
+Made stricter: none; a body against its own face, or a face touching it, now reads 0 where it read
+the distance to another face (S172 left those faces out).
+Decided 2026-12-22 by the run, not the owner: the rule holds for every entity measured against a
+body, not a plane alone, because the same skipped faces gave the same wrong distances.
+Decided 2026-12-22 by the run, not the owner: S172's "0 would be invented" for a touching face and
+its leaving out of the entity's own face are dropped, because `ClosestDistance` reads those 0 and
+the step says never skipped.
+Decided 2026-12-22 by the run, not the owner: a point inside a solid keeps reading the distance to
+the nearest face, not 0, because the description says the least over the faces.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 1): the right, top and front planes against the body of a 100 x 20 x 60 block centred on the origin: 0 each, one of them in the other order. On a tie between the end face parallel to a plane and the side faces that meet it at its edges, `nearestFace` is a side face, the distance right: S299 (point 19).
+
+### S266 - `model_measure` of a sketch arc and a cylindrical face gives the centre-to-axis distance as `distanceMm`, reported `ok` - CLOSED 2026-12-22
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
+of group 4, build `20261217-164952`), point 4. `model_measure` of a sketch arc against a hole's
+cylindrical face read the arc's centre-to-axis distance as `distanceMm`, with `arcOption:
+"minimum"`, reported `ok`: an arc of r 4 centred 4 mm from a Ø5.5 hole's axis, spanning ±60° on
+the far side, gave 4 (its nearest points, the arc's ends, are 8·cos 30° − 2.75 = 4.178 from the
+wall); an arc of r 10 whose middle passes 6 mm from the axis gave 4 as well (true 3.25),
+`distanceMm` equal to `centerDistanceMm` both times. No crossings were reported off the arc
+(S173's arc case held). Bears on S173 (closed). Local.
+Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, group 8, second
+after S265, default model, test first, because it is a result reported `ok` while wrong in the
+same code: `distanceMm` is the least distance over the arc's own span. Test to start from: the
+entry's two arcs, 4.178 and 3.25 expected (fails now: 4 both).
+
+Probed 2026-12-22 (54 pairs, each in both orders). Measure with ArcOption minimum gave the center
+distance for one kind of pair only: an arc on a plane square to a full cylinder's axis, a sketch arc
+or a partial circular edge (90 for 87.389), in a part and between components (60 for 57.458). A full
+circle, an arc against an arc or a circular edge, two cylinders and a partial cylinder's wall read
+right, in either order. A circle on such a plane that crosses the wall read its center distance and
+no `distanceMm`, no crossings. `IModelDoc2.ClosestDistance` is no way out by itself: for circles on
+one plane, parallel cylinders and these arcs it gives the distance between the centers or axes,
+with the points there, on neither entity (40 for two hole walls 34.65 apart). S265's helper took
+it: arc A against a pin's body read 3 (5.083).
+Cause: SOLIDWORKS' own reading, passed on unchecked.
+Fix: `MeasureService.Closest` takes `ClosestDistance` only when its points lie on the face and on
+the entity (a face or an edge); for an edge or sketch segment against a face, a pair Measure treats
+as an arc's, `CurveToFace` (new) uses it, or, where it is refused, samples the curve over its own span
+against the face (`CurveSampler`, S173) and refines the lowest minima. `distanceMm` and `deltaMm`
+are replaced where they differ from Measure's; a curve that meets the face reads 0 with its
+`crossingsMm`. `centerDistanceMm` is Measure's as before. `docs/solidworks-api-notes.md`, section
+12, corrected. No description changed.
+Test before: live `ReferenceLiveTests.An_arc_beside_a_hole_measures_the_least_distance_over_its_own_span`
+(the entry's two arcs, both orders) failed: "distanceMm 4 for 4.178, 4 for 4.178, 4 for 3.25, 4 for
+3.25". New `ReferenceLiveTests.Circles_partial_edges_and_a_body_beside_a_hole_measure_the_least_distance`
+failed: "Expected: 87.38878188659973, Actual: 90"; new
+`AssemblyLiveTests.A_partial_circular_edge_and_another_component_s_hole_measure_the_least_distance`:
+"Expected: 57.457972893961475, Actual: 60".
+Tests after: the three pass; with the other live tests that call `model_measure` in these two
+classes (S145, S153, S172, S173 and S265's among them) 17/17; unit tests 557/557; `check_repo` ok.
+Made stricter: none; an edge or segment that touches or crosses a cylinder's wall reads 0 where it
+had only its center distance.
+Decided 2026-12-22 by the run, not the owner: the arc options the step names are Measure's; the tool
+has no such argument, so `arcOption` stays "minimum" and the center reading `centerDistanceMm`.
+Decided 2026-12-22 by the run, not the owner: S265's helper is corrected in this step, because the
+same reading put the center distance into a body's least distance.
+Decided 2026-12-22 by the run, not the owner: `deltaMm` of a replaced distance is unsigned, because
+Measure gives it so in either order.
+Decided 2026-12-22 by the run, not the owner: two faces that touch, a cylinder's wall and the face
+it ends on, stay refused as before, because the step is an arc's distance.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 2): an arc of r 4 centred 4 mm from the hole's axis, ±60° on the far side: 4.178203 (8·cos 30° − 2.75); an arc of r 10 whose middle passes 6 mm from the axis: 3.25; `centerDistanceMm` 4 beside both.
+
+### S293 - `model_measure` of two parallel faces on one plane or touching gives no normal distance - CLOSED 2026-12-22
+
+Split out of S197, its (a): two parallel planar faces of two components read `angleDeg: 0,
+parallel: true` and no distance.
+
+Probed 2026-12-22 (two 20 mm cubes as components, one turned 90°, and two blocks in one part;
+each pair in both orders). On the code before, pairs on two different planes read right, facing
+or looking the same way, faces overlapping or not: `normalDistanceMm` the plane gap,
+`distanceMm` the least between the faces (30 and 36.0555 for faces offset sideways). Faces on
+one plane gave no `normalDistanceMm` (`distanceMm` read where they are apart), and touching
+faces, as a coincident mate leaves them, gave neither.
+Cause: SOLIDWORKS' Measure reports -1, not applicable, for both fields there.
+Fix: for two parallel planar faces (their normals in document space), `normalDistanceMm` is
+filled from the planes where Measure gives none, and `distanceMm` (with `deltaMm`) from
+`ClosestDistance` between the faces, held to its two points (`PlaneGap`, `Closest`). Measure's
+own values are kept where it gives them. No description changed.
+Test before: live `AssemblyLiveTests.Parallel_faces_of_two_components_give_their_normal_distance`
+failed: "Expected: "coplanar: parallel True, normal 0, distance 30" Actual: "coplanar: parallel
+True, normal , distance 30""; the touching pair read "normal , distance ". New
+`AssemblyLiveTests.Parallel_faces_of_two_bodies_of_a_part_give_their_normal_distance` failed the
+same way on its coplanar pair.
+Tests after: both pass; with the other live tests that call `model_measure` 22/22; unit tests
+557/557; `check_repo` ok.
+Made stricter: none.
+Decided 2026-12-22 by the run, not the owner: `distanceMm` stays the least distance between the
+bounded faces and the plane gap is `normalDistanceMm` only, because faces offset sideways are
+farther apart than their planes.
+Decided 2026-12-22 by the run, not the owner: faces count as parallel within 1e-7 rad, because a
+solved mate leaves rounding of that order at most and a wider limit would give a tilted pair one
+gap.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 3): between components: faces 20 apart `normalDistanceMm` 20; on one plane 0 with `distanceMm` 20; touching 0 and 0.
+
+### S197 - `model_measure` between two components: no distance for parallel planes, no component or component's body taken - CLOSED 2026-12-22
+
+Sorted out of the entries of 2026-12-03 ("an assembly edited: components deleted", point 5)
+and 2026-12-04 ("shortening a frame's legs", point 2), build `20261130-090728`; bears on S145 and S172
+(closed). (a) Two parallel planar faces of two components: `angleDeg: 0, parallel: true` and no
+distance; the normal distance was expected. (b) Two components: refused "'a' resolved to
+component …, but this parameter needs face or edge or … body"; `{type:"body", component,
+id:"B1"}` refused as an unknown id (no tool gives a component's body ids in an assembly).
+Workaround, 3 calls: `face_list {component, near, withinMm}` for the faces facing each other,
+then face to face.
+
+Proposed by the sessions: the normal distance of parallel planes; a component taken as an
+entity (the least distance over its bodies), or a component's body by its name. Local. Not
+decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7, in two steps. Decided 2026-12-05 in the plan, not the owner: (a) the normal distance of parallel planes; (b) a component as an entity and a component's body by name, no new option, because S172 already does the same for a part's body (`## Run 2026-11-27`).
+Met again 2026-12-08 (findings 2026-12-08, "an assembly of 18 parts placed by transforms",
+point 4), build `20261130-090728`: `model_measure` with two components (`type:"component"`)
+refused; clearances worked from `asm_component_list`'s boxes.
+Met again 2026-12-12 to 12-17 (findings 2026-12-12, "a two-part subassembly made", point 2; "a
+second upright placed", point 4; 2026-12-15, "a read-only check of a large assembly", point 7;
+"a second read-only check", points 3 and 15; 2026-12-17, "two small printed parts", point 3),
+builds `20261130-090728`, `20261214-135811` and `20261217-164952`: (a) parallel faces with no
+distance; in one case `normalDistanceMm` was given beside the nearest points' distance, the
+useful pair. (b) no least distance between two components.
+(a) is done 2026-12-22, S293 under Waiting; what follows is (b).
+
+Probed 2026-12-22 (14 poses of two components, both orders, and a component against edges, planes,
+an axis, a point and a coordinate system). `IModelDoc2.ClosestDistance` between two whole bodies is
+exact, its points on both, 1 to 15 ms (two plates of 150 faces: 15 ms), parallel cylinders and arc
+edges included, where face against face it reads center to center (S266). Touching and overlapping
+bodies both read 0, and a body wholly inside another the gap between the skins (7). A subassembly
+has no bodies of its own (-1), its parts have them; a suppressed component has none. A body hidden
+in its part is still among a component's. A component's plane is read in its part's own coordinates
+(0 for a plane 55 away); its axis, point and coordinate system read right.
+Cause: a component was no kind the tool took, and a body in an assembly was refused.
+Fix: `MeasureService.Components.cs` (new). A component stands for its bodies, a subassembly for its
+parts', and each pair is read by `ClosestDistance`, nearest boxes first; a pair whose boxes are
+farther apart than the least found is not read. The points must lie on both bodies. Solids whose
+boxes overlap, and that read 0 or have one box inside the other, are intersected as moved copies
+(20 to 40 ms): a shared volume gives `distanceMm` 0 and a warning with the volume, that they
+interfere and that 0 is no clearance. Against a face, edge, vertex, plane, axis or point the
+nearest face's own pair reading comes with it, as S172's, and a face, edge or vertex of a component
+that overlaps the other gives the same warning. A component's plane is read against a copy of the
+body moved into its part's space. New result fields: `nearestFaces` (two bodies: a's face, then
+b's), with `normalDistanceMm` when the two are planes facing each other, and `nearestComponents`
+(with a subassembly: the parts it is between). After 20 s of pairs the rest is left out with a
+warning.
+Description changed: `model_measure` gains "{type:'component',name} against any"; paid for in the
+same description ("point coordinates" to "point", "one of them: the least over its faces" to "one:
+the least"). `--check-catalog` ok (165 tools, 247.6 KB), `docs/tools.md` regenerated,
+`ContractTests.Tool_catalog_follows_the_conventions` passes. `docs/solidworks-api-notes.md`,
+section 12, added to.
+Test before: live `AssemblyLiveTests.Two_components_measure_the_least_distance_over_their_bodies`
+failed: "'a' resolved to component cmp_cube_faae4e-1, but this parameter needs face or edge or
+vertex or plane or axis or point or sketch_segment or sketch_point or origin or coordsys or body.";
+the same for `Touching_components_read_0_and_overlapping_ones_say_they_interfere`,
+`A_subassembly_measures_over_its_parts_and_a_component_without_geometry_is_refused` and
+`Components_of_many_faces_measure_within_a_call`.
+Tests after: the four and S203's pass, 5/5; the other live tests that call `model_measure`, 22/22;
+unit tests 557/557; `check_repo` ok.
+Made stricter: `{type:'body', name}` in an assembly without `component`, where several components
+have a body of that name, is refused `ENTITY_AMBIGUOUS` (the first was taken).
+Decided 2026-12-22 by the run, not the owner: two components that interfere read `distanceMm` 0
+with a warning, not a refusal or a negative depth, because 0 is the least distance and the volume
+says what it hides; an entity against a component keeps its distance to the skin, with the warning.
+Decided 2026-12-22 by the run, not the owner: a body hidden in its part is left out, with a
+warning, and not found by name, as S172 has it in a part; a component hidden in the assembly is
+measured where it stands and said to be hidden, because the call named it or the subassembly
+holding it.
+Decided 2026-12-22 by the run, not the owner: a suppressed or lightweight component is refused with
+the way to load it; a subassembly's lightweight parts are left out with a warning, its suppressed
+ones without one, because those are not in the model.
+Decided 2026-12-22 by the run, not the owner: a component against itself, a component it holds, or
+its own body, face, edge or vertex is refused, because it is 0 whatever the geometry.
+Decided 2026-12-22 by the run, not the owner: two bodies of one part stay refused in the part's own
+document (S172), because the step is components; `distanceMm` between two of a component's bodies
+reads in the assembly.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 3): two components 20 apart read 20, their parallel faces `normalDistanceMm` 20; two components that overlap: 0 with the warning "overlap by 1024.879 mm³ ... 0 is no clearance".
+
+### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - CLOSED 2026-12-22
+
+Split out of S174 (its "Met again" paragraph, findings 2026-12-03, "a printed sloped cover edited",
+point 4), build `20261130-090728`: `model_measure {a:{type:"body", name:"<body>", component}}` in an
+assembly refused "'a' resolved to feature '<body>' ... but this parameter needs body" with
+`type:"body"` given, the body named after the feature that made it. With `component` the
+resolver's name path (`EntityResolver.ByName` -> `InComponent`) takes the name for the component's
+feature whatever the type, and `BodyByName` never sees a component. A body is measured in a part
+only (S172: "In an assembly, measure faces of its components"), so the call is refused either way;
+the refusal names the wrong cause, and S174's hint stays off a reference with a `type` or a
+`component`. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: as above: `InComponent` looked the name up among the component's features, whatever the
+type.
+Fix, with S197 (b): a reference with `type:"body"` goes to `BodyByName` first, which now takes the
+component, and `model_measure` reads a component's body (S197). The refusal of a name without a
+type names the form with its component (S174's hint), an unknown name lists the component's bodies,
+and the body's id in `resolved` is taken as `{id}`.
+Test before: live
+`AssemblyLiveTests.A_component_s_body_is_measured_by_its_name_and_a_hidden_one_left_out` failed:
+"'a' resolved to feature 'Boss-Extrude1' of two_named_4b1d23-1, but this parameter needs body."
+Tests after: it passes, with those of S197.
+Made stricter: none beyond S197's.
+Decided 2026-12-22 by the run, not the owner: a component's body hidden in its part is not found by
+name, because a part's own list leaves it out too (S172).
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 3): `{type:"body", name, component}` of the block against a cube turned 30°: 56.339746, as worked out (86.339746 − 30).
+
+### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - CLOSED 2026-12-22
+
+Sorted out of the entry of 2026-12-03 ("an assembly edited: components deleted", points 1 and
+2), build `20261130-090728`. (a) A `concentric`, then a plain `parallel` of two planes, to a floating
+subassembly in a parent of about 25 mates: `REBUILD_ERROR` "SOLIDWORKS reported an over-defined
+assembly", hint "Nothing can move to satisfy it: both sides are fixed or already constrained".
+The cause was elsewhere: two existing mates on other components (an in-place mate of a virtual
+part and a coincident to a bracket) disagreed by 21.74 mm. A forced `doc_rebuild` read clean
+until a new mate made SOLIDWORKS solve the whole set; then 8 to 10 mates with no part in the new
+one went to error 51. Found by suppressing one of the pair and reading which components moved.
+(b) The failed concentric's rollback said "Rolled back: deleted Concentric3" and left the
+subassembly moved 21.74 mm (origin z 37.587 to 59.326), with no word of it; a failed distance
+mate in the same session said "moved back". Reported as failed, rightly.
+
+Proposed by the session: on over-defined, the hint lists the other mates that went into error
+and says a conflict among existing mates is likely when none of them touches the new mate's
+components; the rollback puts the component back, or says it did not. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-05 in the plan, not the owner: the hint lists the other mates in error, and the rollback restores the component's place read before the call or says it did not, because a failed distance mate already moves back and the concentric should not differ (`## Run 2026-11-27`).
+Met again 2026-12-09 and 12-10 (findings 2026-12-09, "four subassemblies placed", point 4;
+2026-12-10, "a broken rebuild warning traced", point 3), build `20261130-090728`. A distance
+mate from a Z-up subassembly's Front plane, horizontal in that placement and parallel to a
+coincident already holding it, failed over-defined with the hint "Nothing can move ... both
+sides are fixed or already constrained"; the plane across was its Top; rolled back cleanly. A
+new case: an `angle` mate between a plane of a part inside a flexible subassembly and a parent
+plane failed over-defined with the same hint, no existing mate conflicting; with the
+subassembly made rigid and a forced rebuild it held and drove the tilt at 30°, 40° and 50°.
+Proposed by the session: the hint names a flexible subassembly among the mate's components.
+
+Cause: (a) any over-defined status gave one fixed hint; no mate's error was read. (b) After the
+delete and its rebuild, each top-level component was set back to its old transform with no
+rebuild after it. Where the mates that stay hold it elsewhere (two faces moved by a part edit
+the assembly had not solved yet), the result said "moved back" and the next rebuild moved it
+again; and a child of a flexible subassembly was never looked at, so it stayed moved with no
+word of it.
+Fix: the mates in error are read before the call, after the failed mate and after the rollback.
+The hint names those the call put in error with their components, says a conflict among existing
+mates is likely when some stay in error without the new mate (or, with the mate kept, when they
+hold none of the components it could move), says the conflict is with the new mate when all hold
+again, and names apart those in error before the call. "Both sides are fixed" is said only when
+they are. With no other mate in error it names the mates on the components, and a flexible
+subassembly around one. The rollback compares every component at every level, puts back those
+that moved, rebuilds, and reads again: `Moved <names> back.`, or `Not back where it was:` with
+each one's place now and before. `PlacementMap`, `Placements` and `AsmMath.Moved` are the readers
+before and after, for S183.
+Also: SOLIDWORKS can accept a mate with status 1 and put an existing one in error instead (met in
+the probe); `asm_mate_add` then answers `ok` with a warning that names it.
+No tool description changed. `docs/solidworks-api-notes.md` added to.
+Test before: live
+`AssemblyLiveTests.An_over_defined_mate_names_the_existing_mates_that_conflict_and_where_the_component_stands`
+failed: "X [0, 60, 45] after the call, [0, 60, 61] after a rebuild; ... Rolled back: deleted
+Coincident3 and moved ovF_7c64d9-4 back. Hint: Nothing can move to satisfy it: both sides are fixed
+or already constrained."; `A_failed_mate_puts_back_a_component_inside_a_flexible_subassembly`: "B at
+[40, 0, 150]; ... Rolled back: deleted Coincident2." (it was at [40, 0, 100]);
+`An_over_defined_mate_of_its_own_making_does_not_blame_the_existing_mates_and_puts_every_component_back`:
+the same hint.
+Tests after: the three pass, 3/3; 29 other live tests of the assembly area, most of them calling
+`asm_mate_add`, pass. One of the 29,
+`Moves_and_rebuilds_in_a_limit_mate_configuration_of_a_subassembly_open_beside_its_parent_keep_the_connection`,
+first hung in `doc_rebuild` and SOLIDWORKS crashed, at 12.4 GB of private memory after about 50
+minutes of tests; alone after a restart it passed in 30 s. Unit tests 559/559; `check_repo` ok.
+Made stricter: none; a mate accepted before is accepted now.
+Not reproduced: the failed concentric of (b) on a floating subassembly itself; the test makes the
+same result with a part. The `angle` mate to a part in a flexible subassembly (met 2026-12-10) was
+not made either: its hint is tested offline.
+Decided 2026-12-22 by the run, not the owner: whether a mate stays in error without the new one
+decides before whether it holds the new mate's components, because it is a reading and the other a
+guess.
+Decided 2026-12-22 by the run, not the owner: the rollback rebuilds after it puts components back,
+and a component its mates hold elsewhere is left there and named, because a place its mates refuse
+lasts only to the next rebuild.
+Decided 2026-12-22 by the run, not the owner: a mate accepted while an existing one goes into error
+stays `ok` with a warning, not a refusal, because the new mate holds as asked.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 11): two coincident mates made to disagree by 10 mm by a part edit not yet solved. (a) An impossible coincident mate on another component held by a symmetric mate: refused over-defined, the hint naming three mates and "A conflict among existing mates is likely ('Coincident3', 'Coincident4' stay in error without the new mate)"; the component and the one locked to it stood where they were. (b) The same on a component whose own mate follows the edited face: "Not back where it was", with both places. (c) A distance mate that can hold: `ok`, "2 other mate(s) went into error with it", both named. `asm_mate_list`'s own count of that state is one short: S300 (point 20).
+
+### S183 - An assembly solve moves or reshapes what the call did not name, and the results do not say - CLOSED 2026-12-22
+
+Sorted out of the entries of 2026-11-29 ("a tab's arc ear widened", point 2), build `20261127-085502`,
+and 2026-12-02 ("a printed part edited", point 3), 2026-12-03 ("an assembly with in-context
+virtual parts re-mated", point 1; "an assembly edited: components deleted", point 3), build
+`20261130-090728`. (a) An `asm_mate_add` that moved a frame whose in-context features other virtual parts
+reference reported `moved: [<frame>]` only; two of those parts changed shape on the solve
+(+34 781.7 mm³, four members each 21.74 longer; +9 007.8 mm³, 59.43 tall where it was 37.69),
+`model_review` with no error. Found by `body_list` and by the owner. (b) A part edit moved a
+mated face 6 mm; the mate solved by moving the component, `inError: 0`, `fully`, `model_review`
+clean; only `asm_component_list`'s `originMm` showed it. (c) `asm_component_move
+{absolute:true}` of a floating subassembly read back within 0.001 mm; the next forced
+`doc_rebuild`, clean, put it back where a failed mate had left it, twice; `fixed:true` after
+the move held. (d) A second `concentric` paired crosswise (an `at` on a component placed with
+its Z reversed is in the part's frame) solved `ok`, "axes coincide", with the other component
+turned 180° about the first hole's axis, 120 off in Z; only the result's `box` showed it.
+
+Proposed by the sessions: the results of `asm_mate_add`, `asm_component_move` and `doc_rebuild`
+name every component whose placement, volume or box changed in that solve, in-context parts
+above all, and warn when one moved by more than a share of its size. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-05 in the plan, not the owner: every component's transform read before and after, and the volume of parts with in-context features, a warning past 1 mm or 1 % of the box, because transforms are cheap to read for every component and volumes only matter where in-context features reshape a part (`## Run 2026-11-27`).
+
+Cause: `asm_mate_add` listed the names of what moved, with no place before or after, and nothing
+about a part whose shape the solve changed; `asm_component_move` and `doc_rebuild` read no
+component but the one moved, or none.
+Fix: the three read every component's placement at every level before and after, and the volume and
+box of each part with external references (in-context features). A result has `changes`: each
+component whose placement or part's shape changed, with its origin now and before, the degrees it
+turned, its volume now and before (its box in the part when that changed), `named` on one the call
+named; at most 20, those worth a warning first, `changesMore` counting the rest. A warning names the
+first five that moved by more than 1 mm or 1 % of their box and were not named by the call, with
+both places, and the first five parts whose shape changed by as much or whose volume changed by
+more than 1 %. `asm_mate_add`'s `moved` is as it was. `doc_rebuild` reads nothing for a part or a
+drawing.
+Which case is covered by what: (a) `asm_mate_add` warns of the part reshaped, with both volumes; a
+part reshaped only by a later rebuild is told by `doc_rebuild`. (b) `doc_rebuild` warns of the
+component the part edit moved, with both places. (c) `doc_rebuild` warns of the component it took
+back, with the place it was set to; `asm_component_move` itself still cannot tell that the next
+rebuild will refuse the place, beyond its warning on the component's own mates. (d) in part: the
+component is one the call named, so there is no warning; its row in `changes` gives `turnedDeg` and
+both origins. A mate paired crosswise still answers `ok`.
+Not covered: what other tools' rebuilds move (`dimension_set`, `asm_component_set`,
+`config_activate`, `asm_replace`); a lightweight part's shape, as it has no document to read.
+Cost: on 300 components in 20 files the two readings take about 1.5 s in `doc_rebuild`. They took
+3.6 s until the placements were read by `IComponent2.GetXform`, which gives the same 16 numbers as
+`Transform2` (compared on turned, nested, flexible and suppressed components) and makes no object;
+`asm_mate_add`'s own readings gain by it too. No rebuild was added.
+No tool description changed. `docs/solidworks-api-notes.md` added to.
+Test before: live
+`TopDownLiveTests.A_part_an_in_context_feature_reshapes_when_another_component_moves_is_named`
+failed: "asm_component_move: no warning; doc_rebuild: no warning" (it stopped there, before its
+mate); `AssemblyLiveTests.A_rebuild_names_the_components_a_part_edit_moves_and_one_its_mates_take_back`:
+"Re-activated 'asm_rb_79a678' (the active document was 'rbM_79a678.SLDPRT')." and no other warning,
+the component 6 mm away; `AssemblyLiveTests.A_mate_names_a_component_it_moved_that_the_call_did_not_and_how_far_it_turned_its_own`:
+"moved [mvF_46ebd2-3, mvF_46ebd2-2]; no warning".
+Tests after: the three pass, 3/3; 21 other live tests that call the three tools pass, a drawing's
+rebuild and the fasteners' mates among them. Unit tests 561/561, two of them new; `check_repo` ok.
+Made stricter: none; no call is refused that was not before.
+Not reproduced: (d)'s own pair of concentric mates; the test turns a component 90° by a coincident
+mate. (c) was made with a component held by a good mate, not a failed one.
+Decided 2026-12-22 by the run, not the owner: the box of a part with in-context features is compared
+besides its volume, because a feature that follows its reference can move within the part and keep
+its volume, and the box costs one call a body.
+Decided 2026-12-22 by the run, not the owner: a part that changed shape is warned of even when the
+call named it, because a mate or a rebuild is not asked to reshape a part.
+Decided 2026-12-22 by the run, not the owner: a component the call named is told in `changes` with its
+turn and not warned of, because a mate is there to move it and a warning on each would hide the
+others.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 10): a distance mate on one of two locked components: a warning and `changes` name the other, moved 50, with both places; a part edit that moved a mated face 5: `doc_rebuild` names the component, −60 to −65, and back again.
+
+### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - CLOSED 2026-12-22
+
+Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 5), build
+`20261127-085502`, and 2026-12-02 ("reading two printed parts' joint", point 2), build `20261130-090728`.
+`asm_mate_add {b:{component, at}}` takes `at` in the component's coordinates (the server's
+instructions) and gives `pickMm` in the assembly's, unlabelled: on a turned component
+[-126.046, -94.187, -61.6] in, [-117.734, -97.640, 61.4] out. `model_measure {a:{type:"face",
+at, component}}` reads `at` in the part's coordinates while `face_list {where:{component,
+near}}` reads `near` in the assembly's: the part-coordinate point found no face in
+`face_list`, and the measure was right (`ok`, parallel, 0.0003) only because the face it took
+ran the part's whole length; on a short face the same input would have measured the wrong face
+or none. Not reported `ok` while wrong here.
+
+Proposed by the sessions: one frame for a component's point across the tools, or every result
+naming the frame of each point it gives. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7: every point a result gives for a component names its frame, and `face_list`'s `near` with `component` is read in the component's coordinates, as `at` is (`## Run 2026-11-27`).
+Met again 2026-12-10 (findings 2026-12-10, "(later still): the assembly finished after a
+restart", point 3), build `20261130-090728`: `face_list {component}` gives `pickMm` in assembly
+coordinates while `asm_mate_add`'s `at` takes the part's; a pick of a turned part's face by
+`at` from such a point failed `ENTITY_NOT_FOUND` "(in <component>'s coordinates)" until the id
+was used.
+
+Cause: the filter's `near` was taken as a point of the document whatever `component` said, while `at`
+beside a component was taken as the part's; every point in a result is the assembly's, and none said so.
+Fix: `near` with `component` is read in that component's coordinates by `face_list`, `edge_list`,
+`vertex_list` and every `{where:{component, near}}` reference (the component in the query or beside
+it), by one conversion before the search. A result says `frame: "assembly"`: once per list in the
+three listings of an assembly, once in `model_measure` (for `pointMm`, `crossingsMm`, `deltaMm`) and
+`model_section`, and on each `resolved` row with a `pickMm` of a component's entity, in every tool
+that echoes one, `asm_mate_add` among them. A part's results name no frame. A listing's `pickMm` stays
+the assembly's: it resolves as `{at}` with no component. Given with the component, to `near` or `at`,
+where it finds nothing, the answer says the point was read in the component's coordinates and gives
+the same point converted to them, to pass instead (a warning from the listings, the hint from a
+reference). The label and the text are in `PointFrame`, the conversion in `TopoQuery.ToAssembly`.
+Fixed with it: the candidates of `ENTITY_AMBIGUOUS` and `ENTITY_NOT_FOUND` for an `at` with a component
+gave assembly pick points beside a point in the part's coordinates, with a hint to pass one; they are
+now in the frame `at` was given in. The warning that names a circle taken instead gave its centre in
+the part's coordinates for a point of the assembly; it is now in the frame of the point too.
+Not covered: an assembly point that happens to lie on another face of the component when read in the
+part's coordinates is still taken, as with `at`; the `pickMm` echoed shows it. `asm_mate_list`'s points
+are S255's.
+Descriptions: the filter's `near` says it, paid for by shorter lines on `withinMm`, `extreme` and
+`angleTolDeg`; the server's instructions (rule 4) and the entity reference guide say it.
+`--check-catalog` ok, 247.6 KB; `docs/tools.md` does not list the filter's fields and is unchanged.
+Test before: live
+`AssemblyLiveTests.Near_with_a_component_is_read_in_that_parts_coordinates_by_the_lists_and_by_a_query`
+failed: "face_list: 0 face(s) near the part's (40, 5, 10), not 1";
+`AssemblyLiveTests.A_result_names_the_frame_of_a_components_points`: "faces none, edges none, vertices
+none, …" where each is "assembly";
+`AssemblyLiveTests.A_point_of_the_assembly_given_with_a_component_is_told_which_frame_it_was_read_in`:
+the assembly's point with `component` matched 1 face, not 0 (the old reading).
+Tests after: the three pass, 3/3; 18 other live tests that call the changed code pass, 18/18
+(measures, mates, patterns, reference geometry, a section, fasteners, a drawing's circle). Unit tests
+562/562, one of them new; the contract tests 10/10; `check_repo` ok.
+Not tested live: `model_section`'s label in an assembly, and the circle's centre in a component turned.
+Made stricter: `near` with `component` given as an assembly point, which matched before, now matches
+nothing (or what lies there in the part), by the owner's decision above.
+Decided 2026-12-22 by the run, not the owner: `pickMm` of a listing filtered by `component` stays in
+the assembly's coordinates, labelled, because the row's normal and axis are the assembly's too and one
+listing without the filter gives the same row; a row that changed frame with the filter would be read
+wrong.
+Decided 2026-12-22 by the run, not the owner: `normal`, `parallelTo` and `extreme` with `component` stay
+in the assembly's directions, because the item and the owner's decision name points only and the
+normals the listings give are the assembly's.
+Decided 2026-12-22 by the run, not the owner: `originMm` and `box` of a component's row
+(`asm_component_list` and the results that carry it) get no label, because a component's place can only
+be the assembly's and the row is repeated per component.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 5): `near` in the turned cube's own coordinates finds its one face, `frame: "assembly"` on the list; the assembly's point with `component` finds none in `face_list` (a warning) and in `at` (`ENTITY_NOT_FOUND`), both giving the converted point to pass.
+
+### S220 - A subassembly's name as `face_list`'s component filter matches none of its children's faces, unsaid - CLOSED 2026-12-22
+
+Sorted out of the entries of 2026-12-08 ("two subassemblies of a top assembly swapped", point
+3), 2026-12-09 ("four subassemblies placed", point 3, part) and 2026-12-12 ("two new printed
+parts", point 4, part), build `20261130-090728`; S190's case (Waiting: a named subassembly in
+`asm_interference` matching its children) in another tool. `face_list
+{where:{component:"<sub>-1", extreme:"-y", surface:"plane"}}` returned `faces: [], total: 0`
+with no hint; with `"<sub>-1/<part>-1"`, or with `near`, it found the face. Met three times.
+
+Proposed: a named subassembly matches its descendants' faces, as S190's fix reads names, or a
+hint names the nested form. Local, small. Not decided.
+Met again 2026-12-12 and 12-15 (findings 2026-12-12, "a second upright placed", point 1;
+2026-12-15, "a welded tube frame", point 17), builds `20261130-090728` and `20261214-135811`:
+`total: 0` for subassemblies of 14 and 29 components; read as "nothing there", it would have
+passed a clearance.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 24), builds
+up to `20261218-122110`: `face_list` with a subassembly as `component` gave 0 faces and no hint;
+seven walls took twelve calls.
+
+Cause: a `component` in a list's filter took that component's own bodies only, and a subassembly has
+none; nothing said so.
+Fix: in `face_list`, `edge_list`, `vertex_list` and every `{where:{component, …}}` reference (the
+component in the query or beside it), a named component stands for itself and what is below it
+(`<name>/` as a prefix, as S190 reads names), `extreme` taken over all their bodies together. `near`
+stays in the named component's coordinates, so a subassembly's own. A lightweight part below is left
+out with a warning (the named component itself lightweight is refused, as before), a suppressed one
+silently, as in an unfiltered list; a named component that leaves nothing to search says so in a
+warning. A name that matches no component stays the error it was (`ENTITY_NOT_FOUND`, the names
+listed). Fixed with it: `asm_mate_add` took the component beside a `where` as the face's own, so a
+subassembly there would have read the face in the wrong frame; the component of what was found now
+comes first.
+Not covered: `{component, at}` with a subassembly still finds no face, as before (`at` is read in one
+part's coordinates); `{component, name}` of a body is still the part's own.
+Test before: live
+`AssemblyLiveTests.A_subassembly_named_as_component_lists_the_faces_of_its_parts` failed:
+"face_list {component:<sub>-1}: total 0, not 1".
+Tests after: it passes, 1/1; 18 other live tests that call the changed code pass, 18/18 (frames and
+`near`, mates of many kinds, a flexible subassembly, fasteners). Unit tests 562/562; `check_repo`
+ok. No tool description changed.
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: a name that matches no component stays an error and is
+not loosened to a warning, because an error cannot be read as "nothing there"; the warning is for a
+component that exists and gives no geometry.
+Decided 2026-12-22 by the run, not the owner: `at` with a subassembly is not widened, because the item
+and its step name the filter, and `at` has a part's coordinates as its frame.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
+decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 6): a subassembly as `component`: `extreme:"-y"` 1 face, of the right child, `surface:"cylinder"` both children's holes; an unknown name `ENTITY_NOT_FOUND` with the names.
+
+### S255 - `asm_component_list`'s `mates` leaves out mates to a subassembly's children, and `asm_mate_list` gives faces with no position - CLOSED 2026-12-22
+
+**A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-15 ("a welded
+tube frame", point 17) and 2026-12-16 ("library finishes", point 8), build `20261214-135811`.
+`mates` read 0 where four mates hold a subassembly by its parts, and 2 where 3 hold it; a check
+took the figure for an error in a document. `asm_mate_list` gives face ids with no position,
+each needing a `model_measure`.
+
+Proposed: the count takes mates that name a descendant; each entity of `asm_mate_list` carries
+its point. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: `MateCounts` counted a mate for the components its entities name, so a mate by a part inside a
+subassembly counted for the part alone; a mate entity had a point only where it was a point, an origin or
+had neither name nor id.
+Fix: `asm_component_list` and every other component row give `matesToChildren`, the mates of this assembly
+that reference a component inside it and not itself, left out when 0 (`AsmMateCounts`, by the full name's
+`/`, so `sub-1` is not matched by `sub-10/…`); `mates` as before. Each mate entity has `pickMm` (it was
+`pointMm`, only for some), in assembly mm: a face's, edge's or vertex's as the listings pick it, else
+SOLIDWORKS' mate entity point, for a plane or axis only when it lies on it. `frame: "assembly"` once in
+`asm_mate_list`, `asm_mate_add` and `asm_replace` (with mates in error). No description changed.
+Test before: `AssemblyLiveTests.A_subassembly_mated_by_its_parts_counts_those_mates_apart` (new)
+("Expected: "1+2", Actual: "1+""); `Mate_list_names_the_plane_face_edge_or_vertex_each_mate_takes`
+(extended: points, an assembly axis) ("Expected: "assembly", Actual: null").
+Tests after: both pass; the 52 live tests that make or list mates, `HardwareLiveTests`' screws and
+`TopDownLiveTests`' reshaped part among them, 52/52; unit tests 564/564; `check_repo` ok.
+Made stricter: a plane's or an axis' mate entity point is given only when it lies on the plane or line.
+Cost, on 22 cubes held by 66 mates (not the 100 asked: the build of the assembly takes longer than a call
+may): `asm_mate_list` 4.2 s and 13 279 characters before, 6.8 s and 17 073 after, under double, so no
+cheaper read was sought; `asm_component_list` 2.4 to 2.6 s both times.
+Decided 2026-12-22 by the run, not the owner: `matesToChildren` leaves out a mate that also names the
+component itself, because `mates` counts it, so the two add up to the mates that hold it.
+Decided 2026-12-22 by the run, not the owner: a mate between two parts inside one subassembly, made in the
+assembly listed, counts in its `matesToChildren`, because it names its descendants and is this assembly's.
+Decided 2026-12-22 by the run, not the owner: `pointMm` is renamed, not doubled, because one point under
+two names would cost every row and the listings say `pickMm`.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 8): a subassembly with one mate by its own plane and one by its child: `mates` 1, `matesToChildren` 1; `pickMm` on every entity of `asm_mate_list`, `frame` once. A lock mate's entities read `pickMm` [0, 0, 0], a point of neither: S300 (point 21 (a)).
+
+### S233 - A parent keeps reading a stale subassembly after the save and the forced rebuild its warning asks for - CLOSED 2026-12-22
+
+Sorted out of the entry of 2026-12-10 ("(late): a part inserted into an open subassembly",
+point 1), build `20261130-090728`, which has S169's fix (S148 (a), closed 2026-11-30: the
+warning). A part inserted by `asm_insert` into a subassembly open in its own window, saved in
+place (verified); the parent given `doc_rebuild {force:true}` (no errors, `leftDirtyOwned`
+naming the subassembly again). `asm_component_list` and `asm_interference` on the parent read
+11 children against 12, with the warning "doc_save it, then doc_rebuild {force:true} this
+assembly, and read again"; doing exactly that, twice, and once a save with no rebuild after it,
+gave the same count. Each forced rebuild left the subassembly dirty again. `view_screenshot`
+showed the new part in place: the graphics had it, the API's component tree did not.
+`asm_interference` on the new part failed `ENTITY_NOT_FOUND`, and the parent's run did not
+check it. No call reported success wrongly.
+
+Proposed by the session: when the counts still differ after the save and the rebuild, the
+warning gives a step that works, or the tool does it (the parent closed and reopened, or the
+subassembly component reloaded, `ReloadOrReplace`). Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 12), builds
+up to `20261218-122110`: `asm_interference` called a subassembly stale after a save and a forced
+rebuild; only a close and reopen cleared it.
+
+Probed 2026-12-22 in two sessions, 2023 SP3: the fault itself not reproduced, its cause not found.
+- About 20 arrangements by the API's child count: nested, two instances, a pattern, flexible, another
+  configuration, a hidden window, a read-only part or parent, opened from disk. The parent read the
+  new child after `doc_save` and one forced `doc_rebuild` in each.
+- 6 more with the server's own tools (`asm_insert`, `asm_component_list` and `asm_interference` while
+  stale, `doc_save`, `doc_rebuild {force:true}`, twice over, then a save alone): the finding's order; a
+  second instance suppressed; 11 children, 12 parts beside them and mates to the children; an
+  in-context part in the parent, which was dirty; one in the subassembly; the parent opened
+  lightweight. Each was stale and warned of at the insert, and clear after one save and forced
+  rebuild, though that left the subassembly dirty again each time, as in the finding.
+- In these runs the parent went stale only when the part inserted was already open. With a file
+  `asm_insert` opened itself, it read the new child at once, before any save (in the first session's one
+  such run, the parent's window hidden, it still went stale).
+- A suppressed instance (beside a resolved one, alone, or its parent suppressed) draws no false
+  warning: `WarnStaleSubassemblies` skips it.
+- A lightweight instance is resolved once the subassembly is open in its own window, so the two states
+  do not meet.
+- The parent saved, closed and reopened, with no rebuild: it reads the new child, the subassembly open
+  all the while. The parent's own `doc_save` alone cleared this ordinary stale state too, so the probe
+  shows that the sequence works, not that the reopen is what clears it; for the finding's state only
+  the session of 2026-12-19 shows that. `ReloadOrReplace` of the subassembly returned 16 and changed nothing.
+Not tried: the finding's own assemblies.
+Fix: the warning goes on: "If it still reads stale, doc_close {save:true} this assembly and doc_open it
+again." (`AsmMath.StaleSubassembly`, so `asm_component_list` and `asm_interference` both). No tool
+description changed.
+Test before: `AssemblyMateIntentTests.A_subassembly_reads_stale_when_its_open_document_holds_other_components`
+(extended) failed: "Assert.Contains() Failure: Sub-string not found", "Not found: "If it still reads
+stale, doc_close {save:true} thi"".
+Tests after: it passes, 1/1; live `AssemblyLiveTests.A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference` (extended with the second way, to its end) passes, 1/1; unit tests 564/564; `check_repo` ok.
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: the warning's text changed and the item moved here, not
+parked, because the item asks for a step that works, and the close and reopen cleared it on 2026-12-19
+and the sequence works live on an ordinary stale parent; what makes the forced rebuild fail stays unknown.
+Decided 2026-12-22 by the run, not the owner: the warning always names both ways, in order, because the
+rebuild leaves the subassembly dirty again, so the server cannot tell from it that the first was done.
+Decided 2026-12-22 by the run, not the owner: the tool does not close and reopen the parent itself,
+because a listing or a check must not save or close a document.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 12): a part inserted into the open subassembly: `asm_component_list` and `asm_interference` on the parent both warn, naming both ways; save and forced rebuild read 3 children, and after another insert, save, parent closed with `save:true` and opened again, 4. The state in which the first way fails did not appear, so the second way is not shown there. The warning's "the user's" for an assembly that is owned: S301 (point 21 (c)).
+
+### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - CLOSED 2026-12-22
+
+Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
+2; "a hole in a weldment part's plate widened", point 3) and 2026-12-11 ("a symmetric printed
+part", point 8; "a large assembly opened read-only to read component positions", point 6),
+build `20261130-090728`; near S152 (closed: a component inside a subassembly named, now warned
+of) and S190.
+(a) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
+(b) With `includeCoincident`, two new parts were listed touching each other but not touching
+parts inside a subassembly they rest on (a coincident mate on those faces); whether touching
+pairs across a subassembly's boundary are listed at all is not known.
+(c) done in the run of 2026-11-27, group 5, split out as S268 (Waiting).
+(d) No box of an overlap: what of one part stands through a plate took three `vba_run` calls
+(`GetBox` per component and per face, mapped by `Transform2` by hand), the interference bodies
+of `GetInterferences` not reachable late-bound.
+
+Proposed by the sessions: (b) a probe of touching across a subassembly's boundary; (d) each
+overlap's box in the result, beside the volume it already cross-checks. Local. Not decided.
+(e) done in the run of 2026-11-27, group 5, split out as S268 (Waiting). Its entry also noted
+that the same pair was listed once as an overlap and once as a 0 mm3 contact.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 5 ((a), (c) and (e);
+(b) and (d) group 8). Decided 2026-12-18 in the plan, not the owner: the fix as its step there
+says, because it is the smallest change that makes the result true or names the way (`## Run
+2026-11-27`).
+
+(b) Probed 2026-12-22, 2023 SP3: not reproduced. SOLIDWORKS lists touching pairs across a subassembly's
+boundary: a part placed on a child by its transform and by a coincident mate, the subassembly turned
+135.7147 deg, the child two levels down, a shaft in a bore of its radius, children of two subassemblies
+against each other, a subassembly made flexible. The finding's call named its two new parts, and in its
+build several names kept only the pairs among them, the rest dropped unsaid (S208, fixed since): the
+likely cause, not run on that build. The same call now gives the pair with the child in `withOthers`.
+Not tried: the finding's own assembly.
+Cause (d): the overlap body was read for its center and volume only.
+Fix (d): each overlapping pair has `box` (`min`, `max`, `size`, assembly mm), from the overlap body's
+extremes (`TightBox`), and `centerMm` is that box's center; the result has `frame: "assembly"` once when a
+pair is given (`PointFrame`, S178). `docs/solidworks-api-notes.md` says the touching pairs and the overlap
+body's frame. No tool description changed.
+Test before: (d) `AssemblyLiveTests.Interference_gives_each_overlap_s_box_in_the_assembly_s_frame` (new):
+"no box of the overlap: {"components":[...],"volumeMm3":2550,"centerMm":[105,2.5,-1.5]}". (b) the probe's
+pairs were listed on the code before.
+Tests after: that test (two cubes, box [100, -5, -10] to [110, 10, 7]; a shaft in a turned subassembly, its
+box the round's extremes; no `frame` with no pair) and, kept as a guard,
+`Interference_lists_the_touching_pairs_across_a_subassembly_s_boundary` (new); with them every live test
+that calls `asm_interference` (`AssemblyLiveTests` 17, `HardwareLiveTests` 1) 18/18; unit tests 564/564;
+`check_repo` ok. Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: a pair that only touches has no `box`, because a check with
+`includeCoincident` can list over a hundred of them and the item asks for the overlap's; its `centerMm` stays.
+Decided 2026-12-22 by the run, not the owner: (b) closed with no change to the check line, because the pairs
+are listed, and what is not checked (pairs inside a subassembly) is already said (S268).
+Decided 2026-12-22 by the run, not the owner: the item moves whole, with no new number, because (b) and (d)
+were its last points.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 4): an overlap of the block and the turned cube: 1024.879 mm³, `box` [35, 5, 15] to [50, 10, 30], as worked out. Touching pairs across a subassembly's boundary ((b)) were not run there: its own live test covers them.
+
+### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - CLOSED 2026-12-22
+
+Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 17) (build
+`20261214-135811`) and 2026-12-17 ("two bought-part placeholders", point 2) (build
+`20261217-164952`). Two components' planes with anti-aligned normals about an assembly plane:
+`FEATURE_FAILED` "SOLIDWORKS created no symmetric mate ... (it reported an unknown error (status
+0))", the hint naming only the entity forms. Two faces of one component are refused. Worked
+round by a distance mate and two coincident ones.
+
+Proposed: the other alignment tried once; the hint names alignment and the one-component case.
+Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-22, 2023 SP3 (24 mates through the server, then the API calls alone): not the alignment. With a
+reference plane as `a` or `b` (a face on the other side too), `CreateMate` returned nothing, status 0, in all
+three alignments, whichever way the planes faced, free or held, given as the feature or as its `IRefPlane`;
+`AddMate5` made none either. Planar faces, edges and origins were taken. A symmetric mate of two faces takes the
+planes when its definition is changed to them (`ModifyDefinition`). Two faces of one component SOLIDWORKS takes,
+and centres it on the plane: only this server refused them.
+Cause: SOLIDWORKS' `CreateMate` with reference planes; and the server's own check for two components.
+Fix: with a reference plane as `a` or `b` the mate is made on a planar face of each component, changed to the
+entities asked for, and solved again from where the components stood. `closest` takes the alignment they stand in;
+when that is refused or turns a component round, the other is tried once, and `verified` says so ("alignment
+aligned, the second tried (anti_aligned turned a component round)"): it happens with a plane beside a face, as
+the server's normal of a reference plane can point the other way than the mate's. An alignment given is never
+swapped: refused, the hint names it and `closest`. A symmetric mate takes two entities of one component, unless
+the plane is that component's too (`INVALID_ARGUMENT`); its hint names the entity forms and that case.
+A trap met on the way: a refused alignment (`ErrorStatus` 5), suppressed and unsuppressed, turned the component and
+flipped the alignment of the parallel mate that held it, no error given; the status is now read first, and the
+test holds it. `docs/solidworks-api-notes.md` says all of it. The description of `asm_mate_add` says "one component
+too" at `symmetric`, paid for by trimming its last sentence.
+Test before: `AssemblyLiveTests.Symmetric_mate_takes_the_planes_of_two_components_whichever_way_they_face` (new):
+"FEATURE_FAILED ... SOLIDWORKS created no symmetric mate between plane 'Right Plane' of ... (it reported an unknown
+error (status 0)) [CreateMate (VARIANT array) returned nothing; CreateMate (IDispatch array) returned nothing]";
+`Symmetric_mate_of_two_faces_of_one_component_centres_it_on_the_plane` (new): "'a' and 'b' are both in '...'; a mate
+joins two different components (or a component and the assembly's planes)".
+Tests after: both, and 16 more live tests that add mates, those of S183, S191 and S196 among them, 18/18; unit tests
+565/565 (one new: the alignment two planes stand in); `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB);
+the catalog test 1/1. Not run: the other live tests that add mates (limit mates' dimensions and lists among them).
+Not covered: a component with no planar face, whose reference planes are still refused, the reason in the message.
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: the planes are made to work through faces, where the plan had only the
+other alignment tried, because the probe showed every alignment refused, so that alone would have changed nothing.
+Decided 2026-12-22 by the run, not the owner: two entities of one component are taken, where the plan had a hint that
+they are not, because SOLIDWORKS takes them and that hint would have been false.
+Decided 2026-12-22 by the run, not the owner: the other alignment is tried only for `closest` and only on this way
+through faces, because `closest` on faces was right in every case probed and a given alignment is the caller's.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 9): the right planes of two components about the assembly's right plane, both facing the same way (partner to x −100 of 100) and facing opposite ways (−130 of 130); two faces of one component, centred from x 7 to 0. No component turned.
+
+### S243 - A cylindrical face's axis cannot be a mate entity: `type:"axis"` with `at` is refused - CLOSED 2026-12-22
+
+Sorted out of the entry of 2026-12-12 ("a printed part of 12 features with arcs", point 4),
+build `20261130-090728`. `asm_mate_add` with `{component, type:"axis", at:[...]}` on a hole's
+face: "'at' works for face, edge, vertex and sketch_point; use 'name' for axis". A reference
+axis per hole was added to the part, four calls.
+
+Proposed: `type:"axis"` with `at` on a cylinder or a cone resolves to its axis. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-22, 2023 SP3 (a hole's face beside a reference axis on it, then the API calls alone): giving the face
+in the axis' place would not do. The face takes a distance to a plane, and it is the axis' distance; but no
+coincident or parallel mate with a plane, a limit distance to its wall, and a cone no distance at all. The reference
+axis takes them all. A measure of the face is to its wall (68 where the axis reads 73). So the entity is SOLIDWORKS'
+own temporary axis: picked by a point on it, only while temporary axes are shown, through the view.
+Cause: `at` resolved faces, edges, vertices and sketch points only.
+Fix: in `asm_mate_add` and `model_measure`, `{type:"axis", at}` with or without `component` finds the cylindrical or
+conical face at the point and takes its axis (`resolved` says "axis of face F3", type `axis`). At a rim, where a flat
+face touches the point too, the round one is meant. Temporary axes are shown for the call and hidden again, which
+leaves the document unmarked. What the pick took is read back, its line and its component: with two parts on one line
+a pick in the assembly gives either, so it is then made in the part's own document, given a window for that moment
+when it has none. Limit mates of an axis go through `AddMate5`, as `CreateMate` refuses a temporary axis; symmetric,
+width, hinge, gear and rack mates are given the round face, as before. A distance mate of an axis or line and a plane,
+a reference axis too, is now checked ("line 12 mm from the plane"; it read "not checked") and keeps its side as planes
+do (S191). A face that is not round: "the face at ... is a plane, not a cylinder or a cone: it has no axis"; that and
+a point on no wall (a hole's centre) name the wall and the reference axis by name. Other tools that take an axis
+refuse `at` as before. `docs/solidworks-api-notes.md` says how the temporary axis behaves. The descriptions of
+`asm_mate_add` and `model_measure` name the form, paid for by trimming in the two.
+Test before: `AssemblyLiveTests.A_distance_mate_takes_a_hole_s_axis_by_a_point_on_its_wall` (new): "'a': 'at' works for
+face, edge, vertex and sketch_point; use 'name' for axis."
+Tests after: it and three more new ones, 4/4 (`The_axis_of_a_round_face_takes_the_mates_the_face_does_not`, a cylinder
+and a cone, limits, two components at one place, the refusals; `..._is_measured_as_a_reference_axis_on_it_is`, against
+the reference axis' own readings; `The_axis_of_one_of_two_small_holes_close_together_is_the_one_asked`); 12 more live
+tests that add mates, S254's among them, and 14 that measure, 26/26; unit tests 566/566 (one new: a line's distance
+from a plane and its side); `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB); the catalog test 1/1. Not run:
+the other live tests that add mates.
+Not covered by a test: the axis of a part inside a subassembly, and of a cut made in the assembly. `{id, type:"axis"}`
+still gives the face, as before.
+Made stricter: a distance mate of a line or an axis and a plane that ends at another distance is refused, where it
+passed unchecked.
+Decided 2026-12-22 by the run, not the owner: by a point the round face's axis is taken, never a reference axis, which
+goes by its name as before (`at` never found one); where one lies on the same line SOLIDWORKS' pick may give either,
+and they are one line. Because a point on a wall names a face without doubt, and a search for axes near a point would
+be a new way to be ambiguous.
+Decided 2026-12-22 by the run, not the owner: the temporary axis itself, not the face under another name, because the
+face gives a wrong limit distance and refuses mates the axis takes.
+Decided 2026-12-22 by the run, not the owner: a part with no window is shown for the pick rather than the other
+component hidden, because hiding marks the assembly changed, even in a measure.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 7): by a point on the wall of a hole in a part inside a subassembly turned 30°, the case that had no test: axis to the right plane 23.4641 (4·cos 30° + 40·sin 30°), axis to axis of two children 40, and a distance mate of 50 to the plane, the subassembly moved to x 46.535898 (50 − 4·cos 30°). On a top-level turned part a mate of 90, "line 90 mm from the plane".
+
+### S259 - `asm_replace` with `reattachMates` left all 12 mates in error for a part with the same holes on the same origin - CLOSED 2026-12-22
+
+Sorted out of the entry of 2026-12-16 ("a sheet-metal console", point 3), build
+`20261214-135811`. All 12 came back in error 51, a forced rebuild did not repair them; deleted
+and made again, 13 calls. A copy of the old part under a new name keeps every mate (60 of 60,
+and 9 and 90 of 90: findings 2026-12-16, "fixes to sheet-metal parts", point 6; 2026-12-18, "a
+frame's revision", point 11), so the likely cause is that the mates follow the faces' own ids,
+which a part modelled anew does not have; not probed.
+
+Proposed: a probe of re-pointing a mate to the face at the same place; else a warning before the
+replace that the mates of a part not copied from the old one will fail. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-22, 2023 SP3, a plate on two concentric mates and a coincident one: the cause is the one supposed. All
+three in error 51, the lost side reads as nothing, its component kept. Given the new part's face at the same place, both
+`ModifyDefinition` and `EditMate4` clear the error, with the mate's type and the component's place kept, after a
+forced rebuild too. A part modelled anew can share some ids with the old one; SOLIDWORKS then keeps those mates itself.
+Fix: `asm_replace` reads what each mate holds before the replacement, and takes each mate left in error to the one face of
+the new part that is of the same kind, through the same point, facing the same way and about the same axis (how far
+the face reaches is not compared). Coincident, concentric, parallel, perpendicular, tangent, distance and angle mates,
+limits included, on flat, round, conical and spherical faces. Each is read back: no error, type, alignment and value,
+no component moved; one that would move a component is suppressed. `matesRepointed` names them. The others are named in a
+warning with the reason (no such face, two of them, an edge, another mate type, suppressed), which says that only a copy
+of the old part keeps every mate. A component the replacement moved is warned of too.
+Two traps met on the way, both held by the tests: a hole cut from the other side has its axis the other way, and the
+mate's own alignment then turned the plate 180° (the alignment is swapped with it, and the result says so; a tangent mate's
+is not); and `ModifyDefinition` gave the other configurations the active one's value and suppression, seen only once
+they were activated (both are set again by name). `docs/solidworks-api-notes.md` says both. The description of
+`asm_replace` says "else taken to the face at the same place", paid for in the same text.
+Test before: `AssemblyLiveTests.Replace_by_a_part_modelled_anew_takes_its_mates_to_the_faces_at_the_same_place` (new):
+"Concentric1: 51 mate not satisfied; Concentric2: 51 mate not satisfied; Coincident1: 51 mate not satisfied".
+Tests after: it (modelled anew, drilled from the other side, and one hole of another size, whose mate alone is left and
+named), `Replace_of_all_instances_keeps_each_kind_of_mate_its_value_and_limits` (new: four instances, ten mates, two
+configurations) and the older replace test, 3/3; unit tests 567/567 (one new: the face at the same place); `check_repo`
+ok; `--check-catalog` ok (165 tools, 247.6 KB); the catalog test 1/1.
+Not covered by a test: conical and spherical faces, limits that differ by configuration, and the suppressing of a mate
+that would move a component (no case made it happen). Not taken over: mates on edges and vertices, mates of other types,
+and mates suppressed in the active configuration.
+Known gap: the warning names ten lost mates and sends to `matesInError` for the rest, where one that was suppressed
+(it would have moved a component) may not stand; read from the code, not met.
+Made stricter: a component the replacement moved is now warned of.
+Decided 2026-12-22 by the run, not the owner: a mate that would move a component is suppressed and named, because what
+it lost cannot be given back to it, and left active it would hold the component in the wrong place.
+Decided 2026-12-22 by the run, not the owner: a mate SOLIDWORKS kept without an error is left alone, also when its face
+stands elsewhere in the new part, because a changed copy relies on that.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 13): a plate on two concentric mates and one coincident replaced by one drawn anew (another sketch plane, holes cut from the other side): `matesRepointed` all three, alignment swapped on two and said so, no error, place kept, after a forced rebuild too. That one replaced again by one with one hole Ø10: only that hole's mate named as lost, the other two re-pointed, place kept.
+
+### S244 - `asm_structure {kind:"form"}` fails its check and leaves the parts in an unsaved virtual subassembly - CLOSED 2026-12-22
+
+Sorted out of the entry of 2026-12-13 (4), point 4, build `20261130-090728`. `form` of four
+top-level parts with mates among them and to a fifth, with `saveTo`: `VERIFY_FAILED: Not in the
+subassembly afterwards: <the four>`, while the assembly then held a virtual subassembly with the
+four as its children, and no file at `saveTo`. Nothing was rolled back. `asm_structure
+{kind:"dissolve"}` put them back under new instance numbers, mates kept. The check likely looks
+the parts up by the names the form renumbers.
+
+Proposed: the check follows the components, not their names; a form that fails is dissolved, or
+its leftover named. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 10), builds
+up to `20261218-122110`: `asm_structure` form with several instances of one part,
+`VERIFY_FAILED` though right; the instances had been renumbered.
+
+Probed 2026-12-22, 2023 SP3, five instances of one part, four of them formed: SOLIDWORKS makes each component moved anew,
+so neither its name nor its persistent id follows it. The id resolves to nothing (status 1), `GetID` is -1 and the
+pointer is dead; instances 2 to 5 stood in the subassembly as 1 to 4, so only the fifth was missed, and with other
+numbers the check passed while `moved` gave each part another one's name. A virtual part is renamed by each move
+(`X^asm` to `Copy of X^sub`), which failed the check of the quantities, by file name, as well. The file, the
+configuration, the place, fixed, suppression and the mates stay, dissolved again too.
+Fix: the components are found by file, place and configuration, each taken once, and a virtual one by its name before
+the `^`; `moved` gives the names they have now, in the order asked for, and `checks` lists old → new. One that stands
+elsewhere is warned of. The quantities take a renamed virtual part for the part it was. A form that fails after
+the subassembly is made is dissolved (deleted when nothing went into it) and read back: places, fixed states,
+suppression and mates as they were, or what is not, with the names SOLIDWORKS gave anew. A subassembly that stays is
+named with what is in it; a file written before the failure is named and left. A `saveTo` that exists, refused
+before only after the components had moved, is refused first. `dissolve` had the same slips, fixed with it: `moved` gave the
+names from inside the subassembly, nothing checked that the components arrived, and whether it was gone was
+judged by its name.
+Test before (`AssemblyStructureLiveTests`, all new): `Instances_renumbered_inside_the_new_subassembly_are_found_in_it`,
+"Not in the subassembly afterwards: st_chain-5"; `A_form_that_cannot_be_saved_is_dissolved_and_leaves_the_assembly_as_it_was`
+and `A_saveTo_that_exists_is_refused_before_anything_changes`, the virtual subassembly left in the assembly;
+`Virtual_parts_SOLIDWORKS_renames_are_followed_in_and_out_of_a_subassembly`, "Not in the subassembly afterwards" of both.
+Tests after: the class, 6/6 with the two older ones; unit tests 569/569 (two new: the match, the quantities);
+`check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB, no description changed).
+Not covered by a test: a failure after the file was written (a probe dissolved a saved subassembly by the same calls,
+its file staying), a subassembly that cannot be dissolved, SOLIDWORKS refusing the move, and components a move shifts.
+Known gap: a `dissolve` that fails its check is not rolled back.
+Made stricter: `dissolve` fails when a component is not at the top level afterwards.
+Decided 2026-12-22 by the run, not the owner: by file, place and configuration, not by the persistent ids the plan named,
+because those end with the move; two instances on the same place are not told apart, and need not be.
+Decided 2026-12-22 by the run, not the owner: a file written before the failure is left and named, not deleted, because
+the call does not delete files.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 14): instances 2 to 5 of one part formed with `saveTo`, a mate among them and one to instance 1: old → new names listed, quantities 5, file written, the outer mate kept; dissolved: the four at their places under new names, both mates there, none in error. What `saveTo` seems to write besides, and the names in `moved`: S298 (points 18 and 21 (b)).
+
+### S294 - A part inside an imported subassembly: no way to put another in its place, and lost for good once suppressed - CLOSED 2026-12-22
+
+Split out of S186, its (a) and (b) (entry of 2026-12-01, points 1 and 5, build `20261130-090728`). (a) `asm_replace` refused a
+part inside a STEP import's subassembly; the way round was the part suppressed and the new one inserted at its `originMm` and
+its rotation, worked out by hand as an axis and an angle. (b) The suppressed part asked back: `VERIFY_FAILED ... SetSuppression2 returned 2`.
+
+Probed 2026-12-22, 2023 SP3: the import's components are not virtual (`IsVirtual` false). Their documents are in memory only,
+their paths beside the STEP with no file there. Suppressing the last instance of such a part drops its document, and
+nothing brings it back: `SetSuppression2` returns 2, which is "change ok", `EditUnsuppress2` true, and it stays suppressed, also
+after a save with references (which writes the other parts, not this one) and a reopen. With another instance unsuppressed
+it resolves. A truly virtual part, at the top or inside a virtual subassembly, saved and reopened too, keeps a file in
+SOLIDWORKS' temp folder and resolved each time. `Transform2` of a nested component is its place in the top assembly; a suppressed one's
+follows its subassembly when that moves.
+Fix: (a) `asm_insert {like: <component>}` takes that component's origin and orientation in the assembly, nested or suppressed too,
+read back as any insert, and `verified` names it; with `originMm` or `rotation` it is refused. `asm_replace`'s refusal of a nested
+component names this way. (b) `asm_component_set` refuses with `IO_ERROR`, naming the file that is not on disk, and the suppress
+itself, which cannot be taken back, now warns so. The description of `asm_insert` changed, paid for in itself; `docs/tools.md` updated.
+Test before (`AssemblyLiveTests`, all new, `like` declared but not read):
+`Insert_like_a_suppressed_part_inside_an_imported_subassembly_takes_its_place_in_the_assembly` (the subassembly turned 40° and moved),
+"got [0, 0, 0], expected [29.272, 55.350, 22.343]"; `Insert_like_with_a_place_of_its_own_or_no_such_component_is_refused`, "No exception was
+thrown"; `A_step_part_with_no_file_is_said_to_be_lost_when_suppressed_and_when_asked_back`, "Not found: \"not on disk\"".
+`A_virtual_part_suppressed_resolves_again` passed before, and is kept for what the probe found.
+Tests after: the four, 4/4, the first three again on the final build, 3/3; ten older ones of insert, component set, replace and
+form, 10/10; unit tests 569/569; the contract tests 10/10; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB).
+Not covered by a test: `like` with a STEP as `path`, `resolved:true` on a lost part, the new hint of `asm_replace`.
+Known gaps: the new part stands at the top level, not in the subassembly, and takes no mates and no fixed state from the old one.
+Suppressing an import's whole subassembly made SOLIDWORKS ask "Save Modified Documents" in a modal dialog (met once, by the raw call in a
+probe; not handled).
+Seen on the way, bearing on S5: on a system with a decimal comma, a STEP whose file holds the right numbers came in with
+its placements cut to whole numbers (6.999999999999999 read as 6) and its turns lost, so the decimal comma is the likely cause; not probed further.
+The tests' STEP is therefore not turned in its source.
+Decided 2026-12-22 by the run, not the owner: `like` with `originMm` or `rotation` is refused, not combined, because an offset could be meant
+in either frame.
+Decided 2026-12-22 by the run, not the owner: suppressing a part with no file is warned of, not refused, because it is the way to replace one.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 15): a STEP import's subassembly moved and turned 30°, a part in it suppressed: the warning that it is lost, naming `like`; `asm_insert {like}` at [20.490381, 31.830127, 30], as worked out, with its turn; unsuppress refused `IO_ERROR` naming the file; `like` with `originMm` refused; `asm_replace` of a nested component refused, its hint naming this way, the case that had no test.
+
+### S292 - `sheetmetal_bend`'s check line gives the sheet's thickness as the reach of a strip that rises less, and reads its window as ± 5 mm - CLOSED 2026-12-22
+
+**A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
+third round, build `20261221-102904`), point 3. `sheetmetal_bend` on a 50 x 30 x 2 plate (radius 1,
+K 0.5), 90°, its line 0.26 mm from an edge, the larger side staying: `ok`, check "the bent side
+reaches 2 mm off the face (expected 0.26 mm x sin 90° = 0.26 mm, within 5 mm for the bend radius
+and thickness)". Nothing on the moving side stands 2 mm above the face after the bend: the box top
+is 1.118407 mm, the leg's vertices read y 1 and 1.118407. The 2 mm is the sheet's thickness below
+the face: `BendIntent` takes the larger of the new faces' span above and below the face's plane at
+the line (`max(hi, −lo)`), and the bend region's faces run down to the sheet's other side, so any
+bend whose strip rises less than the thickness reports the thickness as its reach. And "within
+5 mm" reads as ± 5 mm about the expected figure, while the window is [expected − 5, the moving
+side's length + 5]: at 45° on a 10 mm strip [2.07, 15], up to 7.9 mm above the expected. The
+result is right; the line says more than it held. Reported `ok`. Bears on S291 and S247 (closed
+2026-12-21).
+Of S291's and S247's kind (`SheetMetalService.Bend.cs`). Local, small.
+Decided 2026-12-21 by the run, not the owner: taken into group 8 (group 7 is done), as a small point of S291's kind found by group 7's third check; the reach measured on the moving side only, above the face (the new faces' span on the side the bend lifts), and the line naming the window as it is ("between a and b mm"), because a check line that names a reach the strip does not have, and a window it does not hold, says more than the check held. Test: the entry's 0.26 mm strip on the 50 x 30 x 2 plate (fails now: "reaches 2 mm"), and the 45° case still names 7.13 mm.
+Cause: as above; the upper face figure was right, `max(hi, −lo)` counted the sheet's thickness under the face.
+Fix (`SheetMetalService.Bend.cs`, `BendIntent`): the reach is `max(hi, −lo − t, 0)` of the new faces about the face's plane, and the check line reads "between a and b mm for the bend radius and thickness", a = max(expected − (r + 2t), 0), b = the moving side's length + r + 2t, the window compared.
+Test before: `BodySheetMetalLiveTests.A_bend_s_check_line_measures_the_reach_above_the_face_and_names_its_window` failed: "the line reads: the bent side reaches 2 mm off the face (expected 0,26 mm x sin 90° = 0,26 mm, within 5 mm for the bend radius and thickness)".
+Tests after: that test (the 0.26 mm strip, the 45° strip at 7.13 mm between 2.07 and 15, and the 0.26 mm strip bent with `flip`) and the other live tests that call `sheetmetal_bend` (S270's two and S291's among them), 11/11 live; unit tests 569/569; `--check-catalog` ok; `check_repo` ok.
+Decided 2026-12-22 by the run, not the owner: a bend that lifts to the sheet's other side is measured off that side's face (`−lo − t`), not off the picked one, because from the picked face the thickness would count as reach again. S291's test now names the window as the line does.
+Made stricter: none; the window's ends are as before, but a strip rising less than the thickness is now held to its own reach, not the thickness.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
+
+Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 16): a strip of 0.26 mm: "reaches 1.118407 mm off the face (expected ... 0.26 mm, between 0 and 5.26 mm ...)", the box's top 1.118407 above the face; 45° at 10 mm: 7.13192, "between 2.071068 and 15 mm".
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,
