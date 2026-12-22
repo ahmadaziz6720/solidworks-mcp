@@ -658,6 +658,19 @@ public class AssemblyMateIntentTests
     }
 
     [Fact]
+    public void A_pending_rebuild_names_what_waits_and_the_rebuild_that_clears_it()
+    {
+        // S180: nothing else waits; components wait with it; a base part outside the assembly waits, which its rebuild does not reach.
+        Assert.Equal("the model needs a rebuild (doc_rebuild)", AsmMath.WaitsForRebuild("the model", [], []));
+        Assert.Equal("the model needs a rebuild (doc_rebuild); waiting with it: a.SLDPRT, b.SLDPRT",
+            AsmMath.WaitsForRebuild("the model", ["a.SLDPRT", "b.SLDPRT"], []));
+        string one = AsmMath.WaitsForRebuild("the model", ["b.SLDPRT"], ["base.SLDPRT"]);
+        Assert.Contains("base.SLDPRT, referenced by it but no component of it, waits for one", one, StringComparison.Ordinal);
+        Assert.Contains("doc_rebuild {doc:\"base.SLDPRT\"} first, then this one", one, StringComparison.Ordinal);
+        Assert.Contains("wait for one. doc_rebuild {doc:\"x\"} and the others first", AsmMath.WaitsForRebuild("the model", [], ["x", "y"]), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_listing_before_a_rebuild_says_constrained_may_be_that_of_before()
     {
         // S219 (b): asm_component_list right after an open that needs a rebuild read "fully" for components whose mates

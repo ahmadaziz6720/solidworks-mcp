@@ -357,6 +357,16 @@ internal static class AsmMath
         $"(a part changed since, its mates not solved). Ask the user to rebuild '{asm}' (Ctrl+Q), or doc_rebuild {{force:true}} it if it is this server's, and check again.";
 
     /// <summary>
+    /// S180: what model_review and doc_rebuild say of a document that waits for a rebuild, naming the components that wait too
+    /// and, apart, the referenced documents that are no component of it, with the rebuild that clears each.
+    /// </summary>
+    public static string WaitsForRebuild(string what, IReadOnlyList<string> components, IReadOnlyList<string> outside) =>
+        outside.Count > 0
+            ? $"{what} needs a rebuild that its own doc_rebuild may not give: {Few(outside)}, referenced by it but no component of it, " +
+              $"wait{(outside.Count == 1 ? "s" : "")} for one. doc_rebuild {{doc:\"{outside[0]}\"}}{(outside.Count > 1 ? " and the others" : "")} first, then this one"
+            : $"{what} needs a rebuild (doc_rebuild)" + (components.Count > 0 ? $"; waiting with it: {Few(components)}" : "");
+
+    /// <summary>
     /// S219 (b): asm_component_list's warning while <paramref name="pending"/> wait for a rebuild: each component's
     /// constrained status (and its mates' count) is SOLIDWORKS' of before it, e.g. "fully" for a component whose mates lost
     /// their other side when a subassembly changed on disk.

@@ -213,7 +213,7 @@ public sealed class FeatureError
 public sealed class RebuildResult : ToolResult
 {
     public bool? Forced { get; init; }
-    /// <summary>What EditRebuild3 / ForceRebuild3 returned.</summary>
+    /// <summary>What EditRebuild3 / ForceRebuild3 returned, of both passes when an assembly took a second (S180).</summary>
     public bool Rebuilt { get; init; }
     public required IReadOnlyList<FeatureError> Errors { get; init; }
     public double DurationS { get; init; }
@@ -1451,7 +1451,15 @@ public sealed partial class FeatureManagementService(SwSession session)
             var before = AssemblyService.ReadStateOrNull(ctx, d);
             var sw = Stopwatch.StartNew();
             bool ok = force ? d.ForceRebuild3(false) : d.EditRebuild3();
+            // S180: one pass can take a part derived from another before its base's change reaches it: the derived part, and the
+            // assembly with it, wait again. One plain pass more brought every chain tried up to date.
+            if (d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY && AssemblyService.Pending(d)) ok &= d.EditRebuild3();
             sw.Stop();
+            if (d.GetType() != (int)swDocumentTypes_e.swDocDRAWING && AssemblyService.Pending(d))
+            {
+                var (waiting, outside) = AssemblyService.WaitingFor(ctx, d);
+                ctx.Warn($"After the rebuild {AsmMath.WaitsForRebuild($"'{ctx.Title(d)}' still", waiting, outside)}.");
+            }
             var after = before is null ? null : AssemblyService.ReadStateOrNull(ctx, d, before);
             var (changes, changesMore) = before is null || after is null ? (null, null) : AssemblyService.TellChanges(ctx, before, after, "rebuild", []);
             ctx.NoUndoStep(change: false);

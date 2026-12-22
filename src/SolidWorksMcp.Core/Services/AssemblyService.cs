@@ -2023,11 +2023,11 @@ public sealed partial class AssemblyService(SwSession session)
     /// <summary>
     /// S209: the documents waiting for a rebuild (IModelDocExtension.NeedsRebuild2), the assembly first, then the
     /// components' own documents at every level, each once: a part changed through its own document leaves the assembly's
-    /// mates unsolved, and SOLIDWORKS then checks the components where they were.
+    /// mates unsolved, and SOLIDWORKS then checks the components where they were. S180: a subassembly solved as flexible is
+    /// left out: its own document reads waiting after every rebuild of its parent, and after a save.
     /// </summary>
-    private static List<string> PendingRebuilds(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm)
+    internal static List<string> PendingRebuilds(SwContext ctx, IModelDoc2 d, IAssemblyDoc asm)
     {
-        static bool Pending(IModelDoc2 m) => Safe(() => m.Extension.NeedsRebuild2, 0) != (int)swModelRebuildStatus_e.swModelRebuildStatus_FullyRebuilt;
         var pending = new List<string>();
         if (Pending(d)) pending.Add(ctx.Title(d));
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -2035,9 +2035,33 @@ public sealed partial class AssemblyService(SwSession session)
         {
             if (Safe(() => (object?)c.GetModelDoc2() as IModelDoc2, null) is not IModelDoc2 m) continue; // lightweight or suppressed
             string title = ctx.Title(m);
-            if (seen.Add(title) && Pending(m)) pending.Add(title);
+            if (seen.Add(title) && Pending(m) && !(IsSubassembly(c) && IsFlexible(c))) pending.Add(title);
         }
         return pending;
+    }
+
+    /// <summary>SOLIDWORKS' own flag on a document: a rebuild waits.</summary>
+    internal static bool Pending(IModelDoc2 m) =>
+        Safe(() => m.Extension.NeedsRebuild2, 0) != (int)swModelRebuildStatus_e.swModelRebuildStatus_FullyRebuilt;
+
+    /// <summary>
+    /// S180: what a document reading NeedsRebuild2 waits for: the components' documents that wait too, and the open documents
+    /// it references that wait and are no component of it (the base of a derived part), which its own rebuild may not reach.
+    /// </summary>
+    internal static (List<string> Components, List<string> Outside) WaitingFor(SwContext ctx, IModelDoc2 d)
+    {
+        List<string> inside = [], comps = [];
+        if (d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY && d is IAssemblyDoc asm)
+        {
+            inside = [.. PendingRebuilds(ctx, d, asm).Where(t => !Eq(t, ctx.Title(d)))];
+            comps = [.. asm.Components(false).Select(CompPath)];
+        }
+        var refs = Safe(() => d.DependencyPairs(traverse: true), []);
+        var outside = ctx.App.Documents()
+            .Where(o => !ReferenceEquals(o, d) && Pending(o))
+            .Where(o => Safe(() => o.GetPathName(), "") is { Length: > 0 } p && refs.Any(r => Eq(r, p)) && !comps.Any(c => Eq(c, p)))
+            .Select(ctx.Title).ToList();
+        return (inside, outside);
     }
 
     /// <summary>

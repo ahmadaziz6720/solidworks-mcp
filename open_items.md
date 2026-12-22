@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1569,8 +1569,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 8: full live tests and release (build: `20261222-182557`, tag build-20261222-182557 at 0a273a5, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261222-182557`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 18 items of the group in Waiting name the build; published from a detached worktree, as `findings.md` holds other sessions' entries; release subagent Sonnet, 92k tokens, 1.5 min, 12 calls): live tests on 8b23018 started 2026-12-22 15:39 by `run-1127\group8-launch.ps1` through `Win32_Process.Create` (by `powershell.exe`: under `pwsh` the runner reads its free memory as -1 and its guard is off, so a first start was stopped after 2 min), pid 1744, 3.1 GB free before, the 25 classes of group 7's list with the ones group 8 changed first (Assembly, AssemblyStructure, Reference, BodySheetMetal, Hardware, TopDown), output `group8.out.txt` with an `EXIT` line, build `group8.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP8-1127 START`; watched by the plugin's `watch.py` (ended twice by Claude Code for low memory and started again); **Live tests done on 8b23018**, `EXIT 0` 2026-12-22 18:17, 2 h 37 min: Assembly 120/121 (a guard stop, then one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone and passed), AssemblyStructure 6/6, Reference 57/57, BodySheetMetal 63/63, Hardware 3/3, TopDown 5/5, SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's material library, as before), Drawing 72/72, Export 2/22 (the AP242 import hung, the rest queued behind it, as in group 7's third round, so not the group's; S296; rerun alone 21/22, the AP242 test then alone 1/1), M0 32/33 (its 36-document test past the guard's 4.5 GB, as before; alone with a limit of 14 GB 1/1), Recognition 1/1, Configuration 13/13, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns by `run-1127\group8-rerun.ps1`
 - [x] Group 8: scenario test, on build `20261222-182557` (session id: 5e4259af-8625-4f1a-93c6-2571458f421e; launcher `run-1127\check8.ps1` (`-Resume` to resume), output `check8.out.txt`, pid in `check8.pid`; 3.2 GB free, SOLIDWORKS pid 20040 started from its exe, check started 18:27, pid 19476, `EXIT 0` 18:35, about 8 min, 211 calls, 7 errors (all refusals tested), entry b0c9881; all 18 held, closed; S297 to S301 new, into group 9; group 8 done), its entry committed and sorted; then the owner moves to a new session (their word, 2026-12-22)
 - Added 2026-12-22 by the sort of group 8's check: the 18 items held on build `20261222-182557`, so group 8 is done. Five new items go into group 9 (decided by the run, not the owner): S297 (`doc_open` of a STEP cuts decimals off, reported `ok`) as its first step, because it gives wrong sizes with no word and `OpenService.cs` is that group's file; S298 (`asm_structure` form writing a part's unsaved changes, `moved`'s names), S299 (`model_measure`'s face on a tie), S300 (`asm_mate_list`'s error count and a lock mate's point) and S301 (a warning's "the user's") at its end, before its live tests, because they are small and a build is made anyway. The owner moves to a new session here (their word, 2026-12-22); the next step is S297 Handed over with nothing running: no runner, no subagent; SOLIDWORKS open, last used by the scenario test, so restarted before S297's probe. `sw2023` pushed with this commit; only the two entries of other sessions in `findings.md` stay uncommitted, for the owner's yes. The stash `run-1127-S233` is no longer needed (S233 is in 6022abc), left for the owner to drop. Sort subagent 143k tokens, 1.9 min, 16 calls.
-- [x] S297: committed (the older STEP translator, which doc_open forced by turning 3D Interconnect off, stops reading a number at its decimal point; a part's STEP now goes through 3D Interconnect, unlinked, and reads exactly; one with an assembly structure or another schema keeps the older one and warns, as 3D Interconnect puts every component at the origin; S5's shelled tray is a solid now, S5 stays Open for assembly STEPs and AP242; the comma as the cause inferred, no system with a point tried; AP242's test left to the group's run; S187's step reads the places of an assembly STEP put in by asm_insert, lost in a raw call; no tool description changed; default model, 304k tokens, 21.5 min, 66 calls)
-- [ ] S180: probed
+- [x] S297: committed (the older STEP translator, which doc_open forced by turning 3D Interconnect off, stops reading a number at its decimal point; a part's STEP now goes through 3D Interconnect, unlinked, and reads exactly; one with an assembly structure or another schema keeps the older one and warns, as 3D Interconnect puts every component at the origin; S5's shelled tray is a solid now, S5 stays Open for assembly STEPs and AP242; the comma as the cause inferred, no system with a point tried; AP242's test left to the group's run; S187's step reads the places of an assembly STEP put in by asm_insert, lost in a raw call; no tool description changed; default model, 304k tokens, 21.5 min, 66 calls; f21bba8)
+- [x] S180: probed (reproduced: the flag is NeedsRebuild2 and true, set by a part derived from another, which one forced rebuild leaves waiting, a chain's last part with its old volume; doc_rebuild of an assembly still waiting makes one plain pass more, and it and model_review name what waits, a base outside the assembly apart; asm_interference no longer rebuilds for a flexible subassembly's own flag; that the sessions' assemblies held derived parts is inferred; no tool description changed; default model, 247k tokens, 34.5 min, 56 calls)
 - [ ] S179 (b) and (d): committed
 - [ ] S179 (a), (c) and (f): committed
 - [ ] S215: committed
@@ -3753,33 +3753,6 @@ decided.
 `model_review` of a sheet-metal part says whether its flat pattern builds, or that it did not
 look. Local. Not decided.
 
-### S180 - `model_review` reads `needs_rebuild` right after a forced rebuild that returned no errors - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-11-29 ("two leftovers of a mirrored end tab", point 2),
-build `20261127-085502`, and 2026-12-02 ("a printed part edited", point 2), build `20261130-090728`. `model_review`
-on an assembly called right after `doc_rebuild {force:true}` that returned `errors: []`,
-`rebuilt: true`, no call between, warned `needs_rebuild` ("the model needs a rebuild"); met
-twice in one session, once after a second plain rebuild too, which left a part dirty
-(`leftDirtyOwned`). The save that followed went through and the file reads clean. Either the
-flag reads a part's dirty state, or the load warning's "needs a rebuild", as the assembly's, or
-the rebuild does not clear it; a session may loop on rebuilds chasing it.
-
-Proposed: a probe of what the flag reads; then cleared by a forced rebuild, or the warning
-naming what needs the rebuild. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, a probe first (`## Run 2026-11-27`).
-Met again 2026-12-08 to 12-12, eight times (findings 2026-12-08, "a printed drum's hub
-rebuilt", point 3; "printed parts edited across a two-stand assembly", point 1; 2026-12-09, "an
-owner-made part edited", point 2; 2026-12-10, "a subassembly raised", point 4; "a broken
-rebuild warning traced", point 5; "(evening): a printed part widened", point 3; 2026-12-11, "a
-subassembly inserted into a large assembly", point 1; 2026-12-12, "a split clamp bracket
-redrawn", point 4), build `20261130-090728`. A lead, three times: a plain `doc_rebuild` (0.2 to
-0.8 s) after the forced one cleared the flag, where a second `model_review` alone did not; the
-forced rebuild had left documents dirty (`leftDirty*`), and an inserted subassembly that reads
-"needs a rebuild" when opened alone may be the source.
-Met again 2026-12-12 and 12-15 (findings 2026-12-12, "a configuration of a profile part", point
-5; 2026-12-15, "a welded tube frame", point 4), builds `20261130-090728` and `20261214-135811`:
-on a top assembly the flag stayed after two `doc_rebuild` and only a save cleared it.
-
 ### S182 - No tool moves a feature in the tree - OPEN 2026-12-05
 
 Sorted out of the entry of 2026-11-29 ("two leftovers of a mirrored end tab", point 1), build
@@ -5337,4 +5310,76 @@ Decided 2026-12-22 by the run, not the owner: another schema (AP242) keeps the o
 import can hang and was not tried through 3D Interconnect.
 Decided 2026-12-22 by the run, not the owner: the warning is given on every such import where the separator is not a point, whole
 numbers or not, because the file's numbers are not compared with what came in.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S180 - `model_review` reads `needs_rebuild` right after a forced rebuild that returned no errors - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-11-29 ("two leftovers of a mirrored end tab", point 2),
+build `20261127-085502`, and 2026-12-02 ("a printed part edited", point 2), build `20261130-090728`. `model_review`
+on an assembly called right after `doc_rebuild {force:true}` that returned `errors: []`,
+`rebuilt: true`, no call between, warned `needs_rebuild` ("the model needs a rebuild"); met
+twice in one session, once after a second plain rebuild too, which left a part dirty
+(`leftDirtyOwned`). The save that followed went through and the file reads clean. Either the
+flag reads a part's dirty state, or the load warning's "needs a rebuild", as the assembly's, or
+the rebuild does not clear it; a session may loop on rebuilds chasing it.
+
+Proposed: a probe of what the flag reads; then cleared by a forced rebuild, or the warning
+naming what needs the rebuild. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, a probe first (`## Run 2026-11-27`).
+Met again 2026-12-08 to 12-12, eight times (findings 2026-12-08, "a printed drum's hub
+rebuilt", point 3; "printed parts edited across a two-stand assembly", point 1; 2026-12-09, "an
+owner-made part edited", point 2; 2026-12-10, "a subassembly raised", point 4; "a broken
+rebuild warning traced", point 5; "(evening): a printed part widened", point 3; 2026-12-11, "a
+subassembly inserted into a large assembly", point 1; 2026-12-12, "a split clamp bracket
+redrawn", point 4), build `20261130-090728`. A lead, three times: a plain `doc_rebuild` (0.2 to
+0.8 s) after the forced one cleared the flag, where a second `model_review` alone did not; the
+forced rebuild had left documents dirty (`leftDirty*`), and an inserted subassembly that reads
+"needs a rebuild" when opened alone may be the source.
+Met again 2026-12-12 and 12-15 (findings 2026-12-12, "a configuration of a profile part", point
+5; 2026-12-15, "a welded tube frame", point 4), builds `20261130-090728` and `20261214-135811`:
+on a top assembly the flag stayed after two `doc_rebuild` and only a save cleared it.
+
+Probed 2026-12-22, 2023 SP3. Observed: the flag is `IModelDocExtension.NeedsRebuild2` of the reviewed document alone. It is not
+the dirty state (a forced rebuild marks every document unsaved with every flag at 0) nor the load warning (which one forced
+rebuild cleared, nested too), and the server's own reads after the rebuild do not set it. One forced rebuild left it at 0 for: a
+part edited in its own document, a nested subassembly, several configurations of a part or a subassembly, in-context parts (chained,
+in reverse order, across levels), assembly equations, an over-defined mate, an assembly cut, lightweight and read-only opens,
+files saved and reopened, a document not active. What sets it is a **part derived from another** (inserted or mirrored,
+`part_derive`):
+- Base and derived part both components, in either order: `ForceRebuild3` returns true with no error and leaves the derived part, and
+  every assembly above it, at 1; a second forced one leaves them so again, one `EditRebuild3` clears them, as in the lead. A save
+  clears the parts' flags, not the assemblies'. The flag is true: in a chain of three, listed worst first, the last part
+  still had its old volume after the forced rebuild (12 000, 12 000, 8 000 mm³) and the right one after the plain one. A plain rebuild
+  after an edit of the base falls one pass short the same way.
+- A changed base that is open, waiting for its own rebuild, and no component of the assembly: a plain rebuild of the assembly
+  never clears it, nor, two derivations away, does a forced one; the base's own rebuild and then the assembly's does, and saving the
+  base with a forced rebuild after it (the case "only a save cleared it").
+Inferred, not proven: that the sessions' assemblies held such parts; their files were not opened.
+Beside it: a flexible subassembly with a mate reads 1 on its own document after every rebuild of its parent, which reads 0;
+`asm_interference` (S209) took that for a rebuild to do, forced, at every call, and warned that it still waits.
+Fix: `doc_rebuild` of an assembly that still reads the flag after its pass makes one plain pass more; one was enough for a chain of
+five. If a part or an assembly still waits then, `doc_rebuild` warns, and `model_review`'s `needs_rebuild` says the same: the
+components that wait with it, and apart from them the referenced documents that wait and are no component, with "doc_rebuild
+{doc:"<base>"} first, then this one". Nothing is saved, and a model that waits is told of as before. A flexible
+subassembly's own document no longer counts as waiting (`AssemblyService.PendingRebuilds`). The wording in
+`AsmMath.WaitsForRebuild`; `docs/solidworks-api-notes.md` says what the flag reads. No tool description changed.
+Tests before (live, new): `TopDownLiveTests.A_rebuild_brings_parts_derived_from_another_up_to_date_and_leaves_nothing_waiting`: "base
+rebuilt True, doc_rebuild force True: rebuilt True, 0 error(s), needs_rebuild [the model needs a rebuild (doc_rebuild)]", the same
+in 3 of its 4 cases; `TopDownLiveTests.A_base_part_waiting_outside_the_assembly_is_named_by_the_rebuild_and_the_review`: "needs_rebuild
+names no '<base>.sldprt': the model needs a rebuild (doc_rebuild)"; `AssemblyLiveTests.Interference_with_a_flexible_subassembly_does_not_rebuild_what_no_rebuild_clears`:
+"rebuilt first (forced), as <sub>.SLDASM waited for a rebuild ... Still waiting for a rebuild after it".
+Tests after: those three and the live tests that call `doc_rebuild`, `model_review` or `asm_interference`'s rebuild (`TopDownLiveTests` 6,
+`AssemblyLiveTests` 23, `FeatureManagementLiveTests` 5, one each in `ReferenceLiveTests`, `PartFeatureLiveTests`, `DrawingLiveTests`,
+`ExportLiveTests`, `SketchEditLiveTests`) 39/39; unit tests 572/572 (one new); `check_repo` ok. Not run: `--check-catalog` and the
+catalog test (no description changed).
+Made stricter: `doc_rebuild`'s `rebuilt` is true only when both passes returned true.
+Known gaps: the first pass's flag did not come up in every single run (one case of the first test passed once before the fix), so
+that test tries four. The stale volume of the chain was read by the probe; the live test's volumes read right before the fix too.
+Decided 2026-12-22 by the run, not the owner: a second, plain pass rather than a second forced one, because the forced one leaves
+the flag again and the plain one takes only what waits; one, not a loop, because one was enough in every arrangement tried and what
+is left then waits for another document's rebuild.
+Decided 2026-12-22 by the run, not the owner: a base that is no component is named, not rebuilt, because it is another
+document, which the call did not name and may be the user's.
+Decided 2026-12-22 by the run, not the owner: the flexible subassembly's false wait is fixed here, because the new warning reads
+the same list and would have named it.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

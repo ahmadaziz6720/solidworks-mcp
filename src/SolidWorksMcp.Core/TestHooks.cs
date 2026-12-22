@@ -114,9 +114,10 @@ internal static class TestHooks
     /// Sets a length dimension (mm) and rebuilds, without dimension_set's checks: a broken model on purpose. Returns
     /// SetSystemValue3's status (swSetValueReturnStatus_e) and the value read back (mm). With <paramref name="asUser"/>
     /// the call is bound as an unrecorded read (S81), so the server keeps no record of it: a change by the user, as the
-    /// next write's "modified outside this server" check sees it (S57).
+    /// next write's "modified outside this server" check sees it (S57). <paramref name="rebuild"/> false leaves the part
+    /// waiting for its rebuild (S180).
     /// </summary>
-    public static Task<(int Status, double Mm)> SetDimensionRawAsync(SwSession s, string doc, string name, double mm, bool asUser = false) =>
+    public static Task<(int Status, double Mm)> SetDimensionRawAsync(SwSession s, string doc, string name, double mm, bool asUser = false, bool rebuild = true) =>
         s.RunAsync("test_set_dimension_raw", ctx =>
         {
             var dim = (object?)ctx.Doc.Parameter(name) as SolidWorks.Interop.sldworks.IDimension
@@ -125,7 +126,7 @@ internal static class TestHooks
             using (var prefs = ctx.SystemPrefs())
             {
                 prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
-                ctx.Doc.EditRebuild3();
+                if (rebuild) ctx.Doc.EditRebuild3();
             }
             return (status, dim.SystemValue * 1000);
         }, asUser ? RunOptions.Read(doc) with { Unrecorded = true } : RunOptions.Write(doc));

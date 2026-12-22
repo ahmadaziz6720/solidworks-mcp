@@ -95,9 +95,11 @@ public sealed class ReviewService(SwSession session)
             }
             checkedList.Add($"{features} feature(s), {sketches} sketch(es)");
 
-            int needs = Safe(() => d.Extension.NeedsRebuild2, 0);
-            if (needs != (int)swModelRebuildStatus_e.swModelRebuildStatus_FullyRebuilt)
-                Add("warning", "needs_rebuild", ctx.Title(d), "the model needs a rebuild (doc_rebuild)");
+            if (AssemblyService.Pending(d))
+            {
+                var (waiting, outside) = AssemblyService.WaitingFor(ctx, d); // S180
+                Add("warning", "needs_rebuild", ctx.Title(d), AsmMath.WaitsForRebuild("the model", waiting, outside));
+            }
 
             if (!assembly)
             {

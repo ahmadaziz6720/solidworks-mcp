@@ -2911,6 +2911,30 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Interference_with_a_flexible_subassembly_does_not_rebuild_what_no_rebuild_clears()
+    {
+        // S180: the own document of a flexible subassembly with a mate reads NeedsRebuild2 after every rebuild of its parent,
+        // which itself reads rebuilt; asm_interference took it for a rebuild to do, forced, at every call.
+        var a = await CubeAsync("flrA");
+        var b = await CubeAsync("flrB");
+        string sub = await NewAssemblyAsync("flr_sub");
+        string na = (await InsertAsync(sub, a.Path, [0, 0, 0])).Component.Name;
+        string nb = (await InsertAsync(sub, b.Path, [40, 0, 0], fixedState: false)).Component.Name;
+        await Mate(sub, "coincident", Plane(nb, "front"), Plane(na, "front"));
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"flr_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("flr_top");
+        string ns = (await InsertAsync(top, saved.SavedTo!, [0, 0, 100], fixedState: true)).Component.Name;
+        await Set(new() { Doc = top, Component = ns, Flexible = true });
+        await new FeatureManagementService(S).RebuildAsync(top, force: true);
+
+        var flags = await TestHooks.NeedsRebuildAsync(S, top);
+        Assert.True(flags[$"flr_top_{_tag}"] == 0 && flags.Any(x => x.Key.StartsWith("flr_sub", StringComparison.OrdinalIgnoreCase) && x.Value != 0),
+            string.Join(", ", flags));
+        var check = await Asm.InterferenceAsync(top);
+        Assert.True(check.Rebuilt is null, string.Join(" | ", (check.Checks ?? []).Concat(check.Warnings ?? [])));
+    }
+
+    [Fact]
     public async Task A_flexible_subassembly_s_box_covers_its_children_as_they_are_placed()
     {
         // S52 (c): a subassembly gives no bodies, so its row kept IComponent2.GetBox, the box of its own file's

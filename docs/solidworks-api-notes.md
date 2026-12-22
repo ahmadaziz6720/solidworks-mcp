@@ -608,6 +608,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   the same 16 numbers as `Transform2.ArrayData`, for a turned, nested, flexible or suppressed one too, and makes no COM
   object: about 0.2 ms each against 3 ms. A feature in context of a component is
   rebuilt by the next `EditRebuild3`, not when `Transform2` moves that component (S183).
+- **What `NeedsRebuild2` reads after a rebuild** (VERIFIED 2026-12-22, 2023 SP3). Not the dirty state: `ForceRebuild3` marks
+  every document of the assembly unsaved with every flag at 0. With a part derived from another (inserted, mirrored) and its
+  base both in the assembly, one `ForceRebuild3` or `EditRebuild3` can return true and leave the derived part and the
+  assemblies above it at 1, a chain's last part with its old volume; one `EditRebuild3` more clears it, another `ForceRebuild3`
+  does not. A changed base that is no component keeps the assembly at 1 until its own document is rebuilt. A flexible subassembly
+  with a mate reads 1 on its own document whatever is rebuilt, its parent 0 (S180).
 - **Limit mates and constrained status** (VERIFIED 2026-11-13). A component held by concentric, coincident and a limit
   angle mate (30..50°) reads `GetConstrainedStatus` 3 (fully) and loses its "(-)" in the tree, a part as a subassembly,
   though it can still turn 20°: SOLIDWORKS counts a limit mate as fixing its degree of freedom.

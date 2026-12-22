@@ -217,4 +217,82 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(2, ins.Bodies);
         Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => Td.DeriveAsync(new PartDeriveRequest { Doc = host, Kind = "insert" }))).Code);
     }
+
+    /// <summary>S180: a 40 × 20 × 10 block (8 000 mm³), a mirror part of it, and a mirror part of that one: each derived from the one before.</summary>
+    private async Task<(string Doc, string Path)[]> DerivedChainAsync(string name)
+    {
+        string a = await NewPartAsync(name);
+        await Block(a, [[0, -10], [40, 10]], 10);
+        var chain = new List<(string Doc, string Path)> { (a, await SaveAsync(a, name)) };
+        for (int i = 0; i < 2; i++)
+        {
+            var m = await Td.DeriveAsync(new PartDeriveRequest { Doc = chain[^1].Doc, Kind = "mirror", Plane = new EntityRef { Name = "right" } });
+            Track(m.NewDoc!);
+            chain.Add((m.NewDoc!, m.Path!));
+        }
+        return [.. chain];
+    }
+
+    private async Task<string> VolumesAsync(IEnumerable<(string Doc, string Path)> parts)
+    {
+        var v = new List<string>();
+        foreach (var p in parts) v.Add($"{Math.Round((await new MeasureService(S).MassAsync(p.Doc, null)).VolumeMm3)}");
+        return string.Join(", ", v);
+    }
+
+    private async Task<List<string>> NeedsRebuildAsync(string doc) =>
+        [.. (await new ReviewService(S).ReviewAsync(doc)).Issues.Where(i => i.Kind == "needs_rebuild").Select(i => i.Message)];
+
+    [Fact]
+    public async Task A_rebuild_brings_parts_derived_from_another_up_to_date_and_leaves_nothing_waiting()
+    {
+        // S180: one pass of SOLIDWORKS' rebuild takes a part derived from another before its base's change reaches it: the
+        // assembly read needs_rebuild right after a rebuild with no errors, and a derived part could keep its old volume.
+        var chain = await DerivedChainAsync("s180");
+        string asm = await AssemblyAsync("s180_asm", [.. chain.Reverse().Select(p => p.Path)]);
+        var fm = new FeatureManagementService(S);
+        var seen = new List<string>();
+        bool right = true;
+        double depth = 10;
+        foreach (bool rebuiltBase in new[] { true, false })
+            foreach (bool force in new[] { true, false })
+            {
+                depth += 5;
+                await TestHooks.SetDimensionRawAsync(S, chain[0].Doc, "D1@Boss-Extrude1", depth, rebuild: rebuiltBase);
+                Assert.NotEmpty(await NeedsRebuildAsync(asm)); // an assembly that waits is told of
+                var r = await fm.RebuildAsync(asm, force);
+                var waits = await NeedsRebuildAsync(asm);
+                string volumes = await VolumesAsync(chain), want = string.Join(", ", Enumerable.Repeat($"{depth * 800}", 3));
+                right &= r.Rebuilt && r.Errors.Count == 0 && waits.Count == 0 && volumes == want;
+                seen.Add($"base rebuilt {rebuiltBase}, doc_rebuild force {force}: rebuilt {r.Rebuilt}, {r.Errors.Count} error(s), " +
+                         $"needs_rebuild [{string.Join(" | ", waits)}], volumes {volumes} (want {want})");
+            }
+        Assert.True(right, string.Join(Environment.NewLine, seen));
+    }
+
+    [Fact]
+    public async Task A_base_part_waiting_outside_the_assembly_is_named_by_the_rebuild_and_the_review()
+    {
+        // S180: a changed base that is no component of the assembly is not reached by the assembly's rebuild, forced or not:
+        // needs_rebuild stayed whatever was rebuilt, with no word of the part that waits.
+        var chain = await DerivedChainAsync("s180b");
+        string asm = await AssemblyAsync("s180b_asm", chain[^1].Path);
+        var fm = new FeatureManagementService(S);
+        await fm.RebuildAsync(asm, force: true);
+        Assert.Empty(await NeedsRebuildAsync(asm));
+        await TestHooks.SetDimensionRawAsync(S, chain[0].Doc, "D1@Boss-Extrude1", 15, rebuild: false);
+        string title = Path.GetFileName(chain[0].Path);
+
+        var r = await fm.RebuildAsync(asm, force: true);
+        string wait = Assert.Single(await NeedsRebuildAsync(asm));
+        Assert.True(wait.Contains(title, StringComparison.OrdinalIgnoreCase), $"needs_rebuild names no '{title}': {wait}");
+        Assert.True((r.Warnings ?? []).Any(w => w.Contains(title, StringComparison.OrdinalIgnoreCase)), $"doc_rebuild: {string.Join(" | ", r.Warnings ?? [])}");
+
+        // What the message says to do clears it.
+        await fm.RebuildAsync(chain[0].Doc);
+        var after = await fm.RebuildAsync(asm);
+        Assert.Empty(await NeedsRebuildAsync(asm));
+        Assert.DoesNotContain(after.Warnings ?? [], w => w.Contains("needs a rebuild", StringComparison.Ordinal));
+        Assert.Equal("12000, 12000, 12000", await VolumesAsync(chain));
+    }
 }
