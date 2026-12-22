@@ -293,7 +293,7 @@ public sealed class OpenService(SwSession session)
             Configurations = configsNow.Length > 1 ? configsNow : null,
             Message = (readOnly
                           ? $"Opened {what} '{info.Title}' read-only ({info.Handle}); it is now the target document for reading: the edit tools " +
-                            "refuse it (access readOnly). doc_save mode 'copy' writes a copy."
+                            "refuse it (access readOnly), config_activate and sheetmetal_flatten do not. doc_save mode 'copy' writes a copy."
                           : $"Opened {what} '{info.Title}'{(ro ? " read-only" : "")} ({info.Handle}); it is now the target document and this server may edit it. " +
                             (ro ? "Keep changes with doc_save mode 'copy' or 'as'." : "doc_save mode 'inPlace' overwrites the original file; mode 'copy' or 'as' keeps it.")) +
                       (missing.Count > 0 ? $" {missing.Count} referenced file(s) are missing (see missingReferences)." : ""),

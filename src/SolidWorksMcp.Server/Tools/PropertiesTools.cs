@@ -174,8 +174,8 @@ public sealed class PropertiesTools(SwSession session)
     }
 
     [McpServerTool(Name = "config_activate", Title = "Activate configuration", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Makes a configuration active (the model rebuilds in it), or with kind display_state a display state of the active " +
-                 "configuration. Verified; returns the previously active one.")]
+    [Description("Makes a configuration active, or with kind display_state a display state of the active configuration; also on a " +
+                 "document opened readOnly. Verified; returns the one active before.")]
     public Task<string> ConfigActivate(
         IProgress<ProgressNotificationValue> progress,
         [Description("Configuration (or display state) name; config_list shows them.")] string name,

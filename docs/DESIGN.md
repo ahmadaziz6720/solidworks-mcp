@@ -273,6 +273,10 @@ call. They come back in `warnings[]`.
     on `ActiveDoc` implicitly.
   - Before each **write**, the target is checked:
     - a foreign target gives `NOT_OWNED`;
+    - so does one opened by `doc_open {readOnly:true}` (access `readOnly`), but for the calls that change nothing of the
+      design: `doc_rebuild`, `doc_save` mode `copy`, and the switches of the view (S250): `config_activate`, which stays
+      switched and says so, and `sheetmetal_flatten`, which measures the flat, reads its bend lines and folds the part back
+      before it returns, so that no later call measures one state for the other (a part saved flat stays as it was);
     - a closed target gives `DOC_CLOSED`;
     - an open user command gives `USER_BUSY`;
     - a target that isn't active is re-activated, with a warning;
@@ -296,6 +300,9 @@ call. They come back in `warnings[]`.
   unsaved is not known as its own). A property, colour, unit or name set by hand on top of an unsaved change of the server's
   leaves the stamp as it was, so a copy of the document as it is goes to the backup folder first (`backupPath`). Nothing is
   closed at shutdown.
+- **A switch of the view on a read-only document (S250)** sets the save flag, and may in the parts under it. Those that were
+  clean before it, or whose flag was named already, are named as the call's (`dirtyOnlyFrom`), and `doc_close` closes the
+  document with no word of changes lost. The parts a configuration loads are recorded as loaded by the server (S306).
 - **A save flag set by no change.** SOLIDWORKS marks an assembly changed when its interference check ends, and opens an
   assembly with a component file missing as changed. The flag is never cleared (only a save clears it, and a wrong clear
   would lose an edit): a read call that sets it with the update stamp unchanged, and `doc_open`'s opening, are named as

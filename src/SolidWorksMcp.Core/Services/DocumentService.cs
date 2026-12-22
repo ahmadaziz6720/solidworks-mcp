@@ -693,7 +693,9 @@ public sealed class DocumentService(SwSession session)
                 var was = atStart.TryGetValue(d, out var w) ? w : (Dirty: false, File: null);
                 bool written = Files.FileMark.Of(DocumentRegistry.SafePath(d)) is { } mark && mark != was.File;
                 string t = ctx.Title(d);
-                return (Doc: d, Title: t.Length > 0 ? t : "(untitled)", Fate: SavePlan.FateOf(was.Dirty, d.GetSaveFlag(), written));
+                // S250: a flag a switch on a read-only document set is no change anyone made.
+                bool real = ctx.Documents.Find(d)?.OnlyFlaggedBy() is null;
+                return (Doc: d, Title: t.Length > 0 ? t : "(untitled)", Fate: SavePlan.FateOf(was.Dirty && real, d.GetSaveFlag() && real, written));
             }).ToList();
             ctx.App.CloseDoc(title);
             var after = ctx.App.Documents();
@@ -709,13 +711,14 @@ public sealed class DocumentService(SwSession session)
             {
                 Doc = title,
                 Document = info,
-                Message = (readOnlyDiscard
+                Message = (readOnlyDiscard && only.Length > 0 ? $"Closed '{title}'."
+                    : readOnlyDiscard
                     ? $"Closed '{title}'. It was opened read-only, so its unsaved changes were discarded (they could not be saved in place)."
                     : !save ? $"Closed '{title}'."
                     : dirty ? $"Saved and closed '{title}'." : $"Closed '{title}': it had no unsaved changes to save.") + (only.Length > 0 && !save ? " " + only : "") +
                     (dropped is null ? "" : " This server's unsaved changes in it were discarded, its file left as it was; backupPath is a copy with them."),
                 BackupPath = dropped,
-                DiscardedChanges = dirty && !save ? true : null,
+                DiscardedChanges = dirty && !save && !(readOnlyDiscard && only.Length > 0) ? true : null,
                 NowActive = now is null ? null : ctx.Title(now),
             };
         }, RunOptions.Read(doc) with { DialogRules = [save ? DialogRules.SimulationSaveYes : DialogRules.SimulationSaveNo] }, ct);
@@ -737,7 +740,7 @@ public sealed class DocumentService(SwSession session)
             Path = path.Length == 0 ? null : path,
             Type = SwContext.TypeName(d.GetType()),
             Dirty = dirty,
-            DirtyOnlyFrom = dirty && entry.FlagOnlyFrom is not null ? SaveFlag.OnlyFrom(entry.FlagOnlyFrom, dirty, d.GetUpdateStamp()) : null,
+            DirtyOnlyFrom = dirty ? entry.OnlyFlaggedBy() : null,
             Access = entry.Access,
             Active = active is not null && DocLocator.SameDoc(active, d),
             Target = ctx.Documents.Target is not null && DocLocator.SameDoc(ctx.Documents.Target, d),

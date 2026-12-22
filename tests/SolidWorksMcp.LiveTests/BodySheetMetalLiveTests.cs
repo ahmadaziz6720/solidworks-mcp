@@ -1266,6 +1266,121 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, ex.Code);
     }
 
+    /// <summary>S250: <paramref name="doc"/> saved, closed and opened again by the server read-only; its handle, file and the file's bytes.</summary>
+    private async Task<(string Doc, string Path, byte[] File)> ReadOnlyAsync(string doc, string name)
+    {
+        var docs = new DocumentService(S);
+        string path = (await docs.SaveAsync(doc, "as", Path.Combine(_dir, $"{name}.sldprt"), overwrite: false)).SavedTo!;
+        await docs.CloseAsync(doc, save: false, discard: false);
+        byte[] file = File.ReadAllBytes(path);
+        var r = await new OpenService(S).OpenAsync(path, readOnly: true, null);
+        Assert.Equal("readOnly", r.Document.Access);
+        Track(r.Document.Handle);
+        return (r.Document.Handle, path, file);
+    }
+
+    /// <summary>S250: closes without save or discard and without a word of lost changes; the file is the same byte for byte.</summary>
+    private async Task ClosesQuietlyAsync((string Doc, string Path, byte[] File) ro)
+    {
+        var closed = await new DocumentService(S).CloseAsync(ro.Doc, save: false, discard: false);
+        Assert.True(closed.DiscardedChanges is null && closed.Message!.StartsWith("Closed", StringComparison.Ordinal) &&
+            !closed.Message.Contains("unsaved", StringComparison.Ordinal), $"{closed.DiscardedChanges} {closed.Message}");
+        Assert.True(ro.File.AsSpan().SequenceEqual(File.ReadAllBytes(ro.Path)), "the file was written");
+    }
+
+    [Fact]
+    public async Task Flatten_of_a_read_only_part_reports_the_flat_and_folds_it_back()
+    {
+        // S250: NOT_OWNED on a document this server opened read-only, so a check of the flat took an editable open or a copy.
+        string doc = await SheetAsync("flatten_ro");
+        await Sm.EdgeFlangeAsync(new EdgeFlangeRequest { Doc = doc, Edges = [new EntityRef { Type = "edge", At = [25, 0, 0] }], LengthMm = 20 });
+        var want = await Sm.FlattenAsync(doc, true); // the oracle: the same part flattened while it may be edited, as ever
+        Assert.True(want is { Flat: true, FoldedBack: null, BendLines: null, Message: null, Dirty: null });
+        // Left flat, its bend lines are read by sketch_info.
+        var tree = await Ins.FeatureListAsync(doc, true, 500, 0);
+        string bends = tree.Features.SelectMany(f => f.Children ?? []).Single(c => c.StartsWith("Bend-Lines", StringComparison.Ordinal));
+        double left = Assert.Single((await Ed.InfoAsync(doc, bends)).Segments).LengthMm!.Value;
+        var folded = await Sm.FlattenAsync(doc, false);
+        var ro = await ReadOnlyAsync(doc, "flatten_ro");
+
+        var r = await Sm.FlattenAsync(ro.Doc, true);
+        Assert.True(r is { Flat: false, Previous: false, Changed: false, FoldedBack: true }, $"flat {r.Flat}, foldedBack {r.FoldedBack}, changed {r.Changed}");
+        Assert.Equal(want.FlatSizeMm!, r.FlatSizeMm!);
+        Assert.Equal(want.ThicknessMm, r.ThicknessMm);
+        AssertBox(r.FlatBox, want.Box!.Min, want.Box.Max);
+        Assert.Equal(want.VolumeMm3, r.FlatVolumeMm3!.Value, V);
+        var bend = Assert.Single(r.BendLines!);
+        Assert.Equal(1, r.BendLineCount);
+        Assert.Equal(left, bend.LengthMm, 0.001);
+        Assert.Equal(30, bend.LengthMm, 0.001); // the flange's bend, across the 30 mm edge
+        Assert.True(Math.Abs(bend.From[0] - bend.To[0]) < 1e-6 && bend.From[0] is > 20 and < 30, $"bend line x {bend.From[0]} to {bend.To[0]}");
+        // The result says whose the box and volume are, and the part is folded for whoever measures it next.
+        AssertBox(r.Box, folded.Box!.Min, folded.Box.Max);
+        Assert.Equal(folded.VolumeMm3, r.VolumeMm3, V);
+        Assert.Contains("folded back", r.Message);
+        Assert.Contains("copy", r.Message);
+        AssertBox((await Ins.ModelInfoAsync(ro.Doc)).Box, folded.Box.Min, folded.Box.Max);
+        var listed = (await new DocumentService(S).ListAsync()).Documents.Single(d => d.Handle == ro.Doc);
+        Assert.Equal(listed.Dirty, r.Dirty);
+        Assert.True(!listed.Dirty || listed.DirtyOnlyFrom?.Contains("sheetmetal_flatten", StringComparison.Ordinal) == true, $"dirtyOnlyFrom {listed.DirtyOnlyFrom}");
+        Assert.False((await Sm.FlattenAsync(ro.Doc, false)).Changed);
+
+        // The flat's DXF needs no flattening, and no word of unsaved changes in it.
+        var dxf = await Sm.ExportFlatAsync(ro.Doc, Path.Combine(_dir, "flatten_ro.dxf"), true, false);
+        Assert.DoesNotContain(dxf.Warnings ?? [], w => w.Contains("unsaved changes", StringComparison.Ordinal));
+        // Any other edit is refused, as before.
+        var ex = await Assert.ThrowsAsync<SwException>(() => Sm.EdgeFlangeAsync(new EdgeFlangeRequest { Doc = ro.Doc, Edges = [new EntityRef { Type = "edge", At = [-25, 0, 0] }], LengthMm = 20 }));
+        Assert.Equal(ErrorCodes.NotOwned, ex.Code);
+        await ClosesQuietlyAsync(ro);
+    }
+
+    [Fact]
+    public async Task Flatten_of_a_read_only_part_whose_flat_pattern_does_not_build_says_so_and_leaves_it_folded()
+    {
+        // S250: the cut of S179 (f) that takes the bend's middle.
+        string doc = await SheetAsync("flatten_ro_bad");
+        await Sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [10, 0, -15], ToMm = [10, 0, 15] });
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [9, -1], RadiusMm = 1.2 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, End = "mid_plane", DepthMm = 10, Cut = true });
+        double folded = await VolumeAsync(doc);
+        var ro = await ReadOnlyAsync(doc, "flatten_ro_bad");
+        var ex = await Assert.ThrowsAsync<SwException>(() => Sm.FlattenAsync(ro.Doc, true));
+        Assert.True(ex.Code == ErrorCodes.RebuildError && ex.Message.Contains("Flat-Pattern", StringComparison.Ordinal), ex.ToAgentText());
+        Assert.False((await Sm.FlattenAsync(ro.Doc, false)).Changed);
+        Assert.Equal(folded, await VolumeAsync(ro.Doc), V);
+        await ClosesQuietlyAsync(ro);
+    }
+
+    [Fact]
+    public async Task Flatten_of_a_read_only_plate_with_no_bend_gives_no_bend_lines()
+    {
+        // S250: the blank's bounding box, the flat pattern's other sketch, is not taken for bend lines.
+        var ro = await ReadOnlyAsync(await SheetAsync("flatten_ro_plate"), "flatten_ro_plate");
+        var r = await Sm.FlattenAsync(ro.Doc, true);
+        Assert.True(r is { FoldedBack: true, BendLineCount: 0, BendLines.Count: 0 }, $"foldedBack {r.FoldedBack}, {r.BendLineCount} bend line(s)");
+        Assert.Equal([50, 30], r.FlatSizeMm!);
+        await ClosesQuietlyAsync(ro);
+    }
+
+    [Fact]
+    public async Task Flatten_of_a_read_only_part_saved_flat_leaves_it_flat()
+    {
+        // S250: only what the call unfolded is folded back; flat:false folds it for the session, its file as it was.
+        string doc = await SheetAsync("flatten_ro_flat");
+        await Sm.EdgeFlangeAsync(new EdgeFlangeRequest { Doc = doc, Edges = [new EntityRef { Type = "edge", At = [25, 0, 0] }], LengthMm = 20 });
+        await Sm.FlattenAsync(doc, true);
+        var ro = await ReadOnlyAsync(doc, "flatten_ro_flat");
+        var r = await Sm.FlattenAsync(ro.Doc, true);
+        Assert.True(r is { Flat: true, Previous: true, Changed: false, FoldedBack: null }, $"flat {r.Flat}, foldedBack {r.FoldedBack}");
+        Assert.NotNull(r.FlatSizeMm);
+        var f = await Sm.FlattenAsync(ro.Doc, false);
+        Assert.True(f is { Flat: false, Changed: true, FoldedBack: null }, $"flat {f.Flat}, changed {f.Changed}");
+        Assert.True(f.Box!.Max[1] > 10);
+        Assert.Contains("read-only", f.Message);
+        await ClosesQuietlyAsync(ro);
+    }
+
     // ================================================================== sheetmetal_export_flat
 
     [Fact]

@@ -63,6 +63,25 @@ public static class OwnerWording
         : !fileOnDisk ? "it has no file on disk to save to"
         : null;
 
+    /// <summary>S250: config_activate's message on a document this server opened read-only: the switch stays, nothing is saved.</summary>
+    public static string SwitchedReadOnly(string name, string? message = null) =>
+        (message is null ? "" : message + " ") +
+        $"The document is open read-only: '{name}' stays active in it until another is activated or it is closed; its file is not changed.";
+
+    /// <summary>
+    /// S250: sheetmetal_flatten's message on a document this server opened read-only: what the part is now, and whose the
+    /// figures are, so nobody measures the folded part believing it flat. <paramref name="foldedBack"/> null: the call
+    /// unfolded nothing.
+    /// </summary>
+    public static string FlattenedReadOnly(bool? foldedBack, bool flat) => foldedBack switch
+    {
+        true => "The part is folded now: opened read-only, it was flattened, measured and folded back in this call. flatSizeMm, thicknessMm, " +
+                "flatBox, flatVolumeMm3 and bendLines are the flat's; box, volumeMm3 and every later call read the folded part. To work on " +
+                "the flat itself: doc_save mode 'copy', then flatten the copy. sheetmetal_export_flat writes the flat from the folded part.",
+        false => "The part could not be folded back and still shows its flat pattern: sheetmetal_flatten {flat:false}, or close it (its file is not changed).",
+        _ => $"The document is open read-only: it stays {(flat ? "flat" : "folded")}; its file is not changed.",
+    };
+
     /// <summary>model_export's check line for a drawing the export left marked changed (S139): the flag, and why it stays.</summary>
     public static string FlagLeftByExport(string why) =>
         "left unsaved: SOLIDWORKS marked the drawing changed during the export (it does so for a detail view), with no change " +

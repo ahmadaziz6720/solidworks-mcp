@@ -44,4 +44,20 @@ internal static class SaveFlag
         if (!dirtyBefore) return (Read(call, drawing), stamp);
         return held ? record : null;
     }
+
+    /// <summary>S250: what a switch of the view on <paramref name="title"/>, a document opened read-only, records.</summary>
+    public static string Switch(string call, string title) =>
+        $"this server's {call} on '{title}' (opened read-only: it switches what is shown, and nothing was edited)";
+
+    /// <summary>
+    /// The record after a switch of the view on a document opened read-only (S250), for it and for each document open with it:
+    /// the switch moves the update stamp, so the stamp after it is the one to hold to. A document that held changes of
+    /// anyone's before the call (<paramref name="dirtyBefore"/>, not <paramref name="held"/>) gets no name.
+    /// </summary>
+    public static (string By, int Stamp)? AfterSwitch((string By, int Stamp)? record, bool held, bool dirtyBefore, int stampBefore,
+        bool dirty, int stamp, string by)
+    {
+        if (!dirty || (dirtyBefore && !held)) return null;
+        return dirtyBefore && stamp == stampBefore ? record : (by, stamp);
+    }
 }

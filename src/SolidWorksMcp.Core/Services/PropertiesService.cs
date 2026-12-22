@@ -226,6 +226,8 @@ public sealed class ConfigChangeResult : ToolResult
     public double? VolumeMm3 { get; init; }
     /// <summary>config_activate: that volume minus the one of the configuration left, mm³ (0 when it was already active).</summary>
     public double? VolumeChangeMm3 { get; init; }
+    /// <summary>S250, config_activate on a document opened read-only: whether it reads changed now (its file is not).</summary>
+    public bool? Dirty { get; init; }
 }
 
 public sealed class AppearanceRow
@@ -1511,13 +1513,17 @@ public sealed partial class PropertiesService(SwSession session)
                 return new ConfigChangeResult
                 {
                     Doc = ctx.Title(d), Configuration = target, Active = previous, Previous = previous, Configurations = ConfigNames(d),
-                    Message = $"'{target}' was already active.",
+                    Message = ctx.DocEntry.ReadOnly ? OwnerWording.SwitchedReadOnly(target, $"'{target}' was already active.") : $"'{target}' was already active.",
+                    Dirty = ctx.DocEntry.ReadOnly ? d.GetSaveFlag() : null,
                     VolumeMm3 = volumeBefore is double v0 ? Units.Mm3(v0) : null, VolumeChangeMm3 = volumeBefore is null ? null : 0.0,
                 };
             NoOpenSketch(ctx, d, "config_activate");
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
+            var openBefore = ctx.App.Documents();
             bool ok = d.ShowConfiguration2(target);
+            // S250: the parts only this configuration uses are loaded now: by this server, as doc_open's are (S306).
+            ctx.Documents.LoadedByCall(ctx.App.Documents(), openBefore, ctx.DocEntry.Handle);
             string active = ActiveConfig(d);
             if (active != target)
                 throw new SwException(ErrorCodes.VerifyFailed,
@@ -1531,8 +1537,10 @@ public sealed partial class PropertiesService(SwSession session)
                 Doc = ctx.Title(d), Configuration = target, Active = active, Previous = previous, Configurations = ConfigNames(d),
                 VolumeMm3 = volumeAfter is double v1 ? Units.Mm3(v1) : null,
                 VolumeChangeMm3 = volumeAfter is double a && volumeBefore is double b ? Units.Mm3(a - b) : null,
+                Message = ctx.DocEntry.ReadOnly ? OwnerWording.SwitchedReadOnly(target) : null,
+                Dirty = ctx.DocEntry.ReadOnly ? d.GetSaveFlag() : null,
             };
-        }, RunOptions.Write(doc) with { Timeout = RebuildTimeout }, ct);
+        }, RunOptions.Switch(doc) with { Timeout = RebuildTimeout }, ct);
 
     /// <summary>The model's volume now, m³, read as config_table reads it; null for a model with no volume (surfaces only) or no reading.</summary>
     private static double? ModelVolume(IModelDoc2 d)

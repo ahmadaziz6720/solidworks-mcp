@@ -107,7 +107,8 @@ public static class Guide
           may edit (see access).
         - access: owned = created, opened or imported by this server (full access); adopted = a user document the user let
           you edit (doc_activate allowEdit=true, after a backup); foreign = the user's (read-only for this server);
-          readOnly = opened by doc_open readOnly (the edit tools refuse it).
+          readOnly = opened by doc_open readOnly (the edit tools refuse it; config_activate works, and sheetmetal_flatten
+          measures the flat and folds it back).
         - Never close, discard or overwrite the user's documents or files unless they asked.
 
         **Files.** Relative paths go under Documents\solidworks-mcp. Writes are allowed under the user profile, %TEMP% and

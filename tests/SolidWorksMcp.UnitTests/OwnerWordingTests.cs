@@ -76,4 +76,18 @@ public class OwnerWordingTests
         Assert.Contains("opened read-only, so this server cannot save it again", text);
         Assert.EndsWith("so it reads dirty", text);
     }
+
+    [Fact]
+    public void A_switch_on_a_read_only_document_says_what_stays_and_whose_the_figures_are()
+    {
+        // S250
+        string cfg = OwnerWording.SwitchedReadOnly("Long", "'Long' was already active.");
+        Assert.StartsWith("'Long' was already active. The document is open read-only: 'Long' stays active", cfg);
+        string back = OwnerWording.FlattenedReadOnly(foldedBack: true, flat: true);
+        Assert.StartsWith("The part is folded now", back);
+        Assert.Contains("every later call read the folded part", back);
+        Assert.Contains("still shows its flat pattern", OwnerWording.FlattenedReadOnly(false, true));
+        Assert.Contains("it stays flat", OwnerWording.FlattenedReadOnly(null, true));
+        Assert.Contains("it stays folded", OwnerWording.FlattenedReadOnly(null, false));
+    }
 }

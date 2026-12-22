@@ -141,6 +141,13 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         /// (<see cref="SaveFlag.OnlyFrom"/>); a write of the server's drops it. The flag itself is never cleared.
         /// </summary>
         public (string By, int Stamp)? FlagOnlyFrom { get; set; }
+        /// <summary>The call of the server's that alone set the save flag, while the record holds; else null (S251).</summary>
+        public string? OnlyFlaggedBy()
+        {
+            if (FlagOnlyFrom is null) return null;
+            try { return SaveFlag.OnlyFrom(FlagOnlyFrom, Doc.GetSaveFlag(), Doc.GetUpdateStamp()); }
+            catch (Exception ex) when (ex is COMException || ComArgs.IsDisconnect(ex)) { return null; }
+        }
         /// <summary>
         /// S193: the access the handle had before its document was closed and opened again outside this server, when the
         /// rebuilt entry's differs (null otherwise); cleared once a call has said so.
@@ -197,12 +204,18 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     /// <summary>
     /// S306: tracks what a call of this server's loaded as references (<paramref name="open"/>: the documents open after it), so
     /// that what its later calls change in them is known as the server's. Only documents not tracked yet: call it in the call
-    /// that loaded them, with <paramref name="before"/> the ones open at its start.
+    /// that loaded them, with <paramref name="before"/> the ones open at its start. <paramref name="loader"/>: the handle of
+    /// the document they came in with, named on those not the server's own (S27).
     /// </summary>
-    public void LoadedByCall(IEnumerable<IModelDoc2> open, IEnumerable<IModelDoc2> before)
+    public void LoadedByCall(IEnumerable<IModelDoc2> open, IEnumerable<IModelDoc2> before, string? loader = null)
     {
         var known = new HashSet<object>(before, ReferenceEqualityComparer.Instance);
-        foreach (var d in open.Where(d => !known.Contains(d))) LoadedByCall(Track(d));
+        foreach (var d in open.Where(d => !known.Contains(d)))
+        {
+            var e = Track(d);
+            if (e.Class == DocClass.Foreign) e.LoadedBy ??= loader;
+            LoadedByCall(e);
+        }
     }
 
     /// <summary>S306: marks the entry of a document this call loaded: what is unsaved in it came with the loading.</summary>

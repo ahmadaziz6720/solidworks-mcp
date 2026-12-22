@@ -337,12 +337,13 @@ internal static class TestHooks
         s.RunAsync("test_titles", ctx => ctx.App.Documents().Select(ctx.Title).ToList());
 
     /// <summary>Opens a part or an assembly through the raw API, bypassing the registry, as the user would from File &gt; Open.</summary>
-    public static Task<string> OpenRawAsync(SwSession s, string path) =>
+    public static Task<string> OpenRawAsync(SwSession s, string path, bool readOnly = false) =>
         s.RunAsync("test_open_raw", ctx =>
         {
             int e = 0, w = 0;
             var type = path.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) ? swDocumentTypes_e.swDocASSEMBLY : swDocumentTypes_e.swDocPART;
-            var d = (object?)ctx.App.OpenDoc6(path, (int)type, (int)swOpenDocOptions_e.swOpenDocOptions_Silent, "", ref e, ref w)
+            var d = (object?)ctx.App.OpenDoc6(path, (int)type, (int)(swOpenDocOptions_e.swOpenDocOptions_Silent |
+                            (readOnly ? swOpenDocOptions_e.swOpenDocOptions_ReadOnly : 0)), "", ref e, ref w)
                         as SolidWorks.Interop.sldworks.IModelDoc2
                     ?? throw new SwException(ErrorCodes.IoError, $"OpenDoc6 failed ({e}).");
             return ctx.Title(d);

@@ -542,6 +542,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Flatten** (VERIFIED). On the feature of type `FlatPattern`: `SetSuppression2(1 /*unsuppress*/, 1, null)` flattens it,
   and `(0, 1, null)` folds it again. While it is suppressed (folded) `GetErrorCode2` reads 0 of a flat pattern that does not
   build; after a failed flattening it keeps the error, as a warning, until the next rebuild (VERIFIED 2026-12-22, S303).
+  It works on a document opened read-only, and marks it changed, folded again or not. The feature's sub-features are the bend
+  lines' sketch and the blank's bounding box' sketch (both `ProfileFeature`, construction lines, named in the UI language: while
+  the part is folded only the bounding box is suppressed), and a `UiBend` a bend (VERIFIED 2026-12-23 on 2023 SP3, S250).
 - **Flat DXF** (VERIFIED). `IPartDoc.ExportToDWG2(path, modelPath /*saved part*/, 1 /*sheet metal*/, true, null, false,
   false, 1 + 4 /*geometry + bend lines*/, null)`. Without a layer map everything is on layer `0`: the outline is
   `Continuous` and each **bend line is a `HIDDEN` LINE** (VERIFIED on an 80 x 40 blank with one sketched bend: 5 LINEs,
@@ -1030,6 +1033,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - always write units, since bare numbers are document units.
 - **Configurations.** `IConfigurationManager.AddConfiguration2(...)` / `IModelDoc2.AddConfiguration3(name, "", "", 0)`
   creates **and activates** one. `ShowConfiguration2(name)` activates; `GetConfigurationNames()` lists them.
+  On a document opened read-only it activates too: an assembly then reads changed (its update stamp can go back to an
+  earlier value when the first configuration returns), a part did not (VERIFIED 2026-12-23 on 2023 SP3, S250).
 - **Configuration tables** (VERIFIED, config_table). Per configuration, with it active:
   `IDimension.SetSystemValue3(v, swSetValue_InThisConfiguration = 1, null)`, `IFeature.SetSuppression2(action,
   swThisConfiguration = 1, null)`, `IComponent2.SetSuppression2` / `ReferencedConfiguration`, a per-configuration

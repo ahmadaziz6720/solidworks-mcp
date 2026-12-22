@@ -35,6 +35,9 @@ internal sealed class SwContext
     private bool? _noUndoStep; // writes: set by NoUndoStep
     private (bool Dirty, int Stamp, bool Held, bool MayEdit)? _flagAtBind; // reads: the save flag at the start (S251)
 
+    // A switch of the view on a document opened read-only: every open document's save flag at the start (S250).
+    private List<(DocumentRegistry.Entry Entry, bool Dirty, int Stamp, bool Held)>? _switchAtBind;
+
     /// <summary>
     /// For a write that leaves no SOLIDWORKS undo step: doc_undo's count of server steps stays as it was (or restarts at 0
     /// after an outside change) instead of counting this call. <paramref name="change"/>: the call changed what an undo
@@ -111,6 +114,7 @@ internal sealed class SwContext
             "Create one with doc_new or open one with doc_open.");
 
         var entry = Documents.Track(doc);
+        if (entry.ReadOnly && options.SwitchesView) _switchAtBind = FlagsNow(open); // before a re-activation, which can set a flag
         if (Access == DocAccess.Write)
         {
             if (entry.Class == DocClass.Foreign)
@@ -238,6 +242,7 @@ internal sealed class SwContext
     /// </summary>
     private void NoteFlag()
     {
+        if (_switchAtBind is not null) { NoteSwitch(); return; }
         if (_flagAtBind is not { } at || _doc is null) return;
         try
         {
@@ -248,9 +253,49 @@ internal sealed class SwContext
         catch { /* the document may have been closed, or SOLIDWORKS lost */ }
     }
 
+    private List<(DocumentRegistry.Entry Entry, bool Dirty, int Stamp, bool Held)> FlagsNow(IEnumerable<IModelDoc2> open)
+    {
+        var flags = new List<(DocumentRegistry.Entry, bool, int, bool)>();
+        foreach (var d in open)
+            try
+            {
+                var e = Documents.Track(d);
+                bool dirty = d.GetSaveFlag();
+                int stamp = d.GetUpdateStamp();
+                flags.Add((e, dirty, stamp, SaveFlag.OnlyFrom(e.FlagOnlyFrom, dirty, stamp) is not null));
+            }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* not readable: gets no name; a check, not the call's work */ }
+        return flags;
+    }
+
+    /// <summary>
+    /// S250: after a switch of the view on a document opened read-only, done or failed: the save flags it set, in that document,
+    /// the other models open and those the switch loaded, are named as this call's (<see cref="SaveFlag.AfterSwitch"/>). Not a
+    /// drawing's: an edit of it leaves its update stamp as it was (S139), so one made later would go under that name.
+    /// </summary>
+    private void NoteSwitch()
+    {
+        if (_doc is null || _switchAtBind is not { } before) return;
+        string by = SaveFlag.Switch(Op.Name, DocumentRegistry.SafeTitle(_doc));
+        try
+        {
+            foreach (var d in App.Documents().Where(d => d.GetType() != (int)swDocumentTypes_e.swDocDRAWING))
+            {
+                var e = Documents.Track(d);
+                bool dirty = d.GetSaveFlag();
+                int stamp = d.GetUpdateStamp();
+                int i = before.FindIndex(b => ReferenceEquals(b.Entry, e));
+                if (i >= 0) e.FlagOnlyFrom = SaveFlag.AfterSwitch(e.FlagOnlyFrom, before[i].Held, before[i].Dirty, before[i].Stamp, dirty, stamp, by);
+                else if (e.LoadedByServer) e.FlagOnlyFrom = SaveFlag.AfterSwitch(null, held: false, dirtyBefore: false, 0, dirty, stamp, by);
+            }
+        }
+        catch { /* a document may have been closed, or SOLIDWORKS lost */ }
+    }
+
     /// <summary>S251: a write of the server's, done or failed, is a change: the bound document's flag is no longer only a read's.</summary>
     private void DropFlagNote()
     {
+        if (_switchAtBind is not null) { NoteSwitch(); return; } // S250: no change, on a document opened read-only
         try { if (_doc is not null && Documents.Find(_doc) is { } e) e.FlagOnlyFrom = null; }
         catch { /* the document may have been closed */ }
     }

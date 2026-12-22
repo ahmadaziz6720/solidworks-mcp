@@ -677,12 +677,15 @@ public sealed partial class PropertiesService
                     break;
             }
             var now = DisplayStates(d);
+            bool readOnly = ctx.DocEntry.ReadOnly; // S250: 'activate' only, the others are refused there
+            if (readOnly) message = OwnerWording.SwitchedReadOnly(n, message);
             return new ConfigChangeResult
             {
                 Doc = ctx.Title(d), Configuration = conf.Name, Active = ActiveConfig(d), Configurations = ConfigNames(d),
                 DisplayState = n, ActiveDisplayState = now.FirstOrDefault(), PreviousDisplayState = previous, DisplayStates = now, Message = message,
+                Dirty = readOnly ? d.GetSaveFlag() : null,
             };
-        }, RunOptions.Write(doc), ct);
+        }, action == "activate" ? RunOptions.Switch(doc) : RunOptions.Write(doc), ct);
 
     private static SwException NoDisplayState(string name, string cfg, string[] have) =>
         new(ErrorCodes.EntityNotFound, $"No display state named '{name}' in '{cfg}'.", $"Display states: {string.Join(", ", have)}.");

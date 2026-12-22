@@ -129,8 +129,9 @@ public sealed class SheetMetalTools(SwSession session)
         }, cancellationToken), progress, "sheetmetal_bend", faceDetail);
 
     [McpServerTool(Name = "sheetmetal_flatten", Title = "Flatten / fold sheet metal", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Flatten (flat:true) or fold back (flat:false) a sheet-metal part through its Flat-Pattern feature. Verified: the " +
-                 "state read back; when flat, reports the blank's size in its own plane (mm) and thickness.")]
+    [Description("Flatten or fold back a sheet-metal part (its Flat-Pattern feature); the state is read back. When flat, reports the " +
+                 "blank's size in its own plane (mm) and thickness. A document opened readOnly is measured flat (bend lines too) " +
+                 "and folded back before the call returns.")]
     public Task<string> SheetMetalFlatten(
         IProgress<ProgressNotificationValue> progress,
         [Description("true = flat pattern, false = folded.")] bool flat,
@@ -139,8 +140,8 @@ public sealed class SheetMetalTools(SwSession session)
         Output.Json(_svc.FlattenAsync(doc, flat, cancellationToken), progress, "sheetmetal_flatten");
 
     [McpServerTool(Name = "sheetmetal_export_flat", Title = "Export flat pattern", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Export the sheet-metal flat pattern to DXF/DWG (optional bend lines); save the part first (doc_save). Relative " +
-                 "paths go under Documents\\solidworks-mcp. Verified from the file: written by this call, header, and the DXF " +
+    [Description("Export the sheet-metal flat pattern to DXF/DWG; save the part first (doc_save). Relative " +
+                 "paths go under Documents\\solidworks-mcp. Verified from the file: header, and the DXF " +
                  "extents against the flat blank.")]
     public Task<string> SheetMetalExportFlat(
         IProgress<ProgressNotificationValue> progress,

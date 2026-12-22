@@ -5318,6 +5318,58 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Config_activate_on_a_read_only_assembly_writes_nothing_and_closes_without_a_word_of_changes()
+    {
+        // S250: NOT_OWNED, so another configuration of a large assembly took a close and a reopen, minutes each.
+        var a = await CubeAsync("s250a");
+        var props = new PropertiesService(S);
+        string original = (await props.ConfigListAsync(a.Doc)).Active;
+        await props.ConfigAddAsync(a.Doc, "Tall", activate: true);
+        await new FeatureManagementService(S).DimensionSetAsync(a.Doc, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = 40 }], "this");
+        await props.ConfigActivateAsync(a.Doc, original);
+        await Docs.SaveAsync(a.Doc, "inPlace", null, overwrite: false);
+        string users = await CopyOfAsync(a, "s250users", users: true);
+        string asm = await NewAssemblyAsync("s250_asm");
+        string own = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;
+        string theirs = (await InsertAsync(asm, users, [50, 0, 0])).Component.Name;
+        // Suppressed in the first configuration, so SOLIDWORKS loads its file only with the switch.
+        string later = await CopyOfAsync(a, "s250later", users: true);
+        string late = (await InsertAsync(asm, later, [100, 0, 0])).Component.Name;
+        string first = (await props.ConfigListAsync(asm)).Active;
+        await props.ConfigAddAsync(asm, "Second", activate: true);
+        await Set(new() { Doc = asm, Component = own, Configuration = "Tall" });
+        await Set(new() { Doc = asm, Component = theirs, Configuration = "Tall" });
+        await props.ConfigActivateAsync(asm, first);
+        await Set(new() { Doc = asm, Component = late, Suppressed = true });
+        string path = (await Docs.SaveAsync(asm, "as", Path.Combine(_dir, $"s250_asm_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await CloseWithPartsAsync(asm, a.Path, users, later);
+        var files = new[] { path, users, later }.ToDictionary(f => f, File.ReadAllBytes);
+        string ro = (await new OpenService(S).OpenAsync(path, readOnly: true, null)).Document.Handle;
+        try
+        {
+            Assert.Null(await LoadedAsync(later));
+            var r = await props.ConfigActivateAsync(ro, "Second");
+            Assert.Equal((first, "Second"), (r.Previous, r.Active));
+            Assert.Contains("'Second' stays active", r.Message);
+            AssertBox((await ComponentAsync(ro, theirs)).Box, [40, -10, -20], [60, 10, 20]);
+            var listed = (await Docs.ListAsync()).Documents;
+            Assert.Equal(listed.Single(d => d.Handle == ro).Dirty, r.Dirty);
+            string dump = string.Join(" | ", listed.Select(d => $"{d.Title} {d.Access} dirty {d.Dirty} only from {d.DirtyOnlyFrom}"));
+            var loaded = await LoadedAsync(later);
+            Assert.True(loaded is { Access: "foreign" } && loaded.LoadedBy == ro, $"{loaded?.Access} loaded by {loaded?.LoadedBy}; {dump}");
+            Assert.All(listed, d => Assert.True(!d.Dirty || d.DirtyOnlyFrom?.Contains("config_activate", StringComparison.Ordinal) == true, dump));
+
+            await Docs.SaveManyAsync(null, all: true);
+            Assert.Equal("Second", (await props.ConfigListAsync(ro)).Active);
+            var closed = await Docs.CloseAsync(ro, save: false, discard: false);
+            Assert.True(closed.DiscardedChanges is null && !closed.Message!.Contains("unsaved", StringComparison.Ordinal), closed.Message);
+            Assert.DoesNotContain(closed.Warnings ?? [], w => w.Contains("NOT saved", StringComparison.Ordinal));
+        }
+        finally { await CloseWithPartsAsync(ro, a.Path, users, later); }
+        foreach (string f in files.Keys) Assert.True(files[f].AsSpan().SequenceEqual(File.ReadAllBytes(f)), $"{f} was written");
+    }
+
+    [Fact]
     public async Task Save_references_writes_a_document_and_what_it_references_only()
     {
         var a = await CubeAsync("s187ra");

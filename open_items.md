@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1585,8 +1585,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S187 (f): committed (S306: a part with no window that the server's assembly loads is the server's when the server owned or wrote its file and the file is as it left it; doc_close {discard} closes an adopted document the user has no window of when all its unsaved changes are the server's, a copy to the backup folder first, else refused with the reason; S62 (d)'s claim asks the file's state too; gaps: a property or colour set by hand over the server's unsaved change is only in the copy, after a server restart such a discard is refused; S307 filed; doc_close's and doc_activate's descriptions and the guide changed, docs/tools.md updated; default model, 272k tokens, 28 min, 49 calls; 47810e1)
 - [x] S187 (c) to (e): committed (S187 whole: doc_save {all} saves every unsaved document the server owns and {references} the target and what it references, parts first, then assemblies from the innermost, then drawings, the flags read once at the end; foreign, read-only, never saved and adopted ones skipped and listed with why; a failed save named, the rest go on; doc_close counts what closed along as saved, unchanged or not saved; doc_save's and doc_close's descriptions changed, doc_new, doc_list, doc_activate and doc_pack trimmed to pay, docs/tools.md updated; default model, 314k tokens, 29.5 min, 66 calls; 14760af)
 - [x] S307: committed (overwrite:true backs up a file changed since the server wrote it, and asm_insert refuses it as a STEP's part; a save by the server marks again the files it wrote before and rewrites, so its own overwrites make no needless backup; gap: a change by another program during a server save counts as the server's; doc_save's, doc_pack's, model_export's and model_export_all's descriptions changed, docs/tools.md and README.md updated; Sonnet, 152k tokens, 11.5 min, 30 calls; 80ec065)
-- [x] S211: committed (doc_open, asm_insert and model_review name a component whose loaded file is not the one its assembly would load with nothing else open, at every level, with the way out; the stored path is read from the assembly file's own stream, undocumented, as no API gives it with a same-named document open, an unreadable file told by model_review; a moved or copied project gives no warning; 34 to 63 ms of a 3.8 s doc_open of 66 components; gaps: asm_replace, a drawing, an assembly already open; S158 repeatable now, noted there, the next plan's; no tool description changed; default model, 293k tokens, 36 min, 74 calls)
-- [ ] S250: committed
+- [x] S211: committed (doc_open, asm_insert and model_review name a component whose loaded file is not the one its assembly would load with nothing else open, at every level, with the way out; the stored path is read from the assembly file's own stream, undocumented, as no API gives it with a same-named document open, an unreadable file told by model_review; a moved or copied project gives no warning; 34 to 63 ms of a 3.8 s doc_open of 66 components; gaps: asm_replace, a drawing, an assembly already open; S158 repeatable now, noted there, the next plan's; no tool description changed; default model, 293k tokens, 36 min, 74 calls; c17628f)
+- [x] S250: committed (config_activate and sheetmetal_flatten run on a document the server opened read-only: a configuration stays switched and the result says so, a flatten is measured with its bend lines and folded back before the call returns, the flat's figures apart from the folded part's; their save flags named as theirs, so doc_close tells of no lost changes; the user's own document stays refused; S308 filed, the crash of a reopen in another configuration, the next plan's; config_activate's, sheetmetal_flatten's and sheetmetal_export_flat's descriptions changed, docs/tools.md updated; default model, 320k tokens, 28.5 min, 56 calls)
 - [ ] S137: committed
 - [ ] S138: committed
 - [ ] S230: committed
@@ -4298,26 +4298,6 @@ Proposed: a signed value, or a side option. Local, a new option. Not decided.
 Decided 2026-12-18 in the plan, not the owner: not in the run of 2026-11-27, because it is a new
 option and was not offered; the next plan.
 
-### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - OPEN 2026-12-18
-
-Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 10; "a read-only check of
-a large assembly", point 3; "a second read-only check", point 1) and 2026-12-16 ("library
-finishes", point 5; "a read-only check of a finished drum", point 4), build `20261214-135811`.
-Both refuse a document opened read-only (`NOT_OWNED`): reading another configuration of a large
-assembly took a close and a reopen, minutes each; a flatten check of 11 parts opened each one
-editable and closed it discarding, or worked on renamed copies.
-
-Proposed: both allowed on a document this server opened read-only, the configuration or the fold
-put back for a flatten, since nothing is saved there. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 18), builds
-up to `20261218-122110`: `config_activate` and `sheetmetal_flatten` refused on a read-only
-document. Also: `doc_open {configuration}` of another configuration just after closing the same
-file crashed SOLIDWORKS once (`NOT_CONNECTED` after 14.6 s); after a restart the same call took
-16 s.
-
 ### S256 - `dimension_set` of three dimensions of one sketch hung SOLIDWORKS - OPEN 2026-12-18
 
 Sorted out of the entry of 2026-12-15 ("a read-only check of a large assembly", point 9), build
@@ -4461,6 +4441,15 @@ that sends a caller to the user for nothing, and small: the clause is said only 
 server may not change, and an owned one gets `doc_rebuild` alone.
 Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
 now: the clause in both).
+
+### S308 - `doc_open {configuration}` just after closing the same file ended SOLIDWORKS once - OPEN 2026-12-23
+
+Split out of S250, where it was told: met once 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 18), builds up to
+`20261218-122110`: `doc_open` of a file in another configuration, right after `doc_close` of the same file, gave `NOT_CONNECTED` after 14.6 s,
+SOLIDWORKS gone; after a restart the same call took 16 s. A crash loses the unsaved work of every open document. S250 takes away the reason for
+that close and reopen on a read-only document (`config_activate` runs there now). A lead: S304's cause, COM objects of the closed document
+still held and released later. Proposed: a probe of close and reopen in another configuration, objects held and released before it. Local. Not decided.
+Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it was met once and S250 removes its usual way in: the next plan.
 
 ## Waiting
 
@@ -5729,4 +5718,62 @@ per pair of documents (S241).
 Made stricter: a component that shows another folder's file of the same name is a warning in all three.
 Known gaps: `asm_replace` by a subassembly and `doc_open` of a drawing give no word (`model_review` of the assembly does); neither does an
 assembly already open when `doc_open` is called; once saved so, the wrong path is the stored one, and is not named.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 10; "a read-only check of
+a large assembly", point 3; "a second read-only check", point 1) and 2026-12-16 ("library
+finishes", point 5; "a read-only check of a finished drum", point 4), build `20261214-135811`.
+Both refuse a document opened read-only (`NOT_OWNED`): reading another configuration of a large
+assembly took a close and a reopen, minutes each; a flatten check of 11 parts opened each one
+editable and closed it discarding, or worked on renamed copies.
+
+Proposed: both allowed on a document this server opened read-only, the configuration or the fold
+put back for a flatten, since nothing is saved there. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 18), builds
+up to `20261218-122110`: `config_activate` and `sheetmetal_flatten` refused on a read-only
+document. Also: `doc_open {configuration}` of another configuration just after closing the same
+file crashed SOLIDWORKS once (`NOT_CONNECTED` after 14.6 s); after a restart the same call took
+16 s.
+
+Cause: both calls are writes, and a write on a document `doc_open {readOnly:true}` opened was refused whatever it did, but for `doc_rebuild` and
+`doc_save` mode `copy`. Probed 2026-12-23 on 2023 SP3: both work on a read-only document. An assembly's switch marks the assembly unsaved, not the
+two parts tried; a part's switch leaves it clean; a flatten marks the part, folded back or not, and so does the flat's export to DXF.
+Fix: `config_activate` (a display state too) and `sheetmetal_flatten` run on a document this server opened read-only. A configuration stays
+switched; `message` says so and that the file is not changed, `dirty` whether the document reads changed. A flatten there is measured and folded back
+before the call returns: `flat:false` and `foldedBack:true`; `flatSizeMm`, `thicknessMm`, `flatBox`, `flatVolumeMm3`, `bendLines` (ends in model mm, length,
+40 at most, `bendLineCount`) and `checks` (builds, or a warning with its code) are the flat's; `box` and `volumeMm3` the folded part's, read after the fold.
+`message` says which is which, that every later call reads the folded part, and the ways to the flat itself: a copy, or `sheetmetal_export_flat`, which
+works from the folded part. A flat pattern that does not build is `REBUILD_ERROR` with its error, as on any part, folded back. A part saved flat stays
+flat, and says so; `flat:false` on it folds it and leaves it folded.
+The save flags such a call sets, in the document and in the models open or loaded with it, are named as its doing (`dirtyOnlyFrom`) where nothing
+unsaved was there before; `doc_close` then closes with no save, discard or word of lost changes, `discardedChanges` left out, and does not count
+such parts as "with changes NOT saved". `sheetmetal_export_flat` is named so too, and no longer warns of unsaved changes for such a flag. The parts a
+configuration loads are recorded as loaded by the server (`loadedBy`, S306), on an assembly open for editing too.
+Tests before (live, new): `BodySheetMetalLiveTests.Flatten_of_a_read_only_part_reports_the_flat_and_folds_it_back`,
+`..._whose_flat_pattern_does_not_build_says_so_and_leaves_it_folded`, `..._saved_flat_leaves_it_flat`,
+`ConfigurationLiveTests.Config_activate_on_a_read_only_part_switches_it_and_says_nothing_is_saved` and
+`AssemblyLiveTests.Config_activate_on_a_read_only_assembly_writes_nothing_and_closes_without_a_word_of_changes`: each "NOT_OWNED: '...' was opened
+with readOnly, so this server won't modify it". `Config_activate_and_flatten_stay_refused_on_the_user_s_own_document` (opened by the user for editing,
+and read-only) passed before, as the guard. `Flatten_of_a_read_only_plate_with_no_bend_gives_no_bend_lines` was added with the fix, not run before it; so
+was the assembly test's part that only the second configuration loads.
+Tests after: the new live tests 8/8, each file the same byte for byte after the close; 26 other live tests of flatten, flat export, configurations,
+save flags, read-only documents, saves of several and closes 26/26; unit tests 628/628 (two new); `ContractTests` 10/10; `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Descriptions changed: `config_activate`, `sheetmetal_flatten`; trimmed to pay for them: both, and `sheetmetal_export_flat`. `docs/tools.md`, the guide,
+`docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Known gaps: a property, colour or name set by hand on a part after such a call leaves its update stamp as it was, so the part still reads as marked by the
+call only (S306's gap). No part was seen marked by an assembly's switch, so that naming is proven by the unit test only. The crash of `doc_open
+{configuration}` just after closing the same file, told above, is not looked into; it was not met here.
+Decided 2026-12-23 by the run, not the owner: `flat:false` on a read-only part saved flat leaves it folded, because the caller asked for the state the later
+calls then read, as with a configuration; only an unfolding is undone.
+Decided 2026-12-23 by the run, not the owner: a flat pattern that does not build stays an error there, not a result with a field, because it is the same
+answer an editable part gives, and it names the pattern and its error.
+Decided 2026-12-23 by the run, not the owner: `bendLines` comes only where the call folds the part back, because on a part left flat `sketch_info` reads them.
+Decided 2026-12-23 by the run, not the owner: a rebuild of a read-only document (`doc_rebuild`) still closes with "its unsaved changes were discarded",
+because a rebuild can change the model, which a switch of the view does not.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -40,6 +40,14 @@ public sealed record RunOptions
     public bool ReadOnlyOk { get; init; }
 
     /// <summary>
+    /// The call only switches what is shown (config_activate, sheetmetal_flatten, both with <see cref="ReadOnlyOk"/>), or
+    /// SOLIDWORKS does so inside it and back (sheetmetal_export_flat, a read) (S250). On a document opened read-only the
+    /// save flags it sets, there and in the parts under it, are named as this call's (<see cref="SaveFlag.AfterSwitch"/>),
+    /// as nobody edited anything.
+    /// </summary>
+    public bool SwitchesView { get; init; }
+
+    /// <summary>
     /// With <see cref="DocAccess.Read"/>: what the call changes is not put on record as the server's (S81), so the next
     /// write warns of it as of a change by someone else. For test hooks that act as the user.
     /// </summary>
@@ -53,6 +61,9 @@ public sealed record RunOptions
 
     public static RunOptions Read(string? doc = null) => new() { Access = DocAccess.Read, Doc = doc };
     public static RunOptions Write(string? doc = null) => new() { Access = DocAccess.Write, Doc = doc };
+
+    /// <summary>S250: a write that switches what the document shows, made on one this server opened read-only too.</summary>
+    public static RunOptions Switch(string? doc = null) => Write(doc) with { ReadOnlyOk = true, SwitchesView = true };
 }
 
 /// <summary>Result of attaching to (or launching) SOLIDWORKS.</summary>

@@ -258,6 +258,73 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Config_activate_on_a_read_only_part_switches_it_and_says_nothing_is_saved()
+    {
+        // S250: NOT_OWNED on a document this server opened read-only, so another configuration took a close and a reopen.
+        Directory.CreateDirectory(_dir);
+        string doc = await HoledBlockAsync("cfg_ro");
+        string start = (await P.ConfigListAsync(doc)).Active;
+        await P.ConfigTableAsync(doc, [Row("Long", ("D1@Boss-Extrude1", 40))]);
+        await P.ConfigActivateAsync(doc, start);
+        await P.DisplayStateAsync(doc, "add", "Second look", activate: false);
+        string path = (await Docs.SaveAsync(doc, "as", Path.Combine(_dir, $"cfg_ro_{_tag}.sldprt"), overwrite: false)).SavedTo!;
+        await Docs.CloseAsync(doc, save: false, discard: false);
+        byte[] file = File.ReadAllBytes(path);
+        string ro = (await new OpenService(S).OpenAsync(path, readOnly: true, null)).Document.Handle;
+        Track(ro);
+
+        var r = await P.ConfigActivateAsync(ro, "Long");
+        Assert.Equal((start, "Long"), (r.Previous, r.Active));
+        Assert.Equal(Block(40, true), r.VolumeMm3!.Value, 1e-2);
+        Assert.Contains("'Long' stays active", r.Message);
+        Assert.Contains("read-only", r.Message);
+        Assert.Equal("Long", (await P.ConfigListAsync(ro)).Active);
+        var listed = (await Docs.ListAsync()).Documents.Single(d => d.Handle == ro);
+        Assert.Equal(listed.Dirty, r.Dirty);
+        Assert.True(!listed.Dirty || listed.DirtyOnlyFrom?.Contains("config_activate", StringComparison.Ordinal) == true, $"dirtyOnlyFrom {listed.DirtyOnlyFrom}");
+        await P.ConfigActivateAsync(ro, start);
+        var look = await P.DisplayStateAsync(ro, "activate", "Second look");
+        Assert.Equal("Second look", look.ActiveDisplayState);
+        Assert.Contains("read-only", look.Message);
+
+        // What edits is refused, as before; doc_save {all} leaves it out.
+        foreach (var edit in new Func<Task>[] { () => P.ConfigAddAsync(ro, "New"), () => P.ConfigDeleteAsync(ro, "Long"), () => P.DisplayStateAsync(ro, "add", "Third") })
+            Assert.Equal(ErrorCodes.NotOwned, (await Assert.ThrowsAsync<SwException>(edit)).Code);
+        Assert.Equal(0, (await Docs.SaveManyAsync(null, all: true)).Saved);
+
+        var closed = await Docs.CloseAsync(ro, save: false, discard: false);
+        Assert.True(closed.DiscardedChanges is null && !closed.Message!.Contains("unsaved", StringComparison.Ordinal), closed.Message);
+        Assert.True(file.AsSpan().SequenceEqual(File.ReadAllBytes(path)), "the file was written");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Config_activate_and_flatten_stay_refused_on_the_user_s_own_document(bool openedReadOnly)
+    {
+        // S250, the refused side: the user has it open, read-only or not; doc_open {readOnly} of it does not make it the server's.
+        Directory.CreateDirectory(_dir);
+        string doc = await HoledBlockAsync("cfg_users");
+        string start = (await P.ConfigListAsync(doc)).Active;
+        await P.ConfigAddAsync(doc, "Other", activate: false);
+        string path = Path.Combine(_dir, $"cfg_users_{_tag}.sldprt");
+        await TestHooks.SaveCopyRawAsync(S, doc, path);
+        string title = await TestHooks.OpenRawAsync(S, path, openedReadOnly);
+        try
+        {
+            var r = await new OpenService(S).OpenAsync(path, readOnly: true, null);
+            Assert.Equal("foreign", r.Document.Access);
+            string users = r.Document.Handle;
+            foreach (var call in new Func<Task>[]
+                { () => P.ConfigActivateAsync(users, "Other"), () => P.DisplayStateAsync(users, "activate", "x"), () => new SheetMetalService(S).FlattenAsync(users, true) })
+                Assert.Equal(ErrorCodes.NotOwned, (await Assert.ThrowsAsync<SwException>(call)).Code);
+            Assert.Equal(start, (await P.ConfigListAsync(users)).Active);
+            Assert.False((await Docs.ListAsync()).Documents.Single(d => d.Handle == users).Dirty);
+        }
+        finally { await TestHooks.CloseRawAsync(S, title); }
+    }
+
+    [Fact]
     public async Task A_feature_made_in_a_second_configuration_names_the_ones_it_comes_in_suppressed_in()
     {
         // S283: a cut made with a second configuration active came in suppressed in the first (the default template's

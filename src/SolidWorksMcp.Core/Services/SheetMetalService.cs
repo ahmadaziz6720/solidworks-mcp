@@ -63,9 +63,29 @@ public sealed class FlattenResult : ToolResult
 
     public BoxMm? Box { get; init; }
     public double VolumeMm3 { get; init; }
+
+    /// <summary>S250: flattened, measured and folded again by this call, as the document is open read-only: the part is folded now.</summary>
+    public bool? FoldedBack { get; init; }
+
+    /// <summary>With foldedBack: the box of the flat (<see cref="Box"/> is the folded part's, as it is now).</summary>
+    public BoxMm? FlatBox { get; init; }
+
+    /// <summary>With foldedBack: the volume of the flat (<see cref="VolumeMm3"/> is the folded part's, as it is now).</summary>
+    public double? FlatVolumeMm3 { get; init; }
+
+    /// <summary>With foldedBack: the flat pattern's bend lines, in the model coordinates of the flat.</summary>
+    public IReadOnlyList<BendLine>? BendLines { get; init; }
+    public int? BendLineCount { get; init; }
+
+    /// <summary>On a document opened read-only: whether it reads changed now (its file is not).</summary>
+    public bool? Dirty { get; init; }
+    public string? Message { get; init; }
     public SheetMetalParams? Sheet { get; init; }
     public IReadOnlyList<string>? Checks { get; init; }
 }
+
+/// <summary>A bend line of the flat pattern: its ends in model mm, and its length.</summary>
+public sealed record BendLine(double[] From, double[] To, double LengthMm);
 
 /// <summary>sheetmetal_export_flat result: the file written and what it was checked for.</summary>
 public sealed class FlatExportResult : ToolResult
@@ -741,6 +761,9 @@ public sealed partial class SheetMetalService(SwSession session)
             bool previous = flats.All(f => !f.IsSuppressed());
             var before = Snapshot.Take(d);
             var checks = new List<string>();
+            // S250: on a document opened read-only the flat is measured here and folded back before the call returns.
+            bool readOnly = ctx.DocEntry.ReadOnly;
+            var bendSketches = flat && readOnly ? BendSketches(flats.Where(f => f.IsSuppressed())) : [];
 
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
@@ -755,39 +778,18 @@ public sealed partial class SheetMetalService(SwSession session)
                 .Where(x => x.Code != 0 && !x.Warn).ToList();
             if (wrong.Count > 0 || (flat && errors.Count > 0))
             {
-                int back = flat ? (int)swFeatureSuppressionAction_e.swSuppressFeature : (int)swFeatureSuppressionAction_e.swUnSuppressFeature;
-                foreach (var f in changed)
-                {
-                    try { f.SetSuppression2(back, (int)swInConfigurationOpts_e.swThisConfiguration, ComArgs.Empty); }
-                    catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* reported below */ }
-                }
-                if (changed.Count > 0) RebuildIfNeeded(d);
+                SetBack(d, changed, flat);
                 string why = wrong.Count > 0
                     ? $"{string.Join(", ", wrong.Select(f => f.Name))} did not become {(flat ? "unsuppressed (flat)" : "suppressed (folded)")}"
                     : $"the flat pattern has rebuild error {string.Join(", ", errors.Select(x => $"{x.f.Name}: {FeatureVerifier.ErrorName(x.Code)}"))}";
                 throw new SwException(flat && errors.Count > 0 ? ErrorCodes.RebuildError : ErrorCodes.VerifyFailed,
                     $"{why}; the part was set back.", "feature_list shows the flat pattern's state and rebuild errors (a bend that can't flatten).");
             }
+            if (flat && readOnly && changed.Count > 0) return FlatThenFolded(ctx, d, flats, changed, bendSketches, before, sheet, previous);
             var after = Snapshot.Take(d);
             checks.Add($"{string.Join(", ", flats.Select(f => f.Name))} {(flat ? "unsuppressed: flat" : "suppressed: folded")} (read back)");
-            double[]? size = null;
-            double? thick = null;
-            if (flat && MeasureFlat(d) is { } m)
-            {
-                (size, thick) = (m.SizeMm, m.ThicknessMm);
-                if (sheet is not null)
-                {
-                    if (Math.Abs(m.ThicknessMm - sheet.ThicknessMm) <= Units.Mm(BodyKit.PosTol))
-                        checks.Add($"flat: {size[0]} x {size[1]} mm in its own plane, as thin as the sheet ({sheet.ThicknessMm} mm)");
-                    else
-                        ctx.Warn($"The flat is {thick} mm thick across its largest face, not the sheet's {sheet.ThicknessMm} mm: " +
-                            "it is not one flat sheet (more bodies, or a bend not unfolded), so its size is not the blank's.");
-                }
-            }
-            else if (flat)
-                ctx.Warn("The flat's size could not be measured (no planar face, or its extremes could not be read).");
-            if (changed.Count > 0 && Math.Abs(after.Volume - before.Volume) > 1e-12 + 1e-4 * before.Volume)
-                checks.Add($"volume {Units.Mm3(before.Volume)} → {Units.Mm3(after.Volume)} mm³ (the bend allowance changes the flat length)");
+            var (size, thick) = flat ? FlatSizeChecked(ctx, d, sheet, checks) : (null, null);
+            if (changed.Count > 0) VolumeChecked(before, after, checks);
             return new FlattenResult
             {
                 Doc = ctx.Title(d),
@@ -799,10 +801,136 @@ public sealed partial class SheetMetalService(SwSession session)
                 ThicknessMm = thick,
                 Box = after.TightMm(),
                 VolumeMm3 = Units.Mm3(after.Volume),
+                Dirty = readOnly ? d.GetSaveFlag() : null,
+                Message = readOnly ? OwnerWording.FlattenedReadOnly(null, flat) : null,
                 Sheet = sheet,
                 Checks = checks,
             };
-        }, RunOptions.Write(doc), ct);
+        }, RunOptions.Switch(doc), ct);
+
+    /// <summary>
+    /// S250: the part just flattened by this call on a document opened read-only: the flat measured, its bend lines read, then
+    /// folded back, whatever the reading met, and the result says which figures are the flat's and which the part's now.
+    /// </summary>
+    private static FlattenResult FlatThenFolded(SwContext ctx, IModelDoc2 d, List<IFeature> flats, List<IFeature> changed,
+        List<IFeature> bendSketches, Snapshot before, SheetMetalParams? sheet, bool previous)
+    {
+        string names = string.Join(", ", flats.Select(f => f.Name));
+        var checks = new List<string>();
+        Snapshot flat;
+        BoxMm? flatBox;
+        double[]? size;
+        double? thick;
+        List<BendLine> bends;
+        int bendCount;
+        try
+        {
+            flat = Snapshot.Take(d);
+            flatBox = flat.TightMm(); // read from the bodies when asked: before the fold
+            var warned = flats.Select(f => (f.Name, Code: f.GetErrorCode2(out _))).Where(x => x.Code != 0).ToList();
+            foreach (var (name, code) in warned) ctx.Warn($"{name} built flat with rebuild warning {code} ({FeatureVerifier.ErrorName(code)}).");
+            if (warned.Count == 0) checks.Add($"{names} builds, with no error or warning (read while flat)");
+            (size, thick) = FlatSizeChecked(ctx, d, sheet, checks);
+            VolumeChecked(before, flat, checks);
+            (bends, bendCount) = ReadBendLines(bendSketches);
+        }
+        finally { SetBack(d, changed, flat: true); }
+        var now = Snapshot.Take(d);
+        bool folded = changed.All(f => f.IsSuppressed()) && Math.Abs(now.Volume - before.Volume) <= 1e-12 + 1e-6 * before.Volume;
+        if (folded) checks.Add($"{names} suppressed again: folded, its volume as before the call (read back)");
+        else ctx.Warn($"The part was not folded back as it was: {string.Join(", ", changed.Select(f => $"{f.Name} is {(f.IsSuppressed() ? "suppressed" : "still flat")}"))}, " +
+                      $"volume {Units.Mm3(now.Volume)} mm³ for {Units.Mm3(before.Volume)} before. Its file is not changed: doc_close it and open it again.");
+        return new FlattenResult
+        {
+            Doc = ctx.Title(d),
+            Flat = flats.All(f => !f.IsSuppressed()),
+            Previous = previous,
+            Changed = !folded,
+            FlatPatterns = flats.Select(f => f.Name).ToList(),
+            FoldedBack = folded,
+            FlatSizeMm = size,
+            ThicknessMm = thick,
+            FlatBox = flatBox,
+            FlatVolumeMm3 = Units.Mm3(flat.Volume),
+            BendLines = bends,
+            BendLineCount = bendCount,
+            Box = now.TightMm(),
+            VolumeMm3 = Units.Mm3(now.Volume),
+            Dirty = d.GetSaveFlag(),
+            Message = OwnerWording.FlattenedReadOnly(folded, flat: true),
+            Sheet = sheet,
+            Checks = checks,
+        };
+    }
+
+    /// <summary>Puts the flat patterns a call switched back as they were; the caller reads back whether they went.</summary>
+    private static void SetBack(IModelDoc2 d, List<IFeature> changed, bool flat)
+    {
+        int back = flat ? (int)swFeatureSuppressionAction_e.swSuppressFeature : (int)swFeatureSuppressionAction_e.swUnSuppressFeature;
+        foreach (var f in changed)
+        {
+            try { f.SetSuppression2(back, (int)swInConfigurationOpts_e.swThisConfiguration, ComArgs.Empty); }
+            catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* read back by the caller */ }
+        }
+        if (changed.Count > 0) RebuildIfNeeded(d);
+    }
+
+    /// <summary>The flat's size and thickness, with the check or the warning that goes with them.</summary>
+    private static (double[]? SizeMm, double? ThicknessMm) FlatSizeChecked(SwContext ctx, IModelDoc2 d, SheetMetalParams? sheet, List<string> checks)
+    {
+        if (MeasureFlat(d) is not { } m)
+        {
+            ctx.Warn("The flat's size could not be measured (no planar face, or its extremes could not be read).");
+            return (null, null);
+        }
+        if (sheet is not null)
+        {
+            if (Math.Abs(m.ThicknessMm - sheet.ThicknessMm) <= Units.Mm(BodyKit.PosTol))
+                checks.Add($"flat: {m.SizeMm[0]} x {m.SizeMm[1]} mm in its own plane, as thin as the sheet ({sheet.ThicknessMm} mm)");
+            else
+                ctx.Warn($"The flat is {m.ThicknessMm} mm thick across its largest face, not the sheet's {sheet.ThicknessMm} mm: " +
+                    "it is not one flat sheet (more bodies, or a bend not unfolded), so its size is not the blank's.");
+        }
+        return (m.SizeMm, m.ThicknessMm);
+    }
+
+    private static void VolumeChecked(Snapshot before, Snapshot after, List<string> checks)
+    {
+        if (Math.Abs(after.Volume - before.Volume) > 1e-12 + 1e-4 * before.Volume)
+            checks.Add($"volume {Units.Mm3(before.Volume)} → {Units.Mm3(after.Volume)} mm³ (the bend allowance changes the flat length)");
+    }
+
+    /// <summary>
+    /// The bend-line sketches under folded flat patterns. A flat pattern holds two kinds of sketch, bend lines and the blank's
+    /// bounding box, named in the UI language: while it is folded only the bounding box is suppressed (VERIFIED 2026-12-23 on
+    /// 2023 SP3), so read this before flattening.
+    /// </summary>
+    private static List<IFeature> BendSketches(IEnumerable<IFeature> folded) =>
+        folded.SelectMany(Tree.Children).Where(c => c.GetTypeName2() == "ProfileFeature" && !c.IsSuppressed()).ToList();
+
+    private const int MaxBendLines = 40;
+
+    /// <summary>The lines of the bend-line sketches in model mm, the first <see cref="MaxBendLines"/>, and how many there are. Read while flat.</summary>
+    private static (List<BendLine> Lines, int Count) ReadBendLines(List<IFeature> sketches)
+    {
+        var lines = new List<BendLine>();
+        int count = 0;
+        foreach (var f in sketches)
+        {
+            if ((object?)f.GetSpecificFeature2() is not ISketch sk) continue;
+            var s2m = SketchService.SketchToModel(sk);
+            foreach (var line in sk.Segments().OfType<ISketchLine>())
+            {
+                if (line.SkStart() is not ISketchPoint a || line.SkEnd() is not ISketchPoint b) continue;
+                count++;
+                if (lines.Count >= MaxBendLines) continue;
+                var from = s2m.ApplyPoint(new Vec3(a.X, a.Y, a.Z));
+                var to = s2m.ApplyPoint(new Vec3(b.X, b.Y, b.Z));
+                lines.Add(new BendLine(Units.Mm(from), Units.Mm(to), Units.Mm((to - from).Length)));
+            }
+        }
+        return (lines, count);
+    }
 
     private static void RebuildIfNeeded(IModelDoc2 d)
     {
@@ -829,7 +957,7 @@ public sealed partial class SheetMetalService(SwSession session)
         if (ext is not (".dxf" or ".dwg")) throw SwException.InvalidArgument($"'{ext}' is not .dxf or .dwg.", "The flat pattern exports as DXF or DWG.");
         string file = p, format = ext[1..];
         var timeout = TimeSpan.FromSeconds(Math.Max(180, session.Options.DefaultTimeout.TotalSeconds));
-        return session.RunAsync("sheetmetal_export_flat", ctx => ExportFlat(ctx, file, format, bendLines, overwrite), RunOptions.Read(doc) with { Timeout = timeout }, ct);
+        return session.RunAsync("sheetmetal_export_flat", ctx => ExportFlat(ctx, file, format, bendLines, overwrite), RunOptions.Read(doc) with { Timeout = timeout, SwitchesView = true }, ct);
     }
 
     private static FlatExportResult ExportFlat(SwContext ctx, string file, string format, bool bendLines, bool overwrite) =>
@@ -848,7 +976,7 @@ public sealed partial class SheetMetalService(SwSession session)
         if (modelPath.Length == 0)
             throw new SwException(ErrorCodes.Dirty, $"'{ctx.Title(d)}' has never been saved; the flat-pattern export needs the part's file.",
                 "Save it first: doc_save {mode:'as', path:'name.sldprt'}, then retry.");
-        if (d.GetSaveFlag()) ctx.Warn($"'{ctx.Title(d)}' has unsaved changes; the DXF/DWG was checked against the model as it is now.");
+        if (d.GetSaveFlag() && ctx.Documents.Track(d).OnlyFlaggedBy() is null) ctx.Warn($"'{ctx.Title(d)}' has unsaved changes; the DXF/DWG was checked against the model as it is now.");
         ctx.CheckUserCommand();
         var sheet = ReadSheet(SheetMetalFeature(d));
         var flatSize = FlatSizeNow(d, sheet);

@@ -55,4 +55,22 @@ public class SaveFlagTests
         Assert.Null(SaveFlag.OnlyFrom(r, dirty: false, stamp: 106)); // saved
         Assert.Null(SaveFlag.OnlyFrom(null, dirty: true, stamp: 106));
     }
+
+    [Fact]
+    public void A_switch_on_a_read_only_document_names_the_flag_it_set_and_takes_in_nobody_s_change()
+    {
+        string by = SaveFlag.Switch("config_activate", "a.SLDASM");
+        Assert.Contains("config_activate", by);
+        Assert.Contains("read-only", by);
+        // Clean before it: named by the stamp it left, which the switch itself moved.
+        Assert.Equal((by, 110), SaveFlag.AfterSwitch(null, held: false, dirtyBefore: false, 106, dirty: true, 110, by));
+        Assert.Null(SaveFlag.AfterSwitch(null, false, false, 106, dirty: false, 110, by));
+        // Dirty before it from a change nobody named: a switch does not take it in, moved stamp or not.
+        Assert.Null(SaveFlag.AfterSwitch(null, held: false, dirtyBefore: true, 106, true, 110, by));
+        Assert.Null(SaveFlag.AfterSwitch((SaveFlag.Opened, 105), held: false, dirtyBefore: true, 106, true, 106, by));
+        // Dirty by name before it: kept when the switch changed nothing, else this call's.
+        (string, int)? opened = (SaveFlag.Opened, 106);
+        Assert.Equal(opened, SaveFlag.AfterSwitch(opened, held: true, dirtyBefore: true, 106, true, 106, by));
+        Assert.Equal((by, 110), SaveFlag.AfterSwitch(opened, held: true, dirtyBefore: true, 106, true, 110, by));
+    }
 }
