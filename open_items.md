@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1519,8 +1519,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S196: committed (the hint names the mates the call put in error and tells a conflict among existing mates from one with the new mate; the rollback puts back every component at every level, rebuilds, and names one its other mates hold elsewhere; an accepted mate that puts an existing one in error now warns; about 8 other live tests that add mates left to the group's run; `PlacementMap`, `Placements` and `AsmMath.Moved` ready for S183; SOLIDWORKS crashed once at 12.4 GB, lesson written; no description changed; default model, 235k tokens, 38 min, 60 calls; e2e47b2)
 - Added 2026-12-22 on the owner's word ("pindah sesi pas subagent sekarang beres ya"): this session stops after S196; the next session goes on from S183, SOLIDWORKS restarted first (the lesson on its memory). Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are
 - [x] S183: committed (a `changes` list with places, turn, volume and box, at most 20; the warning past 1 mm or 1 % for what the call did not name, and for every reshaped part; placements by `GetXform`, about 1.5 s for 300 components; (d) in part: the turn listed, not warned of; not covered: other tools' rebuilds, a lightweight part's shape; no description changed; default model, 241k tokens, 29 min, 43 calls; 0346833)
-- [x] S178: committed (`near` with `component` read in the component's coordinates by the three lists and by `where` queries, results of an assembly say `frame: "assembly"`, a miss names the frame and gives the point converted; a listing's `pickMm` stays the assembly's; the label in `PointFrame`, the conversion in `TopoQuery.ToAssembly`; the server's instructions and the filter's `near` changed and trimmed, `docs/tools.md` unaffected; default model, 225k tokens, 12 min, 39 calls)
-- [ ] S220: committed
+- [x] S178: committed (`near` with `component` read in the component's coordinates by the three lists and by `where` queries, results of an assembly say `frame: "assembly"`, a miss names the frame and gives the point converted; a listing's `pickMm` stays the assembly's; the label in `PointFrame`, the conversion in `TopoQuery.ToAssembly`; the server's instructions and the filter's `near` changed and trimmed, `docs/tools.md` unaffected; default model, 225k tokens, 12 min, 39 calls; a255a3f)
+- [x] S220: committed (a named component stands for itself and what is below it in the three lists and `where` queries, `extreme` over all, `near` in the subassembly's own coordinates, a warning when it leaves nothing to search; `asm_mate_add` takes the found face's part first; an unknown name stays `ENTITY_NOT_FOUND`, `at` with a subassembly not widened; no description changed; Sonnet, 151k tokens, 11.5 min, 28 calls)
 - [ ] S255: committed
 - [ ] S232: probed
 - [ ] S233: probed
@@ -4153,28 +4153,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S220 - A subassembly's name as `face_list`'s component filter matches none of its children's faces, unsaid - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-08 ("two subassemblies of a top assembly swapped", point
-3), 2026-12-09 ("four subassemblies placed", point 3, part) and 2026-12-12 ("two new printed
-parts", point 4, part), build `20261130-090728`; S190's case (Waiting: a named subassembly in
-`asm_interference` matching its children) in another tool. `face_list
-{where:{component:"<sub>-1", extreme:"-y", surface:"plane"}}` returned `faces: [], total: 0`
-with no hint; with `"<sub>-1/<part>-1"`, or with `near`, it found the face. Met three times.
-
-Proposed: a named subassembly matches its descendants' faces, as S190's fix reads names, or a
-hint names the nested form. Local, small. Not decided.
-Met again 2026-12-12 and 12-15 (findings 2026-12-12, "a second upright placed", point 1;
-2026-12-15, "a welded tube frame", point 17), builds `20261130-090728` and `20261214-135811`:
-`total: 0` for subassemblies of 14 and 29 components; read as "nothing there", it would have
-passed a clearance.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 24), builds
-up to `20261218-122110`: `face_list` with a subassembly as `component` gave 0 faces and no hint;
-seven walls took twelve calls.
-
 ### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-08 ("a small machined bracket (six features) and its A3
@@ -5739,5 +5717,56 @@ normals the listings give are the assembly's.
 Decided 2026-12-22 by the run, not the owner: `originMm` and `box` of a component's row
 (`asm_component_list` and the results that carry it) get no label, because a component's place can only
 be the assembly's and the row is repeated per component.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S220 - A subassembly's name as `face_list`'s component filter matches none of its children's faces, unsaid - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entries of 2026-12-08 ("two subassemblies of a top assembly swapped", point
+3), 2026-12-09 ("four subassemblies placed", point 3, part) and 2026-12-12 ("two new printed
+parts", point 4, part), build `20261130-090728`; S190's case (Waiting: a named subassembly in
+`asm_interference` matching its children) in another tool. `face_list
+{where:{component:"<sub>-1", extreme:"-y", surface:"plane"}}` returned `faces: [], total: 0`
+with no hint; with `"<sub>-1/<part>-1"`, or with `near`, it found the face. Met three times.
+
+Proposed: a named subassembly matches its descendants' faces, as S190's fix reads names, or a
+hint names the nested form. Local, small. Not decided.
+Met again 2026-12-12 and 12-15 (findings 2026-12-12, "a second upright placed", point 1;
+2026-12-15, "a welded tube frame", point 17), builds `20261130-090728` and `20261214-135811`:
+`total: 0` for subassemblies of 14 and 29 components; read as "nothing there", it would have
+passed a clearance.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 24), builds
+up to `20261218-122110`: `face_list` with a subassembly as `component` gave 0 faces and no hint;
+seven walls took twelve calls.
+
+Cause: a `component` in a list's filter took that component's own bodies only, and a subassembly has
+none; nothing said so.
+Fix: in `face_list`, `edge_list`, `vertex_list` and every `{where:{component, …}}` reference (the
+component in the query or beside it), a named component stands for itself and what is below it
+(`<name>/` as a prefix, as S190 reads names), `extreme` taken over all their bodies together. `near`
+stays in the named component's coordinates, so a subassembly's own. A lightweight part below is left
+out with a warning (the named component itself lightweight is refused, as before), a suppressed one
+silently, as in an unfiltered list; a named component that leaves nothing to search says so in a
+warning. A name that matches no component stays the error it was (`ENTITY_NOT_FOUND`, the names
+listed). Fixed with it: `asm_mate_add` took the component beside a `where` as the face's own, so a
+subassembly there would have read the face in the wrong frame; the component of what was found now
+comes first.
+Not covered: `{component, at}` with a subassembly still finds no face, as before (`at` is read in one
+part's coordinates); `{component, name}` of a body is still the part's own.
+Test before: live
+`AssemblyLiveTests.A_subassembly_named_as_component_lists_the_faces_of_its_parts` failed:
+"face_list {component:<sub>-1}: total 0, not 1".
+Tests after: it passes, 1/1; 18 other live tests that call the changed code pass, 18/18 (frames and
+`near`, mates of many kinds, a flexible subassembly, fasteners). Unit tests 562/562; `check_repo`
+ok. No tool description changed.
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: a name that matches no component stays an error and is
+not loosened to a warning, because an error cannot be read as "nothing there"; the warning is for a
+component that exists and gives no geometry.
+Decided 2026-12-22 by the run, not the owner: `at` with a subassembly is not widened, because the item
+and its step name the filter, and `at` has a part's coordinates as its frame.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

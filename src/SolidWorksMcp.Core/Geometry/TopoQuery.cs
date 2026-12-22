@@ -39,7 +39,11 @@ internal sealed class TopoItem
 /// </summary>
 internal static class TopoQuery
 {
-    public static List<BodyScope> Scopes(SwContext ctx, IModelDoc2 doc, string? component = null, string? body = null)
+    /// <summary>
+    /// The bodies to search. With <paramref name="below"/> a named component stands for its descendants too (S220: a
+    /// subassembly has no bodies of its own); without it, as for 'at', only its own, whose coordinates are one frame.
+    /// </summary>
+    public static List<BodyScope> Scopes(SwContext ctx, IModelDoc2 doc, string? component = null, string? body = null, bool below = false)
     {
         var list = new List<BodyScope>();
         int type = doc.GetType();
@@ -52,14 +56,17 @@ internal static class TopoQuery
         else if (type == (int)swDocumentTypes_e.swDocASSEMBLY)
         {
             var asm = (IAssemblyDoc)doc;
-            IEnumerable<IComponent2> comps = component is null ? asm.Components(false) : [EntityResolver.Component(asm, component)];
+            var named = component is null ? null : EntityResolver.Component(asm, component);
+            List<IComponent2> comps = named is null ? asm.Components(false) : [named];
+            if (below && named is not null)
+                comps.AddRange(asm.Components(false).Where(c => c.Name2.StartsWith(named.Name2 + "/", StringComparison.OrdinalIgnoreCase)));
             foreach (var c in comps)
             {
                 int supp = c.GetSuppression2();
                 if (supp == (int)swComponentSuppressionState_e.swComponentSuppressed) continue;
                 if (supp is (int)swComponentSuppressionState_e.swComponentLightweight or (int)swComponentSuppressionState_e.swComponentFullyLightweight)
                 {
-                    if (component is not null)
+                    if (ReferenceEquals(c, named))
                         throw new SwException(ErrorCodes.NotSupported, $"Component '{c.Name2}' is lightweight (no geometry loaded).",
                             "Resolve it first (asm_component_set resolved=true).");
                     ctx.Warn($"Lightweight component '{c.Name2}' was skipped (no geometry loaded).");
@@ -70,6 +77,8 @@ internal static class TopoQuery
                 foreach (var b in c.Bodies(swBodyType_e.swSolidBody)) list.Add(new BodyScope(b, c, xf, inv));
                 foreach (var b in c.Bodies(swBodyType_e.swSheetBody)) list.Add(new BodyScope(b, c, xf, inv));
             }
+            if (below && named is not null && list.Count == 0)
+                ctx.Warn($"Component '{named.Name2}' has no geometry to search: it or all below it is suppressed or lightweight, or has no bodies.");
         }
         else
         {
@@ -103,7 +112,7 @@ internal static class TopoQuery
     public static List<TopoItem> Find(SwContext ctx, IModelDoc2 doc, EntityKind kind, EntityFilter? f)
     {
         f ??= new EntityFilter();
-        var scopes = Scopes(ctx, doc, f.Component, f.Body);
+        var scopes = Scopes(ctx, doc, f.Component, f.Body, below: true);
         double angTol = Units.Rad(f.AngleTolDeg ?? 1.0);
         Vec3? normal = f.Normal is null ? null : Axis(f.Normal, "where.normal");
         Vec3? parallel = f.ParallelTo is null ? null : Axis(f.ParallelTo, "where.parallelTo");

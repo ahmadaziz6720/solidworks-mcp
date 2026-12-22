@@ -4242,4 +4242,58 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.EntityAmbiguous, tie.Code);
         Assert.Contains("(pick [40, ", tie.Message);
     }
+
+    [Fact]
+    public async Task A_subassembly_named_as_component_lists_the_faces_of_its_parts()
+    {
+        // S220: face_list {component:<subassembly>} answered total 0, unsaid: a subassembly has no bodies of its own.
+        // It now stands for its descendants. The subassembly holds cubes A at (0, 0, 0) and B at (50, 30, 0) and stands at
+        // (0, 100, 0); a third cube stands lower in the top.
+        var a = await CubeAsync("s220A");
+        var b = await CubeAsync("s220B");
+        await Docs.CloseAsync(b.Doc, save: false, discard: true); // only a part with no window of its own goes lightweight
+        string sub = await NewAssemblyAsync("s220_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0], fixedState: true);
+        await InsertAsync(sub, b.Path, [50, 30, 0], fixedState: true);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"s220_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("s220_top");
+        string s = (await InsertAsync(top, saved.SavedTo!, [0, 100, 0], fixedState: true)).Component.Name;
+        await InsertAsync(top, a.Path, [200, -50, 0], fixedState: true);
+        var inspect = new InspectService(S);
+
+        // The extreme is taken over both parts together: A's bottom face alone, at y 90.
+        var low = new EntityFilter { Component = s, Extreme = "-y", Surface = "plane" };
+        var faces = await inspect.FaceListAsync(top, low, 10, 0);
+        Assert.True(faces.Total == 1, $"face_list {{component:{s}}}: total {faces.Total}, not 1");
+        Assert.Equal(90, faces.Faces[0].PickMm[1], P);
+        Assert.Equal(12, (await inspect.FaceListAsync(top, new EntityFilter { Component = s }, 20, 0)).Total);
+        Assert.Equal(4, (await inspect.EdgeListAsync(top, new EntityFilter { Component = s, Extreme = "-y" }, 20, 0, false)).Total);
+        Assert.Equal(4, (await inspect.VertexListAsync(top, new EntityFilter { Component = s, Extreme = "+y" }, 20, 0)).Total);
+
+        // 'near' is read in the subassembly's own coordinates: B's top face, (50, 40, 0) there.
+        var near = await inspect.FaceListAsync(top, new EntityFilter { Component = s, Near = [50, 40, 0] }, 10, 0);
+        AssertPoint([0, 1, 0], Assert.Single(near.Faces).Normal);
+        Assert.Equal(140, near.Faces[0].PickMm[1], P);
+
+        // The same filter as a reference, the component in the query or beside it (a mate reads its part, not the subassembly).
+        var measure = new MeasureService(S);
+        var inQuery = new EntityRef { Where = Where(new { type = "face", component = s, extreme = "-y", surface = "plane" }) };
+        var beside = new EntityRef { Component = s, Where = Where(new { type = "face", extreme = "-y", surface = "plane" }) };
+        foreach (var r in new[] { inQuery, beside })
+            Assert.Equal(faces.Faces[0].Id, (await measure.MeasureAsync(top, r, null)).Resolved[0].Id);
+        var mate = await Mate(top, "parallel", beside, new EntityRef { Name = "top" });
+        Assert.Equal($"{s}/{a.Name}-1", mate.Mate.Entities.Select(e => e.Component).First(n => n is not null));
+
+        // A lightweight part below is left out and said; a subassembly with nothing to search says so.
+        await Set(new() { Doc = top, Component = $"{s}/{b.Name}-1", Resolved = false });
+        var light = await inspect.FaceListAsync(top, new EntityFilter { Component = s }, 20, 0);
+        Assert.Equal(6, light.Total);
+        Assert.Contains(light.Warnings ?? [], w => w.Contains("Lightweight", StringComparison.Ordinal) && w.Contains($"{b.Name}-1", StringComparison.Ordinal));
+        await Set(new() { Doc = top, Component = s, Suppressed = true });
+        var gone = await inspect.FaceListAsync(top, new EntityFilter { Component = s }, 20, 0);
+        Assert.Equal(0, gone.Total);
+        Assert.Contains(gone.Warnings ?? [], w => w.Contains(s, StringComparison.Ordinal) && w.Contains("suppressed", StringComparison.Ordinal));
+        var unknown = await Assert.ThrowsAsync<SwException>(() => inspect.FaceListAsync(top, new EntityFilter { Component = "nosuch-1" }, 20, 0));
+        Assert.Equal(ErrorCodes.EntityNotFound, unknown.Code);
+    }
 }

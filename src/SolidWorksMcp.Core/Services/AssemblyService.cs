@@ -2765,8 +2765,10 @@ public sealed partial class AssemblyService(SwSession session)
         // 'at' alone means a face (the usual mate entity); type edge or vertex picks those.
         var rr = r.At is not null && r.Type is null && r.Id is null && r.Where is null ? Copy(r, type: "face") : r;
         var resolved = EntityResolver.Resolve(ctx, d, rr, arg, MateKinds);
-        IComponent2? owner = r.Component is not null ? EntityResolver.Component(asm, r.Component)
-            : resolved.Obj is IFace2 or IEdge or IVertex ? Safe(() => ((IEntity)resolved.Obj).AsmComponentOf(), null) : null;
+        // What was found says its component first: a query's 'component' may be the subassembly that holds it (S220).
+        IComponent2? owner = resolved.Component
+            ?? (r.Component is not null ? EntityResolver.Component(asm, r.Component)
+                : resolved.Obj is IFace2 or IEdge or IVertex ? Safe(() => ((IEntity)resolved.Obj).AsmComponentOf(), null) : null);
         if (owner is not null && IsRootComponent(owner)) owner = null;
         string label = owner is null || resolved.Label.Contains(" of ", StringComparison.Ordinal) ? resolved.Label : $"{resolved.Label} of {owner.Name2}";
         return new MateRef(resolved, owner, LocalGeo(resolved, owner), label);
