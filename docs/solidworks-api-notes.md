@@ -1037,7 +1037,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     configuration's text reads only with it shown (`ShowConfiguration2`), from a manager taken **after** that: one
     taken before keeps the texts it was taken with;
   - `GlobalVariable(i)`, `Value(i)`, `Delete(i)`, `GetCount()`;
-  - always write units, since bare numbers are document units.
+  - write the unit on a length, since bare numbers are document units;
+  - forms (VERIFIED 2026-12-23 on 2023 SP3, a system with a decimal comma): the square root is `sqr()`, `sqrt()` is refused; an angle
+    with a decimal and `deg` (`5.5deg`, `5.0deg`) is refused, `5deg` and the bare `5.5` are taken; `0.1rad` is refused, `1rad` reads 57.3;
+  - a refused new row is -1 from `Add2`; a refused change of an existing one is silent, the old text stays. A row is evaluated as it is
+    written: one that gives a depth of 0 is refused though a row written after it would change that (S227).
 - **Configurations.** `IConfigurationManager.AddConfiguration2(...)` / `IModelDoc2.AddConfiguration3(name, "", "", 0)`
   creates **and activates** one. `ShowConfiguration2(name)` activates; `GetConfigurationNames()` lists them.
   On a document opened read-only it activates too: an assembly then reads changed (its update stamp can go back to an

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S216 to S218, S221, S224 to S227, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S241, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1594,8 +1594,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S138: committed (with S137, in its commit: doc_activate {allowEdit} on a document opened readOnly warns that it does not apply, with S98's way back; doc_open {readOnly} of a document already open says in each case that it was not applied and whose it is)
 - [x] S230: committed (a vba_run whose document closed during the run returns its lines and result with docClosed, what closed and that the session has no target; a file the run closed and reopened keeps its handle and access; doc_close closes a document a call of the server's loaded and SOLIDWORKS left open, a derived part's source or a subassembly given a window, unless the user has it in a window or changed it, a dirty one with a copy kept, and names what stays open; gaps: forgotten at a server restart, a close by hand while a run waits counts as the run's; a close of the user's own documents left to the owner; doc_close's description changed, docs/tools.md updated; default model, 340k tokens, 27.5 min, 63 calls; 62800a7)
 - [x] S214: committed (after a run the document is read back: a rollback bar left in the tree is named, by model_review too, and a document that gives no units or equation manager is named broken, a close without saving and a reopen before the restart; sw_status has macroEngine, a macro suspended in the engine told to every server, no macro run for it; the plan's premise on enum names was false, a macro reads swconst's and swcommands' right, so only names the macro finds empty are warned of, with the number; a failed or refused run says what it had added; five of the seven live tests not run on the old code; S309 filed; no tool description changed; default model, 303k tokens, 36.5 min, 83 calls; 4918c4c)
-- [x] S309: committed (a task dialog's buttons all have the control id 0, so Cancel and Don't Save sent by id acted as Save all; such a button, or one that shares its id, is clicked through its own window, the others as before; an answer that can't be told is refused with the buttons named, confirm goes by the caption really pressed, No needs it too where the text can't be read, next names the dialog that follows; a rule's refused answer ends the call with DIALOG_BLOCKING; gap: Yes never asks for confirm; two of the four live tests not run on the old code, the AP242 question left to the group's run; dialog_respond's descriptions changed, docs/tools.md updated; default model, 216k tokens and 16.5 min to its first report, 49 calls)
-- [ ] S227, S242 and S216: committed
+- [x] S309: committed (a task dialog's buttons all have the control id 0, so Cancel and Don't Save sent by id acted as Save all; such a button, or one that shares its id, is clicked through its own window, the others as before; an answer that can't be told is refused with the buttons named, confirm goes by the caption really pressed, No needs it too where the text can't be read, next names the dialog that follows; a rule's refused answer ends the call with DIALOG_BLOCKING; gap: Yes never asks for confirm; two of the four live tests not run on the old code, the AP242 question left to the group's run; dialog_respond's descriptions changed, docs/tools.md updated; default model, 216k tokens and 16.5 min to its first report, 49 calls; ca9458b)
+- [x] S227, S242 and S216: committed (a refused batch of a part is put back, tried row by row for at most 20 s and put back again: the rows that hold, their order and those refused alone named; sqrt, a decimal with deg and rad get the form SOLIDWORKS takes, never S92's hint; a row above that reads the variable is named, though its refusal was not reproduced; the bare-number warning once a call and only for what stands for a length, a whole number alone on a new global no longer; a rollback checks faces and centre of mass too; S92's hint held by unit test only; equation_set's description changed, docs/tools.md updated; default model, 307k tokens, 29 min, 61 calls)
 - [ ] S185 (a) and (c): committed
 - [ ] S256: probed
 - [ ] S241: committed
@@ -3876,25 +3876,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 4; "a
-one-lane printed part widened", point 4; "a printed drum's hub rebuilt", point 4; "a body taken
-out", point 2) and 2026-12-09 ("two driven parts re-parameterised by three equations", point 2;
-"a printed part's lane features cut", point 3), build `20261130-090728`. "Bare number(s) 5 in
-'5' are in the document's units; write units … unless they are counts or factors" fired on a
-count global (`Lanes = 5`) at each change, on a count expression (`("Lanes" - 1) / 2 + 1`), on
-divisors and a function's argument (`"PCD" / 2 / sqr(2)`, four times for four rows), and on the
-`1` in `sqr(1 + s ^ 2)` and `(1 - x / y)`, five times. The warning exempts counts and factors
-in its own words. Noise; the results were right.
-
-Proposed by the sessions: no warning for a number that divides, multiplies, adds to a unitless
-term or is a function's argument, or for a whole number set to a global with no unit; one
-warning per call for the same text. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S217 - A pattern's or mirror's area line warns of overlap where the copies coincide with geometry already there by design - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("a one-lane printed part widened", point 2) and
@@ -4003,28 +3984,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S227 - `equation_set` refuses rows that hold apart or in another order, its hint blaming the expression or S92's state - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-09 ("a bolt hole moved by a new global", point 1) and
-2026-12-10 ("(night): a printed part's holes and a cut resized", point 1), build
-`20261130-090728`; bears on S92 (a) (a hint that blames the expression), not on its state: the
-globals read right before and after. (1) A new global `<gap>` = 8mm and an existing global
-rewritten to read it, in one call: held. Then `<gap>` = 9mm alone: `VERIFY_FAILED` "SOLIDWORKS
-kept the previous equation "<gap>" = 8mm and did not take 9mm (a value the dimension can't
-have, such as 0?)", the hint on the expression. With the dependent row restated in the same
-call it was taken, and set back. The row reading `<gap>` stood above it in the list (the new
-global appended below). (2) Two rows, one redefining a rectangle's offset and one a new
-equation on its length, together a valid rectangle: `FEATURE_FAILED: SOLIDWORKS rejected the
-equation ... Rolled back`, the hint naming syntax and a restart; the same rows one per call,
-the length first, held. Neither reported `ok`.
-
-Proposed by the sessions: a refusal names a dependent row that stands above the variable it
-reads, and the workaround (restate it in the same call); a refused batch is tried row by row
-before it is rolled back, or the hint says the rows may hold apart. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
 Sorted out of the entries of 2026-12-10 ("(later): a part's cuts rebuilt", point 2, part;
@@ -4124,23 +4083,6 @@ is not measured.
 
 Proposed: those three matched through S238's `OpenIndex`, after a count of the reads `doc_open`
 makes. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-### S242 - `equation_set` refuses `sqrt` and a decimal with `deg` with a hint on syntax, and warns for the form it needs - OPEN 2026-12-18
-
-Sorted out of the entries of 2026-12-12 ("a printed part of 12 features with arcs", points 1 and
-2) and 2026-12-13 ("a printed part's twelve features", point 1), build `20261130-090728`. A
-global with `sqrt(...)`: `FEATURE_FAILED` "Check the syntax", where SOLIDWORKS' function is
-`sqr()`; four calls. A global with `sin(5.5deg)`: "SOLIDWORKS kept the previous equation", while
-`sin(5.5)` took, with the warning "Bare number(s) 5.5 ... write units (60mm, 30deg)", the form
-just refused. A dimension's equation `"<angle>" + 5.5deg` was refused and took the batch of 13
-down, `+ 3deg` and `+ 11deg` taken: a decimal followed by `deg` fails, a whole number passes.
-Bears on S216 (the bare-number warning) and S227 (a hint that blames the expression).
-
-Proposed: the hint names `sqr` when the expression holds `sqrt`, and the bare form when it holds
-a decimal with `deg`; no bare-number warning for an angle's decimal. Local, small. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
@@ -5939,4 +5881,124 @@ Decided 2026-12-23 by the run, not the owner: `WM_COMMAND` kept for a button wit
 VBA error box and the add-ins' dialogs were not tried with it and hold as they are.
 Decided 2026-12-23 by the run, not the owner: "ok"/"cancel" is refused too where a button of another caption has that id, because the result then never names
 another button than the one asked for, and the refusal gives the caption to use.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S227 - `equation_set` refuses rows that hold apart or in another order, its hint blaming the expression or S92's state - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-09 ("a bolt hole moved by a new global", point 1) and
+2026-12-10 ("(night): a printed part's holes and a cut resized", point 1), build
+`20261130-090728`; bears on S92 (a) (a hint that blames the expression), not on its state: the
+globals read right before and after. (1) A new global `<gap>` = 8mm and an existing global
+rewritten to read it, in one call: held. Then `<gap>` = 9mm alone: `VERIFY_FAILED` "SOLIDWORKS
+kept the previous equation "<gap>" = 8mm and did not take 9mm (a value the dimension can't
+have, such as 0?)", the hint on the expression. With the dependent row restated in the same
+call it was taken, and set back. The row reading `<gap>` stood above it in the list (the new
+global appended below). (2) Two rows, one redefining a rectangle's offset and one a new
+equation on its length, together a valid rectangle: `FEATURE_FAILED: SOLIDWORKS rejected the
+equation ... Rolled back`, the hint naming syntax and a restart; the same rows one per call,
+the length first, held. Neither reported `ok`.
+
+Proposed by the sessions: a refusal names a dependent row that stands above the variable it
+reads, and the workaround (restate it in the same call); a refused batch is tried row by row
+before it is rolled back, or the hint says the rows may hold apart. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-23 on 2023 SP3. **(1) was not reproduced**: a global appended below the row that reads it took every later change alone, in five parts
+(whole and decimal values, a sketch dimension driven through that row and through a second global, solve order automatic and not, the file closed and
+opened again). (2)'s own two rows, an offset and a length of a rectangle, held together too. A batch that is refused and holds one by one was made
+otherwise: a depth set to a global that reads 0 until a later row of the batch changes what it reads.
+Cause: the hint of a refusal was one fixed text; a batch was put back at its first refused row, nothing tried of the rest.
+Fix: a refused batch is put back, then its rows are tried one by one in the part, each rebuilt and checked with those that held before it, the refused ones
+again once others hold; then all is put back. The message names the rows that held, in the order they held, those refused alone too and those not tried, and
+says that none stays applied; the hint sends the rows one a call in that order, or without the refused ones. A changed variable whose old value SOLIDWORKS
+kept while a row above it reads it: the message names that row, the hint the call that gives it again.
+Bounded: 20 s for the try, less when the call is already long (half of its 120 s in all); a try starts only when the longest so far still fits. The refused
+row is tried first. Measured: 100 rows, one wrong, 53 s in all, 49 tried and the rest named as not tried (99 good rows alone take 34 s).
+S92's state: its hint is kept, and no try is made, where a global set to a number is refused or a global reads wrong; it is given too when no row held and
+such a global was among the refused. The line "if a plain "W" = 1mm is refused too" stays only where no row held. The
+state can't be made: its hint on a refused global is held by unit test, the rest of this was read in the code only.
+Tests before (live, new, `PropertiesLiveTests`; run on the old code in a copy): `A_refused_batch_names_the_rows_that_hold_one_by_one_and_leaves_none`: "SOLIDWORKS
+rejected the equation ..." with neither the rows nor what was put back; `A_refusal_names_the_row_above_that_reads_the_variable`: not found "(row 0) reads "gap" and
+stands above it". The second forces the refusal with a wrong function, as (1) was not reproduced; so whether giving the row again
+clears a real one rests on the session's report.
+Tests after: these 4/4; the other live tests that call `equation_set` (`PropertiesLiveTests` 13, `ConfigurationLiveTests` 4, `FeatureManagementLiveTests` 8,
+`AssemblyLiveTests` 2, `SketchEditLiveTests` 2, `PartFeatureLiveTests` 1) 30/30; unit tests 721/721 (`EquationRefusalTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Made stricter: "Rolled back" is said of a part only when its body and face counts and centre of mass are as before too, not the volume alone.
+Known gaps: in an assembly the rows are not tried, and the message says so. A row that holds alone may still break a feature, as it may in a call of its own.
+Decided 2026-12-23 by the run, not the owner: a batch whose rows all held one by one is still refused and put back, because the step names the rows and keeps the
+call all or none; letting it through would be a small change.
+Decided 2026-12-23 by the run, not the owner: no try in an assembly, because nothing there checks that the components came back to where they were.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S242 - `equation_set` refuses `sqrt` and a decimal with `deg` with a hint on syntax, and warns for the form it needs - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-12 ("a printed part of 12 features with arcs", points 1 and
+2) and 2026-12-13 ("a printed part's twelve features", point 1), build `20261130-090728`. A
+global with `sqrt(...)`: `FEATURE_FAILED` "Check the syntax", where SOLIDWORKS' function is
+`sqr()`; four calls. A global with `sin(5.5deg)`: "SOLIDWORKS kept the previous equation", while
+`sin(5.5)` took, with the warning "Bare number(s) 5.5 ... write units (60mm, 30deg)", the form
+just refused. A dimension's equation `"<angle>" + 5.5deg` was refused and took the batch of 13
+down, `+ 3deg` and `+ 11deg` taken: a decimal followed by `deg` fails, a whole number passes.
+Bears on S216 (the bare-number warning) and S227 (a hint that blames the expression).
+
+Proposed: the hint names `sqr` when the expression holds `sqrt`, and the bare form when it holds
+a decimal with `deg`; no bare-number warning for an angle's decimal. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-23 on 2023 SP3: on a global `5.5deg`, `5.5 deg` and `5.0deg` are refused, `5deg` is taken; `0.1rad` is refused, and `1rad` is taken but reads 57.3,
+rounded. `5.5deg` alone on a global got S92's restart hint ("though the equation is valid"), and so did a unit that does not exist (`5.5foo`); `1rad` was told as
+the sign of S92's state.
+Cause: every number with letters after it counted as a valid one, and the hint did not look at the expression.
+Fix: a refusal whose expression holds `sqrt(` names `sqr`; an angle with a decimal and a unit, or in rad, gets the bare number in the document's angle unit
+("5.5 for 5.5deg"); neither mentions a restart, and "a value the dimension can't have, such as 0?" is not guessed there. A number in a unit not known gets the
+syntax hint. A global in rad is no longer judged for S92's sign, by `equation_list` either. The bare-number warning no longer asks for `deg` (S216).
+In S92's state the restart hint stays first, the form after it.
+Test before (live, new): `PropertiesLiveTests.A_refused_square_root_or_decimal_angle_names_the_form_that_is_taken`: the hint "Check the syntax: names in double
+quotes, units on ...", not found "sqr(". `A_refused_plain_global_points_to_a_restart` (no SOLIDWORKS), extended: `5.5deg` "until it is restarted".
+Tests after: these 4/4; the other live tests that call `equation_set` (`PropertiesLiveTests` 13, `ConfigurationLiveTests` 4, `FeatureManagementLiveTests` 8,
+`AssemblyLiveTests` 2, `SketchEditLiveTests` 2, `PartFeatureLiveTests` 1) 30/30; unit tests 721/721 (`EquationRefusalTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Not known: whether the decimal is refused on a system with a decimal point too; this one has a comma. The hint comes only after a refusal, so it is not wrong there.
+Decided 2026-12-23 by the run, not the owner: rad taken in with deg, because it fails the same way and one of its forms was told as S92's state.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 4; "a
+one-lane printed part widened", point 4; "a printed drum's hub rebuilt", point 4; "a body taken
+out", point 2) and 2026-12-09 ("two driven parts re-parameterised by three equations", point 2;
+"a printed part's lane features cut", point 3), build `20261130-090728`. "Bare number(s) 5 in
+'5' are in the document's units; write units … unless they are counts or factors" fired on a
+count global (`Lanes = 5`) at each change, on a count expression (`("Lanes" - 1) / 2 + 1`), on
+divisors and a function's argument (`"PCD" / 2 / sqr(2)`, four times for four rows), and on the
+`1` in `sqr(1 + s ^ 2)` and `(1 - x / y)`, five times. The warning exempts counts and factors
+in its own words. Noise; the results were right.
+
+Proposed by the sessions: no warning for a number that divides, multiplies, adds to a unitless
+term or is a function's argument, or for a whole number set to a global with no unit; one
+warning per call for the same text. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: every bare number not beside `*`, `/` or `^` was warned of, whatever it was added to, a line a row.
+Fix: what a bare number stands for is read from what it is added to or compared with, through the definitions of the names used, and from what the row drives
+(a dimension's type, a global's definition before the call). A count, a factor, a function's argument and an angle in degrees carry no warning; a number added to a
+length, or a length dimension's own value, does. One warning a call, naming each row.
+Test before (live, new): `PropertiesLiveTests.Counts_factors_and_function_arguments_carry_no_warning_and_a_length_without_a_unit_one`: expected null, five
+warnings ("Bare number(s) 5 in '5' are in the document's units ...", four more).
+Tests after: these 4/4; the other live tests that call `equation_set` (`PropertiesLiveTests` 13, `ConfigurationLiveTests` 4, `FeatureManagementLiveTests` 8,
+`AssemblyLiveTests` 2, `SketchEditLiveTests` 2, `PartFeatureLiveTests` 1) 30/30; unit tests 721/721 (`EquationRefusalTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Changed: `equation_set`'s description ("a length without one warns"), `docs/tools.md` with it.
+Made looser: a whole number alone on a new global (`H = 25`) no longer warns, as the sessions proposed, so a length given that way is not told; one with a
+decimal (`25.5`) is, and so is a whole number on a global that was a length before. The test that asserted the warning on 25 now uses 25.5.
+Known gap: a bare number that multiplies, meant as a length (`60 * "k"`), is not told, as before.
+Decided 2026-12-23 by the run, not the owner: a number added to or compared with a known length warns inside a function too (`abs("W" - 5)`), and so does a bare angle in
+a document in radians, because both are read as something else than meant.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

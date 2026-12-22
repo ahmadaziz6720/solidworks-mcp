@@ -18,6 +18,8 @@ internal sealed class Snapshot
     public required int SolidBodies { get; init; }
     public required double Volume { get; init; } // m³
     public required double Area { get; init; }   // m²
+    /// <summary>The solid bodies' centre of mass, uniform density (m); empty without a solid body.</summary>
+    public double[] Center { get; init; } = [];
     public required int Faces { get; init; }
     public required int Edges { get; init; }
     public double[]? Box { get; init; }          // m, over all bodies: their GetBodyBox, a loose bound (S52)
@@ -38,6 +40,7 @@ internal sealed class Snapshot
         int bodies = 0, solids = 0, faces = 0, edges = 0;
         double vol = 0, area = 0;
         double[]? box = null;
+        double[] moment = [0, 0, 0];
         var list = new List<IBody2>();
         if (doc.GetType() == (int)swDocumentTypes_e.swDocPART)
         {
@@ -50,7 +53,11 @@ internal sealed class Snapshot
                 var mp = ComArgs.Doubles((object?)b.GetMassProperties(1.0)); // [cx, cy, cz, volume, area, mass, ...]
                 if (mp.Length >= 5)
                 {
-                    if (solid) vol += mp[3];
+                    if (solid)
+                    {
+                        vol += mp[3];
+                        for (int k = 0; k < 3; k++) moment[k] += mp[k] * mp[3];
+                    }
                     // The mass properties' area is wrong for sheet bodies (320 000 mm² for a 100 × 60 sheet): sum their faces.
                     area += solid ? mp[4] : b.Faces().Sum(f => f.GetArea());
                 }
@@ -62,7 +69,7 @@ internal sealed class Snapshot
                         Math.Max(box[3], bb[3]), Math.Max(box[4], bb[4]), Math.Max(box[5], bb[5])];
             }
         }
-        return new Snapshot { Features = feats, Bodies = bodies, SolidBodies = solids, Volume = vol, Area = area, Faces = faces, Edges = edges, Box = box, BodyList = list };
+        return new Snapshot { Features = feats, Bodies = bodies, SolidBodies = solids, Volume = vol, Area = area, Faces = faces, Edges = edges, Box = box, BodyList = list, Center = vol > 0 ? [.. moment.Select(m => m / vol)] : [] };
     }
 
     public ModelState ToState() => new() { VolumeMm3 = Units.Mm3(Volume), Bodies = Bodies, Box = TightMm() };

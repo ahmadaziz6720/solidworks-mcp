@@ -113,7 +113,7 @@ public sealed class PropertiesTools(SwSession session)
 
     [McpServerTool(Name = "equation_set", Title = "Set equation", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Creates or updates the equation of a global variable (lhs W) or a dimension (lhs D1@Boss-Extrude1). Write units: " +
-                 "bare numbers are document units (a warning says so). Unknown names and circular references are refused. Rebuilds, " +
+                 "bare numbers are document units (a length without one warns). Unknown names and circular references are refused. Rebuilds, " +
                  "then verifies the value and the driven dimension; rolled back on failure. " +
                  "Several at once with 'equations': one rebuild, each verified, all rolled back if one fails; a row may use a variable " +
                  "another row creates. Returns the previous equation(s) and, for a part, volumeDeltaMm3 and model: read bodies, a value " +

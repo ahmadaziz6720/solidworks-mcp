@@ -394,9 +394,9 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, await Code(() => P.EquationSetAsync(doc, "W", "\"W\" = 5mm")));
         Assert.Equal(ErrorCodes.InvalidArgument, await Code(() => P.EquationSetAsync(doc, "", "5mm")));
 
-        var h = await P.EquationSetAsync(doc, "H", "25");
+        var h = await P.EquationSetAsync(doc, "H", "25.5"); // a whole number alone is taken as a count (S216)
         Assert.Contains(h.Warnings!, x => x.Contains("Bare number"));
-        Assert.Equal(25, h.Equation.Value!.Value, 1e-6);
+        Assert.Equal(25.5, h.Equation.Value!.Value, 1e-6);
 
         // An unknown name is refused before anything changes (SOLIDWORKS could keep an equation that reads 0).
         var unknown = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "Q", "\"NoSuchVariable\" * 2"));
@@ -406,14 +406,14 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         // Circular references, directly and through another equation.
         Assert.Equal(ErrorCodes.InvalidArgument, await Code(() => P.EquationSetAsync(doc, "H", "\"H\" + 1mm")));
         var g = await P.EquationSetAsync(doc, "G", "\"H\" * 2");
-        Assert.Equal(50, g.Equation.Value!.Value, 1e-6);
+        Assert.Equal(51, g.Equation.Value!.Value, 1e-6);
         var loop = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "H", "\"G\" / 2"));
         Assert.Equal(ErrorCodes.InvalidArgument, loop.Code);
         Assert.Contains("circular", loop.Message);
 
         var list = await P.EquationListAsync(doc);
         Assert.DoesNotContain(list.Equations, e => e.Lhs == "Q");
-        Assert.Equal(25, Assert.Single(list.Equations, e => e.Lhs == "H").Value!.Value, 1e-6); // unchanged
+        Assert.Equal(25.5, Assert.Single(list.Equations, e => e.Lhs == "H").Value!.Value, 1e-6); // unchanged
     }
 
     [Fact]
@@ -501,6 +501,10 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains("syntax", dim.Hint);
         Assert.Contains("restarted", dim.Hint);
         Assert.Equal(".", EquationText.Refused("W", "\"H\" / 2", false).Why);
+        // S242: a form SOLIDWORKS does not take is no sign of the state, nor is a unit it does not know.
+        foreach (string wrong in new[] { "5.5deg", "0.1rad", "sqrt(2)" })
+            Assert.DoesNotContain("restart", EquationText.Refused("X", wrong, false).Why + EquationText.Refused("X", wrong, false).Hint);
+        Assert.Equal(".", EquationText.Refused("X", "5.5foo", false).Why);
 
         // S92 (d): the message names the process start time, the hint the window that leaves the process alive.
         var named = EquationText.Refused("X", "60mm", false, new DateTime(2026, 11, 22, 9, 5, 3), [4120]);
@@ -588,6 +592,118 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(40, one.Dimension!.Value, 1e-6);
         Assert.Equal(5 * slotMm3, one.VolumeDeltaMm3!.Value, 1e-3); // 5 deep -> through the 30
         Assert.Equal(2, one.Model!.Bodies);
+    }
+
+    [Fact]
+    public async Task A_refused_square_root_or_decimal_angle_names_the_form_that_is_taken()
+    {
+        // S242: sqrt(2) and 5.5deg were refused with "Check the syntax", 5.5deg on a global with a restart.
+        string doc = await NewPartAsync("equations_forms");
+        var root = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "r", "sqrt(2)"));
+        Assert.Contains("sqr(", root.Hint!);
+        Assert.DoesNotContain("restart", root.Hint!);
+        await P.EquationSetAsync(doc, "r", "sqr(2)");
+
+        foreach (string expression in new[] { "5.5deg", "sin(5.5deg)" })
+        {
+            var angle = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "a", expression));
+            Assert.Contains("5.5 for 5.5deg", angle.Hint!);
+            Assert.DoesNotContain("restart", angle.Message + angle.Hint);
+        }
+        Assert.Equal(Math.Sin(5.5 * Math.PI / 180), (await P.EquationSetAsync(doc, "a", "sin(5.5)")).Equation.Value!.Value, 1e-6);
+
+        // An equation already there: SOLIDWORKS keeps the old text without a word.
+        var kept = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "a", "sin(5.5deg)"));
+        Assert.DoesNotContain("such as 0?", kept.Message);
+        // A whole radian is taken but read rounded (57.3): refused, and not S92's state.
+        var rad = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "b", "1rad"));
+        Assert.Contains("57.29577951 for 1rad", rad.Hint!);
+        Assert.DoesNotContain("restart", rad.Message + rad.Hint);
+        Assert.Contains("5.5 for 5.5deg", kept.Hint!);
+    }
+
+    [Fact]
+    public async Task Counts_factors_and_function_arguments_carry_no_warning_and_a_length_without_a_unit_one()
+    {
+        // S216: "Bare number(s) 5 in '5' ... write units" on Lanes = 5, on ("Lanes" - 1) / 2 + 1 and on sqr(1 + s ^ 2), a line a row.
+        var (doc, depth) = await BlockAsync("equations_bare");
+        var r = await P.EquationSetManyAsync(doc, [Eq("Lanes", "5"), Eq("mid", "(\"Lanes\" - 1) / 2 + 1"), Eq("PCD", "40mm"),
+            Eq("s", "\"PCD\" / 80mm"), Eq("k", "sqr(1 + \"s\" ^ 2)"), Eq("rest", "\"PCD\" * (1 - \"s\")"), Eq("chord", "\"PCD\" / 2 / sqr(2)")]);
+        Assert.Null(r.Warnings);
+        Assert.Equal(3, r.Equations[1].Equation.Value!.Value, 1e-6);
+
+        // A length without its unit still warns, all rows in one line.
+        var bare = await P.EquationSetManyAsync(doc, [Eq(depth, "25"), Eq("edge", "\"PCD\" + 5"), Eq("edge2", "\"PCD\" + 5")]);
+        string line = Assert.Single(bare.Warnings!);
+        Assert.Contains("Bare number", line);
+        Assert.Contains("25", line);
+        Assert.Contains("\"edge2\"", line);
+    }
+
+    [Fact]
+    public async Task A_refused_batch_names_the_rows_that_hold_one_by_one_and_leaves_none()
+    {
+        // S227 (2): two rows refused together, the hint on syntax and a restart; one per call both held, in the other order.
+        var (doc, depth, slotDepth, _) = await SlotBlockAsync("equations_apart");
+        await P.EquationSetManyAsync(doc, [Eq("g", "20mm"), Eq("x", "\"g\" - 20mm"), Eq("n", "1mm")]);
+        double start = (await new InspectService(S).ModelInfoAsync(doc)).VolumeMm3!.Value;
+
+        async Task<SwException> Refused(params EquationInput[] rows)
+        {
+            var e = await Assert.ThrowsAsync<SwException>(() => P.EquationSetManyAsync(doc, rows));
+            TestContext.Current.SendDiagnosticMessage(e.ToAgentText());
+            var list = (await P.EquationListAsync(doc)).Equations;
+            Assert.Equal(["g", "x", "n"], list.Take(3).Select(r => r.Lhs));
+            Assert.Equal([20, 0, 1], list.Take(3).Select(r => r.Value!.Value));
+            Assert.Equal(start, (await new InspectService(S).ModelInfoAsync(doc)).VolumeMm3!.Value, 1e-3);
+            Assert.Contains("Rolled back", e.Message);
+            return e;
+        }
+
+        // The slot reads x, 0 until g is written: a depth of 0 is refused.
+        var both = await Refused(Eq(slotDepth, "\"x\""), Eq("g", "30mm"));
+        Assert.Equal(ErrorCodes.FeatureFailed, both.Code);
+        Assert.Contains($"2 of 2 held, in this order: \"g\", \"{slotDepth}\"", both.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("None of them stays applied", both.Message);
+        Assert.Contains("one a call", both.Hint!);
+        Assert.DoesNotContain("restart", both.Message + both.Hint);
+        Assert.Equal(3, (await P.EquationListAsync(doc)).Equations.Count);
+
+        // A row wrong on its own is told apart from those that hold without it.
+        var one = await Refused(Eq("m", "3mm"), Eq("r", "sqrt(2)"), Eq("n", "\"m\" * 2"));
+        Assert.Contains("2 of 3 held, in this order: \"m\", \"n\"", one.Message);
+        Assert.Contains("Refused alone too: \"r\"", one.Message);
+        Assert.Contains("sqr(", one.Hint!);
+        Assert.DoesNotContain("restart", one.Message + one.Hint);
+
+        // None held: the hint as before, a restart only if a plain equation is refused too.
+        var none = await Refused(Eq("a", "foo(2)"), Eq("b", "foo(3)"));
+        Assert.Contains("none of 2 held", none.Message);
+        Assert.Contains("If a plain \"W\" = 1mm is refused too", none.Hint!);
+
+        // The order it named holds, one row a call; the same with the slot's equation there, which SOLIDWORKS keeps in silence.
+        await P.EquationSetAsync(doc, "g", "30mm");
+        Assert.Equal(10, (await P.EquationSetAsync(doc, slotDepth, "\"x\"")).Dimension!.Value, 1e-6);
+        await P.EquationSetManyAsync(doc, [Eq(slotDepth, "5mm"), Eq("g", "20mm")]);
+        var kept = await Refused(Eq(slotDepth, "\"x\""), Eq("n", "2mm"));
+        Assert.Equal(ErrorCodes.VerifyFailed, kept.Code);
+        Assert.Contains("1 of 2 held, in this order: \"n\"", kept.Message);
+    }
+
+    [Fact]
+    public async Task A_refusal_names_the_row_above_that_reads_the_variable()
+    {
+        // S227 (1): a global whose dependent row stands above it kept its old value, the hint on the expression.
+        string doc = await NewPartAsync("equations_above");
+        await P.EquationSetAsync(doc, "wall", "9mm");
+        await P.EquationSetManyAsync(doc, [Eq("gap", "8mm"), Eq("wall", "\"gap\" + 1mm")]);
+        var e = await Assert.ThrowsAsync<SwException>(() => P.EquationSetAsync(doc, "gap", "foo(9)"));
+        TestContext.Current.SendDiagnosticMessage(e.ToAgentText());
+        Assert.Contains("\"wall\" = \"gap\" + 1mm (row 0) reads \"gap\" and stands above it (row 1)", e.Message);
+        Assert.Contains("{lhs:'wall', expression:'\"gap\" + 1mm'}", e.Hint!);
+        // The way round it gives: the dependent row again in the same call.
+        var r = await P.EquationSetManyAsync(doc, [Eq("gap", "9mm"), Eq("wall", "\"gap\" + 1mm")]);
+        Assert.Equal(10, r.Equations[1].Equation.Value!.Value, 1e-6);
     }
 
     [Fact]
@@ -816,18 +932,6 @@ public class PropertiesOfflineTests
     [InlineData("  \"D1@Boss-Extrude1\"= 20", "D1@Boss-Extrude1")]
     public void The_left_hand_side_is_the_first_quoted_name(string text, string lhs) => Assert.Equal(lhs, EquationText.Lhs(text));
 
-    [Theory]
-    [InlineData("60", new[] { "60" })]
-    [InlineData("60mm", new string[0])]
-    [InlineData("\"W\" / 2", new string[0])]
-    [InlineData("2 * \"W\" + 5", new[] { "5" })]
-    [InlineData("\"D1@Sketch1\" + 2.5 in", new string[0])]
-    [InlineData("sin(30) * \"W\"", new[] { "30" })]
-    [InlineData("1e-3m + .5mm - 30deg", new string[0])]
-    [InlineData("iif(\"W\" > 50mm, 3, 2)", new[] { "3", "2" })]
-    public void Bare_numbers_are_found_outside_names(string expression, string[] bare) =>
-        Assert.Equal(bare, EquationText.BareNumbers(expression));
-
     [Fact]
     public void Left_hand_sides_are_normalized_and_checked()
     {
@@ -878,6 +982,15 @@ public class PropertiesOfflineTests
         Assert.Null(EquationText.Cycle("W", ["X"], eqs));
         Assert.Null(EquationText.Cycle("Y", ["H", "D1@Sketch1"], eqs)); // H uses W, which has no equation
         Assert.Null(EquationText.Cycle("W", [], eqs));
+    }
+
+    [Fact]
+    public void The_rows_above_that_read_a_variable_are_found()
+    {
+        (int, string, string)[] rows = [(0, "end", "\"end\"= 91mm"), (1, "x", "\"x\"= \"end\" - \"gap\""), (2, "D1@Sketch1@Part1.Part", "\"D1@Sketch1@Part1.Part\" = \"GAP\" * 2"),
+            (4, "late", "\"late\"= \"gap\"")];
+        Assert.Equal([(1, "x", "\"end\" - \"gap\""), (2, "D1@Sketch1", "\"GAP\" * 2")], EquationText.ReadersAbove(3, "gap", rows));
+        Assert.Empty(EquationText.ReadersAbove(1, "gap", rows));
     }
 
     [Fact]

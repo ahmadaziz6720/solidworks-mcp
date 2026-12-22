@@ -108,6 +108,7 @@ internal static class EquationReadback
         {
             if (!r.Global || r.Value is not double read || Rhs(r.Text) is not { } rhs || Literal(rhs) is not { } lit) continue;
             if (lit.Unit.Length > 0 && UnitFactor(lit.Unit) is null) continue;
+            if (lit.Unit == "rad") continue; // read rounded in a good session too: 1rad as 57.3 (S242's probe)
             if (!LiteralAgrees(read, lit, lin, ang) && !found.Any(f => string.Equals(f.Lhs, r.Lhs, StringComparison.OrdinalIgnoreCase)))
                 found.Add(new GlobalMisread(r.Lhs, r.Text, read));
         }
@@ -262,18 +263,19 @@ internal static class EquationReadback
 
     /// <summary>
     /// equation_set's VERIFY_FAILED message and hint: <paramref name="what"/> is what failed, <paramref name="restored"/> the
-    /// rollback's sentence. While the sign shows, the state and the restart are named in place of the expression.
+    /// rollback's sentence. While the sign shows, the state and the restart are named in place of the expression;
+    /// without it, <paramref name="hint"/> names the reason where one is known.
     /// </summary>
     public static (string Message, string Hint) VerifyFailed(string what, string restored, IReadOnlyList<GlobalMisread> misreads,
-        DateTime? started = null, IReadOnlyList<int>? otherServerPids = null) =>
+        DateTime? started = null, IReadOnlyList<int>? otherServerPids = null, string? hint = null) =>
         misreads.Count == 0
-            ? ($"{what}. {restored}", "Check the expression (units, quoted names, existing variables) and the dimension name.")
+            ? ($"{what}. {restored}", hint ?? "Check the expression (units, quoted names, existing variables) and the dimension name.")
             : ($"{what}. {Sign(misreads)}; the expression is likely not at fault.{StartedClause(started)} {restored}", RestartHintFor(otherServerPids));
 
-    /// <summary>An equation changed in place that SOLIDWORKS dropped, keeping the old text; the guess at the value only without the sign.</summary>
-    public static string KeptPrevious(string previous, string expression, bool stateShown) =>
+    /// <summary>An equation changed in place that SOLIDWORKS dropped, keeping the old text; the guess at the value only when the sign or another reason is not <paramref name="told"/>.</summary>
+    public static string KeptPrevious(string previous, string expression, bool told) =>
         $"SOLIDWORKS kept the previous equation {previous} and did not take {expression}" +
-        (stateShown ? "" : " (a value the dimension can't have, such as 0?)");
+        (told ? "" : " (a value the dimension can't have, such as 0?)");
 
     private static string F(double v) => v.ToString("0.######", CultureInfo.InvariantCulture);
 }

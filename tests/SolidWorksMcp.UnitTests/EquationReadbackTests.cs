@@ -15,6 +15,10 @@ public class EquationReadbackTests
         (lhs, $"\"{lhs}\" = {rhs}", global, value);
 
     [Fact]
+    public void A_radian_read_rounded_is_no_sign() => // S242's probe: 57.3 in a good session
+        Assert.Empty(EquationReadback.Misreads([Row("a", "1rad", 57.3)], Lin, Ang));
+
+    [Fact]
     public void Globals_read_back_as_written_show_no_sign()
     {
         // The probe's good state: 60.4, 2.5, a row from another, a dimension's equation.
@@ -111,8 +115,8 @@ public class EquationReadbackTests
     [Fact]
     public void The_kept_previous_text_guesses_at_the_value_only_without_the_sign()
     {
-        Assert.Contains("such as 0?", EquationReadback.KeptPrevious("\"W\" = 100mm", "73.5mm", stateShown: false));
-        string inState = EquationReadback.KeptPrevious("\"W\" = 100mm", "73.5mm", stateShown: true);
+        Assert.Contains("such as 0?", EquationReadback.KeptPrevious("\"W\" = 100mm", "73.5mm", told: false));
+        string inState = EquationReadback.KeptPrevious("\"W\" = 100mm", "73.5mm", told: true);
         Assert.Equal("SOLIDWORKS kept the previous equation \"W\" = 100mm and did not take 73.5mm", inState);
     }
 

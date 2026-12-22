@@ -851,14 +851,8 @@ public sealed partial class PropertiesService(SwSession session)
         // The equations as they will stand after the call: a name another row of the batch defines is a known one.
         var planned = before.Where(e => !plan.Any(p => EquationText.SameLhs(e.Lhs, p.Key)))
             .Concat(plan.Select(p => new EquationRow { Index = -1, Text = p.Text, Lhs = p.Key, Global = p.IsDim ? null : true })).ToList();
-        foreach (var p in plan)
-        {
-            CheckReferences(d, p.Key, p.Expr, planned);
-            var bare = EquationText.BareNumbers(p.Expr);
-            if (bare.Count > 0)
-                ctx.Warn($"Bare number(s) {string.Join(", ", bare)} in '{p.Expr}' are in the document's units; write units (60mm, 30deg) " +
-                         "unless they are counts or factors.");
-        }
+        foreach (var p in plan) CheckReferences(d, p.Key, p.Expr, planned);
+        if (BareNumberWarning(d, plan, planned, before, ang) is { } bare) ctx.Warn(bare);
         foreach (var w in OtherChamferLeg(d, plan, before)) ctx.Warn(w);
         // S252: 'this' changes an existing equation in the active configuration only (SetEquationAndConfigurationOption);
         // a new one is refused, as what the other configurations would hold is not settled.
@@ -878,26 +872,25 @@ public sealed partial class PropertiesService(SwSession session)
 
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // no modal What's Wrong box on a bad expression
+        var call = System.Diagnostics.Stopwatch.StartNew();
         var written = new List<int>();
-        foreach (int i in EquationText.WriteOrder(plan.Select(p => (p.Key, p.Expr)).ToList()))
+        var order = EquationText.WriteOrder(plan.Select(p => (p.Key, p.Expr)).ToList());
+        foreach (int i in order)
         {
-            var p = plan[i];
-            // Looked up now, not taken from the list read before: an equation added by this call may have moved it.
-            int at = prevs[i] is null ? -1 : IndexOfEquation(em, p.Key);
-            // Assigning Equation(i) updates in place, in every configuration (VERIFIED, S252's probe: option 2 after).
-            if (at >= 0 && !thisOnly) em.Equation[at] = p.Text;
-            // SetEquationAndConfigurationOption returns the row's index, -1 when refused (VERIFIED, S252's second probe; read
-            // as "0 = done" it refused every row past the first over a value it had written). A row that reads the new text
-            // all the same is written, and the checks below judge it: never an error over a changed model.
-            else if ((at >= 0 ? em.SetEquationAndConfigurationOption(at, p.Text, cfg, null) : em.Add2(-1, p.Text, true)) < 0 &&
-                     !(at >= 0 && EquationText.SameText(em.Equation[at] ?? "", p.Text)))
+            if (!Write(i))
             {
-                var (why, hint) = EquationText.Refused(p.Key, p.Expr, p.IsDim, SwStarted(ctx), OtherServers());
+                var p = plan[i];
+                var (why, hint) = EquationText.Refused(p.Key, p.Expr, p.IsDim, SwStarted(ctx), OtherServers(), ang);
+                bool state = EquationText.IsPlainGlobal(p.Key, p.Expr); // S92: refused though valid
                 if (misreadBefore.Count > 0 && !why.Contains("SOLIDWORKS function")) // S92: the state, not the expression
+                {
+                    state = true;
                     (why, hint) = ($". {EquationReadback.Sign(misreadBefore)}.{EquationReadback.StartedClause(SwStarted(ctx))}",
-                        EquationReadback.RestartHintFor(OtherServers()));
-                throw new SwException(ErrorCodes.FeatureFailed,
-                    $"SOLIDWORKS rejected the equation {p.Text}{why}{(written.Count == 0 ? "" : " " + Restore())}", hint);
+                        EquationReadback.RestartHintFor(OtherServers()) +
+                        (EquationRefusal.FormHint(p.Expr, ang) is { } form ? $" Then: {form}" : ""));
+                }
+                var (rb, apart) = RollBack(!state, [i]);
+                throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS rejected the equation {p.Text}{why}{(rb.Length == 0 ? "" : " " + rb)}", apart ?? hint);
             }
             written.Add(i);
         }
@@ -918,14 +911,18 @@ public sealed partial class PropertiesService(SwSession session)
         var failed = Enumerable.Range(0, plan.Count).Where(i => found[i].Problems.Count > 0).ToList();
         if (failed.Count > 0)
         {
-            string rb = Restore();
+            var (rb, apart) = RollBack(misread.Count == 0, failed);
             string what = plan.Count == 1
                 ? $"equation_set {plan[0].Text}: {string.Join("; ", found[0].Problems)}"
                 : $"equation_set, {failed.Count} of {plan.Count} equations: " +
                   string.Join(" | ", failed.Take(4).Select(i => $"{plan[i].Text}: {string.Join("; ", found[i].Problems)}")) +
                   (failed.Count > 4 ? $" | and {failed.Count - 4} more" : "");
+            // S227, S242: what the text or the rows above it say of the reason, then what the try row by row showed.
+            var above = failed.Where(Kept).Select(i => EquationRefusal.ReadFromAbove(plan[i].Key, plan[i].Expr, prevs[i]!.Index, ReadAbove(i)).Hint).OfType<string>().ToList();
+            apart ??= Causes(failed);
             // S92 (a): while the sign shows, the state and the restart are named in place of the expression.
-            var (message, hint) = EquationReadback.VerifyFailed(what, rb, misread, SwStarted(ctx), OtherServers());
+            var (message, hint) = EquationReadback.VerifyFailed(what, rb, misread, SwStarted(ctx), OtherServers(),
+                above.Count == 0 ? apart : string.Join(" ", apart is null ? above : above.Append(apart)));
             throw new SwException(ErrorCodes.VerifyFailed, message, hint);
         }
         if (misread.Count > 0) ctx.Warn(EquationReadback.SetWarning(misread, SwStarted(ctx)));
@@ -980,16 +977,155 @@ public sealed partial class PropertiesService(SwSession session)
         {
             var now = ReadEquations(em);
             misread = [.. Misreads(d, now, lin, ang), .. misreadBefore.Where(b => !now.Any(e => EquationText.SameLhs(e.Lhs, b.Lhs)))];
-            var checks = plan.Select((p, i) => VerifyEquation(d, now, p, prevs[i], lin, ang, misread.Count > 0)).ToList();
+            var checks = plan.Select((p, i) => VerifyEquation(d, now, p, prevs[i], lin, ang,
+                misread.Count > 0 || EquationText.Cause(p.Key, p.Expr, p.IsDim, ang) is not null, ReadAbove(i))).ToList();
             for (int i = 0; i < plan.Count; i++)
                 if (checks[i].Row is not null) CheckDriven(d, now, plan, plan[i], checks[i], lin, ang);
             return checks;
         }
 
+        // One row written; false when SOLIDWORKS refused it.
+        bool Write(int i)
+        {
+            var p = plan[i];
+            // Looked up now, not taken from the list read before: an equation added by this call may have moved it.
+            int at = prevs[i] is null ? -1 : IndexOfEquation(em, p.Key);
+            // Assigning Equation(i) updates in place, in every configuration (VERIFIED, S252's probe: option 2 after).
+            if (at >= 0 && !thisOnly)
+            {
+                em.Equation[at] = p.Text;
+                return true;
+            }
+            // SetEquationAndConfigurationOption returns the row's index, -1 when refused (VERIFIED, S252's second probe; read
+            // as "0 = done" it refused every row past the first over a value it had written). A row that reads the new text
+            // all the same is written, and the checks judge it: never an error over a changed model.
+            return (at >= 0 ? em.SetEquationAndConfigurationOption(at, p.Text, cfg, null) : em.Add2(-1, p.Text, true)) >= 0 ||
+                   (at >= 0 && EquationText.SameText(em.Equation[at] ?? "", p.Text));
+        }
+
+        // SOLIDWORKS kept the row's old text (it says nothing when it refuses a changed one).
+        bool Kept(int i) => prevs[i] is { } prev && found[i].Row is { } row && !EquationText.SameText(row.Text, plan[i].Text) &&
+                            EquationText.SameText(row.Text, prev.Text);
+
+        // S227: the rows this call does not write that read row i's variable and stand above it.
+        List<(int Index, string Lhs, string Expression)> ReadAbove(int i) => prevs[i] is not { } prev ? [] :
+            EquationText.ReadersAbove(prev.Index, plan[i].Key, before.Where(e => !plan.Any(p => EquationText.SameLhs(e.Lhs, p.Key)))
+                .Select(e => (e.Index, e.Lhs, e.Text)));
+
+        string? Causes(IEnumerable<int> rows) =>
+            rows.Select(i => EquationText.Cause(plan[i].Key, plan[i].Expr, plan[i].IsDim, ang)).OfType<string>().Distinct().ToList() is { Count: > 0 } all
+                ? string.Join(" ", all) : null;
+
         // The last written first: a new variable goes after the equations that use it.
-        string Restore() =>
-            RestoreEquations(d, em, Enumerable.Reverse(written).Select(i => (plan[i].Key, prevs[i], dimBefore[i], rowsBefore[i])).ToList(),
-                snapBefore, active);
+        string Restore(IEnumerable<int> rows, Snapshot? model) =>
+            RestoreEquations(d, em, rows.Reverse().Select(i => (plan[i].Key, prevs[i], dimBefore[i], rowsBefore[i])).ToList(), model, active);
+
+        // Everything written put back; then, for a batch of a part, its rows tried one by one (S227), each rebuilt and checked
+        // with those that held before it, and put back too: which rows hold apart, and in what order. The rows blamed go first
+        // (again once others hold), so that they are tried whatever the time allows: a try starts only when the longest so far
+        // still fits, and the call as a whole stays well inside its own time. Not in an assembly, where nothing checks that the
+        // components came back. The hint is null when the try showed nothing about the reason.
+        (string Text, string? Hint) RollBack(bool tryApart, IReadOnlyList<int> blamed)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            string rb = written.Count == 0 ? "" : Restore(written, snapBefore);
+            if (!tryApart || plan.Count == 1 || (rb.Length > 0 && !rb.StartsWith("Rolled back", StringComparison.Ordinal))) return (rb, null);
+            if (!part) return ($"{rb} The rows were not tried one by one, as this is an assembly; they may hold apart.".TrimStart(), null);
+            double longest = clock.Elapsed.TotalSeconds; // it holds one rebuild at least: the first try's estimate
+            int limit = Math.Clamp((int)(RebuildTimeout.TotalSeconds / 2 - call.Elapsed.TotalSeconds), 0, ApartSeconds);
+            clock.Restart();
+            var held = new List<int>();
+            var refusedAt = new Dictionary<int, int>(); // a refused row, and how many had held when it was tried last
+            var notWritten = new HashSet<int>(); // refused as it was written, not over the value it gave
+            bool stopped = false, first = true;
+            try
+            {
+                for (bool again = true; again && !stopped;)
+                {
+                    again = false;
+                    foreach (int i in blamed.Concat(order.Except(blamed)).Where(i => !held.Contains(i) && (!refusedAt.TryGetValue(i, out int n) || n < held.Count)).ToList())
+                    {
+                        double start = clock.Elapsed.TotalSeconds;
+                        if (stopped = start + longest > limit) break;
+                        refusedAt[i] = held.Count;
+                        if (Holds(i, held, notWritten))
+                        {
+                            held.Add(i);
+                            refusedAt.Remove(i);
+                            again = true;
+                        }
+                        else
+                        {
+                            Restore([i], null);
+                            em = EquationMgr(d);
+                        }
+                        double took = clock.Elapsed.TotalSeconds - start;
+                        longest = first ? took : Math.Max(longest, took);
+                        first = false;
+                    }
+                }
+            }
+            catch (COMException ex) when (!ComArgs.IsDisconnect(ex)) { /* told as not held; put back below */ }
+            var tried = order.Where(i => held.Contains(i) || refusedAt.ContainsKey(i)).ToList();
+            if (tried.Count > 0) rb = Restore(refusedAt.Keys.Concat(held).ToList(), snapBefore);
+            var (message, hint) = EquationRefusal.Apart(held.Select(i => plan[i].Key).ToList(), refusedAt.Keys.Select(i => plan[i].Key).ToList(),
+                order.Except(tried).Select(i => plan[i].Key).ToList(), longest, limit, Causes(refusedAt.Keys));
+            // S92: nothing held, and a global set to a number, which is valid, not even written: the state, not the expressions.
+            if (held.Count == 0 && notWritten.Where(i => EquationText.IsPlainGlobal(plan[i].Key, plan[i].Expr)).Select(i => plan[i].Text).FirstOrDefault() is { } valid)
+                hint = $"{valid}, a valid equation, was refused alone too: SOLIDWORKS can come to refuse every equation until it is restarted. " +
+                       EquationReadback.RestartHintFor(OtherServers());
+            return ($"{message} {rb}".TrimEnd(), hint);
+        }
+
+        // Row i written on top of the rows that held: it and they read right after a rebuild, a forced one if need be.
+        bool Holds(int i, IEnumerable<int> held, HashSet<int> notWritten)
+        {
+            if (!Write(i))
+            {
+                notWritten.Add(i);
+                return false;
+            }
+            var rows = held.Append(i).ToList();
+            d.EditRebuild3();
+            if (ReadRight()) return true;
+            d.ForceRebuild3(false);
+            return ReadRight();
+
+            bool ReadRight()
+            {
+                var now = ReadEquations(em);
+                var those = rows.Select(k => plan[k]).ToList();
+                return rows.All(k =>
+                {
+                    var check = VerifyEquation(d, now, plan[k], prevs[k], lin, ang, true, []);
+                    if (check.Row is not null) CheckDriven(d, now, those, plan[k], check, lin, ang);
+                    return check.Problems.Count == 0;
+                });
+            }
+        }
+    }
+
+    /// <summary>The time a refused batch's rows are tried one by one for, in seconds (S227).</summary>
+    private const int ApartSeconds = 20;
+
+    /// <summary>S216: the one warning for the bare numbers of the call's rows that stand for a length, or null.</summary>
+    private static string? BareNumberWarning(IModelDoc2 d, IReadOnlyList<EquationPlan> plan, IReadOnlyList<EquationRow> planned,
+        IReadOnlyList<EquationRow> before, double ang)
+    {
+        var kinds = EquationUnits.Resolver(planned.Select(e => (e.Lhs, e.Text)), DimensionKind);
+        var kindsBefore = EquationUnits.Resolver(before.Select(e => (e.Lhs, e.Text)), DimensionKind);
+        bool degrees = Close(ang, Math.PI / 180);
+        return EquationUnits.Warning(plan.Select(p => (p.Text, EquationUnits.BareNumbers(p.Expr, Target(p), kinds, degrees))).ToList());
+
+        string? UnitOf(string name) => Dim(d, name) is { } dim ? FeatureManagementLogic.UnitOf(dim.GetType()) : null;
+        UnitKind? DimensionKind(string name) => UnitOf(name) switch
+        {
+            "mm" => UnitKind.Len, "deg" => UnitKind.Ang, "count" or "scalar" => UnitKind.None, _ => null,
+        };
+        EquationTarget Target(EquationPlan p) => !p.IsDim ? EquationUnits.TargetOf(kindsBefore(p.Key)) : UnitOf(p.Key) switch
+        {
+            "mm" => EquationTarget.Length, "deg" => EquationTarget.Angle, "count" or "scalar" => EquationTarget.Count, _ => EquationTarget.Unknown,
+        };
     }
 
     /// <summary>
@@ -1066,7 +1202,7 @@ public sealed partial class PropertiesService(SwSession session)
 
     /// <summary>Tier B for one equation: it is there, evaluates to the literal it was given, and drives its dimension.</summary>
     private static EquationCheck VerifyEquation(IModelDoc2 d, IReadOnlyList<EquationRow> now, EquationPlan p, EquationRow? prev,
-        double lin, double ang, bool stateShown)
+        double lin, double ang, bool told, IReadOnlyList<(int Index, string Lhs, string Expression)> readAbove)
     {
         var checks = new List<string>();
         var row = now.FirstOrDefault(e => EquationText.SameLhs(e.Lhs, p.Key));
@@ -1074,7 +1210,8 @@ public sealed partial class PropertiesService(SwSession session)
         // An equation changed in place to one SOLIDWORKS won't take (a depth of 0) is dropped without an error: the old
         // text stays, and the value and the dimension then agree with each other, on the old equation.
         if (prev is not null && !EquationText.SameText(row.Text, p.Text) && EquationText.SameText(row.Text, prev.Text))
-            return new(row, null, checks, [EquationReadback.KeptPrevious(prev.Text, p.Expr, stateShown)]);
+            return new(row, null, checks, [EquationReadback.KeptPrevious(prev.Text, p.Expr, told || readAbove.Count > 0) +
+                                           EquationRefusal.ReadFromAbove(p.Key, p.Expr, prev.Index, readAbove).Why]);
         checks.Add($"equation for \"{p.Key}\" present");
         if (row.Value is not double value) return new(row, null, checks, [$"{row.Text} does not evaluate to a number"]);
         var problems = new List<string>();
@@ -1282,7 +1419,7 @@ public sealed partial class PropertiesService(SwSession session)
     /// <summary>
     /// After a failed equation_set: puts every equation the call wrote back as it was (or removes the new ones), in the order
     /// given, and sets a dimension whose first equation was removed back to its value from before. Returns a sentence for
-    /// the error message; for a part the volume is compared with the one before the call.
+    /// the error message; for a part the volume, faces and centre of mass are compared with those before the call.
     /// </summary>
     private static string RestoreEquations(IModelDoc2 d, IEquationMgr em,
         IReadOnlyList<(string Key, EquationRow? Prev, double? DimBefore, EquationRowBefore Row)> items, Snapshot? before, string active)
@@ -1342,11 +1479,11 @@ public sealed partial class PropertiesService(SwSession session)
             if (bad.Count > 0)
                 return items.Count == 1 ? $"Rollback incomplete: {look}"
                     : $"Rollback incomplete ({string.Join(", ", bad.Take(6))}): {look}";
-            if (before is not null && !SameVolume(Snapshot.Take(d), before))
+            if (before is not null && !SameModel(Snapshot.Take(d), before))
             {
                 d.ForceRebuild3(false);
-                if (!SameVolume(Snapshot.Take(d), before))
-                    return "The equations were put back, but the model's volume is not what it was before the call; model_info shows it.";
+                if (!SameModel(Snapshot.Take(d), before))
+                    return "The equations were put back, but the model is not what it was before the call (its volume, faces or centre of mass); model_info shows it.";
             }
             if (items.Count > 1) return "Rolled back: every equation is as it was before the call.";
             return items[0].Prev is null ? "Rolled back: the new equation was removed." : $"Rolled back to {items[0].Prev!.Text}.";
@@ -1356,7 +1493,9 @@ public sealed partial class PropertiesService(SwSession session)
             return $"Rollback failed ({ex.Message}); {look}";
         }
 
-        static bool SameVolume(Snapshot a, Snapshot b) => Math.Abs(a.Volume - b.Volume) <= 1e-12 + 1e-9 * Math.Abs(b.Volume);
+        // The centre too: a sketch that came back mirrored has the same volume (S227: a try row by row passes more states).
+        static bool SameModel(Snapshot a, Snapshot b) => Math.Abs(a.Volume - b.Volume) <= 1e-12 + 1e-9 * Math.Abs(b.Volume) &&
+            a.Bodies == b.Bodies && a.Faces == b.Faces && a.Center.Zip(b.Center).All(c => Math.Abs(c.First - c.Second) <= 1e-7);
     }
 
     /// <summary>The dimension of that name (D1@Sketch1), or null; IModelDoc2.Parameter may fault on names it can't parse.</summary>
@@ -1981,7 +2120,7 @@ internal static class MaterialCatalog
     }
 }
 
-/// <summary>Equation text handling: "\"lhs\" = expression", left-hand sides, references, literals and unit-less numbers.</summary>
+/// <summary>Equation text handling: "\"lhs\" = expression", left-hand sides, references and literals.</summary>
 internal static class EquationText
 {
     private static readonly Regex LhsRx = new(@"^\s*""([^""]+)""\s*=", RegexOptions.CultureInvariant);
@@ -2180,77 +2319,39 @@ internal static class EquationText
     /// new part too, until it is restarted, and that is the likelier cause then.
     /// </summary>
     public static (string Why, string Hint) Refused(string lhs, string expression, bool dimension,
-        DateTime? swStarted = null, IReadOnlyList<int>? otherServerPids = null)
+        DateTime? swStarted = null, IReadOnlyList<int>? otherServerPids = null, double ang = Math.PI / 180)
     {
-        if (!dimension && RefusedNames.Contains(lhs))
-            return ($": \"{lhs}\" is the name of a SOLIDWORKS function, which it refuses as a variable name.",
-                $"Give the variable another name, e.g. {lhs}1.");
-        if (!dimension && Literal(expression) is not null)
+        if (Cause(lhs, expression, dimension, ang) is { } cause)
+            return (IsFunctionName(lhs, dimension) ? $": \"{lhs}\" is the name of a SOLIDWORKS function, which it refuses as a variable name." : ".", cause);
+        if (!dimension && IsPlainGlobal(lhs, expression))
             return (", though the equation is valid: a global variable set to a number. SOLIDWORKS can come to refuse every " +
                     "equation, in a new part too, until it is restarted." + EquationReadback.StartedClause(swStarted),
                 EquationReadback.RestartHintFor(otherServerPids));
-        return (".", "Check the syntax: names in double quotes, units on numbers (60mm), operators and function names; and that the " +
-                     "value is one the dimension can take (a depth of 0 is refused). If a plain \"W\" = 1mm is refused too, SOLIDWORKS " +
-                     "refuses every equation until it is restarted.");
+        return (".", EquationRefusal.Syntax + EquationRefusal.PlainRefused);
     }
+
+    /// <summary>
+    /// The hint for a reason to refuse a row that its text alone shows (a function's name for a variable, a form SOLIDWORKS
+    /// does not take: S242), or null. <paramref name="ang"/> is the document's radians per angle unit.
+    /// </summary>
+    public static string? Cause(string lhs, string expression, bool dimension, double ang) =>
+        IsFunctionName(lhs, dimension) ? $"Give the variable another name, e.g. {lhs}1." : EquationRefusal.FormHint(expression, ang);
+
+    private static bool IsFunctionName(string lhs, bool dimension) => !dimension && RefusedNames.Contains(lhs);
+
+    /// <summary>A global variable set to a plain number in a form SOLIDWORKS takes: refused, it is S92's state.</summary>
+    public static bool IsPlainGlobal(string lhs, string expression) =>
+        !lhs.Contains('@') && !RefusedNames.Contains(lhs) && Literal(expression) is { } lit && (lit.Unit.Length == 0 || UnitFactor(lit.Unit) is not null) &&
+        EquationRefusal.FormHint(expression, Math.PI / 180) is null;
+
+    /// <summary>The rows (as equation_list numbers them) above row <paramref name="index"/> that read <paramref name="lhs"/> (S227).</summary>
+    public static List<(int Index, string Lhs, string Expression)> ReadersAbove(int index, string lhs, IEnumerable<(int Index, string Lhs, string Text)> rows) =>
+        rows.Where(r => r.Index < index && References(r.Text).Any(n => SameLhs(n, lhs)))
+            .Select(r => (r.Index, Key(r.Lhs), EquationReadback.Rhs(r.Text) ?? "")).ToList();
 
     /// <summary>A single literal such as "60mm", "2.5in", "30deg" or "12": its value and lower-case unit ("" for none).</summary>
     public static (double Value, string Unit)? Literal(string expression) => EquationReadback.Literal(expression);
 
     /// <summary>SI factor of an equation unit (meters or radians per unit), or null for a unit not known here.</summary>
     public static (double Factor, bool Angle)? UnitFactor(string unit) => EquationReadback.UnitFactor(unit);
-
-    /// <summary>
-    /// Numbers written without a unit, outside quoted names, that are not plain factors (operands of *, / or ^):
-    /// SOLIDWORKS reads them in the document's units.
-    /// </summary>
-    public static List<string> BareNumbers(string expression)
-    {
-        var found = new List<string>();
-        string s = expression;
-        int i = 0;
-        while (i < s.Length)
-        {
-            char c = s[i];
-            if (c == '"')
-            {
-                int close = s.IndexOf('"', i + 1);
-                i = close < 0 ? s.Length : close + 1;
-                continue;
-            }
-            bool number = char.IsDigit(c) || (c == '.' && i + 1 < s.Length && char.IsDigit(s[i + 1]));
-            if (!number) { i++; continue; }
-            if (i > 0 && (char.IsLetter(s[i - 1]) || s[i - 1] == '_'))
-            {
-                while (i < s.Length && (char.IsLetterOrDigit(s[i]) || s[i] == '_')) i++; // part of a name
-                continue;
-            }
-            int start = i;
-            while (i < s.Length && char.IsDigit(s[i])) i++;
-            if (i < s.Length && s[i] == '.') { i++; while (i < s.Length && char.IsDigit(s[i])) i++; }
-            if (i + 1 < s.Length && (s[i] is 'e' or 'E') &&
-                (char.IsDigit(s[i + 1]) || (s[i + 1] is '+' or '-' && i + 2 < s.Length && char.IsDigit(s[i + 2]))))
-            {
-                i += 2;
-                while (i < s.Length && char.IsDigit(s[i])) i++;
-            }
-            string token = s[start..i];
-            int k = i;
-            while (k < s.Length && s[k] == ' ') k++;
-            if (k < s.Length && (char.IsLetter(s[k]) || s[k] is '°' or '\'' || (s[k] == '"' && k == i)))
-            {
-                i = k; // a unit follows
-                while (i < s.Length && (char.IsLetter(s[i]) || s[i] is '°' or '\'' or '"')) i++;
-                continue;
-            }
-            int p = start - 1;
-            while (p >= 0 && s[p] == ' ') p--;
-            int q = i;
-            while (q < s.Length && s[q] == ' ') q++;
-            char before = p >= 0 ? s[p] : '\0', after = q < s.Length ? s[q] : '\0';
-            if (before is '*' or '/' or '^' || after is '*' or '/' or '^') continue; // a factor or divisor
-            if (!found.Contains(token)) found.Add(token);
-        }
-        return found;
-    }
 }

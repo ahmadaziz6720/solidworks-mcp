@@ -79,6 +79,8 @@
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\MetreText.cs" Link="Core\Services\MetreText.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\CenterMarkRule.cs" Link="Core\Services\CenterMarkRule.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\EquationReadback.cs" Link="Core\Services\EquationReadback.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Services\EquationRefusal.cs" Link="Core\Services\EquationRefusal.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Services\EquationUnits.cs" Link="Core\Services\EquationUnits.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\HardwareCatalog.cs" Link="Core\Services\HardwareCatalog.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Verify\RebuildWarnings.cs" Link="Core\Verify\RebuildWarnings.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\SketchRegions.cs" Link="Core\Services\SketchRegions.cs" />
