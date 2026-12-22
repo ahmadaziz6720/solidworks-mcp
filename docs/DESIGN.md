@@ -260,7 +260,10 @@ call. They come back in `warnings[]`.
 
 ### 3.7 Documents: target and ownership
 - The registry tracks every document seen, with a handle (`D1`, `D2`, …) and a **class**:
-  - **owned**: created, imported, or opened (and not already open) by this server. Full access.
+  - **owned**: created, imported, or opened (and not already open) by this server. Full access. An import's owned documents
+    are its result and its components' own, all levels (S305); not one whose file was on disk, or whose path an open document
+    had, before the import: two imports of one file give their parts the same paths, so an imported document is known by its
+    object, not its path. A save is refused (`IO_ERROR`) when it would write such a part over a file put at its path since.
   - **adopted**: a user document the agent was allowed to edit, through `doc_activate {doc, allowEdit:true}`. A backup
     copy is saved first under `%LOCALAPPDATA%\solidworks-mcp\backups`. Adopted documents can be edited, but they are
     never discarded and never renamed by Save As.

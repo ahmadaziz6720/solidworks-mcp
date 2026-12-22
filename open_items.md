@@ -1578,8 +1578,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S179 (b) and (d): committed (S302: equation_set and dimension_set list every fault in featureErrors when the rebuild reports problems; doc_rebuild lists warnings in featureWarnings, apart from errors; it and model_review name a component's fault by its path and the feature in its document; gaps: a part placed many times lists its features once, a component in a configuration not shown is not looked into, the mate case of 2026-12-10 without a test; doc_rebuild's description changed, shorter; Sonnet, 181k tokens, 21.5 min, 51 calls; e00656f)
 - [x] S179 (a), (c) and (f): committed (S303: model_review warns of a converted or offset loop that gained segments and of a profile an extrude or revolve needs closed that no longer is; a failed sketch or extrude says whether its contour closes or crosses itself, as error 51 is given for both; a folded part's flat pattern reads not checked, nothing is flattened for it; 51 sketches reviewed in 965 ms, was 920; gaps in the item: one gained segment alone, a regular loop that still closes, sweep and loft profiles, an assembly's sheet-metal parts; model_review's description changed, docs/tools.md regenerated, S302's with it; S179 stays Open for (e); default model, 116k tokens, 40 min, 72 calls; 1e5c726)
 - [x] S215: committed (absorbed sketches and children the first pass leaves go in a second one with their equations, both one undo step; a call that leaves a feature asked for is undone and says so; names read from the tree, so no '?' on a sheet-metal part; keptEquations lists what stays; gaps: the fillet with error 51 not reproduced, keptEquations and an undo that fails without a test; S304 filed: a later doc_undo after a delete of driven dimensions crashes SOLIDWORKS, HEAD too; no tool description changed; default model, 294k tokens, 31.5 min, 64 calls; 3df7f0b)
-- [x] S304: probed (the server's own fault: dimension objects it had looked up before a delete, an equation's or feature_info's, released after it, made the undo bring back freed memory, the user's Ctrl+Z too; feature_delete releases them right before it deletes; no refusal, no warning; S215's put-back covered by the same; gap: the server's other deletes, the rollback of a failed feature among them, do not release first; no tool description changed; default model, 250k tokens, 20.5 min, 49 calls)
-- [ ] S187 (a) and (b): committed
+- [x] S304: probed (the server's own fault: dimension objects it had looked up before a delete, an equation's or feature_info's, released after it, made the undo bring back freed memory, the user's Ctrl+Z too; feature_delete releases them right before it deletes; no refusal, no warning; S215's put-back covered by the same; gap: the server's other deletes, the rollback of a failed feature among them, do not release first; no tool description changed; default model, 250k tokens, 20.5 min, 49 calls; 01b0b89)
+- [x] S187 (a) and (b): committed (S305: SOLIDWORKS lists an import's parts only once a component is asked for its document, so they read foreign; doc_open claims them, by the document and not its path, and leaves foreign what was open or on disk before; doc_save writes those not on disk yet; two faults that wrote over a user's file fixed: a save over a file put at an import's path since, and asm_insert of a part's STEP over an existing <step>.SLDPRT, both refused now; asm_insert of an assembly STEP, which never worked, refused with the reason, S5's line corrected; gap: after a server restart the parts of a reopened assembly are foreign again; M0's test of 36 documents left to the group's run; no tool description changed; default model, 345k tokens, 31 min, 64 calls)
 - [ ] S187 (f): committed
 - [ ] S187 (c) to (e): committed
 - [ ] S211: committed
@@ -1704,8 +1704,9 @@ till now, gives one solid, 64 faces, 174 346.977 mm³; a test holds the case, `E
 Left here: a STEP with an assembly structure, the turned cylinder's case, still 3 surface bodies with its turn lost, now with a warning that says
 so. 3D Interconnect brings that cylinder in as a solid, but puts every component at the origin. Possible next, not tried: the parts through 3D
 Interconnect and their places set from the file's own transformations. An AP242 STEP is left here too (S296).
-Seen on the way, 2026-12-22: `InsertImportedComponent`, the call `asm_insert` makes for a STEP, loses an assembly STEP's placements the same way
-(the raw call, not the tool); and an IGES of a part, which `doc_open` imports by the older route, was refused by SOLIDWORKS with a modal
+Read through the tool 2026-12-23: `asm_insert` of an assembly STEP never gave wrong places as `ok`; it failed every time, with a reason that
+was not the cause ("has no bodies: nothing usable came in"), and left the import's documents open and a file beside the STEP. It is now refused
+first, naming the lost places and the way round (S305). Seen on the way, 2026-12-22: an IGES of a part, which `doc_open` imports by the older route, was refused by SOLIDWORKS with a modal
 "Unable to read IGES file. File was truncated or contains invalid data." (the raw call with the server's options; IGES not looked into).
 
 **Upstream: issue #2, open.**
@@ -3793,18 +3794,13 @@ Decided 2026-12-05 by the owner: taken into the run of 2026-11-27: (a) and (b) i
 (a) and (b) done in the run of 2026-11-27, group 8, split out as S294 (Waiting): an import's parts, theirs, are not virtual but in
 memory with no file; a truly virtual part does resolve after a suppress. (c) stays.
 
-### S187 - Saving what an import or a rebuild left: the import's own documents `foreign`, no save with references or of every dirty document, a close that says nothing of saving - OPEN 2026-12-05
+### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving, a server's own copy `foreign` - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
 swapped", point 5), 2026-12-02 ("a vendor STEP assembly imported, one part cut", points 3 and
 4), 2026-12-03 ("an in-context part's sketch redrawn", point 1; "a check before an export",
-point 10), build `20261130-090728`; bears on S27 and S170 (closed). (a) `doc_save {mode:"as"}` of a
-STEP-imported assembly saved the top file only and warned per component "which is not on disk
-(its document is not the server's to save)": the 21 documents the import made are listed
-`foreign`. By tools about 42 calls (`doc_activate {allowEdit}` and `doc_save` each); one
-`vba_run` `Save3(5, ...)` (silent, save referenced) wrote all 21. (b) Parts so written, opened
-again, read `access: "foreign"`, each needing `doc_activate {allowEdit:true}` and a backup
-before `material_set`: 17 calls. (c) `doc_close {save:true}` of that assembly closed six
+point 10), build `20261130-090728`; bears on S27 and S170 (closed). (a) and (b), the import's own
+documents, moved to S305. (c) `doc_close {save:true}` of that assembly closed six
 subassemblies it loaded, dirty and `foreign` just before, with "SOLIDWORKS also closed: ..." and
 no word whether they were saved. (d) Asked to save everything open: 37 dirty documents, most
 `foreign` and dirty from an assembly rebuild only, about 74 calls by tools; one `vba_run` over
@@ -3814,8 +3810,7 @@ in a new assembly, leaves the parts under it dirty (S170's `leftDirtyOwned`, rig
 saved before their assemblies were built are left dirty; saved bottom-up after the last forced
 rebuild.
 
-Proposed by the sessions: the documents a server import made counted as the server's own;
-`doc_save {references:true}` and `doc_save {all:true}` (parts, then assemblies bottom-up,
+Proposed by the sessions: `doc_save {references:true}` and `doc_save {all:true}` (parts, then assemblies bottom-up,
 read-only ones listed as skipped, what stays dirty read back); `doc_close` saying of each
 document it took with it whether it was saved. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, in two steps: (a) and (b) the documents a server import made counted as its own; (c) to (e) `doc_save {all}` and `{references}`, and `doc_close` saying what it saved (`## Run 2026-11-27`).
@@ -5539,4 +5534,54 @@ Decided 2026-12-23 by the run, not the owner: the cause removed, with no refusal
 result, because the undo then brings everything back and the refusal would take away a step that works.
 Decided 2026-12-23 by the run, not the owner: one release before the delete, not one at each place that reads a dimension, because it
 also covers what an earlier call left and is the smaller change.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S305 - S187 (a) and (b): the parts a STEP import made read `foreign`, so `doc_save` left them unwritten and an edit needed `allowEdit`; a save could write over a user's file at their path - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+S187 (a) and (b), split out of S187 (which stays Open for (c) to (f)) in the run of 2026-11-27, group 9. Sorted out of the entries of
+2026-12-01 ("a vendor STEP assembly imported, one nested part swapped", point 5) and 2026-12-02 ("a vendor STEP assembly imported, one
+part cut", point 3), build `20261130-090728`. (a) `doc_save {mode:"as"}` of a STEP-imported assembly saved the top file only and warned
+per component "which is not on disk (its document is not the server's to save)": the 21 documents the import made were listed `foreign`.
+By tools about 42 calls; one `vba_run` `Save3(5, ...)` wrote all 21. (b) Parts so written, opened again, read `foreign`, each needing
+`doc_activate {allowEdit:true}` and a backup before `material_set`: 17 calls.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27.
+
+Cause, probed 2026-12-23 on 2023 SP3: `doc_open` marked as its own what `GetDocuments` listed after the import, and SOLIDWORKS does not list
+an import's parts (subassemblies only at times) until something asks a component for its document. The next call that did met them as first
+seen: the user's. Never owned, they were not taken back on a reopen either (S62 d). Whether the save writes them is SOLIDWORKS' doing: it does
+as a rule, and writes none when a nested component is suppressed, the finding's case.
+Two faults the probes met, both in the code before: (1) an import gives its parts paths with no file, and SOLIDWORKS' save writes them there over a
+file put there since; `asm_insert` of a part's STEP does so over a `<step>.SLDPRT` that was there first, a user's file lost. (2) The user's own import of
+the same STEP has documents of the same paths, and the registry, which finds a document by its path, called the user's subassembly `owned`.
+Fix: `doc_open` asks every component for its document and marks them its own; left `foreign`, with a warning, are those whose file was on disk
+or whose path an open document (a component's included) had before. An imported document is known by its object, not its path, and its path
+counts as a file the server owned only once it is saved. `doc_save` writes the import's parts not on disk yet and names them (ten at most), also one alone
+by mode `inPlace`, and `doc_save` and `doc_close {save}` refuse with `IO_ERROR`, before writing, when an import's part never saved would go over a file
+put there since. `asm_insert` refuses a STEP whose `<step>.SLDPRT` is on disk and not the server's (`IO_ERROR`), and an assembly STEP
+(`NOT_SUPPORTED`, S5). `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so; no tool description changed.
+Tests before (live, new, `AssemblyLiveTests`): `A_step_assembly_with_a_part_suppressed_is_saved_with_its_other_parts`: "... was not written: ... not on
+disk (its document is not the server's to save)"; `A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again` and
+`An_import_beside_the_user_s_part_leaves_it_foreign_and_as_it_was`: "The collection was empty" (the part not among the documents);
+`A_save_that_would_write_an_import_s_part_over_a_file_put_there_since_is_refused`: no error (the file written over in a probe, where the parts had been
+read first); `The_user_s_own_import_of_the_same_step_stays_the_user_s`: "imptwice_sub_...-1 Owned", and with the user's first no warning;
+`A_file_put_at_the_path_of_an_import_that_was_never_saved_is_the_user_s`: "The collection was empty";
+`Insert_of_a_step_whose_part_file_is_the_user_s_is_refused_and_the_file_kept`: "the user's file was written over (no error)";
+`Insert_of_a_step_with_an_assembly_structure_is_refused_with_the_reason_and_leaves_nothing`: "VERIFY_FAILED: ... has no bodies: nothing usable came in".
+Tests after: these 9/9, a second server session taking the parts as its own among them; the live tests that import, insert a STEP, save or close an
+assembly or tell whose a document is, 31/31 (`AssemblyLiveTests` 13, `M0LiveTests` 6, `ExportLiveTests` 6, `AssemblyStructureLiveTests` 2,
+`TopDownLiveTests` 2, `RecognitionLiveTests` 1, `FaceEditLiveTests` 1); unit tests 583/583; `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok
+(165 tools, 247.6 KB). One run of the second new test failed on Double2 (S158), the next passed. Not run: `M0LiveTests`' test of 36 documents
+(memory), left to the group's run.
+Changed in a test: `A_step_imported_as_an_assembly_counts_bodies_...` expects the component's part among the open documents, `owned`, and not in
+`imported.otherDocuments`, which now names only what no component uses.
+Made stricter: `asm_insert` refuses a `<step>.SLDPRT` an earlier session wrote too; its hint is to insert that file itself.
+Known gaps: the files the server wrote are remembered for one server process, as for any part (S62 d): after a restart of the server a part loaded by a
+reopened assembly is `foreign` again. Two imports of one STEP by the server, both open and unsaved: the second's parts stay `foreign`, as told.
+The components are written beside the STEP, where the import puts them, not beside the assembly.
+Decided 2026-12-23 by the run, not the owner: where the paths of two imports clash the later parts stay `foreign`, with a warning, because a path cannot
+tell the user's from the server's and a wrong `foreign` costs a call, a wrong `owned` a user's document.
+Decided 2026-12-23 by the run, not the owner: a save that would go over a file it did not write is refused whole, not done for the other parts, because
+SOLIDWORKS writes them all in the one save.
+Decided 2026-12-23 by the run, not the owner: `asm_insert` of an assembly STEP is refused, not let in with a warning as `doc_open` does, because it never
+worked, and every part at the origin is no assembly to go on with.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

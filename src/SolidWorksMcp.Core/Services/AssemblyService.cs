@@ -576,6 +576,18 @@ public sealed partial class AssemblyService(SwSession session)
     /// </summary>
     private static IComponent2 InsertStep(SwContext ctx, IAssemblyDoc asm, string step, Vec3 origin, PreferenceScope prefs)
     {
+        // S5, S305: refused before anything is made. The component of an assembly STEP never passed StepChecks (its bodies are
+        // its children's), and left its documents open and a file on disk.
+        if (StepSchema.HasStructureInFile(step))
+            throw new SwException(ErrorCodes.NotSupported,
+                $"'{System.IO.Path.GetFileName(step)}' holds an assembly: SOLIDWORKS puts every part of such a STEP at the origin, unturned, when it goes in as a component.",
+                "doc_open the STEP, check its places (its warnings say what can be wrong), doc_save {mode:'as'} it as a .sldasm, then asm_insert that file.");
+        string partFile = step + ".SLDPRT";
+        bool onDisk = System.IO.File.Exists(partFile) && !ctx.Paths.WroteThisSession(partFile);
+        if (onDisk || ctx.App.Documents().Any(x => SamePath(DocumentRegistry.SafePath(x), partFile) && !ctx.Documents.IsOwned(x)))
+            throw new SwException(ErrorCodes.IoError,
+                $"'{partFile}' is {(onDisk ? "on disk and this server did not write it" : "open and not this server's")}: SOLIDWORKS gives the STEP's part that very path, and the assembly's save would write over it.",
+                "If it is this STEP's part, asm_insert the .SLDPRT itself; else insert a copy of the STEP under another name or in another folder.");
         prefs.Toggle(SystemPrefIds.Enable3DInterconnect, true)
              .Toggle(SystemPrefIds.ImportAutoRunDiagnostics, false)
              .Toggle(SystemPrefIds.ImportNeutralRunDiagnostics, false);
@@ -598,7 +610,7 @@ public sealed partial class AssemblyService(SwSession session)
         // The part the insert made (no file yet) is the server's, so doc_save and doc_close can act on it (S61 a).
         if (c.GetModelDoc2() is IModelDoc2 part && CompPath(c) is { Length: > 0 } file && !System.IO.File.Exists(file))
         {
-            ctx.Documents.SetClass(part, DocClass.Owned, $"created by inserting {System.IO.Path.GetFileName(step)}");
+            ctx.Documents.SetImported(part, $"created by inserting {System.IO.Path.GetFileName(step)}");
             c = WriteAndRepoint(ctx, asm, c, part, file);
         }
         return c;

@@ -28,6 +28,11 @@ internal sealed class DocumentRegistry
     private readonly List<Entry> _entries = [];
     /// <summary>The files of documents this server owned in this session, closed ones included (S62 d).</summary>
     private readonly HashSet<string> _ownedPaths = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// S305: the paths an import of this server's gave documents that had no file, with SOLIDWORKS' save date of the document
+    /// then: while it reads the same, the document was never saved, and a file at its path is someone else's.
+    /// </summary>
+    private readonly Dictionary<string, string> _noFileYet = new(StringComparer.OrdinalIgnoreCase);
     private int _next;
     private string? _file;
 
@@ -78,6 +83,11 @@ internal sealed class DocumentRegistry
         public string? BackupPath { get; set; }
         /// <summary>The handle of the document whose doc_open loaded this one as a reference (S27).</summary>
         public string? LoadedBy { get; set; }
+        /// <summary>
+        /// S305: made by an import of this server's. The user's import of the same file gives its documents the same paths, so
+        /// this entry stands for its own document object only, not for any document at its path.
+        /// </summary>
+        public bool Imported { get; set; }
         /// <summary>Opened by doc_open {readOnly:true}: the server reads it but refuses to change it (S98).</summary>
         public bool ReadOnly { get; set; }
         /// <summary>
@@ -163,7 +173,47 @@ internal sealed class DocumentRegistry
 
     private void Remember(Entry e)
     {
-        if (e.Class == DocClass.Owned && e.Path.Length > 0) _ownedPaths.Add(e.Path);
+        // S305: only a file the document has: a file put later at the path of an import never saved is not the server's.
+        if (e.Class == DocClass.Owned && e.Path.Length > 0 && !_ownedPaths.Contains(e.Path) && File.Exists(e.Path) && !NeverSaved(e.Doc, e.Path))
+            _ownedPaths.Add(e.Path);
+    }
+
+    /// <summary>
+    /// A document an import of this server's made is the server's (S305). The caller has checked that no file lies at its path
+    /// and that no document open before has it.
+    /// </summary>
+    public void SetImported(IModelDoc2 doc, string how)
+    {
+        NoteNoFile(doc);
+        Track(doc).Imported = true;
+        SetClass(doc, DocClass.Owned, how);
+    }
+
+    /// <summary>Records that an imported document has a path and no file there (S305), whoever it belongs to.</summary>
+    public void NoteNoFile(IModelDoc2 doc)
+    {
+        string path = SafePath(doc);
+        if (path.Length > 0 && !File.Exists(path)) _noFileYet[path] = SaveDate(doc) ?? "";
+    }
+
+    /// <summary>An import gave this path to a document that had no file (S305); <see cref="NeverSaved"/> tells whether it has one now.</summary>
+    public bool GivenByImport(string path) => _noFileYet.ContainsKey(path);
+
+    /// <summary>
+    /// True while a document an import gave <paramref name="path"/> has not been saved there, by the server or by hand
+    /// (S305); also when it is closed and cannot be read any more.
+    /// </summary>
+    public bool NeverSaved(IModelDoc2 doc, string path) =>
+        _noFileYet.TryGetValue(path, out string? then) && (SaveDate(doc) is not { } now || now == then);
+
+    /// <summary>The server wrote <paramref name="path"/>: it is its document's file from now on.</summary>
+    public void Written(string path) => _noFileYet.Remove(path);
+
+    /// <summary>SOLIDWORKS' save date of a document (of its template for one never saved); null when it cannot be read.</summary>
+    private static string? SaveDate(IModelDoc2 doc)
+    {
+        try { return doc.SummaryInfo[(int)swSummInfoField_e.swSumInfoSaveDate] ?? ""; }
+        catch (Exception ex) when (ex is COMException || ComArgs.IsDisconnect(ex)) { return null; }
     }
 
     /// <summary>
@@ -179,7 +229,9 @@ internal sealed class DocumentRegistry
             foreach (var a in _entries)
             {
                 if (a.Class != DocClass.Owned || ReferenceEquals(a.Doc, doc) || a.Doc.GetType() != (int)swDocumentTypes_e.swDocASSEMBLY) continue;
-                if (((IAssemblyDoc)a.Doc).Components(false).Any(c => string.Equals(c.GetPathName(), path, StringComparison.OrdinalIgnoreCase)))
+                // S305: the component's own document, as the user's import of the same file has the same path.
+                if (((IAssemblyDoc)a.Doc).Components(false).Any(c => string.Equals(c.GetPathName(), path, StringComparison.OrdinalIgnoreCase) &&
+                                                                     ((object?)c.GetModelDoc2() is not IModelDoc2 m || ReferenceEquals(m, doc))))
                     return a;
             }
         }
@@ -210,7 +262,7 @@ internal sealed class DocumentRegistry
         if (path.Length > 0)
         {
             foreach (var e in _entries)
-                if (string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase)) return e;
+                if (string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase) && !(e.Imported && !Disconnected(e.Doc))) return e;
             return null;
         }
         // Untitled document: titles are unique within a SOLIDWORKS session.
@@ -237,6 +289,7 @@ internal sealed class DocumentRegistry
     {
         _entries.Clear();
         _ownedPaths.Clear();
+        _noFileYet.Clear();
         Target = null;
         _file = null;
     }
@@ -259,7 +312,11 @@ internal sealed class DocumentRegistry
             bool held = open.Holds(e.Doc);
             var live = held ? e.Doc : open.Find(e.Path, e.Title);
             if (live is null) return true;
-            if (!held && Disconnected(e.Doc)) reopened.Add(e);
+            if (!held)
+            {
+                if (Disconnected(e.Doc)) reopened.Add(e);
+                else if (e.Imported) return true; // S305: another document at its path (the user's import of the same file)
+            }
             e.Doc = live;
             e.Title = SafeTitle(live);
             e.Path = open.PathOf(live);
@@ -300,6 +357,7 @@ internal sealed class DocumentRegistry
     {
         private readonly Dictionary<object, string> _paths = new(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<string, IModelDoc2> _byPath = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _shared = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, IModelDoc2> _untitled = new(StringComparer.Ordinal);
 
         public OpenIndex(IReadOnlyCollection<IModelDoc2> docs)
@@ -308,10 +366,16 @@ internal sealed class DocumentRegistry
             {
                 string path = SafePath(d);
                 _paths[d] = path;
-                if (path.Length > 0) _byPath.TryAdd(path, d);
+                if (path.Length > 0)
+                {
+                    if (!_byPath.TryAdd(path, d)) _shared.Add(path);
+                }
                 else _untitled.TryAdd(SafeTitle(d), d);
             }
         }
+
+        /// <summary>More than one open document has this path (two imports of one file, neither saved).</summary>
+        public bool Shared(string path) => _shared.Contains(path);
 
         public bool Holds(IModelDoc2 doc) => _paths.ContainsKey(doc);
 
@@ -324,7 +388,8 @@ internal sealed class DocumentRegistry
 
     // ------------------------------------------------------------------ persistence
 
-    private sealed record Saved(string Handle, string Title, string Path, DocClass Class, string How, string? BackupPath, bool ReadOnly = false);
+    private sealed record Saved(string Handle, string Title, string Path, DocClass Class, string How, string? BackupPath, bool ReadOnly = false,
+        bool Imported = false, string? NoFileThen = null);
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
@@ -341,7 +406,10 @@ internal sealed class DocumentRegistry
             {
                 var doc = open.Find(s.Path, s.Title);
                 if (doc is null || s.Class == DocClass.Foreign) continue;
+                if (s.Imported && s.Path.Length > 0 && open.Shared(s.Path)) continue; // S305: which of the two is not known
+                if (s.NoFileThen is not null) _noFileYet[s.Path] = s.NoFileThen;
                 var e = Track(doc);
+                e.Imported = s.Imported;
                 e.Class = s.Class;
                 e.How = s.How + " (re-claimed)";
                 e.BackupPath = s.BackupPath;
@@ -357,7 +425,8 @@ internal sealed class DocumentRegistry
         try
         {
             var data = _entries.Where(e => e.Class != DocClass.Foreign)
-                .Select(e => new Saved(e.Handle, e.Title, e.Path, e.Class, e.How, e.BackupPath, e.ReadOnly)).ToList();
+                .Select(e => new Saved(e.Handle, e.Title, e.Path, e.Class, e.How, e.BackupPath, e.ReadOnly,
+                    e.Imported, _noFileYet.GetValueOrDefault(e.Path))).ToList();
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_file)!);
             File.WriteAllText(_file + ".tmp", JsonSerializer.Serialize(data, Json));
             File.Move(_file + ".tmp", _file, overwrite: true);

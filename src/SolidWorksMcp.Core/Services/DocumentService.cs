@@ -253,6 +253,12 @@ public sealed class DocumentService(SwSession session)
                     RefuseEmptyLibraryFeatureSave(saved, libBefore);
                     CheckVersionUpgrade(ctx, saved);
                     parts = WriteUnwrittenComponents(ctx, target);
+                    if (ctx.Documents.GivenByImport(saved) && !File.Exists(saved))
+                    {
+                        // S305: an import's own part or subassembly, given a path and no file yet.
+                        if (TryWrite(ctx, target, saved) is { } why) throw new SwException(ErrorCodes.IoError, $"Save failed: {why}");
+                        break;
+                    }
                     if (!target.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref warnings) || errors != 0)
                         throw new SwException(ErrorCodes.IoError, $"Save failed ({SaveErrors(errors)}).", "Check that the file isn't read-only or open elsewhere.");
                     break;
@@ -301,7 +307,9 @@ public sealed class DocumentService(SwSession session)
         }, RunOptions.Write(doc) with { ReadOnlyOk = mode.Trim().Equals("copy", StringComparison.OrdinalIgnoreCase) }, ct);
 
     private static string? AlsoWrote(List<string> parts) =>
-        parts.Count > 0 ? $"Also wrote {string.Join(", ", parts.Select(p => $"'{p}'"))}: the assembly's save does not write it." : null;
+        parts.Count > 0
+            ? $"Also wrote {string.Join(", ", parts.Take(10).Select(p => $"'{p}'"))}{(parts.Count > 10 ? $" and {parts.Count - 10} more" : "")}: component files that were not on disk."
+            : null;
 
     /// <summary>
     /// S61 (a), VERIFIED 2026-11-21 on 2023 SP3: the save of an assembly can leave a component's part unwritten (a STEP
@@ -314,10 +322,43 @@ public sealed class DocumentService(SwSession session)
     /// </summary>
     internal static List<string> WriteUnwrittenComponents(SwContext ctx, IModelDoc2 doc)
     {
-        var written = new List<string>();
-        foreach (var (c, p, m) in Unwritten(doc))
-            if (m is not null && ctx.Documents.IsOwned(m) && TryWrite(ctx, m, p) is null) written.Add(p);
+        RefuseOverOthersFiles(ctx, doc);
+        var absent = Unwritten(doc).ToList();
+        foreach (var (_, p, m) in absent)
+            if (m is not null && ctx.Documents.IsOwned(m) && !File.Exists(p)) TryWrite(ctx, m, p);
+        // Writing a subassembly writes its parts too, so what is there now is read, not what was written one by one.
+        var written = absent.Select(x => x.Path).Where(File.Exists).ToList();
+        foreach (string p in written) RecordWritten(ctx, p);
         return written;
+    }
+
+    /// <summary>
+    /// S305: SOLIDWORKS' save of an assembly writes an import's documents that have no file yet to the paths the import gave
+    /// them, over any file put there since; a part's own save does too. Refused before anything is written.
+    /// </summary>
+    private static void RefuseOverOthersFiles(SwContext ctx, IModelDoc2 doc)
+    {
+        var over = new List<string>();
+        void Check(string path, Func<IModelDoc2?> model)
+        {
+            if (ctx.Documents.GivenByImport(path) && File.Exists(path) && !over.Contains(path, StringComparer.OrdinalIgnoreCase) &&
+                Try(model) is IModelDoc2 m && ctx.Documents.NeverSaved(m, path)) over.Add(path);
+        }
+        Check(DocumentRegistry.SafePath(doc), () => doc);
+        if (doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
+            foreach (var c in ((IAssemblyDoc)doc).Components(false))
+                Check(Try(() => c.GetPathName()) ?? "", () => (object?)c.GetModelDoc2() as IModelDoc2);
+        if (over.Count == 0) return;
+        throw new SwException(ErrorCodes.IoError,
+            $"Not saved: it would write the import's own part over {string.Join(", ", over.Take(5).Select(p => $"'{p}'"))}{(over.Count > 5 ? $" and {over.Count - 5} more" : "")}, " +
+            "which came there after the import and which this server did not write.",
+            "Move or rename that file and save again, or open the STEP again: SOLIDWORKS then gives the part another name.");
+    }
+
+    private static void RecordWritten(SwContext ctx, string path)
+    {
+        ctx.Paths.RecordWritten(path);
+        ctx.Documents.Written(path);
     }
 
     /// <summary>
@@ -375,7 +416,7 @@ public sealed class DocumentService(SwSession session)
             ctx.Paths.ForWrite(p, overwrite: false, out _);
             bool ok = m.Extension.SaveAs3(p, (int)swSaveAsVersion_e.swSaveAsCurrentVersion, (int)swSaveAsOptions_e.swSaveAsOptions_Silent,
                 null, null, ref e, ref w);
-            if (ok && File.Exists(p)) { ctx.Paths.RecordWritten(p); return null; }
+            if (ok && File.Exists(p)) { RecordWritten(ctx, p); return null; }
             return $"writing it failed ({SaveErrors(e)})";
         }
         catch (SwException ex) { return ex.Message; }

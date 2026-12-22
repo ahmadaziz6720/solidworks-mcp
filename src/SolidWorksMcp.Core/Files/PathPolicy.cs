@@ -87,6 +87,12 @@ public sealed class PathPolicy
         lock (_gate) _writtenThisSession.Add(Path.GetFullPath(fullPath));
     }
 
+    /// <summary>True for a file this server wrote in this session.</summary>
+    public bool WroteThisSession(string fullPath)
+    {
+        lock (_gate) return _writtenThisSession.Contains(Path.GetFullPath(fullPath));
+    }
+
     private string Normalize(string path, string argName)
     {
         if (string.IsNullOrWhiteSpace(path)) throw SwException.InvalidArgument($"'{argName}' is empty.");

@@ -378,8 +378,8 @@ public sealed class OpenService(SwSession session)
             ctx.Warn($"Another open document is titled '{importTitle}' too, and this one could not be renamed.");
 
         // Everything the import created belongs to this server (an assembly import also creates its parts).
-        foreach (var c in created)
-            ctx.Documents.SetClass(c, DocClass.Owned, ReferenceEquals(c, doc) ? $"imported ({format})" : $"created by importing {name}");
+        var parts = ComponentDocs(doc);
+        Claim(ctx, doc, created, parts, before, $"imported ({format})", $"created by importing {name}");
         ctx.Documents.Target = doc;
         if (step && !interconnect && StepSchema.CutNumbersWarning(NativeMethods.UserDecimalSeparator(), structure) is { } cut) ctx.Warn(cut);
 
@@ -393,7 +393,7 @@ public sealed class OpenService(SwSession session)
         }
 
         var imported = Summarize(doc, format);
-        var others = OtherDocuments(ctx, doc, created, out var empty);
+        var others = OtherDocuments(ctx, doc, created.Where(c => !parts.Any(p => ReferenceEquals(p, c))).ToList(), out var empty);
         if (others.Count > 0) imported = imported with { OtherDocuments = others };
         bool hasGeometry = imported.SolidBodies + imported.SurfaceBodies + (imported.MeshBodies ?? 0) > 0 || imported.Components > 0;
         if (!hasGeometry)
@@ -432,7 +432,55 @@ public sealed class OpenService(SwSession session)
     }
 
     /// <summary>
-    /// The documents an import created besides its result (S61 c: an assembly import leaves an empty part open), each as
+    /// The documents of an assembly's components, all levels, each once. After an import SOLIDWORKS lists few or none of them
+    /// among the open documents until something asks a component for its document (S305, VERIFIED 2026-12-23 on 2023 SP3).
+    /// </summary>
+    private static List<IModelDoc2> ComponentDocs(IModelDoc2 doc)
+    {
+        var docs = new List<IModelDoc2>();
+        if (doc.GetType() != (int)swDocumentTypes_e.swDocASSEMBLY) return docs;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in ((IAssemblyDoc)doc).Components(false))
+            if (seen.Add(c.GetPathName() ?? "") && (object?)c.GetModelDoc2() is IModelDoc2 m) docs.Add(m);
+        return docs;
+    }
+
+    /// <summary>
+    /// S305: what an import made is the server's: its result, the documents listed since, and its components' documents. Not
+    /// one whose file is on disk (an import writes none, so it was there before) or whose path a document open before has, a
+    /// component's included (the user's import of the same file: a path does not tell the two apart): those stay foreign.
+    /// </summary>
+    private static void Claim(SwContext ctx, IModelDoc2 doc, List<IModelDoc2> created, List<IModelDoc2> parts, IReadOnlyList<IModelDoc2> before,
+        string howDoc, string howPart)
+    {
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (parts.Count > 0)
+            foreach (var b in before)
+            {
+                taken.Add(DocumentRegistry.SafePath(b));
+                if (b.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
+                    foreach (var c in ((IAssemblyDoc)b).Components(false)) taken.Add(c.GetPathName() ?? "");
+            }
+        var shared = new List<string>();
+        foreach (var c in created.Concat(parts.Where(p => !created.Any(d => ReferenceEquals(d, p)))))
+        {
+            string path = DocumentRegistry.SafePath(c);
+            if (ReferenceEquals(c, doc) || path.Length == 0 || !(File.Exists(path) || taken.Contains(path)))
+            {
+                ctx.Documents.SetImported(c, ReferenceEquals(c, doc) ? howDoc : howPart);
+                continue;
+            }
+            ctx.Documents.NoteNoFile(c);
+            shared.Add(Path.GetFileName(path));
+        }
+        if (shared.Count > 0)
+            ctx.Warn($"{shared.Count} of the import's components have the path of a document that was open, or a file that was on disk, before " +
+                     $"({string.Join(", ", shared.Take(5))}{(shared.Count > 5 ? ", …" : "")}): they stay foreign. " +
+                     "If this file was imported twice, close the other import and open it again.");
+    }
+
+    /// <summary>
+    /// The documents an import created besides its result and its components (S61 c: an assembly import leaves an empty part open), each as
     /// "D3 'Part2' (part, no bodies)"; <paramref name="empty"/> gets the handles of those without bodies.
     /// </summary>
     private static List<string> OtherDocuments(SwContext ctx, IModelDoc2 doc, List<IModelDoc2> created, out List<string> empty)

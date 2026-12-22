@@ -85,6 +85,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     `<step name>_1.sldprt` next to the STEP, not written until saved; the bodies are read through the components
     (`IComponent2.GetBodies3`), the assembly document has none. The import also leaves an **empty part** ("Part2", no bodies)
     open, used by nothing: closing it leaves the assembly whole.
+    **The parts of such an import are not in `GetDocuments`** until something asks a component for its document
+    (`IComponent2.GetModelDoc2`), subassemblies only at times (VERIFIED 2026-12-23 on 2023 SP3, S305). Each has a path beside
+    the STEP and no file; a name on disk or open there gets `_1`, `_2`, except against another import of the same STEP not
+    saved yet: both then hold documents of the same paths. The assembly's save writes the parts to those paths, over a file put
+    there since the import; with one component suppressed it writes none of them. `SummaryInfo[swSumInfoSaveDate]` of a part
+    never saved is its template's date, and changes with its first save.
 - **Undo.** `IModelDoc2.EditUndo2(steps)`. Several API calls as one step: `IModelDocExtension.StartRecordingUndoObject()` ...
   `FinishRecordingUndoObject2(name, false)`, false and no step left when nothing changed (VERIFIED on 2023 SP3, two deletes and an
   equation's in one). An undo of a delete brings the features back with their ids, and the equations. **A dimension's COM object
@@ -562,6 +568,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   directory** (`ISldWorks.GetCurrentWorkingDirectory`, here a folder of the user's, not the STEP's), not written until the
   assembly is saved, which writes it there: `SetCurrentWorkingDirectory` to the STEP's folder for the call puts it
   beside the STEP. x, y, z do not place its origin; set the transform after.
+  **A file already at `<step file name>.SLDPRT` is neither read nor avoided** (VERIFIED 2026-12-23): the part holds the STEP's
+  body under that path, and the assembly's save writes over the file. An assembly STEP goes in as a subassembly with every
+  part at the origin. `asm_insert` refuses both (S305).
   **The assembly's save writes that part only when it is the first component** (VERIFIED 2026-11-21): inserted after
   another component (fixed or floating alike), `SaveAs3` or `Save3` of the assembly reports success and leaves the part
   unwritten, open, dirty and hidden, and the reopened assembly misses it (suppressed, its file a missing reference).

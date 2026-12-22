@@ -348,6 +348,24 @@ internal static class TestHooks
             return ctx.Title(d);
         });
 
+    /// <summary>Imports a STEP through the raw API with 3D Interconnect off, bypassing the registry, as the user would; its title.</summary>
+    public static Task<string> ImportRawAsync(SwSession s, string step) =>
+        s.RunAsync("test_import_raw", ctx =>
+        {
+            using var prefs = ctx.SystemPrefs();
+            prefs.Toggle(SystemPrefIds.ImportAutoRunDiagnostics, false).Toggle(SystemPrefIds.ImportNeutralRunDiagnostics, false)
+                 .Toggle(SystemPrefIds.Enable3DInterconnect, false);
+            int e = 0;
+            var d = (object?)ctx.App.LoadFile4(step, "r", (object?)ctx.App.ImportDataFor(step), ref e) as SolidWorks.Interop.sldworks.IModelDoc2
+                    ?? throw new SwException(ErrorCodes.IoError, $"LoadFile4 failed ({e}).");
+            return ctx.Title(d);
+        });
+
+    /// <summary>S187: each component's document as the registry classes it, read by the document itself, not its path: "name Owned".</summary>
+    public static Task<List<string>> ComponentAccessAsync(SwSession s, string doc) =>
+        s.RunAsync("test_component_access", ctx => ((SolidWorks.Interop.sldworks.IAssemblyDoc)ctx.Doc).Components(false)
+            .Select(c => $"{c.Name2} {((object?)c.GetModelDoc2() is SolidWorks.Interop.sldworks.IModelDoc2 m ? ctx.Documents.ClassOf(m) : null)}").ToList(), RunOptions.Read(doc));
+
     /// <summary>A document's update stamp now, and the one the server's registry holds as seen (S81 probe).</summary>
     public static Task<(int Now, int? Seen)> UpdateStampAsync(SwSession s, string doc) =>
         s.RunAsync("test_update_stamp", ctx => (ctx.Doc.GetUpdateStamp(), ctx.Documents.Find(ctx.Doc)?.StampSeen), RunOptions.Read(doc));

@@ -973,6 +973,15 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     /// </summary>
     private async Task<(string Asm, string Sub, string Part)> NestedStepAsync(string name)
     {
+        string h = await ImportAsync(await NestedStepFileAsync(name));
+        var part = (await Asm.ComponentListAsync(h, true, 100, 0)).Components
+            .Single(c => c.Name.Contains('/') && c.Name.Contains("_box", StringComparison.Ordinal));
+        return (h, part.Name.Split('/')[0], part.Name);
+    }
+
+    /// <summary>The STEP of <see cref="NestedStepAsync"/>, not opened: in <paramref name="folder"/>, away from the source's files, when given.</summary>
+    private async Task<string> NestedStepFileAsync(string name, string? folder = null)
+    {
         var box = await BoxAsync(name + "_box");
         var cube = await CubeAsync(name + "_cube");
         string sub = await NewAssemblyAsync(name + "_sub");
@@ -982,17 +991,21 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         string top = await NewAssemblyAsync(name + "_top");
         await InsertAsync(top, cube.Path, [-50, 0, 0]);
         await InsertAsync(top, subFile, [100, -20, 7]);
-        string step = Path.Combine(_dir, $"{name}_{_tag}.step");
+        string step = Directory.CreateDirectory(Path.Combine(_dir, folder ?? "")).FullName;
+        step = Path.Combine(step, $"{name}_{_tag}.step");
         await new ExportService(S).ExportAsync(new ExportRequest { Doc = top, Path = step, StepAp = 214 });
         foreach (var h in new[] { top, sub, box.Doc, cube.Doc }) await Docs.CloseAsync(h, save: false, discard: true);
+        return step;
+    }
 
+    /// <summary>doc_open of a STEP, what it leaves open closed after the test; the import's handle.</summary>
+    private async Task<string> ImportAsync(string step)
+    {
         var before = (await Docs.ListAsync()).Documents.Select(d => d.Handle).ToHashSet();
         var r = await new OpenService(S).OpenAsync(step, false, null);
         _asms.Add(r.Document.Handle);
         foreach (var d in (await Docs.ListAsync()).Documents.Where(d => !before.Contains(d.Handle) && d.Handle != r.Document.Handle)) Track(d.Handle);
-        var part = (await Asm.ComponentListAsync(r.Document.Handle, true, 100, 0)).Components
-            .Single(c => c.Name.Contains('/') && c.Name.Contains("_box", StringComparison.Ordinal));
-        return (r.Document.Handle, part.Name.Split('/')[0], part.Name);
+        return r.Document.Handle;
     }
 
     [Fact]
@@ -1095,7 +1108,12 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(0, r.Imported.SurfaceBodies);
         Assert.Equal(8000, r.Imported.VolumeMm3!.Value, V);
         Assert.Contains("1 component(s) (1 solid body)", r.Message);
-        // SOLIDWORKS 2023 also leaves an empty part ("Part2") open; the result names every such document (S61 c).
+        // SOLIDWORKS 2023 also leaves an empty part ("Part2") open; the result names every such document (S61 c), and not the
+        // component's own, which is the server's and listed too (S305).
+        string own = (await Asm.ComponentListAsync(r.Document.Handle, false, 100, 0)).Components[0].Path!;
+        var ownDoc = Assert.Single(others, d => string.Equals(d.Path, own, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("owned", ownDoc.Access);
+        others.Remove(ownDoc);
         Assert.True(others.Count == (r.Imported.OtherDocuments?.Count ?? 0), dump);
         foreach (var d in others)
         {
@@ -1145,6 +1163,250 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.True(row.Box.Min[i] <= tess[i] + 1e-6 && row.Box.Max[i] >= tess[i + 3] - 1e-6,
                 $"box [{string.Join(", ", row.Box.Min)}] .. [{string.Join(", ", row.Box.Max)}] does not hold the faces' " +
                 $"tessellation [{string.Join(", ", tess)}]");
+    }
+
+    // ------------------------------------------------------------------ whose an import's documents are (S187 a, b)
+
+    /// <summary>The files an assembly's components (all levels) name, each once.</summary>
+    private async Task<List<string>> ComponentFilesAsync(string asm) =>
+        (await Asm.ComponentListAsync(asm, true, 100, 0)).Components.Select(c => c.Path!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>doc_list's rows of a file, as "D5 owned dirty".</summary>
+    private async Task<List<string>> RowsOf(string file) =>
+        (await Docs.ListAsync()).Documents.Where(d => string.Equals(d.Path, file, StringComparison.OrdinalIgnoreCase))
+            .Select(d => $"{d.Handle} {d.Access}{(d.Dirty ? " dirty" : "")}").ToList();
+
+    /// <summary>A file's bytes, also while SOLIDWORKS has it open.</summary>
+    private static byte[] Bytes(string file)
+    {
+        using var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var m = new MemoryStream();
+        f.CopyTo(m);
+        return m.ToArray();
+    }
+
+    /// <summary>A part file nobody has open, its document closed: it stands for a file of the user's.</summary>
+    private async Task<string> UsersFileAsync(string name)
+    {
+        var l = await LAsync(name);
+        await Docs.CloseAsync(l.Doc, save: false, discard: true);
+        return l.Path;
+    }
+
+    [Fact]
+    public async Task A_step_assembly_with_a_part_suppressed_is_saved_with_its_other_parts()
+    {
+        // S187 (a). With a component suppressed SOLIDWORKS' save writes none of the import's parts, and the server took them
+        // for the user's: the top file alone was written, one warning a component.
+        var (asm, _, part) = await NestedStepAsync("impsave");
+        string lost = (await Asm.ComponentListAsync(asm, true, 100, 0)).Components.Single(c => c.Name == part).Path!;
+        var files = await ComponentFilesAsync(asm);
+        Assert.Equal(3, files.Count);
+        Assert.DoesNotContain(files, File.Exists);
+        await Set(new AsmComponentSetRequest { Doc = asm, Component = part, Suppressed = true });
+
+        var saved = await Docs.SaveAsync(asm, "as", Path.Combine(_dir, "out", $"impsave_{_tag}.sldasm"), overwrite: false);
+        string dump = System.Text.Json.JsonSerializer.Serialize(saved);
+        foreach (string f in files.Where(f => f != lost)) Assert.True(File.Exists(f), $"{f} was not written: {dump}");
+        // The suppressed part is in no memory and no file (S186 b): the one warning left.
+        string w = Assert.Single(saved.Warnings ?? []);
+        Assert.Contains(Path.GetFileName(lost), w, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("not loaded", w, StringComparison.Ordinal);
+        foreach (string f in files.Where(f => f != lost)) Assert.Contains(Path.GetFileName(f), saved.Message ?? "", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again()
+    {
+        // S187 (a) and (b): edited with no allowEdit after the import, and again once saved, closed and opened.
+        var (asm, _, part) = await NestedStepAsync("impown");
+        var files = await ComponentFilesAsync(asm);
+        foreach (string f in files) Assert.EndsWith("owned dirty", Assert.Single(await RowsOf(f)), StringComparison.Ordinal);
+        // A server started again takes them as its own too.
+        using (var again = new SwSession(SwOptions.FromEnvironment()))
+        {
+            await again.ConnectAsync(launch: false);
+            var seen = await TestHooks.ComponentAccessAsync(again, (await Docs.ListAsync()).Documents.Single(d => d.Handle == asm).Title);
+            Assert.Equal(4, seen.Count);
+            Assert.All(seen, x => Assert.EndsWith(" Owned", x, StringComparison.Ordinal));
+        }
+        string file = (await Asm.ComponentListAsync(asm, true, 100, 0)).Components.Single(c => c.Name == part).Path!;
+        var props = new PropertiesService(S);
+        await props.PropSetAsync((await RowsOf(file))[0].Split(' ')[0], "Note", "imported");
+        // A part saved alone, before its assembly has a file.
+        await Docs.SaveAsync((await RowsOf(file))[0].Split(' ')[0], "inPlace", null, overwrite: false);
+        Assert.True(File.Exists(file), file);
+
+        string asmPath = Path.Combine(_dir, "out", $"impown_{_tag}.sldasm");
+        var saved = await Docs.SaveAsync(asm, "as", asmPath, overwrite: false);
+        Assert.DoesNotContain(saved.Warnings ?? [], w => !w.StartsWith("Re-activated", StringComparison.Ordinal));
+        foreach (string f in files) Assert.EndsWith(" owned", Assert.Single(await RowsOf(f)), StringComparison.Ordinal);
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        await Docs.CloseAsync((await RowsOf(file))[0].Split(' ')[0], save: false, discard: true); // its own save gave it a window
+        foreach (string f in files) Assert.Empty(await RowsOf(f));
+
+        var o = await new OpenService(S).OpenAsync(asmPath, false, null);
+        _asms.Add(o.Document.Handle);
+        Assert.Null(o.MissingReferences);
+        foreach (string f in files) Assert.EndsWith(" owned", Assert.Single(await RowsOf(f)), StringComparison.Ordinal);
+        string h = (await RowsOf(file))[0].Split(' ')[0];
+        await props.PropSetAsync(h, "Note", "reopened");
+        await Docs.SaveAsync(h, "inPlace", null, overwrite: false);
+        Assert.Equal("reopened", (await props.PropListAsync(h)).Properties.Single(p => p.Name == "Note").Value);
+        Assert.EndsWith(" owned", Assert.Single(await RowsOf(file)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_import_beside_the_user_s_part_leaves_it_foreign_and_as_it_was()
+    {
+        // The user's file has the name the STEP gives one of its parts, and is open.
+        string step = await NestedStepFileAsync("impuser", "vendor");
+        string users = Path.Combine(_dir, "vendor", $"impuser_cube_{_tag}.sldprt");
+        File.Copy(await UsersFileAsync("impuser_l"), users);
+        byte[] was = Bytes(users);
+        string title = await TestHooks.OpenRawAsync(S, users);
+        try
+        {
+            string asm = await ImportAsync(step);
+            var files = await ComponentFilesAsync(asm);
+            Assert.DoesNotContain(users, files, StringComparer.OrdinalIgnoreCase);
+            foreach (string f in files) Assert.EndsWith("owned dirty", Assert.Single(await RowsOf(f)), StringComparison.Ordinal);
+            string row = Assert.Single(await RowsOf(users));
+            Assert.EndsWith(" foreign", row, StringComparison.Ordinal);
+            await Docs.SaveAsync(asm, "as", Path.Combine(_dir, "out", $"impuser_{_tag}.sldasm"), overwrite: false);
+            Assert.All(files, f => Assert.True(File.Exists(f), f));
+            Assert.True(was.SequenceEqual(Bytes(users)), "the user's file was written");
+            Assert.Equal(row, Assert.Single(await RowsOf(users)));
+            Assert.Equal(ErrorCodes.NotOwned, (await Assert.ThrowsAsync<SwException>(() =>
+                new PropertiesService(S).PropSetAsync(row.Split(' ')[0], "Note", "x"))).Code);
+        }
+        finally { await TestHooks.CloseRawAsync(S, title); }
+    }
+
+    [Fact]
+    public async Task A_save_that_would_write_an_import_s_part_over_a_file_put_there_since_is_refused()
+    {
+        string users = await UsersFileAsync("impover_l");
+        string asm = await ImportAsync(await NestedStepFileAsync("impover", "vendor"));
+        string file = (await ComponentFilesAsync(asm)).Single(f => f.Contains("impover_box", StringComparison.OrdinalIgnoreCase));
+        File.Copy(users, file);
+        byte[] was = Bytes(file);
+        string outFile = Path.Combine(_dir, "out", $"impover_{_tag}.sldasm");
+        foreach (string mode in new[] { "as", "copy" })
+        {
+            var ex = await Record.ExceptionAsync(() => Docs.SaveAsync(asm, mode, outFile, overwrite: false));
+            Assert.True(was.SequenceEqual(Bytes(file)), $"mode {mode}: the file put at the part's path was written over ({ex?.Message ?? "no error"})");
+            Assert.Equal(ErrorCodes.IoError, Assert.IsType<SwException>(ex).Code);
+            Assert.Contains(Path.GetFileName(file), ex.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(File.Exists(outFile), $"mode {mode} wrote the assembly");
+        }
+        // The part's own save would do the same.
+        string part = (await RowsOf(file)).Single(r => r.Contains(" owned", StringComparison.Ordinal)).Split(' ')[0];
+        Assert.Equal(ErrorCodes.IoError, (await Assert.ThrowsAsync<SwException>(() => Docs.SaveAsync(part, "inPlace", null, overwrite: false))).Code);
+        Assert.True(was.SequenceEqual(Bytes(file)));
+
+        File.Delete(file);
+        await Docs.SaveAsync(asm, "as", outFile, overwrite: false);
+        Assert.True(File.Exists(file), "with the file gone the save writes the part");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_user_s_own_import_of_the_same_step_stays_the_user_s(bool usersFirst)
+    {
+        // Two imports of one STEP give their parts the same paths, with no file at them: a path does not tell whose a part is.
+        string step = await NestedStepFileAsync("imptwice", "vendor");
+        var before = (await Docs.ListAsync()).Documents.Select(d => d.Handle).ToHashSet();
+        string raw = "", mine = "";
+        try
+        {
+            if (!usersFirst) mine = await ImportAsync(step);
+            raw = await TestHooks.ImportRawAsync(S, step);
+            string users = (await Docs.ListAsync()).Documents.Single(d => d.Title == raw).Handle;
+            if (!usersFirst) await Docs.ActivateAsync(mine, allowEdit: false);
+            else
+            {
+                await ComponentFilesAsync(users);
+                var o = await new OpenService(S).OpenAsync(step, false, null);
+                _asms.Add(mine = o.Document.Handle);
+                Assert.Contains(o.Warnings ?? [], w => w.Contains("foreign", StringComparison.Ordinal));
+            }
+            await ComponentFilesAsync(users);
+            Assert.Equal("foreign", (await Docs.ListAsync()).Documents.Single(d => d.Handle == users).Access);
+            // The user's parts: never owned. The server's: owned when it imported first, else foreign, as they cannot be told apart.
+            var owned = await TestHooks.ComponentAccessAsync(S, users);
+            Assert.All(owned, x => Assert.EndsWith(" Foreign", x, StringComparison.Ordinal));
+            Assert.All(await TestHooks.ComponentAccessAsync(S, mine), x => Assert.EndsWith(usersFirst ? " Foreign" : " Owned", x, StringComparison.Ordinal));
+        }
+        finally
+        {
+            if (mine.Length > 0) try { await Docs.CloseAsync(mine, save: false, discard: true); } catch (SwException) { /* closed */ }
+            if (raw.Length > 0) await TestHooks.CloseRawAsync(S, raw);
+            foreach (var d in (await Docs.ListAsync()).Documents.Where(d => !before.Contains(d.Handle))) await TestHooks.CloseRawAsync(S, d.Title);
+        }
+    }
+
+    [Fact]
+    public async Task A_file_put_at_the_path_of_an_import_that_was_never_saved_is_the_user_s()
+    {
+        // S62 (d) takes a file the server owned as its own again; an import closed unsaved owned a path, never a file.
+        string users = await UsersFileAsync("impgone_l");
+        string asm = await ImportAsync(await NestedStepFileAsync("impgone", "vendor"));
+        string file = (await ComponentFilesAsync(asm)).Single(f => f.Contains("impgone_box", StringComparison.OrdinalIgnoreCase));
+        Assert.EndsWith("owned dirty", Assert.Single(await RowsOf(file)), StringComparison.Ordinal);
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        File.Copy(users, file);
+        string host = await NewAssemblyAsync("impgone_host");
+        await InsertAsync(host, file);
+        Assert.Contains(" foreign", Assert.Single(await RowsOf(file)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Insert_of_a_step_with_an_assembly_structure_is_refused_with_the_reason_and_leaves_nothing()
+    {
+        // S5: 3D Interconnect, the only way a STEP goes in as a component, puts every part of it at the origin, unturned.
+        string step = await NestedStepFileAsync("insasm", "vendor");
+        string asm = await NewAssemblyAsync("insasm_host");
+        var before = (await Docs.ListAsync()).Documents.Select(d => d.Title).Order().ToList();
+        try
+        {
+            var ex = await Assert.ThrowsAsync<SwException>(() => InsertAsync(asm, step, [200, 0, 0]));
+            Assert.True(ex.Code == ErrorCodes.NotSupported, ex.ToAgentText());
+            Assert.Contains("origin", ex.Message, StringComparison.Ordinal);
+            Assert.Contains("doc_open", ex.Hint ?? "", StringComparison.Ordinal);
+            Assert.Equal(0, (await Asm.ComponentListAsync(asm, false, 100, 0)).Total);
+            Assert.Equal(before, (await Docs.ListAsync()).Documents.Select(d => d.Title).Order().ToList());
+            Assert.Equal([step], Directory.EnumerateFiles(Path.GetDirectoryName(step)!));
+        }
+        finally
+        {
+            await Docs.CloseAsync(asm, save: false, discard: true);
+            foreach (var d in (await Docs.ListAsync()).Documents.Where(d => !before.Contains(d.Title))) await TestHooks.CloseRawAsync(S, d.Title);
+        }
+    }
+
+    [Fact]
+    public async Task Insert_of_a_step_whose_part_file_is_the_user_s_is_refused_and_the_file_kept()
+    {
+        // SOLIDWORKS names the STEP's part "<step>.SLDPRT" even when that file is there, and the assembly's save writes over it.
+        string step = await StepOfCubeAsync("insover", Path.Combine(_dir, "vendor"));
+        string file = step + ".SLDPRT";
+        File.Copy(await UsersFileAsync("insover_l"), file);
+        byte[] was = Bytes(file);
+        string asm = await NewAssemblyAsync("insover_host");
+        var ex = await Record.ExceptionAsync(() => InsertStepAsync(asm, step, [0, 0, 0]));
+        if (ex is null) await Docs.SaveAsync(asm, "as", Path.Combine(_dir, "out", $"insover_{_tag}.sldasm"), overwrite: false);
+        Assert.True(was.SequenceEqual(Bytes(file)), $"the user's file was written over ({ex?.Message ?? "no error"})");
+        Assert.Equal(ErrorCodes.IoError, Assert.IsType<SwException>(ex).Code);
+        Assert.Contains(Path.GetFileName(file), ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, (await Asm.ComponentListAsync(asm, false, 100, 0)).Total);
+
+        File.Delete(file);
+        await InsertStepAsync(asm, step, [0, 0, 0]);
+        Assert.True(File.Exists(file));
+        await InsertStepAsync(asm, step, [50, 0, 0]); // the file is the server's now
+        Assert.Equal(2, (await Asm.ComponentListAsync(asm, false, 100, 0)).Total);
     }
 
     // ------------------------------------------------------------------ ref_plane / ref_axis in an assembly (S59 b)
