@@ -695,6 +695,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   0 suppressed), `Visible` (1 = visible), `IsFixed()`, `Transform2.ArrayData`. **`GetComponentByName("part-1")` can
   return a nested `"sub-1/part-1"`** that comes before the top-level `part-1`: match `Name2` over `GetComponents(false)`
   first. VERIFIED (2023 SP3).
+  - A STEP opened as an assembly gives components that are not virtual (`IsVirtual` false): documents in memory only, paths
+    beside the STEP, no files. Suppressing the last instance of one drops its document for good; `SetSuppression2` then returns 2
+    (`swSuppressionChangeOk`) and changes nothing. A virtual one keeps a file under `%TEMP%` and resolves. A nested
+    component's `Transform2` is its place in the top assembly, and follows its subassembly while suppressed (VERIFIED
+    2026-12-22, 2023 SP3, S294).
 - **Component patterns** (VERIFIED 2026-10-23, linear 1 x 3, 2 x 2 and along a component edge; circular about a
   component's cylindrical face). Select first, then make the definition, as SOLIDWORKS' own examples do: direction 1
   (or the circular axis) on **mark 2**, direction 2 on **mark 4**, the seed components on **mark 1**; then

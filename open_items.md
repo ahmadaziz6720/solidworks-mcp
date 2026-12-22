@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S292, S295.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1528,8 +1528,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S254: committed (not the alignment: CreateMate makes no symmetric mate of a reference plane in any; made on faces, changed to the planes, solved from where the parts stood; closest tries the other alignment once and says so, a given one never swapped; two entities of one component taken; a component with no planar face still refused; the other live tests that add mates left to the group's run; asm_mate_add's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 31 min, 61 calls; f2f6f33)
 - [x] S243: committed (SOLIDWORKS' temporary axis, picked by a point on the wall and read back; in the part's own document where two axes lie on one line, given a window for that moment when it has none; asm_mate_add and model_measure only; a face not round refused, naming the wall and the reference axis by name; limit mates of an axis by AddMate5; made stricter: a distance mate of a line or axis and a plane is checked and keeps its side; not covered by a test: a part inside a subassembly, a cut made in the assembly; the other live tests that add mates left to the group's run; both descriptions changed, paid for in themselves, docs/tools.md updated; default model, 337k tokens, 33 min, 79 calls; 1ac1e5d)
 - [x] S259: probed (a lost mate can be re-pointed, by ModifyDefinition or EditMate4; asm_replace takes each to the one face of the same kind at the same place, reads it back and names it in matesRepointed, the rest in a warning with the reason; seven mate types, on flat, round, conical and spherical faces; two traps held by tests: an axis the other way swaps the alignment, other configurations' values and suppression are set again; not tested: cone and sphere faces, limits by configuration, the suppressing of a mate that would move a component; asm_replace's description changed, paid for in itself, docs/tools.md updated; default model, 255k tokens, 41 min, 70 calls; fba3936)
-- [x] S244: committed (not by persistent ids, which end with the move: found by file, place and configuration, a virtual part by its name before the ^; moved gives the names they have now; a form that fails is dissolved and read back, a file written is named and left; a saveTo that exists refused first; dissolve had the same slips, fixed with it; made stricter: dissolve fails when a component is not at the top level; known gap: a dissolve that fails its check is not rolled back; no description changed; default model, 207k tokens, 16 min, 32 calls)
-- [ ] S186 (a) and (b): committed
+- [x] S244: committed (not by persistent ids, which end with the move: found by file, place and configuration, a virtual part by its name before the ^; moved gives the names they have now; a form that fails is dissolved and read back, a file written is named and left; a saveTo that exists refused first; dissolve had the same slips, fixed with it; made stricter: dissolve fails when a component is not at the top level; known gap: a dissolve that fails its check is not rolled back; no description changed; default model, 207k tokens, 16 min, 32 calls; 1c404a5)
+- [x] S186 (a) and (b): committed as S294 ((a) asm_insert {like} takes a component's place in the top assembly, nested or suppressed too, refused with originMm or rotation; (b) an import's parts are not virtual but in memory with no file: SOLIDWORKS drops one with its last instance suppressed, so the suppress warns and the resolve is refused naming the file; a truly virtual part resolves; S186 stays Open for (c); S295 filed, a lead written into S5; asm_insert's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 19 min, 51 calls)
 - [ ] S292: committed
 - [ ] Group 8: full live tests and release (build: )
 - [ ] Group 8: scenario test (session id: ), its entry committed and sorted
@@ -1645,6 +1645,10 @@ and no solid, reported with the counts and the warning that `readOnly` applies t
 files only; the same STEP by File > Open gave one solid of the expected volume.
 Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 11), build
 `20261217-164952`: 16 surface bodies, as before.
+
+Lead 2026-12-22 (S294's probe, 2023 SP3), a likely cause, not proven: this system's decimal comma. A STEP whose file held
+the right numbers (6.999999999999999, directions of 0.64) came in with its placements cut to whole numbers (6) and its
+turns lost. Next: the same `doc_open` with the process or the system set to a decimal point, solids and turns read.
 
 **Upstream: issue #2, open.**
 
@@ -3761,7 +3765,7 @@ the dry run names parts with references into what it deletes; a delete in a part
 assembly mates names those mates. Local. Not decided.
 Decided 2026-12-05 by the owner: (a) and (c) taken into the run of 2026-11-27, group 8, (b) a probe there; (d) left out (`## Run 2026-11-27`). Decided 2026-12-05 in the plan, not the owner: the lock as `asm_component_set {lockExternalRefs}`, because external references are a part's context in an assembly and that tool already sets a component's state.
 
-### S186 - Virtual components: none replaced inside a virtual subassembly, a suppressed one not resolved, none saved to a file of its own - OPEN 2026-12-05
+### S186 - No tool saves a virtual component to a file of its own - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
 swapped", points 1 and 5) and 2026-12-03 ("an assembly edited: components deleted", point 7),
@@ -3779,6 +3783,8 @@ Proposed by the sessions: a replace of a nested component in place, or an `asm_i
 taking another component's transform; a save of a virtual component, as an option of
 `asm_component_set` or `doc_save`. Local. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27: (a) and (b) in group 7, `asm_insert {like}` and a probe of resolving a suppressed virtual component; (c) in group 8 (`## Run 2026-11-27`). Decided 2026-12-05 in the plan, not the owner: (c) as `asm_component_set {saveAs}`, because the call acts on one component and `doc_save` acts on documents a virtual component does not have.
+(a) and (b) done in the run of 2026-11-27, group 8, split out as S294 (Waiting): an import's parts, theirs, are not virtual but in
+memory with no file; a truly virtual part does resolve after a suppress. (c) stays.
 
 ### S187 - Saving what an import or a rebuild left: the import's own documents `foreign`, no save with references or of every dirty document, a close that says nothing of saving - OPEN 2026-12-05
 
@@ -4503,6 +4509,13 @@ result is right; the line says more than it held. Reported `ok`. Bears on S291 a
 2026-12-21).
 Of S291's and S247's kind (`SheetMetalService.Bend.cs`). Local, small.
 Decided 2026-12-21 by the run, not the owner: taken into group 8 (group 7 is done), as a small point of S291's kind found by group 7's third check; the reach measured on the moving side only, above the face (the new faces' span on the side the bend lifts), and the line naming the window as it is ("between a and b mm"), because a check line that names a reach the strip does not have, and a window it does not hold, says more than the check held. Test: the entry's 0.26 mm strip on the 50 x 30 x 2 plate (fails now: "reaches 2 mm"), and the 45° case still names 7.13 mm.
+
+### S295 - Suppressing a STEP import's whole subassembly may open SOLIDWORKS' modal "Save Modified Documents" - OPEN 2026-12-22
+
+Met once in S294's probe, 2023 SP3, by the raw `SetSuppression2` call on an import never saved, its parts in memory only: the
+dialog blocked SOLIDWORKS until it was restarted. Whether `asm_component_set {suppressed:true}` meets it too is not known.
+Proposed: a live probe through the tool; then the dialog answered without saving, or the suppress refused with the way (save
+the import first). Local. Not decided. Left by the run of 2026-11-27, group 8.
 
 ## Waiting
 
@@ -6029,4 +6042,40 @@ Decided 2026-12-22 by the run, not the owner: by file, place and configuration, 
 because those end with the move; two instances on the same place are not told apart, and need not be.
 Decided 2026-12-22 by the run, not the owner: a file written before the failure is left and named, not deleted, because
 the call does not delete files.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S294 - A part inside an imported subassembly: no way to put another in its place, and lost for good once suppressed - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Split out of S186, its (a) and (b) (entry of 2026-12-01, points 1 and 5, build `20261130-090728`). (a) `asm_replace` refused a
+part inside a STEP import's subassembly; the way round was the part suppressed and the new one inserted at its `originMm` and
+its rotation, worked out by hand as an axis and an angle. (b) The suppressed part asked back: `VERIFY_FAILED ... SetSuppression2 returned 2`.
+
+Probed 2026-12-22, 2023 SP3: the import's components are not virtual (`IsVirtual` false). Their documents are in memory only,
+their paths beside the STEP with no file there. Suppressing the last instance of such a part drops its document, and
+nothing brings it back: `SetSuppression2` returns 2, which is "change ok", `EditUnsuppress2` true, and it stays suppressed, also
+after a save with references (which writes the other parts, not this one) and a reopen. With another instance unsuppressed
+it resolves. A truly virtual part, at the top or inside a virtual subassembly, saved and reopened too, keeps a file in
+SOLIDWORKS' temp folder and resolved each time. `Transform2` of a nested component is its place in the top assembly; a suppressed one's
+follows its subassembly when that moves.
+Fix: (a) `asm_insert {like: <component>}` takes that component's origin and orientation in the assembly, nested or suppressed too,
+read back as any insert, and `verified` names it; with `originMm` or `rotation` it is refused. `asm_replace`'s refusal of a nested
+component names this way. (b) `asm_component_set` refuses with `IO_ERROR`, naming the file that is not on disk, and the suppress
+itself, which cannot be taken back, now warns so. The description of `asm_insert` changed, paid for in itself; `docs/tools.md` updated.
+Test before (`AssemblyLiveTests`, all new, `like` declared but not read):
+`Insert_like_a_suppressed_part_inside_an_imported_subassembly_takes_its_place_in_the_assembly` (the subassembly turned 40° and moved),
+"got [0, 0, 0], expected [29.272, 55.350, 22.343]"; `Insert_like_with_a_place_of_its_own_or_no_such_component_is_refused`, "No exception was
+thrown"; `A_step_part_with_no_file_is_said_to_be_lost_when_suppressed_and_when_asked_back`, "Not found: \"not on disk\"".
+`A_virtual_part_suppressed_resolves_again` passed before, and is kept for what the probe found.
+Tests after: the four, 4/4, the first three again on the final build, 3/3; ten older ones of insert, component set, replace and
+form, 10/10; unit tests 569/569; the contract tests 10/10; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB).
+Not covered by a test: `like` with a STEP as `path`, `resolved:true` on a lost part, the new hint of `asm_replace`.
+Known gaps: the new part stands at the top level, not in the subassembly, and takes no mates and no fixed state from the old one.
+Suppressing an import's whole subassembly made SOLIDWORKS ask "Save Modified Documents" in a modal dialog (met once, by the raw call in a
+probe; not handled).
+Seen on the way, bearing on S5: on a system with a decimal comma, a STEP whose file holds the right numbers came in with
+its placements cut to whole numbers (6.999999999999999 read as 6) and its turns lost, so the decimal comma is the likely cause; not probed further.
+The tests' STEP is therefore not turned in its source.
+Decided 2026-12-22 by the run, not the owner: `like` with `originMm` or `rotation` is refused, not combined, because an offset could be meant
+in either frame.
+Decided 2026-12-22 by the run, not the owner: suppressing a part with no file is warned of, not refused, because it is the way to replace one.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

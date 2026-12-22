@@ -966,6 +966,106 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.True(stepComp is { Suppression: "resolved" }, System.Text.Json.JsonSerializer.Serialize(comps) + " | " + reopened);
     }
 
+    /// <summary>
+    /// A STEP of a cube and a subassembly (the same cube, a box), opened as an assembly with nothing of the source left open:
+    /// the import's handle and the full names of its subassembly and of the box in it. None of its parts has a file. Nothing is
+    /// turned in the source: an import can lose a turn (S5).
+    /// </summary>
+    private async Task<(string Asm, string Sub, string Part)> NestedStepAsync(string name)
+    {
+        var box = await BoxAsync(name + "_box");
+        var cube = await CubeAsync(name + "_cube");
+        string sub = await NewAssemblyAsync(name + "_sub");
+        await InsertAsync(sub, cube.Path, [0, 0, 0]);
+        await InsertAsync(sub, box.Path, [12, 34, 56]);
+        string subFile = (await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"{name}_sub_{_tag}.sldasm"), false)).SavedTo!;
+        string top = await NewAssemblyAsync(name + "_top");
+        await InsertAsync(top, cube.Path, [-50, 0, 0]);
+        await InsertAsync(top, subFile, [100, -20, 7]);
+        string step = Path.Combine(_dir, $"{name}_{_tag}.step");
+        await new ExportService(S).ExportAsync(new ExportRequest { Doc = top, Path = step, StepAp = 214 });
+        foreach (var h in new[] { top, sub, box.Doc, cube.Doc }) await Docs.CloseAsync(h, save: false, discard: true);
+
+        var before = (await Docs.ListAsync()).Documents.Select(d => d.Handle).ToHashSet();
+        var r = await new OpenService(S).OpenAsync(step, false, null);
+        _asms.Add(r.Document.Handle);
+        foreach (var d in (await Docs.ListAsync()).Documents.Where(d => !before.Contains(d.Handle) && d.Handle != r.Document.Handle)) Track(d.Handle);
+        var part = (await Asm.ComponentListAsync(r.Document.Handle, true, 100, 0)).Components
+            .Single(c => c.Name.Contains('/') && c.Name.Contains("_box", StringComparison.Ordinal));
+        return (r.Document.Handle, part.Name.Split('/')[0], part.Name);
+    }
+
+    [Fact]
+    public async Task Insert_like_a_suppressed_part_inside_an_imported_subassembly_takes_its_place_in_the_assembly()
+    {
+        // S186 (a). The subassembly is turned and moved, so the part's place in it is not its place in the assembly.
+        var (asm, sub, part) = await NestedStepAsync("like");
+        async Task<AsmComponentInfo> At(string name) => (await Asm.ComponentListAsync(asm, true, 100, 0)).Components.Single(c => c.Name == name);
+        double[] sub0 = (await At(sub)).OriginMm!, part0 = (await At(part)).OriginMm!;
+        double[] local = [part0[0] - sub0[0], part0[1] - sub0[1], part0[2] - sub0[2]];
+        await Set(new AsmComponentSetRequest { Doc = asm, Component = part, Suppressed = true });
+        await Move(new AsmMoveRequest { Doc = asm, Component = sub, TranslateMm = [15, 25, -35], Rotation = Rot([1, 2, 3], 40), Absolute = true });
+        var r = (await At(sub)).Rotation!;
+        double[] want = [.. new[] { 15.0, 25, -35 }.Select((t, i) => t + r[i][0] * local[0] + r[i][1] * local[1] + r[i][2] * local[2])];
+        Assert.True(Math.Abs(want[0] - local[0]) > 1, $"the part's place in its subassembly [{string.Join(", ", local)}] must differ");
+
+        var l = await LAsync("like_new");
+        int before = (await Asm.ComponentListAsync(asm, false, 100, 0)).Total;
+        var n = await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = l.Path, Like = part });
+        AssertPoint(want, n.Component.OriginMm);
+        AssertRows(r, n.Component.Rotation, 1e-6);
+        Assert.Equal(before + 1, n.ComponentCount);
+        Assert.Contains(n.Verified, v => v.Contains($"'{part}'", StringComparison.Ordinal));
+        Assert.Equal("suppressed", (await At(part)).Suppression);
+    }
+
+    [Fact]
+    public async Task Insert_like_with_a_place_of_its_own_or_no_such_component_is_refused()
+    {
+        var box = await BoxAsync("likebox");
+        string asm = await NewAssemblyAsync("asm_like");
+        string first = (await InsertAsync(asm, box.Path, [10, 20, 30], Rot([1, 2, 3], 40))).Component.Name;
+        async Task<string> Code(AsmInsertRequest q) => (await Assert.ThrowsAsync<SwException>(() => Asm.InsertAsync(q))).Code;
+        var like = new AsmInsertRequest { Doc = asm, Path = box.Path, Like = first };
+        Assert.Equal(ErrorCodes.InvalidArgument, await Code(like with { OriginMm = [0, 0, 0] }));
+        Assert.Equal(ErrorCodes.InvalidArgument, await Code(like with { Rotation = Rot([0, 0, 1], 90) }));
+        Assert.Equal(ErrorCodes.EntityNotFound, await Code(like with { Like = "nothing-1" }));
+        Assert.Equal(1, (await Asm.ComponentListAsync(asm, false, 100, 0)).Total);
+    }
+
+    [Fact]
+    public async Task A_step_part_with_no_file_is_said_to_be_lost_when_suppressed_and_when_asked_back()
+    {
+        // S186 (b): the import's parts are in memory only, and SOLIDWORKS drops one with its last instance suppressed.
+        var (asm, sub, part) = await NestedStepAsync("lost");
+        string cube = (await Asm.ComponentListAsync(asm, true, 100, 0)).Components
+            .Single(c => c.Name.StartsWith(sub + "/", StringComparison.Ordinal) && c.Name != part).Name;
+        var kept = await Set(new AsmComponentSetRequest { Doc = asm, Component = cube, Suppressed = true }); // the top-level cube holds its document
+        Assert.DoesNotContain(kept.Warnings ?? [], w => w.Contains("not on disk", StringComparison.Ordinal));
+        Assert.Equal("resolved", (await Set(new AsmComponentSetRequest { Doc = asm, Component = cube, Suppressed = false })).Component.Suppression);
+
+        var gone = await Set(new AsmComponentSetRequest { Doc = asm, Component = part, Suppressed = true });
+        var e = await Assert.ThrowsAsync<SwException>(() => Set(new AsmComponentSetRequest { Doc = asm, Component = part, Suppressed = false }));
+        TestContext.Current.SendDiagnosticMessage(string.Join(" | ", gone.Warnings ?? []) + " || " + e.ToAgentText());
+        Assert.Contains("not on disk", e.Message, StringComparison.Ordinal);
+        Assert.Equal(ErrorCodes.IoError, e.Code);
+        Assert.Contains(gone.Warnings ?? [], w => w.Contains("not on disk", StringComparison.Ordinal) && w.Contains($"'{part}'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_virtual_part_suppressed_resolves_again()
+    {
+        // S186 (b): a virtual part keeps a file of its own in SOLIDWORKS' temp folder.
+        var box = await BoxAsync("virtres");
+        string asm = await NewAssemblyAsync("asm_virtres");
+        await TestHooks.MakeVirtualAsync(S, asm, (await InsertAsync(asm, box.Path)).Component.Name);
+        string v = (await Asm.ComponentListAsync(asm, true, 100, 0)).Components.Single().Name;
+        var off = await Set(new AsmComponentSetRequest { Doc = asm, Component = v, Suppressed = true });
+        Assert.Equal("suppressed", off.Component.Suppression);
+        Assert.DoesNotContain(off.Warnings ?? [], w => w.Contains("not on disk", StringComparison.Ordinal));
+        Assert.Equal("resolved", (await Set(new AsmComponentSetRequest { Doc = asm, Component = v, Suppressed = false })).Component.Suppression);
+    }
+
     // ------------------------------------------------------------------ doc_open of a STEP that comes in as an assembly (S61 b, c)
 
     [Fact]

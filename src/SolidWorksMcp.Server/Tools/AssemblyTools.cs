@@ -20,14 +20,15 @@ public sealed class AssemblyTools(SwSession session)
     private readonly AssemblyService _svc = new(session);
 
     [McpServerTool(Name = "asm_insert", Title = "Insert component", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Insert / add a component (part or subassembly) with its origin at originMm and an optional rotation about it. " +
-                 "SOLIDWORKS fixes the first component (reported; fixed=false floats it). Verified: one more component and the placement " +
-                 "read back (origin within 1 µm, axes), else removed. Returns its name (bracket-1), origin, rotation, box, fixed.")]
+    [Description("Insert / add a component (part or subassembly) at originMm, turned by rotation, or placed like another. " +
+                 "SOLIDWORKS fixes the first one (reported). Verified: one more component, the placement " +
+                 "read back (origin within 1 µm, axes), else removed. Returns its name (bracket-1), place, box, fixed.")]
     public Task<string> AsmInsert(
         IProgress<ProgressNotificationValue> progress,
         [Description("A saved .sldprt/.sldasm or a .step (relative: the output folder), or an open saved document (handle D2 or title).")] string path,
-        [Description("Where the component's origin goes, [x,y,z] assembly mm (default [0,0,0]).")] double[]? originMm = null,
-        [Description("{axis:[x,y,z], angleDeg}: right-hand rotation about the component origin.")] AsmRotation? rotation = null,
+        [Description("The component's origin, [x,y,z] assembly mm (default [0,0,0]).")] double[]? originMm = null,
+        [Description("{axis:[x,y,z], angleDeg}: right-hand, about its origin.")] AsmRotation? rotation = null,
+        [Description("Take this component's place instead (nested or suppressed too).")] string? like = null,
         [Description("Configuration of the file to use (default: its active one).")] string? configuration = null,
         [Description("true fixes, false floats; default: SOLIDWORKS' choice.")] bool? @fixed = null,
         [Description(KeepDesc)] bool keepOnFailure = false,
@@ -35,7 +36,7 @@ public sealed class AssemblyTools(SwSession session)
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.InsertAsync(new AsmInsertRequest
         {
-            Doc = doc, Path = path, OriginMm = originMm, Rotation = rotation, Configuration = configuration, Fixed = @fixed,
+            Doc = doc, Path = path, OriginMm = originMm, Rotation = rotation, Like = like, Configuration = configuration, Fixed = @fixed,
             KeepOnFailure = keepOnFailure,
         }, cancellationToken), progress, "asm_insert");
 

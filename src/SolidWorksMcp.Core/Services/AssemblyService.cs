@@ -38,6 +38,8 @@ public sealed record AsmInsertRequest
     /// <summary>Where the component's origin goes, assembly mm (default [0,0,0]).</summary>
     public double[]? OriginMm { get; init; }
     public AsmRotation? Rotation { get; init; }
+    /// <summary>S186: a component, at any level and suppressed or not, whose place in the assembly the new one takes.</summary>
+    public string? Like { get; init; }
     public string? Configuration { get; init; }
     /// <summary>null keeps SOLIDWORKS' choice (only the first component is fixed).</summary>
     public bool? Fixed { get; init; }
@@ -426,6 +428,9 @@ public sealed partial class AssemblyService(SwSession session)
         if (string.IsNullOrWhiteSpace(q.Path))
             throw SwException.InvalidArgument("'path' is required: a saved .sldprt/.sldasm, or the handle of an open, saved document.",
                 "Save a new part first with doc_save {mode:'as', path:'name.sldprt'}.");
+        if (Clean(q.Like) is not null && (q.OriginMm is not null || q.Rotation is not null))
+            throw SwException.InvalidArgument("'like' gives the origin and the orientation; it does not go with originMm or rotation.",
+                "Pass 'like' alone, or originMm and rotation (asm_component_list reads a component's).");
         var origin = q.OriginMm is null ? Vec3.Zero : Units.PointM(q.OriginMm, "originMm");
         var rot = RotationOf(q.Rotation, "rotation", "asm_insert rotates about the component origin; asm_component_move takes pointMm.");
         return session.RunAsync("asm_insert", ctx => Insert(ctx, q, origin, rot?.R ?? AsmMath.Identity, Clean(q.Configuration)),
@@ -437,6 +442,19 @@ public sealed partial class AssemblyService(SwSession session)
         var asm = ctx.Assembly();
         var d = (IModelDoc2)asm;
         NoOpenSketch(d);
+        string? likeCheck = null;
+        if (Clean(q.Like) is string likeName)
+        {
+            // S186: Transform2 of a nested component is its place in this assembly, not in its parent, and a suppressed one's
+            // follows its subassembly (VERIFIED).
+            var like = EntityResolver.Component(asm, likeName);
+            var at = FrameOf(ctx, like);
+            string state = AsmParse.SuppressionName(like.GetSuppression2());
+            if (at.Raw.Length < 12)
+                throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS gave no placement for '{like.Name2}' ({state}).", "Pass originMm and rotation.");
+            (origin, rot) = (at.Origin, at.R);
+            likeCheck = $"placed as '{like.Name2}' ({state}) is in this assembly";
+        }
         var file = ResolveFile(ctx, q.Path!, "path", step: true);
         if (SamePath(file.Full, DocumentRegistry.SafePath(d)))
             throw SwException.InvalidArgument("An assembly can't contain itself.", "Insert a part or another assembly.");
@@ -506,6 +524,7 @@ public sealed partial class AssemblyService(SwSession session)
             }
             var (x, y, z) = AsmMath.Axes(rot);
             var frame = Place(ctx, c, new Frame(origin, x, y, z, []), checks, allowSolve: true);
+            if (likeCheck is not null) checks.Add(likeCheck);
             checks.Add($"origin read back at [{Pt(frame.Origin)}] mm (within {Units.Mm(PosTol)} mm)");
             checks.Add($"axes read back: x → [{Dir(frame.X)}], y → [{Dir(frame.Y)}], z → [{Dir(frame.Z)}]");
             if (c.IsFixed() != wantFixed)
@@ -1583,6 +1602,9 @@ public sealed partial class AssemblyService(SwSession session)
                 sw?.Hint, ex);
         }
         d.GraphicsRedraw2();
+        if (q.Suppressed == true && changed.Count > 0 && FileGone(c) is string gone && ctx.App.OpenDocNamed(gone) is null)
+            ctx.Warn($"'{name}' can't be unsuppressed again: its file '{gone}' is not on disk (an import's part is in memory only until it is " +
+                     $"saved), and SOLIDWORKS dropped it from memory with its last instance suppressed. asm_insert {{path, like:'{name}'}} puts another part in its place.");
         // S253: the component calls act in the active configuration only; with configs 'this' the others that differ are named.
         if (!all && (config is not null || q.Suppressed is not null))
         {
@@ -2078,7 +2100,8 @@ public sealed partial class AssemblyService(SwSession session)
         var c = EntityResolver.Component(asm, q.Component!);
         string oldName = c.Name2;
         if (ParentOf(c) is IComponent2 parent)
-            throw SwException.InvalidArgument($"'{oldName}' is inside subassembly '{parent.Name2}'.", "Replace it inside that subassembly, or replace the subassembly.");
+            throw SwException.InvalidArgument($"'{oldName}' is inside subassembly '{parent.Name2}'.",
+                $"Replace it inside that subassembly, or suppress it (asm_component_set) and asm_insert {{path, like:'{oldName}'}}: the new one stands in its place, at the top level.");
         string oldPath = CompPath(c);
         if (oldPath.Length == 0) throw SwException.InvalidArgument($"'{oldName}' has no file (a virtual component?), so it can't be replaced.");
         var file = ResolveFile(ctx, q.Path!, "path");
@@ -2568,10 +2591,20 @@ public sealed partial class AssemblyService(SwSession session)
             }
             if (SuppressionIs(c.GetSuppression2(), state)) return;
         }
+        // S186 (b): SetSuppression2 returns swSuppressionChangeOk (2) and changes nothing when there is no file to load.
+        if (state != (int)swComponentSuppressionState_e.swComponentSuppressed && FileGone(c) is string gone)
+            throw new SwException(ErrorCodes.IoError,
+                $"'{c.Name2}' stays {AsmParse.SuppressionName(c.GetSuppression2())}: its file '{gone}' is not on disk and no open document holds it, so SOLIDWORKS has nothing to load.",
+                "SOLIDWORKS drops an imported part never saved when its last instance is suppressed: open the import again for it, or put another part " +
+                $"in its place with asm_insert {{path, like:'{c.Name2}'}}.");
         throw new SwException(ErrorCodes.VerifyFailed,
             $"'{c.Name2}' is {AsmParse.SuppressionName(c.GetSuppression2())} after asking for {AsmParse.SuppressionName(state)} (SetSuppression2 returned {rc}).",
             "A component referenced by in-context features or patterns may refuse; check asm_component_list.");
     }
+
+    /// <summary>The path of a component with no document loaded and no file on disk (S186); null when it has either.</summary>
+    private static string? FileGone(IComponent2 c) =>
+        Safe(() => c.GetModelDoc2() is null, false) && CompPath(c) is { Length: > 0 } p && !System.IO.File.Exists(p) ? p : null;
 
     private static bool SuppressionIs(int now, int want) => want switch
     {
