@@ -4574,6 +4574,25 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Feature_delete_of_a_mate_is_as_the_dry_run_says_and_one_undo_step()
+    {
+        // S215: the delete is recorded as one undo step and read back from the tree, in an assembly too.
+        var a = await CubeAsync("delMateA");
+        var b = await CubeAsync("delMateB");
+        string asm = await NewAssemblyAsync("del_mate_asm");
+        string ca = (await InsertAsync(asm, a.Path, [0, 0, 0])).Component.Name;
+        string cb = (await InsertAsync(asm, b.Path, [60, 0, 0])).Component.Name;
+        string mate = (await Mate(asm, "parallel", Plane(ca, "top"), Plane(cb, "top"))).Mate.Name;
+        var fm = new FeatureManagementService(S);
+        var dry = await fm.DeleteAsync(asm, [mate], dryRun: true);
+        var r = await fm.DeleteAsync(asm, [mate]);
+        Assert.Equal(mate, Assert.Single(r.Removed).Name);
+        Assert.Equal(dry.Removed.Select(x => (x.Name, x.Why)), r.Removed.Select(x => (x.Name, x.Why)));
+        Assert.Null(r.Warnings);
+        Assert.Equal([mate], (await fm.UndoAsync(asm, 1)).Restored ?? []);
+    }
+
+    [Fact]
     public async Task Undo_in_an_assembly_names_a_mate_unsuppressed_and_refuses_after_a_components_dimension()
     {
         // S114 (b): a component's dimension set from the assembly leaves no undo step the assembly's undo reaches; doc_undo

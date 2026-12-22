@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301, S304.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1087,6 +1087,10 @@ the run stands* is the order.
     check fails puts back what it deleted, or says what is gone; no `'?'` in a message. Test:
     a through cut whose parent is a boss deleted with it, both with driven sketches (fails
     now: the sketch and its equations left).
+  - **S304** (default model, a probe then a fix), added 2026-12-22 by the run from S215's probes: `doc_undo` in a call
+    after a `feature_delete` of dimensions that equations drive ends SOLIDWORKS. First what differs from the undo within
+    the call, which holds; then the cause gone, or `doc_undo` refuses that step with the reason. Test: the item's (fails
+    now: the connection lost).
   - **S187 (a) and (b)** (default model): the documents a server import made (`doc_open` of
     a STEP assembly, `asm_insert` of a STEP) are the server's own, saved by `doc_save` and
     edited with no `allowEdit`, and stay so when opened again from the files it wrote.
@@ -1572,8 +1576,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S297: committed (the older STEP translator, which doc_open forced by turning 3D Interconnect off, stops reading a number at its decimal point; a part's STEP now goes through 3D Interconnect, unlinked, and reads exactly; one with an assembly structure or another schema keeps the older one and warns, as 3D Interconnect puts every component at the origin; S5's shelled tray is a solid now, S5 stays Open for assembly STEPs and AP242; the comma as the cause inferred, no system with a point tried; AP242's test left to the group's run; S187's step reads the places of an assembly STEP put in by asm_insert, lost in a raw call; no tool description changed; default model, 304k tokens, 21.5 min, 66 calls; f21bba8)
 - [x] S180: probed (reproduced: the flag is NeedsRebuild2 and true, set by a part derived from another, which one forced rebuild leaves waiting, a chain's last part with its old volume; doc_rebuild of an assembly still waiting makes one plain pass more, and it and model_review name what waits, a base outside the assembly apart; asm_interference no longer rebuilds for a flexible subassembly's own flag; that the sessions' assemblies held derived parts is inferred; no tool description changed; default model, 247k tokens, 34.5 min, 56 calls; 792f435)
 - [x] S179 (b) and (d): committed (S302: equation_set and dimension_set list every fault in featureErrors when the rebuild reports problems; doc_rebuild lists warnings in featureWarnings, apart from errors; it and model_review name a component's fault by its path and the feature in its document; gaps: a part placed many times lists its features once, a component in a configuration not shown is not looked into, the mate case of 2026-12-10 without a test; doc_rebuild's description changed, shorter; Sonnet, 181k tokens, 21.5 min, 51 calls; e00656f)
-- [x] S179 (a), (c) and (f): committed (S303: model_review warns of a converted or offset loop that gained segments and of a profile an extrude or revolve needs closed that no longer is; a failed sketch or extrude says whether its contour closes or crosses itself, as error 51 is given for both; a folded part's flat pattern reads not checked, nothing is flattened for it; 51 sketches reviewed in 965 ms, was 920; gaps in the item: one gained segment alone, a regular loop that still closes, sweep and loft profiles, an assembly's sheet-metal parts; model_review's description changed, docs/tools.md regenerated, S302's with it; S179 stays Open for (e); default model, 116k tokens, 40 min, 72 calls)
-- [ ] S215: committed
+- [x] S179 (a), (c) and (f): committed (S303: model_review warns of a converted or offset loop that gained segments and of a profile an extrude or revolve needs closed that no longer is; a failed sketch or extrude says whether its contour closes or crosses itself, as error 51 is given for both; a folded part's flat pattern reads not checked, nothing is flattened for it; 51 sketches reviewed in 965 ms, was 920; gaps in the item: one gained segment alone, a regular loop that still closes, sweep and loft profiles, an assembly's sheet-metal parts; model_review's description changed, docs/tools.md regenerated, S302's with it; S179 stays Open for (e); default model, 116k tokens, 40 min, 72 calls; 1e5c726)
+- [x] S215: committed (absorbed sketches and children the first pass leaves go in a second one with their equations, both one undo step; a call that leaves a feature asked for is undone and says so; names read from the tree, so no '?' on a sheet-metal part; keptEquations lists what stays; gaps: the fillet with error 51 not reproduced, keptEquations and an undo that fails without a test; S304 filed: a later doc_undo after a delete of driven dimensions crashes SOLIDWORKS, HEAD too; no tool description changed; default model, 294k tokens, 31.5 min, 64 calls)
+- [ ] S304: probed
 - [ ] S187 (a) and (b): committed
 - [ ] S187 (f): committed
 - [ ] S187 (c) to (e): committed
@@ -4043,44 +4048,6 @@ running any macros" after it had inserted one, at the origin, and said nothing o
 macro that sets only units leaves the document not dirty, and `doc_close {save:true}` then
 writes nothing (`SetSaveFlag`, then `doc_save`).
 
-### S215 - `feature_delete` leaves absorbed sketches and their equations that its dry run listed as going, and a failed verify leaves the features deleted - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 2; "a
-printed disc part edited", point 2; "a body taken out of a multi-body printed part", point 1),
-build `20261130-090728`; S85 the other way round (the real call removing more than the dry run
-said), and S64 (d) (closed 2026-11-14: a failure that changed the model) met again in another
-form. `feature_delete {deleteAbsorbed:true, deleteEquations:true}`: the dry run listed every
-absorbed sketch as going; the real call warned "'<sketch>' (absorbed by <cut>) was expected to
-go but is still in the model", for through-all or up-to-surface cuts whose parents included
-another deleted feature (the boss they cut, a cut their end face was on), and its `equations`
-list was silent on the five equations left on two such sketches. Once (the disc) the call
-failed `VERIFY_FAILED` "... still exist after the delete" with the two features deleted and not
-restored and an equation on one of them left in spite of `deleteEquations`; there the dry run
-had listed the sketches as `keptAbsorbed`. A fillet whose edges were on the deleted cuts, not
-in the dry run, was left with error 51 (said plainly). Workaround each time: a second
-`feature_delete` and `equation_delete`, 2 calls.
-
-Proposed by the sessions: absorbed sketches the call cannot remove are deleted in a second
-pass, or the call refused before anything is deleted; `deleteEquations` applies to what was
-removed when the verify of the rest fails, and equations left are listed (`keptEquations`); the
-dry run lists a feature that will lose its references, as it lists children. Local. Not
-decided.
-Met again 2026-12-13 to 12-18, four times (findings 2026-12-13, "a printed part's twelve
-features", point 2; 2026-12-15, "a read-only check of a large assembly", point 13; 2026-12-16,
-"a sheet-metal console", point 14; 2026-12-18, "a frame's revision", point 3), builds
-`20261130-090728`, `20261214-135811` and `20261217-164952`: the sketches and their equations
-(10, and 2) left, warned of, a second call each. On a sheet-metal part's Sheet-Metal feature,
-base-flange plane and Flat-Pattern `VERIFY_FAILED` "'?' still exist" on 4 of 4 parts though
-every named feature was gone: the '?' names nothing.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 8), builds up
-to `20261218-122110`: `feature_delete` on a copied sheet part's features said "'?' still exist"
-though they were gone, and left the absorbed sketches with equations that gave error 51; a
-second call with `deleteEquations:true` cleared them. A cut's delete also took the part's
-Sheet-Metal feature, warned.
-
 ### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 4; "a
@@ -4574,6 +4541,19 @@ that sends a caller to the user for nothing, and small: the clause is said only 
 server may not change, and an owned one gets `doc_rebuild` alone.
 Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
 now: the clause in both).
+
+### S304 - `doc_undo` after a `feature_delete` of dimensions that equations drive crashes SOLIDWORKS - OPEN 2026-12-22
+
+Met in S215's probes, 2023 SP3, 7 of 7: a boss and a cut, the dimensions of their sketches driven by equations, deleted with
+`deleteAbsorbed`, `deleteEquations` or not; the `doc_undo` after it ended SOLIDWORKS ("Lost the connection to
+SOLIDWORKS", 6 times, inside `EditUndo2` where the stack was kept) or gave RPC_E_SERVERFAULT on the first dimension read after it (once). The code before S215's fix does the
+same (2 of 2), recorded as one step or not. Without equations the undo is right. The same delete and `EditUndo2` within one call,
+a rebuild right after it, held 7 of 7 with the dimensions read after it, the equations back too, so what happens between the calls bears on it. Not known: whether
+the user's own Ctrl+Z crashes too. Unsaved work in every open document is lost with it.
+Proposed: a live probe of what differs (the time between the calls, the reads `doc_undo` makes before it, a rebuild at once after
+it); until then `doc_undo` refuses the step of a delete that took driven dimensions, with the reason. Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, right after S215, default model, a probe then a fix, because a
+crash loses the unsaved work of every open document, and `FeatureManagementService.cs` is that group's file.
 
 ## Waiting
 
@@ -5454,4 +5434,79 @@ Decided 2026-12-22 by the run, not the owner: `sketch_contour` looks at extrudes
 selected contour, and only while the feature reads no error, because every other use may be open by design and a failed one tells it.
 Decided 2026-12-22 by the run, not the owner: the folded part's flat pattern gives an info, not a warning, and is not
 flattened to look, because every folded part would warn and a flattening changes the part.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S215 - `feature_delete` leaves absorbed sketches and their equations that its dry run listed as going, and a failed verify leaves the features deleted - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 2; "a
+printed disc part edited", point 2; "a body taken out of a multi-body printed part", point 1),
+build `20261130-090728`; S85 the other way round (the real call removing more than the dry run
+said), and S64 (d) (closed 2026-11-14: a failure that changed the model) met again in another
+form. `feature_delete {deleteAbsorbed:true, deleteEquations:true}`: the dry run listed every
+absorbed sketch as going; the real call warned "'<sketch>' (absorbed by <cut>) was expected to
+go but is still in the model", for through-all or up-to-surface cuts whose parents included
+another deleted feature (the boss they cut, a cut their end face was on), and its `equations`
+list was silent on the five equations left on two such sketches. Once (the disc) the call
+failed `VERIFY_FAILED` "... still exist after the delete" with the two features deleted and not
+restored and an equation on one of them left in spite of `deleteEquations`; there the dry run
+had listed the sketches as `keptAbsorbed`. A fillet whose edges were on the deleted cuts, not
+in the dry run, was left with error 51 (said plainly). Workaround each time: a second
+`feature_delete` and `equation_delete`, 2 calls.
+
+Proposed by the sessions: absorbed sketches the call cannot remove are deleted in a second
+pass, or the call refused before anything is deleted; `deleteEquations` applies to what was
+removed when the verify of the rest fails, and equations left are listed (`keptEquations`); the
+dry run lists a feature that will lose its references, as it lists children. Local. Not
+decided.
+Met again 2026-12-13 to 12-18, four times (findings 2026-12-13, "a printed part's twelve
+features", point 2; 2026-12-15, "a read-only check of a large assembly", point 13; 2026-12-16,
+"a sheet-metal console", point 14; 2026-12-18, "a frame's revision", point 3), builds
+`20261130-090728`, `20261214-135811` and `20261217-164952`: the sketches and their equations
+(10, and 2) left, warned of, a second call each. On a sheet-metal part's Sheet-Metal feature,
+base-flange plane and Flat-Pattern `VERIFY_FAILED` "'?' still exist" on 4 of 4 parts though
+every named feature was gone: the '?' names nothing.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 8), builds up
+to `20261218-122110`: `feature_delete` on a copied sheet part's features said "'?' still exist"
+though they were gone, and left the absorbed sketches with equations that gave error 51; a
+second call with `deleteEquations:true` cleared them. A cut's delete also took the part's
+Sheet-Metal feature, warned.
+
+Cause, probed 2026-12-22 on 2023 SP3: (1) a cut that goes as the child of a boss deleted with it leaves its own sketch, with
+swDelete_Absorbed given, when that sketch is no child of the boss (drawn on a plane that stays); on the boss's face it goes. The
+equations stayed because only those on features that went were deleted. (2) The '?': once a flange is added,
+`IFeatureManager.GetFeatures` gives another Sheet-Metal feature (another id) than the one the tree shows, so the one asked for was
+not in the call's list of names and counted as left, everything gone. Not asked for, it went unsaid, the hidden one named instead.
+(3) A feature SOLIDWORKS does not delete (an edge flange's bend) with others in the same call: these were gone, the call failed.
+Fix: what is there and what went is read from the tree, with the names from before the call, so no `'?'`. What the dry run
+listed and the first pass left is deleted in a second pass, the last first, each only when nothing that stays uses it;
+`deleteEquations` then covers all of it, and `keptEquations` lists the equations still there. Both passes are recorded as one undo
+step. When a feature asked for stays, that step is undone and read back: "'EdgeBend1' still exists after the delete. What it had
+removed was put back; nothing is deleted.", or what is gone, by name. A Sheet-Metal feature that goes with its last base
+flange is in the dry run ("goes with Base-Flange1"); the body's cut list item that goes is listed, not warned of.
+Tests before (live, new, `FeatureManagementLiveTests`):
+`Feature_delete_of_a_boss_and_a_through_cut_in_it_takes_both_sketches_and_their_equations_as_the_dry_run_says` and
+`Feature_delete_in_two_passes_is_one_undo_step`: the warning "'Sketch2' (absorbed by Cut-Extrude1) was expected to go but is still in
+the model"; `Feature_delete_of_a_sheet_metal_part_s_features_names_all_that_went`: "'?' still exist after the delete (removed:
+'Sheet<1>', 'Base-Flange1', ...)", and with the base flange alone asked for "SOLIDWORKS also removed 'Sheet-Metal2'";
+`Feature_delete_that_leaves_a_feature_asked_for_puts_back_what_went`: "'EdgeBend1' still exist after the delete (removed: ...)".
+Tests after: all of `Feature_delete*` 14/14, `Undo*` and the equation pick-up test of the same class 7/7,
+`AssemblyLiveTests.Feature_delete_of_a_mate_is_as_the_dry_run_says_and_one_undo_step` (new, a guard, not run on the old code) and its
+undo test 2/2, `TopDownLiveTests`' one with a delete 1/1; unit tests 583/583; `check_repo` ok. Not run: `--check-catalog` and
+the catalog test (no description changed). `docs/solidworks-api-notes.md` gains the delete, the undo step and the sheet's two features.
+Made stricter: a call that leaves a feature asked for changes nothing; `equationsDeleted` is true only when all of them went.
+Known gaps: the fillet with error 51 was not reproduced: in four arrangements (a fillet on a cut's own edges, on the corner two cuts
+share, on one half and on both halves of an edge a cut splits) SOLIDWORKS lists it as the cut's child, so the dry run lists it and
+the call refuses, or it rebuilds without error once the cut is gone. So the dry run lists nothing more; a feature
+that loses its references is still named by the warning after the delete. No case was found for `keptEquations`, nor for an undo
+that does not bring all back, so neither has a test. A bend asked for is listed by the dry run as going, and the call then fails with
+nothing changed. A doc_undo after the delete of driven dimensions crashes SOLIDWORKS, before this fix too: S304.
+Decided 2026-12-22 by the run, not the owner: the second pass also takes a child or a feature asked for that the first pass left, not
+sketches only, because what the dry run lists as going is to go.
+Decided 2026-12-22 by the run, not the owner: `keptEquations` only with `deleteEquations`, because without it `equations` and its
+warning already list what stays.
+Decided 2026-12-22 by the run, not the owner: the undo is used with equations in the part too, because within the call it
+held each time (7 of 7 with the dimensions read after it, in 4 an equation set too); the crash of S304 came only in a later call.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

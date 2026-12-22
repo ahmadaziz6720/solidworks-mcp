@@ -509,6 +509,125 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Empty((await p.EquationListAsync(b.Doc)).Equations);
     }
 
+    /// <summary>A finished sketch with one rectangle, its width and height dimensioned and each driven by an equation.</summary>
+    private async Task<string> DrivenRectangleAsync(string doc, EntityRef on, double width, double height)
+    {
+        var sk = new SketchService(S);
+        var ed = new SketchEditService(S);
+        var st = await sk.StartAsync(doc, on, false);
+        var sides = (await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = width, HeightMm = height }])).Entities[0].Sides!;
+        var w = await ed.DimensionAddAsync(doc, [new EntityRef { Name = sides["bottom"] }], "linear", valueMm: width);
+        var h = await ed.DimensionAddAsync(doc, [new EntityRef { Name = sides["left"] }], "vertical", valueMm: height);
+        await sk.FinishAsync(doc);
+        await new PropertiesService(S).EquationSetManyAsync(doc,
+            [new EquationInput { Lhs = w.Dimension.Name, Expression = $"{width}mm" }, new EquationInput { Lhs = h.Dimension.Name, Expression = $"{height}mm" }]);
+        return st.Sketch;
+    }
+
+    private static IEnumerable<(string, string)> Rows(FeatureDeleteResult r) => r.Removed.Select(x => (x.Name, x.Why)).Order();
+
+    [Fact]
+    public async Task Feature_delete_of_a_boss_and_a_through_cut_in_it_takes_both_sketches_and_their_equations_as_the_dry_run_says()
+    {
+        // S215: the cut goes with its parent, the boss, and SOLIDWORKS left the cut's sketch, drawn on a plane that stays, with
+        // the equations on it: "'Sketch2' (absorbed by Cut-Extrude1) was expected to go but is still in the model".
+        string doc = await NewPartAsync("fm_delete_boss_and_cut");
+        var fs = new FeatureService(S);
+        string outer = await DrivenRectangleAsync(doc, new EntityRef { Name = "top" }, 100, 60);
+        string boss = (await fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 })).Feature.Name;
+        string inner = await DrivenRectangleAsync(doc, new EntityRef { Name = "top" }, 10, 8);
+        string cut = (await fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all", Direction = "+y" })).Feature.Name;
+        Assert.Equal(118400, await VolumeAsync(doc), V);
+
+        var dry = await M.DeleteAsync(doc, [boss, cut], deleteAbsorbed: true, dryRun: true, deleteEquations: true);
+        Assert.Equal(new[] { boss, cut, outer, inner }.Order(), dry.Removed.Select(x => x.Name).Order());
+        Assert.Equal(4, dry.Equations!.Count);
+        var r = await M.DeleteAsync(doc, [boss, cut], deleteAbsorbed: true, deleteEquations: true);
+        Assert.Null(r.Warnings);
+        Assert.Equal(Rows(dry), Rows(r));
+        Assert.Equal(dry.Equations.Order(), r.Equations!.Order());
+        Assert.True(r.EquationsDeleted);
+        Assert.Null(r.KeptEquations);
+        Assert.Empty((await new PropertiesService(S).EquationListAsync(doc)).Equations);
+        await Assert.ThrowsAsync<SwException>(() => M.InfoAsync(doc, inner));
+    }
+
+    [Fact]
+    public async Task Feature_delete_in_two_passes_is_one_undo_step()
+    {
+        // S215: the cut's sketch goes in a second pass; doc_undo of one step brings back both features and both sketches. No
+        // equations here: an undo of a delete of dimensions that equations drive crashes SOLIDWORKS 2023.
+        var b = await BlockAsync("fm_delete_two_passes_undo");
+        var sk = new SketchService(S);
+        string inner = (await sk.StartAsync(b.Doc, new EntityRef { Name = "top" }, false)).Sketch;
+        await sk.AddAsync(b.Doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 10, HeightMm = 8 }]);
+        string cut = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = b.Doc, Cut = true, End = "through_all", Direction = "+y" })).Feature.Name;
+        var r = await M.DeleteAsync(b.Doc, [b.Extrude, cut], deleteAbsorbed: true);
+        Assert.Null(r.Warnings);
+        Assert.Equal(new[] { b.Extrude, b.Sketch, cut, inner }.Order(), r.Removed.Select(x => x.Name).Order());
+        var u = await M.UndoAsync(b.Doc);
+        Assert.Equal(new[] { b.Extrude, b.Sketch, cut, inner }.Order(), u.Restored!.Order());
+        Assert.Equal(118400, u.Model!.VolumeMm3, V);
+    }
+
+    [Fact]
+    public async Task Feature_delete_that_leaves_a_feature_asked_for_puts_back_what_went()
+    {
+        // S215: SOLIDWORKS deletes the cut and leaves the edge flange's bend, no feature of its own; the call failed with the cut
+        // gone and its equations left. Nothing goes now, as for any other failed feature call.
+        string doc = await NewPartAsync("fm_delete_put_back");
+        var sm = new SheetMetalService(S);
+        await DrivenRectangleAsync(doc, new EntityRef { Name = "top" }, 50, 30);
+        await sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 2, BendRadiusMm = 1 });
+        var flange = await sm.EdgeFlangeAsync(new EdgeFlangeRequest { Doc = doc, Edges = [new EntityRef { Type = "edge", At = [25, 0, 0] }], LengthMm = 20 });
+        string bend = (await M.InfoAsync(doc, flange.Feature.Name)).SubFeatures!.Single(n => n.StartsWith("EdgeBend", StringComparison.Ordinal));
+        string sketch = await DrivenRectangleAsync(doc, new EntityRef { Name = "top" }, 10, 8);
+        string cut = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all_both" })).Feature.Name;
+        double volume = await VolumeAsync(doc);
+
+        var ex = await Assert.ThrowsAsync<SwException>(() => M.DeleteAsync(doc, [cut, bend], deleteAbsorbed: true, deleteEquations: true));
+        Assert.Equal(ErrorCodes.VerifyFailed, ex.Code);
+        Assert.Contains($"'{bend}' still exists after the delete", ex.Message);
+        Assert.Contains("nothing is deleted", ex.Message);
+        Assert.Contains(sketch, (await M.InfoAsync(doc, cut)).SubFeatures!);
+        Assert.Equal(volume, await VolumeAsync(doc), V);
+        Assert.Equal(4, (await new PropertiesService(S).EquationListAsync(doc)).Equations.Count);
+        Assert.Equal(8, (await M.DimensionListAsync(doc, sketch: sketch)).Dimensions.Single(x => x.Name.StartsWith("D2@", StringComparison.Ordinal)).Value, 1e-9);
+
+        // Without the bend the cut goes.
+        var r = await M.DeleteAsync(doc, [cut], deleteAbsorbed: true, deleteEquations: true);
+        Assert.Equal(new[] { cut, sketch }.Order(), r.Removed.Select(x => x.Name).Order());
+        Assert.Equal(160, r.VolumeDeltaMm3!.Value, V);
+        Assert.Equal(2, (await new PropertiesService(S).EquationListAsync(doc)).Equations.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Feature_delete_of_a_sheet_metal_part_s_features_names_all_that_went(bool sheetNamed)
+    {
+        // S215: once a flange is added, IFeatureManager.GetFeatures gives another Sheet-Metal feature than the tree's, so the
+        // one asked for counted as left, with no name: "'?' still exist after the delete", with everything gone. Not named in the
+        // call, it went unsaid.
+        string doc = await NewPartAsync("fm_delete_sheet");
+        var sm = new SheetMetalService(S);
+        string profile = await DrivenRectangleAsync(doc, new EntityRef { Name = "top" }, 50, 30);
+        var b = await sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 2, BendRadiusMm = 1 });
+        await sm.EdgeFlangeAsync(new EdgeFlangeRequest { Doc = doc, Edges = [new EntityRef { Type = "edge", At = [25, 0, 0] }], LengthMm = 20 });
+        var list = (await new InspectService(S).FeatureListAsync(doc, false, 500, 0)).Features;
+        string sheet = list.Single(f => f.Type == "SheetMetal").Name;
+        string flat = list.Single(f => f.Type == "FlatPattern").Name;
+        string[] names = sheetNamed ? [sheet, b.Feature.Name, flat] : [b.Feature.Name];
+
+        var dry = await M.DeleteAsync(doc, names, deleteChildren: true, deleteAbsorbed: true, dryRun: true, deleteEquations: true);
+        var r = await M.DeleteAsync(doc, names, deleteChildren: true, deleteAbsorbed: true, deleteEquations: true);
+        Assert.Null(r.Warnings);
+        Assert.Superset(new HashSet<string> { sheet, b.Feature.Name, flat, profile }, r.Removed.Select(x => x.Name).ToHashSet());
+        Assert.Equal(Rows(dry), Rows(r).Where(x => x.Item2 != "also removed")); // the body's cut list item goes with it
+        Assert.Equal(0, r.Model!.Bodies);
+        Assert.Empty((await new PropertiesService(S).EquationListAsync(doc)).Equations);
+    }
+
     [Fact]
     public async Task A_name_that_picks_up_a_deleted_feature_s_equations_warns()
     {

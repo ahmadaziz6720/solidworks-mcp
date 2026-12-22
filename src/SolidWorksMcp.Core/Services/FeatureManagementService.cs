@@ -95,7 +95,7 @@ public sealed class RemovedFeature
 {
     public required string Name { get; init; }
     public required string Type { get; init; }
-    /// <summary>requested | child of X | absorbed by X | also removed.</summary>
+    /// <summary>requested | child of X | absorbed by X | goes with X | also removed.</summary>
     public required string Why { get; init; }
 }
 
@@ -111,6 +111,8 @@ public sealed class FeatureDeleteResult : ToolResult
     public IReadOnlyList<string>? Equations { get; init; }
     /// <summary>True when those equations were deleted too (deleteEquations; a dry run: would be); else they are kept.</summary>
     public bool? EquationsDeleted { get; init; }
+    /// <summary>S215: with deleteEquations, the equations on the features listed as going that are still in the document.</summary>
+    public IReadOnlyList<string>? KeptEquations { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
     public ModelState? Model { get; init; }
 }
@@ -536,12 +538,15 @@ public sealed partial class FeatureManagementService(SwSession session)
             var reasons = plan.ToDictionary(p => p.Id, p => p.Why);
             var requested = targets.Select(SafeId).ToHashSet();
             var before = Snapshot.Take(d);
-            var known = before.Features.ToDictionary(kv => kv.Key, kv => (Name: SafeName(kv.Value), Type: SafeType(kv.Value)));
+            var known = NamesInTree(d);
+            bool offTree = false; // a planned feature the tree does not show is looked up in GetFeatures too
+            foreach (var p in plan.Concat(keepAbsorbed)) offTree |= known.TryAdd(p.Id, (SafeName(p.Feature), SafeType(p.Feature)));
             var owners = SubFeatureOwners(d);
             var errorsBefore = ErrorMap(d);
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
             bool ok;
+            using var step = new UndoStep(d); // whatever the call deletes, in however many passes, is one undo step
             d.ClearSelection2(true);
             try
             {
@@ -559,11 +564,30 @@ public sealed partial class FeatureManagementService(SwSession session)
             }
             RebuildIfNeeded(d);
 
-            var after = Snapshot.Take(d);
-            var gone = known.Keys.Where(id => !after.Features.ContainsKey(id)).ToHashSet();
+            HashSet<int> Gone()
+            {
+                var now = NamesInTree(d).Keys.ToHashSet();
+                if (offTree) now.UnionWith(Snapshot.Take(d).Features.Keys);
+                return known.Keys.Where(id => !now.Contains(id)).ToHashSet();
+            }
+            var gone = Gone();
             if (gone.Count == 0)
                 throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS deleted nothing (DeleteSelection2 returned {ok}).",
                     "feature_info shows the feature's state; system features can't be deleted.");
+            if (plan.Any(p => !gone.Contains(p.Id)) && DeleteLeftovers(d, plan.Select(p => p.Id).ToHashSet()))
+            {
+                RebuildIfNeeded(d);
+                gone = Gone();
+            }
+            // A failed delete changes nothing, as any other failed feature call (S64 d, S215).
+            var left = plan.Where(p => p.Why == "requested" && !gone.Contains(p.Id)).Select(p => known[p.Id].Name).ToList();
+            if (left.Count > 0)
+                throw new SwException(ErrorCodes.VerifyFailed,
+                    $"{Quote(left)} still {(left.Count == 1 ? "exists" : "exist")} after the delete. " +
+                    PutBack(d, step, () => Gone().Select(id => known[id].Name).ToList(), before.Volume),
+                    "SOLIDWORKS may refuse to delete a feature that others reference, or one another feature made; feature_info shows its " +
+                    "parents and children. Delete the others without it.");
+            var after = Snapshot.Take(d);
             var removed = new List<RemovedFeature>();
             foreach (var id in known.Keys.Where(gone.Contains))
             {
@@ -575,25 +599,25 @@ public sealed partial class FeatureManagementService(SwSession session)
                     why = absorbed ? $"absorbed by {o.Name}" : "also removed";
                     // A child's absorbed sketches go with the child whatever deleteAbsorbed says: listed with their why, not
                     // warned. A requested feature that was to keep its sketches and lost one is still warned about.
-                    bool expected = absorbed && (deleteAbsorbed || !requested.Contains(o.Id));
+                    // A body's cut list item goes with the body.
+                    bool expected = (absorbed && (deleteAbsorbed || !requested.Contains(o.Id))) || known[id].Type == "CutListFolder";
                     if (!expected) ctx.Warn($"SOLIDWORKS also removed '{known[id].Name}' ({why}), which was not planned.");
                 }
                 removed.Add(new RemovedFeature { Name = known[id].Name, Type = known[id].Type, Why = why });
             }
             foreach (var p in plan)
-                if (!gone.Contains(p.Id) && p.Why != "requested")
-                    ctx.Warn($"'{known.GetValueOrDefault(p.Id).Name}' ({p.Why}) was expected to go but is still in the model.");
-            var left = targets.Where(t => !gone.Contains(SafeId(t))).Select(t => known.GetValueOrDefault(SafeId(t)).Name ?? "?").ToList();
-            if (left.Count > 0)
-                throw new SwException(ErrorCodes.VerifyFailed,
-                    $"{Quote(left)} still exist after the delete (removed: {Quote(removed.Select(x => x.Name), 10)}).",
-                    "Check feature_list; SOLIDWORKS may refuse to delete a feature that others reference.");
+                if (!gone.Contains(p.Id))
+                    ctx.Warn($"'{known[p.Id].Name}' ({p.Why}) was expected to go but is still in the model.");
             // Before the rebuild errors are read: deleting the equations clears the error they leave on 'Equations'.
             var onRemoved = EquationsOn(ctx, d, removed.Select(x => x.Name).ToList(), deleteEquations, false);
+            // Of all the dry run listed: those on a feature that stayed too.
+            var keptEquations = deleteEquations && d.GetEquationMgr() is IEquationMgr em && em.GetCount() > 0
+                ? EquationBindings.OnFeatures(PropertiesService.ReadEquations(em), known.Where(kv => gone.Contains(kv.Key) || reasons.ContainsKey(kv.Key)).Select(kv => kv.Value.Name))
+                : [];
             WarnNewErrors(ctx, d, errorsBefore);
             var entry = ctx.DocEntry;
             if (entry.LastSketch is { } last && removed.Any(x => x.Name == last)) entry.LastSketch = null;
-            var kept = keepAbsorbed.Where(a => !gone.Contains(a.Id)).Select(a => known.GetValueOrDefault(a.Id).Name ?? "?").ToList();
+            var kept = keepAbsorbed.Where(a => !gone.Contains(a.Id)).Select(a => known[a.Id].Name).ToList();
             bool part = IsPart(d);
             return new FeatureDeleteResult
             {
@@ -601,11 +625,85 @@ public sealed partial class FeatureManagementService(SwSession session)
                 Removed = removed,
                 KeptAbsorbed = kept.Count == 0 ? null : kept,
                 Equations = onRemoved.Count > 0 ? onRemoved.Select(e => e.Text).ToList() : null,
-                EquationsDeleted = deleteEquations && onRemoved.Count > 0 ? true : null,
+                EquationsDeleted = deleteEquations && onRemoved.Count > 0 ? !onRemoved.Any(e => keptEquations.Any(k => EquationText.SameLhs(k.Lhs, e.Lhs))) : null,
+                KeptEquations = keptEquations.Count > 0 ? keptEquations.Select(e => e.Text).ToList() : null,
                 VolumeDeltaMm3 = part ? Units.Mm3(after.Volume - before.Volume) : null,
                 Model = part ? after.ToState() : null,
             };
         }, options, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The features by id, as the tree shows them, with the names a message can still give once they are gone. Not
+    /// IFeatureManager.GetFeatures: with a flange added it gives another Sheet-Metal feature in place of the tree's (S215).
+    /// </summary>
+    private static Dictionary<int, (string Name, string Type)> NamesInTree(IModelDoc2 d)
+    {
+        var map = new Dictionary<int, (string, string)>();
+        foreach (var f in Tree.WalkAll(d))
+            if (SafeId(f) is int id && id >= 0 && !map.ContainsKey(id)) map[id] = (SafeName(f), SafeType(f));
+        return map;
+    }
+
+    /// <summary>
+    /// S215: deletes the <paramref name="planned"/> features DeleteSelection2 left, the last in the tree first, each only when
+    /// nothing that stays uses it. A cut that goes as the child of a deleted boss leaves its sketch, swDelete_Absorbed given
+    /// or not, when the sketch is no child of the boss (live on 2023 SP3). True when it deleted any.
+    /// </summary>
+    private static bool DeleteLeftovers(IModelDoc2 d, IReadOnlySet<int> planned)
+    {
+        var deleted = new HashSet<int>();
+        foreach (var f in DistinctById(Tree.WalkAll(d).ToList()).Where(f => planned.Contains(SafeId(f))).Reverse().ToList())
+        {
+            int id = SafeId(f);
+            if (id < 0 || f.ChildFeatures().Any(c => !deleted.Contains(SafeId(c)))) continue;
+            d.ClearSelection2(true);
+            if (f.Select2(false, 0) && d.Extension.DeleteSelection2(0)) deleted.Add(id);
+        }
+        d.ClearSelection2(true);
+        return deleted.Count > 0;
+    }
+
+    /// <summary>Undoes a delete that failed its check, and says whether the model is as it was, or what is still gone.</summary>
+    private static string PutBack(IModelDoc2 d, UndoStep step, Func<List<string>> gone, double volume)
+    {
+        if (step.End()) d.EditUndo2(1);
+        RebuildIfNeeded(d);
+        var missing = gone();
+        if (missing.Count > 0) return $"The undo did not bring back all that went with it; gone: {Quote(missing, 10)}.";
+        return Math.Abs(Snapshot.Take(d).Volume - volume) > VolEps
+            ? "What it had removed was put back, but the volume is not what it was: check it with model_info."
+            : "What it had removed was put back; nothing is deleted.";
+    }
+
+    /// <summary>
+    /// Records all that follows as one SOLIDWORKS undo step until <see cref="End"/>. With nothing changed no step is left (live
+    /// on 2023 SP3: FinishRecordingUndoObject2 then returns false, and an undo takes back the step before).
+    /// </summary>
+    private sealed class UndoStep : IDisposable
+    {
+        private readonly IModelDoc2 _d;
+        private bool _open = true;
+
+        public UndoStep(IModelDoc2 d)
+        {
+            _d = d;
+            d.Extension.StartRecordingUndoObject();
+        }
+
+        /// <summary>Ends the recording; true when it left an undo step.</summary>
+        public bool End()
+        {
+            if (!_open) return false;
+            _open = false;
+            return _d.Extension.FinishRecordingUndoObject2("Delete", false);
+        }
+
+        public void Dispose()
+        {
+            try { End(); }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* the delete itself is done and checked */ }
+        }
     }
 
     /// <summary>
@@ -679,6 +777,15 @@ public sealed partial class FeatureManagementService(SwSession session)
             plan.AddRange(childSketches);
         }
         if (deleteAbsorbed) plan.AddRange(absorbed);
+        // S215: a base flange takes the Sheet-Metal feature with it when nothing else is made on that one.
+        var going = plan.Select(p => p.Id).ToHashSet();
+        foreach (var flange in plan.Where(p => SafeType(p.Feature) == "SMBaseFlange").ToList())
+            foreach (var sheet in ComArgs.Objects<IFeature>((object?)flange.Feature.GetParents()).Where(f => SafeType(f) == "SheetMetal"))
+                if (SafeId(sheet) is int id && id >= 0 && !going.Contains(id) && sheet.ChildFeatures().All(c => going.Contains(SafeId(c))))
+                {
+                    going.Add(id);
+                    plan.Add(new Planned(sheet, id, $"goes with {flange.Feature.Name}"));
+                }
         kept = deleteAbsorbed ? [] : absorbed;
         return plan;
     }
