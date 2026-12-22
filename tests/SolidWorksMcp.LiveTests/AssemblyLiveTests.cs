@@ -129,6 +129,28 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         return await SaveAsync(doc, name);
     }
 
+    /// <summary>
+    /// A 60 × 10 × 30 plate (y 0..10, centred in x and z) with bores along y at (x, z = 0). <paramref name="how"/>: "cut" from the
+    /// bottom, "drilled" from the top, or "one" sketch and one extrude.
+    /// </summary>
+    private async Task<PartFile> BoredAsync(string name, string how, params (double X, double R)[] bores)
+    {
+        string doc = await NewPartAsync(name);
+        var circles = bores.Select(b => new SketchEntity { Kind = "circle", Center = [b.X, 0], RadiusMm = b.R }).ToArray();
+        var outline = new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 60, HeightMm = 30 };
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, how == "one" ? [.. circles, outline] : [outline]);
+        var r = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        if (how != "one")
+        {
+            await Sk.StartAsync(doc, how == "cut" ? new EntityRef { Name = "top" } : new EntityRef { At = [0, 10, 0] }, false);
+            await Sk.AddAsync(doc, circles);
+            r = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" });
+        }
+        Assert.Equal(18000 - bores.Sum(b => Math.PI * b.R * b.R * 10), r.Model.VolumeMm3, 0.05);
+        return await SaveAsync(doc, name);
+    }
+
     /// <summary>A new owned assembly (closed with discard after the test, before the parts).</summary>
     private async Task<string> NewAssemblyAsync(string name)
     {
@@ -3262,6 +3284,103 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
             Asm.ReplaceAsync(new AsmReplaceRequest { Doc = asm, Component = rep.To, Path = c.Path }))).Code);
         Assert.Equal(ErrorCodes.EntityNotFound, (await Assert.ThrowsAsync<SwException>(() =>
             Asm.ReplaceAsync(new AsmReplaceRequest { Doc = asm, Component = nb, Path = b.Path }))).Code); // nb is gone
+    }
+
+    private static EntityRef At(string component, double x, double y, double z) => new() { Component = component, At = [x, y, z] };
+
+    private static string Told(IEnumerable<AsmMateInfo> mates, bool roundAlignment = true) =>
+        string.Join("; ", mates.Select(m => $"{m.Name}: {m.Type} {(roundAlignment || m.Entities.All(e => e.Kind == "plane") ? m.Alignment : "round")} {m.DistanceMm ?? m.AngleDeg} [{m.MinMm}..{m.MaxMm}] {(m.Suppressed == true ? "suppressed " : "")}{m.Error} {m.ErrorName}"));
+
+    [Fact]
+    public async Task Replace_by_a_part_modelled_anew_takes_its_mates_to_the_faces_at_the_same_place()
+    {
+        // S259: SOLIDWORKS' own re-attachment follows the faces' ids, which a part modelled anew does not have.
+        var bed = await BoredAsync("bed", "cut", (-20, 3), (20, 3));
+        var old = await BoredAsync("old", "cut", (-20, 3), (20, 3));
+        var anew = await BoredAsync("anew", "one", (-20, 3), (20, 3));
+        var drilled = await BoredAsync("drilled", "drilled", (-20, 3), (20, 3));
+        var wider = await BoredAsync("wider", "one", (-20, 3), (20, 4));
+        string asm = await NewAssemblyAsync("anew");
+        string nb = (await InsertAsync(asm, bed.Path, [0, 0, 0])).Component.Name;
+        string no = (await InsertAsync(asm, old.Path, [5, 30, 5])).Component.Name;
+        await Mate(asm, "concentric", At(no, -17, 5, 0), At(nb, -17, 5, 0));
+        await Mate(asm, "concentric", At(nb, 17, 5, 0), At(no, 17, 5, 0));
+        await Mate(asm, "coincident", At(no, 0, 0, 5), At(nb, 0, 10, 5));
+        AssertPoint([0, 10, 0], (await ComponentAsync(asm, no)).OriginMm);
+
+        // The same holes, modelled anew, then drilled from the other side.
+        foreach (var part in new[] { anew, drilled })
+        {
+            var r = await Asm.ReplaceAsync(new AsmReplaceRequest { Doc = asm, Component = no, Path = part.Path });
+            no = Assert.Single(r.Replaced).To;
+            Assert.True(r.MatesInError.Count == 0, $"{Told(r.MatesInError)} | {string.Join(" | ", r.Warnings ?? [])}");
+            // The drilled one's faces share some ids with the one before it, so SOLIDWORKS keeps some of its mates itself.
+            if (part == anew) Assert.Equal(["Concentric1", "Concentric2", "Coincident1"], r.MatesRepointed!);
+            await new FeatureManagementService(S).RebuildAsync(asm, true);
+            var c = await ComponentAsync(asm, no);
+            AssertPoint([0, 10, 0], c.OriginMm);
+            AssertBox(c.Box, [-30, 10, -15], [30, 20, 15]);
+            var mates = (await Asm.MateListAsync(asm, 100, 0)).Mates;
+            Assert.True(mates.Count == 3 && mates.All(m => m.Error is null && m.Entities.Select(e => e.Component).Order().SequenceEqual(new[] { nb, no }.Order())), Told(mates));
+            Assert.All(mates.Single(m => m.Name == "Concentric1").Entities, e => Assert.True(e.PickMm![0] < 0));
+            Assert.All(mates.Single(m => m.Name == "Concentric2").Entities, e => Assert.True(e.PickMm![0] > 0));
+        }
+
+        // One hole of another size: its mate is left in error and named, the other two hold.
+        var w = await Asm.ReplaceAsync(new AsmReplaceRequest { Doc = asm, Component = no, Path = wider.Path });
+        Assert.DoesNotContain("Concentric2", w.MatesRepointed!);
+        Assert.Equal("Concentric2", Assert.Single(w.MatesInError).Name);
+        Assert.Contains(w.Warnings!, x => x.Contains("Concentric2 (no face like the cylinder at", StringComparison.Ordinal) && x.Contains("only a copy of the old part", StringComparison.Ordinal));
+        AssertPoint([0, 10, 0], (await ComponentAsync(asm, w.Replaced[0].To)).OriginMm);
+    }
+
+    [Fact]
+    public async Task Replace_of_all_instances_keeps_each_kind_of_mate_its_value_and_limits()
+    {
+        // S259: four instances replaced at once, a distance that differs by configuration among their mates.
+        var bed = await BoredAsync("bedk", "cut", (-20, 3), (20, 3));
+        var old = await BoredAsync("oldk", "cut", (-20, 3), (20, 3));
+        var anew = await BoredAsync("anewk", "drilled", (-20, 3), (20, 3));
+        string asm = await NewAssemblyAsync("kinds");
+        string nb = (await InsertAsync(asm, bed.Path, [0, 0, 0])).Component.Name;
+        string a = (await InsertAsync(asm, old.Path, [4, 10, 0])).Component.Name;
+        string b = (await InsertAsync(asm, old.Path, [0, 40, 0])).Component.Name;
+        string c = (await InsertAsync(asm, old.Path, [0, 75, 12])).Component.Name;
+        string e = (await InsertAsync(asm, old.Path, [0, 120, 50])).Component.Name;
+        await Mate(asm, "coincident", At(a, 0, 0, 5), At(nb, 0, 10, 5));
+        await Mate(asm, "parallel", At(a, 0, 5, 15), At(nb, 0, 5, 15));
+        string dist = (await Mate(asm, "distance", At(a, 30, 5, 5), At(nb, 30, 5, 5), distanceMm: 4)).Mate.Dimension!;
+        await Mate(asm, "concentric", At(b, -17, 5, 0), At(nb, -17, 5, 0));
+        await Mate(asm, "angle", At(b, 0, 5, 15), At(nb, 0, 5, 15), angleDeg: 30);
+        await Mate(asm, "tangent", At(c, 20, 5, 3), At(nb, 0, 5, 15));
+        await Mate(asm, "perpendicular", At(c, 30, 5, 5), At(nb, 0, 5, 15));
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "distance", A = At(c, 0, 0, 5), B = At(nb, 0, 10, 5), DistanceMm = 65, MinMm = 40, MaxMm = 80 });
+        await Mate(asm, "parallel", At(e, -17, 5, 0), At(nb, -17, 5, 0));
+        var props = new PropertiesService(S);
+        string first = (await props.ConfigListAsync(asm)).Active!;
+        await props.ConfigAddAsync(asm, "Far");
+        await new FeatureManagementService(S).DimensionSetAsync(asm, [new DimensionValue { Name = dist, Value = 9 }]);
+
+        await props.ConfigActivateAsync(asm, first);
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "distance", A = At(e, 17, 5, 0), B = At(nb, 17, 5, 0), DistanceMm = 50, Configs = "this" });
+
+        async Task<string> ReadAsync(string config)
+        {
+            await props.ConfigActivateAsync(asm, config);
+            var at = await Asm.ComponentListAsync(asm, false, 100, 0);
+            // A round face's axis runs with the side it was drilled from, and the mate's alignment with it.
+            return Told((await Asm.MateListAsync(asm, 100, 0)).Mates, roundAlignment: false) + " | " +
+                   string.Join("; ", at.Components.Select(x => string.Join(", ", x.OriginMm!.Select(v => Math.Round(v, 3) + 0.0))).Order());
+        }
+        string far = await ReadAsync("Far"), near = await ReadAsync(first);
+        Assert.NotEqual(far, near);
+
+        var r = await Asm.ReplaceAsync(new AsmReplaceRequest { Doc = asm, Component = a, Path = anew.Path, AllInstances = true });
+        Assert.Equal(4, r.Replaced.Count);
+        Assert.True(r.MatesInError.Count == 0 && r.MatesRepointed?.Count == 10, $"{r.MatesRepointed?.Count} | {Told(r.MatesInError)} | {string.Join(" | ", r.Warnings ?? [])}");
+        Assert.Null(r.Warnings);
+        Assert.Equal(near, await ReadAsync(first));
+        Assert.Equal(far, await ReadAsync("Far"));
     }
 
     // ------------------------------------------------------------------ asm_pattern

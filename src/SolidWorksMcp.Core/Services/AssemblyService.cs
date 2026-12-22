@@ -389,6 +389,8 @@ public sealed class AsmReplaceResult : ToolResult
     public required string OldPath { get; init; }
     public required string NewPath { get; init; }
     public required IReadOnlyList<AsmComponentInfo> Components { get; init; }
+    /// <summary>S259: the mates SOLIDWORKS lost that were taken to the face at the same place of the new part, and hold.</summary>
+    public IReadOnlyList<string>? MatesRepointed { get; init; }
     /// <summary>Mates with an error or warning after the replacement.</summary>
     public required IReadOnlyList<AsmMateInfo> MatesInError { get; init; }
     /// <summary>The frame of those mates' points: assembly (S255).</summary>
@@ -2087,6 +2089,9 @@ public sealed partial class AssemblyService(SwSession session)
         var beforeRows = asm.Components(true).Select(x => (Name: x.Name2, Path: CompPath(x))).ToList();
         int oldCount = beforeRows.Count(x => SamePath(x.Path, oldPath));
         var matesBefore = Mates(d).Select(m => m.Name).ToList();
+        var held = q.ReattachMates
+            ? HeldMates(d, q.AllInstances ? [.. beforeRows.Where(x => SamePath(x.Path, oldPath)).Select(x => x.Name)] : [oldName]) : [];
+        var places = Placements(asm);
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
         bool ok;
@@ -2130,6 +2135,24 @@ public sealed partial class AssemblyService(SwSession session)
         {
             $"{expected} component(s) now reference {System.IO.Path.GetFileName(file.Full)}; {oldLeft} still reference {System.IO.Path.GetFileName(oldPath)}",
         };
+        string NowNamed(string n) => replaced.FirstOrDefault(r => Eq(r.From, n))?.To ?? n;
+        // S259: only the names left in the assembly; a replaced component stands under its new one.
+        var stood = PlacementMap([.. places.Select(p => (NowNamed(p.Name), p.Parent, p.Raw)).DistinctBy(p => p.Item1, StringComparer.OrdinalIgnoreCase)]);
+        var (repointed, notRepointed, swapped) = Repoint(ctx, d, asm, held, stood);
+        var stands = Placements(asm);
+        var shifted = AsmMath.Moved(stood, stands, PosTol).Where(n => stood[n].Raw.Length >= 13).ToList();
+        if (shifted.Count > 0)
+            ctx.Warn($"The replacement moved {shifted.Count} component(s): " +
+                     string.Join("; ", shifted.Take(5).Select(n => $"'{n}' stands with {AsmMath.StandsAt(stood[n].Raw, stands.First(x => Eq(x.Name, n)).Raw)}")) +
+                     $"{(shifted.Count > 5 ? $"; and {shifted.Count - 5} more" : "")}. asm_mate_list shows what holds them.");
+        if (repointed.Count > 0)
+            checks.Add($"{repointed.Count} mate(s) SOLIDWORKS lost taken to the face at the same place: no error, type, alignment and value kept, none moved a component" +
+                       (swapped.Count > 0 ? $" (the axis of the new face runs the other way, so the alignment was swapped: {string.Join(", ", swapped)})" : ""));
+        if (notRepointed.Count > 0)
+            ctx.Warn($"{notRepointed.Count} mate(s) were lost: {string.Join("; ", notRepointed.Take(10))}" +
+                     $"{(notRepointed.Count > 10 ? $"; and {notRepointed.Count - 10} more (matesInError)" : "")}. SOLIDWORKS re-attaches a mate by the old " +
+                     "part's own faces, so only a copy of the old part under a new name, changed there, keeps them all. " +
+                     "Make each again (asm_mate_add) and delete the old one (feature_delete).");
         var mates = Mates(d);
         var lost = matesBefore.Where(n => !mates.Any(m => Eq(m.Name, n))).ToList();
         if (lost.Count > 0) ctx.Warn($"The replacement removed {lost.Count} mate(s): {string.Join(", ", lost.Take(10))}.");
@@ -2146,6 +2169,7 @@ public sealed partial class AssemblyService(SwSession session)
             OldPath = oldPath,
             NewPath = file.Full,
             Components = fresh.Take(20).Select(x => Info(ctx, x.Comp, counts)).ToList(),
+            MatesRepointed = repointed.Count > 0 ? repointed : null,
             MatesInError = inError,
             Frame = inError.Count > 0 ? PointFrame.Assembly : null,
             Verified = checks,

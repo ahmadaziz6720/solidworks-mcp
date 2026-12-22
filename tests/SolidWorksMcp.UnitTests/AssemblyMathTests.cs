@@ -545,6 +545,27 @@ public class AssemblyMateIntentTests
     }
 
     [Fact]
+    public void The_face_at_the_same_place_is_the_same_surface_facing_the_same_way()
+    {
+        // S259: a bore r 3 along y at x = 20, the point on its wall at x = 23.
+        var at = new Vec3(0.023, 0.005, 0);
+        var bore = new FaceAt("cylinder", at, -Vec3.UnitX, new Vec3(0.02, 0, 0), Vec3.UnitY);
+        Assert.True(bore.SamePlace(bore with { Origin = new Vec3(0.02, 0.01, 0) }));
+        var drilled = bore with { Axis = -Vec3.UnitY };
+        Assert.True(bore.SamePlace(drilled) && bore.Turned(drilled) && !bore.Turned(bore));
+        Assert.False(bore.SamePlace(bore with { Out = Vec3.UnitX }));                      // a shaft
+        Assert.False(bore.SamePlace(bore with { Origin = new Vec3(0.019, 0, 0) }));        // r 4 through the same point
+        Assert.False(bore.SamePlace(bore with { Axis = Vec3.UnitZ }));
+        Assert.False(bore.SamePlace(bore with { Kind = "cone" }));
+
+        var flat = new FaceAt("plane", at, Vec3.UnitY, null, null);
+        Assert.True(flat.SamePlace(flat) && !flat.Turned(flat));
+        Assert.False(flat.SamePlace(flat with { Out = -Vec3.UnitY }));
+        Assert.False(flat.SamePlace(flat with { At = new Vec3(0.023, 0.006, 0) }));
+        Assert.False((flat with { Out = Vec3.Zero }).SamePlace(flat with { Out = Vec3.Zero })); // a normal that was not read
+    }
+
+    [Fact]
     public void Symmetric_mate_needs_mirror_images_in_the_plane()
     {
         var mirror = Plane(Vec3.Zero, Vec3.UnitX);

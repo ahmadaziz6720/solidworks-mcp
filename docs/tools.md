@@ -1572,7 +1572,7 @@ Pattern or mirror components as instances of the same files: linear along a dire
 
 ### `asm_replace` — Replace component (destructive)
 
-Replace a component with another saved part or assembly: this instance, or all instances of its file; mates are re-attached where possible. Verified: the instance(s) now reference the new file. Returns the new names and the mates in error afterwards.
+Replace a component with another saved part or assembly: this instance, or all of its file. A mate is re-attached, else taken to the face at the same place. Verified: the new file, those mates. Returns the new names, the mates in error.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

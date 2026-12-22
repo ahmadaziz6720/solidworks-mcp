@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S244 to S246, S250, S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S211 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S244 to S246, S250, S256, S258, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1526,8 +1526,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S233: committed (the fault not reproduced in about 26 arrangements over two sessions, its cause unknown; the stale warning now also names closing and reopening the parent, which cleared it on 2026-12-19; no false warning for a suppressed instance; the stash run-1127-S233 no longer needed, left; no tool description changed; default model, second subagent 167k tokens, 28 min, 41 calls; 6022abc)
 - [x] S210 (b) and (d): committed ((d) each overlapping pair has its box from the overlap body's extremes, the frame named once, a pair that only touches its center alone; (b) not reproduced, touching pairs across a subassembly's boundary are listed, a guard test kept; the item moved whole; no tool description changed; default model, 176k tokens, 15.5 min, 28 calls; f0d22c1)
 - [x] S254: committed (not the alignment: CreateMate makes no symmetric mate of a reference plane in any; made on faces, changed to the planes, solved from where the parts stood; closest tries the other alignment once and says so, a given one never swapped; two entities of one component taken; a component with no planar face still refused; the other live tests that add mates left to the group's run; asm_mate_add's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 31 min, 61 calls; f2f6f33)
-- [x] S243: committed (SOLIDWORKS' temporary axis, picked by a point on the wall and read back; in the part's own document where two axes lie on one line, given a window for that moment when it has none; asm_mate_add and model_measure only; a face not round refused, naming the wall and the reference axis by name; limit mates of an axis by AddMate5; made stricter: a distance mate of a line or axis and a plane is checked and keeps its side; not covered by a test: a part inside a subassembly, a cut made in the assembly; the other live tests that add mates left to the group's run; both descriptions changed, paid for in themselves, docs/tools.md updated; default model, 337k tokens, 33 min, 79 calls)
-- [ ] S259: probed
+- [x] S243: committed (SOLIDWORKS' temporary axis, picked by a point on the wall and read back; in the part's own document where two axes lie on one line, given a window for that moment when it has none; asm_mate_add and model_measure only; a face not round refused, naming the wall and the reference axis by name; limit mates of an axis by AddMate5; made stricter: a distance mate of a line or axis and a plane is checked and keeps its side; not covered by a test: a part inside a subassembly, a cut made in the assembly; the other live tests that add mates left to the group's run; both descriptions changed, paid for in themselves, docs/tools.md updated; default model, 337k tokens, 33 min, 79 calls; 1ac1e5d)
+- [x] S259: probed (a lost mate can be re-pointed, by ModifyDefinition or EditMate4; asm_replace takes each to the one face of the same kind at the same place, reads it back and names it in matesRepointed, the rest in a warning with the reason; seven mate types, on flat, round, conical and spherical faces; two traps held by tests: an axis the other way swaps the alignment, other configurations' values and suppression are set again; not tested: cone and sphere faces, limits by configuration, the suppressing of a mate that would move a component; asm_replace's description changed, paid for in itself, docs/tools.md updated; default model, 255k tokens, 41 min, 70 calls)
 - [ ] S244: committed
 - [ ] S186 (a) and (b): committed
 - [ ] S292: committed
@@ -4474,21 +4474,6 @@ Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", poi
 up to `20261218-122110`: no way to dim a scene light, so an assembly lit for a render gives a
 washed-out shot.
 
-### S259 - `asm_replace` with `reattachMates` left all 12 mates in error for a part with the same holes on the same origin - OPEN 2026-12-18
-
-Sorted out of the entry of 2026-12-16 ("a sheet-metal console", point 3), build
-`20261214-135811`. All 12 came back in error 51, a forced rebuild did not repair them; deleted
-and made again, 13 calls. A copy of the old part under a new name keeps every mate (60 of 60,
-and 9 and 90 of 90: findings 2026-12-16, "fixes to sheet-metal parts", point 6; 2026-12-18, "a
-frame's revision", point 11), so the likely cause is that the mates follow the faces' own ids,
-which a part modelled anew does not have; not probed.
-
-Proposed: a probe of re-pointing a mate to the face at the same place; else a warning before the
-replace that the mates of a part not copied from the old one will fail. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S261 - `model_info` gives a mass with no material set and does not say so - OPEN 2026-12-18
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-16 ("a
@@ -5964,4 +5949,53 @@ Decided 2026-12-22 by the run, not the owner: the temporary axis itself, not the
 face gives a wrong limit distance and refuses mates the axis takes.
 Decided 2026-12-22 by the run, not the owner: a part with no window is shown for the pick rather than the other
 component hidden, because hiding marks the assembly changed, even in a measure.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S259 - `asm_replace` with `reattachMates` left all 12 mates in error for a part with the same holes on the same origin - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entry of 2026-12-16 ("a sheet-metal console", point 3), build
+`20261214-135811`. All 12 came back in error 51, a forced rebuild did not repair them; deleted
+and made again, 13 calls. A copy of the old part under a new name keeps every mate (60 of 60,
+and 9 and 90 of 90: findings 2026-12-16, "fixes to sheet-metal parts", point 6; 2026-12-18, "a
+frame's revision", point 11), so the likely cause is that the mates follow the faces' own ids,
+which a part modelled anew does not have; not probed.
+
+Proposed: a probe of re-pointing a mate to the face at the same place; else a warning before the
+replace that the mates of a part not copied from the old one will fail. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-22, 2023 SP3, a plate on two concentric mates and a coincident one: the cause is the one supposed. All
+three in error 51, the lost side reads as nothing, its component kept. Given the new part's face at the same place, both
+`ModifyDefinition` and `EditMate4` clear the error, with the mate's type and the component's place kept, after a
+forced rebuild too. A part modelled anew can share some ids with the old one; SOLIDWORKS then keeps those mates itself.
+Fix: `asm_replace` reads what each mate holds before the replacement, and takes each mate left in error to the one face of
+the new part that is of the same kind, through the same point, facing the same way and about the same axis (how far
+the face reaches is not compared). Coincident, concentric, parallel, perpendicular, tangent, distance and angle mates,
+limits included, on flat, round, conical and spherical faces. Each is read back: no error, type, alignment and value,
+no component moved; one that would move a component is suppressed. `matesRepointed` names them. The others are named in a
+warning with the reason (no such face, two of them, an edge, another mate type, suppressed), which says that only a copy
+of the old part keeps every mate. A component the replacement moved is warned of too.
+Two traps met on the way, both held by the tests: a hole cut from the other side has its axis the other way, and the
+mate's own alignment then turned the plate 180° (the alignment is swapped with it, and the result says so; a tangent mate's
+is not); and `ModifyDefinition` gave the other configurations the active one's value and suppression, seen only once
+they were activated (both are set again by name). `docs/solidworks-api-notes.md` says both. The description of
+`asm_replace` says "else taken to the face at the same place", paid for in the same text.
+Test before: `AssemblyLiveTests.Replace_by_a_part_modelled_anew_takes_its_mates_to_the_faces_at_the_same_place` (new):
+"Concentric1: 51 mate not satisfied; Concentric2: 51 mate not satisfied; Coincident1: 51 mate not satisfied".
+Tests after: it (modelled anew, drilled from the other side, and one hole of another size, whose mate alone is left and
+named), `Replace_of_all_instances_keeps_each_kind_of_mate_its_value_and_limits` (new: four instances, ten mates, two
+configurations) and the older replace test, 3/3; unit tests 567/567 (one new: the face at the same place); `check_repo`
+ok; `--check-catalog` ok (165 tools, 247.6 KB); the catalog test 1/1.
+Not covered by a test: conical and spherical faces, limits that differ by configuration, and the suppressing of a mate
+that would move a component (no case made it happen). Not taken over: mates on edges and vertices, mates of other types,
+and mates suppressed in the active configuration.
+Known gap: the warning names ten lost mates and sends to `matesInError` for the rest, where one that was suppressed
+(it would have moved a component) may not stand; read from the code, not met.
+Made stricter: a component the replacement moved is now warned of.
+Decided 2026-12-22 by the run, not the owner: a mate that would move a component is suppressed and named, because what
+it lost cannot be given back to it, and left active it would hold the component in the wrong place.
+Decided 2026-12-22 by the run, not the owner: a mate SOLIDWORKS kept without an error is left alone, also when its face
+stands elsewhere in the new part, because a changed copy relies on that.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

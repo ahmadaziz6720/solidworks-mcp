@@ -440,6 +440,30 @@ internal readonly record struct AsmGeo(char Kind, Vec3 P, Vec3 D, double R, stri
 }
 
 /// <summary>
+/// S259: a face (plane, cylinder, cone, sphere) at a point of it, in its part's coordinates: <see cref="Out"/> points out of the
+/// material there; <see cref="Origin"/> and <see cref="Axis"/> are a round face's (a sphere has its centre only).
+/// </summary>
+internal sealed record FaceAt(string Kind, Vec3 At, Vec3 Out, Vec3? Origin, Vec3? Axis)
+{
+    /// <summary>
+    /// The same surface, material on the same side: through one point, one normal and one axis there is one plane, cylinder,
+    /// cone or sphere (a radius, a hole for a shaft or a cone the other way round changes the normal or the axis). How far
+    /// the face reaches is not compared.
+    /// </summary>
+    public bool SamePlace(FaceAt o)
+    {
+        const double tol = AsmMateIntent.PosTol, ang = 1e-6;
+        if (Kind != o.Kind || At.DistanceTo(o.At) > tol || Out.Length < 0.5 || Out.DistanceTo(o.Out) > ang) return false;
+        if (Origin is not Vec3 a || o.Origin is not Vec3 b) return Kind == "plane";
+        if (Axis is not Vec3 u || o.Axis is not Vec3 v) return Kind == "sphere" && a.DistanceTo(b) <= tol;
+        return u.Cross(v).Length <= ang && AsmMath.PointToLine(a, u, b) <= tol;
+    }
+
+    /// <summary>The two axes run opposite ways, as for a hole cut from the other side.</summary>
+    public bool Turned(FaceAt o) => Axis is Vec3 u && o.Axis is Vec3 v && u.Dot(v) < 0;
+}
+
+/// <summary>
 /// S255: the mates by component. <see cref="Direct"/>: those that reference it. <see cref="ToChildren"/>: those that
 /// reference a component inside it ("sub-1/part-1" is inside "sub-1", not inside "sub-10") and not the component itself.
 /// </summary>

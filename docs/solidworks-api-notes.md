@@ -681,7 +681,16 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   `TreatCoincidenceAsInterference = false` and `TreatSubAssembliesAsComponents = true`; then `GetInterferenceCount()`,
   `GetInterferences()` (`.Volume` in m³, `.Components`), and `Done()`.
 - **Replace.** `ReplaceComponents2(path, config, allInstances, useConfigChoice, reattachMates)`. Plane mates survived a
-  replacement.
+  replacement. A face mate follows the old part's face ids (VERIFIED, 2023 SP3): a copy keeps them, a part modelled anew
+  loses them (error 51, the entity's `Reference` null, its component kept; some ids can coincide and survive).
+  - It is re-pointed by `GetDefinition`, `EntitiesToMate` (dispatch wrappers, the null one replaced) and `ModifyDefinition`;
+    `EditMate4` with the mate and both faces selected works too. What it held must be read before the replacement.
+  - The alignment follows a round face's axis (`CylinderParams`), which can run the other way on a hole cut from the other
+    side: concentric and parallel then need the other alignment, or the part turns 180°; tangent keeps its own (the side).
+    An `IMate2` read before the rebuild still gives the old alignment.
+  - `ModifyDefinition` gives every other configuration the active one's value and suppression, seen only once it is
+    activated: until then `GetSystemValue3` and `IsSuppressed2` read the old ones. Setting both again by name
+    (`SetSystemValue3`, `SetSuppression2`, option 3) keeps them. A configuration with no value of its own reads 0.
 - **Components.** `GetComponents(topLevelOnly)`, `Name2`, `GetPathName()`, `GetSuppression2()` (2 resolved,
   0 suppressed), `Visible` (1 = visible), `IsFixed()`, `Transform2.ArrayData`. **`GetComponentByName("part-1")` can
   return a nested `"sub-1/part-1"`** that comes before the top-level `part-1`: match `Name2` over `GetComponents(false)`

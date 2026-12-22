@@ -146,9 +146,9 @@ public sealed class AssemblyTools(SwSession session)
         Output.Json(_svc.InterferenceAsync(doc, components, includeCoincident, cancellationToken), progress, "asm_interference");
 
     [McpServerTool(Name = "asm_replace", Title = "Replace component", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Replace a component with another saved part or assembly: this instance, or all instances of its file; mates are " +
-                 "re-attached where possible. Verified: the instance(s) now reference the new file. Returns the new names and the " +
-                 "mates in error afterwards.")]
+    [Description("Replace a component with another saved part or assembly: this instance, or all of its file. A mate is " +
+                 "re-attached, else taken to the face at the same place. Verified: the new file, those mates. Returns the new names, " +
+                 "the mates in error.")]
     public Task<string> AsmReplace(
         IProgress<ProgressNotificationValue> progress,
         [Description(CompDesc)] string component,
