@@ -127,7 +127,10 @@ public sealed class EquationSetResult : ToolResult
     public double? VolumeDeltaMm3 { get; init; }
     /// <summary>For a part: volume, body count and box after the rebuild.</summary>
     public ModelState? Model { get; init; }
-    /// <summary>Features that fail to rebuild after the call and did not before (null = none).</summary>
+    /// <summary>
+    /// Features with a rebuild error or warning that the call brought, or all of them when the rebuild reported problems
+    /// (S179 b); null = none.
+    /// </summary>
     public IReadOnlyList<FeatureError>? FeatureErrors { get; init; }
 }
 
@@ -162,7 +165,10 @@ public sealed class EquationBatchResult : ToolResult, IShortRows
     public IReadOnlyList<string>? Configurations { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
     public ModelState? Model { get; init; }
-    /// <summary>Features that fail to rebuild after the call and did not before (null = none).</summary>
+    /// <summary>
+    /// Features with a rebuild error or warning that the call brought, or all of them when the rebuild reported problems
+    /// (S179 b); null = none.
+    /// </summary>
     public IReadOnlyList<FeatureError>? FeatureErrors { get; init; }
 
     /// <summary>
@@ -939,7 +945,8 @@ public sealed partial class PropertiesService(SwSession session)
                      ". The volume and bodies are the model without them; fix the values or undo.");
         foreach (var e in newErrors.Where(e => e.Warning == true))
             ctx.Warn($"'{e.Feature}' now has rebuild warning {e.Code} ({e.Error}).");
-        if (!rebuilt && newErrors.Count == 0) ctx.Warn("The rebuild reported problems; feature_list shows features with errors.");
+        // S179 (b): a rebuild with problems lists them all, a feature broken before the call included.
+        var problems = !rebuilt ? FeatureManagementService.ProblemsOfRebuild(ctx, d) : newErrors.Count > 0 ? newErrors : null;
         var snapAfter = part ? Snapshot.Take(d) : null;
         ctx.NoUndoStep(); // S79 (b): an equation is no SOLIDWORKS undo step
         return new EquationRun(ctx.Title(d),
@@ -948,7 +955,7 @@ public sealed partial class PropertiesService(SwSession session)
                 Equation = found[i].Row!, Created = prevs[i] is null, Previous = prevs[i], Dimension = found[i].Dimension,
                 Frame = p.IsDim ? RefFrameOf(ctx, d, p.Key) : null, Checks = found[i].Checks,
             }).ToList(),
-            part ? Units.Mm3(snapAfter!.Volume - snapBefore!.Volume) : null, snapAfter?.ToState(), newErrors.Count > 0 ? newErrors : null,
+            part ? Units.Mm3(snapAfter!.Volume - snapBefore!.Volume) : null, snapAfter?.ToState(), problems,
             thisOnly || configNames.Length == 0 ? [active] : configNames);
 
         void CheckOption()

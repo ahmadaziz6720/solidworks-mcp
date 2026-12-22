@@ -56,6 +56,7 @@ public sealed class ReviewService(SwSession session)
             // Features: rebuild errors and warnings; suppressed; sketches and their definition.
             // WalkAll meets an absorbed sketch twice (in the tree and under its feature): each name is looked at once.
             int features = 0, sketches = 0;
+            var componentFaults = new List<FeatureError>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var f in Tree.WalkAll(d))
             {
@@ -78,6 +79,8 @@ public sealed class ReviewService(SwSession session)
                 {
                     string error = FeatureVerifier.ErrorName(code, type);
                     if (mate) Add(warn ? "warning" : "error", "mate_error", name, $"mate {(warn ? "warning" : "error")} {error}");
+                    else if (assembly && type == "Reference")
+                        componentFaults.Add(new FeatureError { Feature = name, Type = type, Code = code, Error = error, Warning = warn ? true : null });
                     else Add(warn ? "warning" : "error", warn ? "rebuild_warning" : "rebuild_error", name, $"{type}: {error}");
                 }
                 if (Safe(() => f.IsSuppressed(), false) && !mate) Add("info", "suppressed", name, $"{type} is suppressed");
@@ -93,6 +96,10 @@ public sealed class ReviewService(SwSession session)
                         Add("info", "sketch_under_defined", name, "the sketch is under defined (it can move or change size)");
                 }
             }
+            // S179 (d): a component's fault is named by its path, with the features at fault in its document.
+            foreach (var e in FeatureManagementService.Located(d, componentFaults))
+                Add(e.Warning == true ? "warning" : "error", e.Warning == true ? "rebuild_warning" : "rebuild_error",
+                    e.Component ?? e.Feature, e.Type == "Reference" ? $"{e.Type}: {e.Error}" : $"'{e.Feature}' ({e.Type}): {e.Error}");
             checkedList.Add($"{features} feature(s), {sketches} sketch(es)");
 
             if (AssemblyService.Pending(d))

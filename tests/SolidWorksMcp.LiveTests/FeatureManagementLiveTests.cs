@@ -689,11 +689,13 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
         var r = await M.RebuildAsync(b.Doc);
         Assert.True(r.Rebuilt);
         Assert.Empty(r.Errors);
+        Assert.Null(r.FeatureWarnings);
         Assert.Null(r.Forced);
         Assert.Equal(120000, r.Model!.VolumeMm3, 1e-3);
         var forced = await M.RebuildAsync(b.Doc, force: true);
         Assert.True(forced.Forced);
         Assert.Empty(forced.Errors);
+        Assert.Null(forced.FeatureWarnings);
         Assert.Equal(120000, forced.Model!.VolumeMm3, 1e-3);
     }
 

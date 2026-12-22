@@ -128,8 +128,8 @@ public sealed class DocumentStateTools(SwSession session)
     private readonly FeatureManagementService _svc = new(session);
 
     [McpServerTool(Name = "doc_rebuild", Title = "Rebuild document", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Rebuilds the document (force=true regenerates every feature) and returns the features with rebuild errors or " +
-                 "warnings (What's Wrong), the duration and the model state.")]
+    [Description("Rebuilds the document (force=true: every feature). Returns What's Wrong as errors and featureWarnings (a " +
+                 "component's by its path), the duration and model state.")]
     public Task<string> DocRebuild(
         IProgress<ProgressNotificationValue> progress,
         [Description("Rebuild every feature, not only the changed ones.")] bool force = false,

@@ -218,6 +218,37 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => Td.DeriveAsync(new PartDeriveRequest { Doc = host, Kind = "insert" }))).Code);
     }
 
+    [Fact]
+    public async Task A_warning_inside_a_subassembly_is_listed_apart_from_errors_by_its_component_path()
+    {
+        // S179 (d): a warning of an in-context part was listed under errors, named by the subassembly alone.
+        var box = await BoxAsync("td_s179_box");
+        string sub = await AssemblyAsync("td_s179_sub", box.Path);
+        var cover = await Td.PartNewAsync(new AsmPartNewRequest { Doc = sub, Name = $"td_s179_cover_{_tag}", Face = new EntityRef { Type = "face", At = [10, 10, 5] }, DepthMm = 3 });
+        await Docs.SaveAsync(sub, "inPlace", null, false);
+        string top = await AssemblyAsync("td_s179_top", Path.Combine(_dir, $"td_s179_sub_{_tag}.sldasm"));
+        string nsub = (await Asm.ComponentListAsync(top, false, 100, 0)).Components.Single().Name;
+        // The hole the cover's outline copies goes: its sketch loses that edge.
+        var fm = new FeatureManagementService(S);
+        await fm.DeleteAsync(box.Doc, ["Cut-Extrude1"], false, false);
+
+        var r = await fm.RebuildAsync(top, force: true);
+        string Seen(IEnumerable<FeatureError> l) => string.Join(" | ", l.Select(e => $"{e.Feature} {e.Error} warning={e.Warning}"));
+        Assert.True(r.Errors.Count == 0, $"errors: {Seen(r.Errors)}");
+        string path = $"{nsub}/{cover.Component}";
+        var told = Assert.Single(r.FeatureWarnings!, e => e.Component == path && e.Type == "Reference");
+        Assert.Contains("swSketchErrorExtRefFail", told.Error);
+        Assert.Contains(r.FeatureWarnings!, e => e.Component == path && e.Feature == "Sketch1");
+        Assert.DoesNotContain(r.FeatureWarnings!, e => e.Feature == nsub);
+
+        var v = await new ReviewService(S).ReviewAsync(top);
+        var issues = v.Issues.Where(i => i.Kind == "rebuild_warning").ToList();
+        Assert.Contains(issues, i => i.Where == path && i.Message.Contains("swSketchErrorExtRefFail"));
+        Assert.Contains(issues, i => i.Where == path && i.Message.StartsWith("'Sketch1'", StringComparison.Ordinal));
+        Assert.DoesNotContain(issues, i => i.Where == nsub);
+        Assert.Equal(0, v.ErrorCount);
+    }
+
     /// <summary>S180: a 40 × 20 × 10 block (8 000 mm³), a mirror part of it, and a mirror part of that one: each derived from the one before.</summary>
     private async Task<(string Doc, string Path)[]> DerivedChainAsync(string name)
     {
@@ -263,7 +294,7 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
                 var r = await fm.RebuildAsync(asm, force);
                 var waits = await NeedsRebuildAsync(asm);
                 string volumes = await VolumesAsync(chain), want = string.Join(", ", Enumerable.Repeat($"{depth * 800}", 3));
-                right &= r.Rebuilt && r.Errors.Count == 0 && waits.Count == 0 && volumes == want;
+                right &= r.Rebuilt && r.Errors.Count == 0 && r.FeatureWarnings is null && waits.Count == 0 && volumes == want;
                 seen.Add($"base rebuilt {rebuiltBase}, doc_rebuild force {force}: rebuilt {r.Rebuilt}, {r.Errors.Count} error(s), " +
                          $"needs_rebuild [{string.Join(" | ", waits)}], volumes {volumes} (want {want})");
             }

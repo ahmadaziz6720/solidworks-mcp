@@ -440,6 +440,26 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_change_that_leaves_a_feature_broken_still_lists_it()
+    {
+        // S179 (b): a value changed while a feature was already broken listed nothing: "feature_list shows features with errors".
+        var (doc, _) = await BlockAsync("equations_still_broken");
+        var shell = await new PartFeatureService(S).ShellAsync(new ShellRequest { Doc = doc, RemoveFaces = [new EntityRef { At = [0, 20, 0] }], ThicknessMm = 2 });
+        string wall = shell.Dimensions!.First(x => x.Unit == "mm" && Math.Abs(x.Value - 2) < 1e-9).Name;
+        await P.EquationSetAsync(doc, wall, "25mm");
+
+        var still = await P.EquationSetAsync(doc, wall, "30mm"); // back towards the value, not far enough
+        Assert.DoesNotContain(still.Warnings ?? [], w => w.Contains("feature_list shows"));
+        Assert.Equal(shell.Feature.Name, Assert.Single(still.FeatureErrors!).Feature);
+
+        var set = await new FeatureManagementService(S).DimensionSetAsync(doc, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = 21 }]);
+        Assert.Equal(shell.Feature.Name, Assert.Single(set.FeatureErrors!).Feature);
+
+        var back = await P.EquationSetAsync(doc, wall, "2mm");
+        Assert.Null(back.FeatureErrors);
+    }
+
+    [Fact]
     public async Task An_equation_on_a_plane_s_offset_gives_where_the_plane_went()
     {
         // S58 (c): the result gave the volume change, not where the plane went.

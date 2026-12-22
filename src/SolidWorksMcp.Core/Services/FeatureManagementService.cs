@@ -197,11 +197,18 @@ public sealed class DimensionSetResult : ToolResult
     public string? Constrained { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
     public ModelState? Model { get; init; }
+    /// <summary>S179 (b): every feature with a rebuild error or warning, when the rebuild reported problems.</summary>
+    public IReadOnlyList<FeatureError>? FeatureErrors { get; init; }
 }
 
 /// <summary>A feature with a rebuild error or warning.</summary>
 public sealed class FeatureError
 {
+    /// <summary>
+    /// S179 (d), in an assembly: the path of the component whose document holds <see cref="Feature"/> ("Sub-1/Part-2"), or of
+    /// the component itself when the fault is read on the component; null for the assembly's own features.
+    /// </summary>
+    public string? Component { get; init; }
     public required string Feature { get; init; }
     public required string Type { get; init; }
     public int Code { get; init; }
@@ -216,6 +223,8 @@ public sealed class RebuildResult : ToolResult
     /// <summary>What EditRebuild3 / ForceRebuild3 returned, of both passes when an assembly took a second (S180).</summary>
     public bool Rebuilt { get; init; }
     public required IReadOnlyList<FeatureError> Errors { get; init; }
+    /// <summary>S179 (d): the features with a rebuild warning, apart from <see cref="Errors"/>.</summary>
+    public IReadOnlyList<FeatureError>? FeatureWarnings { get; init; }
     public double DurationS { get; init; }
     public ModelState? Model { get; init; }
     /// <summary>
@@ -1127,7 +1136,7 @@ public sealed partial class FeatureManagementService(SwSession session)
                 }
                 applied.Add(p);
             }
-            d.EditRebuild3(); // one rebuild for the whole batch
+            bool rebuilt = d.EditRebuild3(); // one rebuild for the whole batch
 
             var mismatch = plan.Where(p => !FeatureManagementLogic.SameApi(p.Type, ReadBack(d, p), p.Api)).ToList();
             var newErrors = NewErrors(errorsBefore, ErrorMap(d));
@@ -1166,6 +1175,7 @@ public sealed partial class FeatureManagementService(SwSession session)
                 VolumeDeltaMm3 = part ? Units.Mm3(after.Volume - before.Volume)
                     : asmBefore is double v0 && asmAfter is double v1 ? Units.Mm3(v1 - v0) : null,
                 Model = part ? after.ToState() : null,
+                FeatureErrors = rebuilt ? null : ProblemsOfRebuild(ctx, d),
             };
         }, RunOptions.Write(doc) with { Timeout = LongTimeout }, ct).ConfigureAwait(false);
     }
@@ -1464,12 +1474,15 @@ public sealed partial class FeatureManagementService(SwSession session)
             var (changes, changesMore) = before is null || after is null ? (null, null) : AssemblyService.TellChanges(ctx, before, after, "rebuild", []);
             ctx.NoUndoStep(change: false);
             var (mine, theirs) = NewlyUnsaved(ctx, d, dirtyBefore);
+            var faults = CollectErrors(d);
+            var warnings = faults.Where(e => e.Warning == true).ToList();
             return new RebuildResult
             {
                 Doc = ctx.Title(d),
                 Forced = force ? true : null,
                 Rebuilt = ok,
-                Errors = CollectErrors(d),
+                Errors = faults.Where(e => e.Warning != true).ToList(),
+                FeatureWarnings = warnings.Count > 0 ? warnings : null,
                 DurationS = Math.Round(sw.Elapsed.TotalSeconds, 2),
                 Model = IsPart(d) ? Snapshot.Take(d).ToState() : null,
                 Changes = changes,
@@ -1510,8 +1523,60 @@ public sealed partial class FeatureManagementService(SwSession session)
         return (mine, theirs);
     }
 
+    /// <summary>
+    /// The faults of the document (<see cref="OwnErrors"/>); in an assembly, a component's fault is followed into its own
+    /// document, so it is named by the component's path and the feature there (S179 d).
+    /// </summary>
+    internal static List<FeatureError> CollectErrors(IModelDoc2 d) => Located(d, OwnErrors(d));
+
+    /// <summary><paramref name="list"/>, faults of <paramref name="d"/>, with those of its components looked into.</summary>
+    internal static List<FeatureError> Located(IModelDoc2 d, List<FeatureError> list) =>
+        Located(d, list, "", new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Each component entry of <paramref name="list"/> gets its path, and the faults of the component's document after it.
+    /// The entry itself is dropped only when one of those reads the same code, no less severe: nothing told before is lost.
+    /// A document is looked into once a configuration, so a part placed many times lists its features once.
+    /// </summary>
+    private static List<FeatureError> Located(IModelDoc2 d, List<FeatureError> list, string prefix, HashSet<string> seen)
+    {
+        var comps = new Dictionary<string, IComponent2>(StringComparer.OrdinalIgnoreCase);
+        if (d.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY && list.Any(e => e.Type == "Reference"))
+            try { foreach (var c in ((IAssemblyDoc)d).Components(true)) comps.TryAdd(c.Name2, c); }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* the entries keep their names */ }
+        var result = new List<FeatureError>();
+        foreach (var e in list)
+        {
+            if (e.Type != "Reference" || !comps.TryGetValue(e.Feature, out var c))
+            {
+                result.Add(prefix.Length == 0 ? e : At(e, prefix.TrimEnd('/')));
+                continue;
+            }
+            string path = prefix + e.Feature;
+            var inner = new List<FeatureError>();
+            try
+            {
+                // The document reads the faults of its active configuration: another one's are not this component's.
+                if (c.GetModelDoc2() is IModelDoc2 m && SameConfiguration(m, c.ReferencedConfiguration) &&
+                    seen.Add($"{m.GetPathName()}|{m.GetTitle()}|{c.ReferencedConfiguration}"))
+                    inner = Located(m, OwnErrors(m), path + "/", seen);
+            }
+            catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* not readable: the entry below stays */ }
+            if (!inner.Any(i => i.Code == e.Code && (i.Warning != true || e.Warning == true))) result.Add(At(e, path));
+            result.AddRange(inner);
+        }
+        return result;
+
+        static FeatureError At(FeatureError e, string component) => new()
+        {
+            Component = e.Component ?? component, Feature = e.Feature, Type = e.Type, Code = e.Code, Error = e.Error, Warning = e.Warning,
+        };
+        static bool SameConfiguration(IModelDoc2 m, string? referenced) => string.IsNullOrEmpty(referenced) ||
+            string.Equals(m.ConfigurationManager.ActiveConfiguration.Name, referenced, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>The What's Wrong list, completed with any feature whose own error code is set.</summary>
-    private static List<FeatureError> CollectErrors(IModelDoc2 d)
+    private static List<FeatureError> OwnErrors(IModelDoc2 d)
     {
         var list = new List<FeatureError>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -1756,6 +1821,18 @@ public sealed partial class FeatureManagementService(SwSession session)
         var near = stem.Length == 0 ? [] : names.Where(n => n.Contains(stem, StringComparison.OrdinalIgnoreCase)).Take(6).ToList();
         if (near.Count > 0) return $"Similar names: {string.Join(", ", near)}.";
         return names.Count == 0 ? "The model has no features yet." : $"feature_list shows the names (the newest: {string.Join(", ", names.TakeLast(4))}).";
+    }
+
+    /// <summary>
+    /// S179 (b): after a rebuild that reported problems, every feature with an error or warning, those from before the call
+    /// included; null, with a warning, when none reads one.
+    /// </summary>
+    internal static List<FeatureError>? ProblemsOfRebuild(SwContext ctx, IModelDoc2 d)
+    {
+        var list = CollectErrors(d);
+        if (list.Count > 0) return list;
+        ctx.Warn("The rebuild reported problems, but no feature reads an error or warning; model_review looks further.");
+        return null;
     }
 
     /// <summary>Origin, standard planes and system folders are never deleted, suppressed or used as a rollback position.</summary>
