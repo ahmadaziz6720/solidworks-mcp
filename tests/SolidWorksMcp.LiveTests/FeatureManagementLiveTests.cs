@@ -555,8 +555,7 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
     [Fact]
     public async Task Feature_delete_in_two_passes_is_one_undo_step()
     {
-        // S215: the cut's sketch goes in a second pass; doc_undo of one step brings back both features and both sketches. No
-        // equations here: an undo of a delete of dimensions that equations drive crashes SOLIDWORKS 2023.
+        // S215: the cut's sketch goes in a second pass; doc_undo of one step brings back both features and both sketches.
         var b = await BlockAsync("fm_delete_two_passes_undo");
         var sk = new SketchService(S);
         string inner = (await sk.StartAsync(b.Doc, new EntityRef { Name = "top" }, false)).Sketch;
@@ -568,6 +567,55 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
         var u = await M.UndoAsync(b.Doc);
         Assert.Equal(new[] { b.Extrude, b.Sketch, cut, inner }.Order(), u.Restored!.Order());
         Assert.Equal(118400, u.Model!.VolumeMm3, V);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Undo_of_a_feature_delete_of_dimensions_that_equations_drive_brings_all_back(bool deleteEquations)
+    {
+        // S304: the write's start looks up the dimension of each equation, and those COM objects were released after the delete:
+        // SOLIDWORKS freed the deleted dimensions its undo then brought back. Without the release before the delete doc_undo
+        // ends SOLIDWORKS here.
+        string doc = await NewPartAsync("fm_undo_delete_driven");
+        var fs = new FeatureService(S);
+        string outer = await DrivenRectangleAsync(doc, new EntityRef { Name = "top" }, 100, 60);
+        string boss = (await fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 })).Feature.Name;
+        string inner = await DrivenRectangleAsync(doc, new EntityRef { Name = "top" }, 10, 8);
+        string cut = (await fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all", Direction = "+y" })).Feature.Name;
+        var dims = (await M.DimensionListAsync(doc)).Dimensions.Select(x => (x.Name, x.Value)).Order().ToList();
+
+        await M.DeleteAsync(doc, [boss, cut], deleteAbsorbed: true, deleteEquations: deleteEquations);
+        var u = await M.UndoAsync(doc);
+        Assert.Equal(new[] { boss, outer, cut, inner }.Order(), u.Restored!.Order());
+        Assert.Equal(118400, u.Model!.VolumeMm3, V);
+        Assert.Equal(dims, (await M.DimensionListAsync(doc)).Dimensions.Select(x => (x.Name, x.Value)).Order());
+        // The equations are back and drive them.
+        var p = new PropertiesService(S);
+        Assert.Equal(4, (await p.EquationListAsync(doc)).Equations.Count);
+        await p.EquationSetAsync(doc, $"D1@{outer}", "90mm");
+        Assert.Equal(90 * 60 * 20 - 1600, await VolumeAsync(doc), V);
+    }
+
+    [Fact]
+    public async Task Undo_of_a_feature_delete_after_feature_info_read_its_dimensions_brings_them_back()
+    {
+        // S304: no equation here. A short read leaves the dimensions' COM objects to the next call, which released them after
+        // its delete: doc_undo, or the first read of a dimension after it, failed with RPC_E_SERVERFAULT.
+        var b = await BlockAsync("fm_undo_delete_read");
+        var sk = new SketchService(S);
+        string inner = (await sk.StartAsync(b.Doc, new EntityRef { At = [0, 20, 0] }, false)).Sketch;
+        var sides = (await sk.AddAsync(b.Doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 10, HeightMm = 8 }])).Entities[0].Sides!;
+        await new SketchEditService(S).DimensionAddAsync(b.Doc, [new EntityRef { Name = sides["bottom"] }], "linear", valueMm: 10);
+        await new SketchEditService(S).DimensionAddAsync(b.Doc, [new EntityRef { Name = sides["left"] }], "vertical", valueMm: 8);
+        string cut = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = b.Doc, Cut = true, End = "through_all" })).Feature.Name;
+        foreach (string s in new[] { b.Extrude, b.Sketch, cut, inner }) await M.InfoAsync(b.Doc, s);
+
+        await M.DeleteAsync(b.Doc, [b.Extrude, cut], deleteAbsorbed: true);
+        var u = await M.UndoAsync(b.Doc);
+        Assert.Equal(new[] { b.Extrude, b.Sketch, cut, inner }.Order(), u.Restored!.Order());
+        Assert.Equal(118400, u.Model!.VolumeMm3, V);
+        Assert.Equal([20, 10, 8], (await M.DimensionListAsync(b.Doc)).Dimensions.Select(x => x.Value).OrderDescending());
     }
 
     [Fact]

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301, S304.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185 to S188, S192, S211 to S214, S216 to S218, S221, S224 to S227, S230, S232, S234, S235, S241, S242, S245, S246, S250, S256, S258, S261, S264, S295, S296, S298 to S301.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1577,8 +1577,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S180: probed (reproduced: the flag is NeedsRebuild2 and true, set by a part derived from another, which one forced rebuild leaves waiting, a chain's last part with its old volume; doc_rebuild of an assembly still waiting makes one plain pass more, and it and model_review name what waits, a base outside the assembly apart; asm_interference no longer rebuilds for a flexible subassembly's own flag; that the sessions' assemblies held derived parts is inferred; no tool description changed; default model, 247k tokens, 34.5 min, 56 calls; 792f435)
 - [x] S179 (b) and (d): committed (S302: equation_set and dimension_set list every fault in featureErrors when the rebuild reports problems; doc_rebuild lists warnings in featureWarnings, apart from errors; it and model_review name a component's fault by its path and the feature in its document; gaps: a part placed many times lists its features once, a component in a configuration not shown is not looked into, the mate case of 2026-12-10 without a test; doc_rebuild's description changed, shorter; Sonnet, 181k tokens, 21.5 min, 51 calls; e00656f)
 - [x] S179 (a), (c) and (f): committed (S303: model_review warns of a converted or offset loop that gained segments and of a profile an extrude or revolve needs closed that no longer is; a failed sketch or extrude says whether its contour closes or crosses itself, as error 51 is given for both; a folded part's flat pattern reads not checked, nothing is flattened for it; 51 sketches reviewed in 965 ms, was 920; gaps in the item: one gained segment alone, a regular loop that still closes, sweep and loft profiles, an assembly's sheet-metal parts; model_review's description changed, docs/tools.md regenerated, S302's with it; S179 stays Open for (e); default model, 116k tokens, 40 min, 72 calls; 1e5c726)
-- [x] S215: committed (absorbed sketches and children the first pass leaves go in a second one with their equations, both one undo step; a call that leaves a feature asked for is undone and says so; names read from the tree, so no '?' on a sheet-metal part; keptEquations lists what stays; gaps: the fillet with error 51 not reproduced, keptEquations and an undo that fails without a test; S304 filed: a later doc_undo after a delete of driven dimensions crashes SOLIDWORKS, HEAD too; no tool description changed; default model, 294k tokens, 31.5 min, 64 calls)
-- [ ] S304: probed
+- [x] S215: committed (absorbed sketches and children the first pass leaves go in a second one with their equations, both one undo step; a call that leaves a feature asked for is undone and says so; names read from the tree, so no '?' on a sheet-metal part; keptEquations lists what stays; gaps: the fillet with error 51 not reproduced, keptEquations and an undo that fails without a test; S304 filed: a later doc_undo after a delete of driven dimensions crashes SOLIDWORKS, HEAD too; no tool description changed; default model, 294k tokens, 31.5 min, 64 calls; 3df7f0b)
+- [x] S304: probed (the server's own fault: dimension objects it had looked up before a delete, an equation's or feature_info's, released after it, made the undo bring back freed memory, the user's Ctrl+Z too; feature_delete releases them right before it deletes; no refusal, no warning; S215's put-back covered by the same; gap: the server's other deletes, the rollback of a failed feature among them, do not release first; no tool description changed; default model, 250k tokens, 20.5 min, 49 calls)
 - [ ] S187 (a) and (b): committed
 - [ ] S187 (f): committed
 - [ ] S187 (c) to (e): committed
@@ -4542,19 +4542,6 @@ server may not change, and an owned one gets `doc_rebuild` alone.
 Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
 now: the clause in both).
 
-### S304 - `doc_undo` after a `feature_delete` of dimensions that equations drive crashes SOLIDWORKS - OPEN 2026-12-22
-
-Met in S215's probes, 2023 SP3, 7 of 7: a boss and a cut, the dimensions of their sketches driven by equations, deleted with
-`deleteAbsorbed`, `deleteEquations` or not; the `doc_undo` after it ended SOLIDWORKS ("Lost the connection to
-SOLIDWORKS", 6 times, inside `EditUndo2` where the stack was kept) or gave RPC_E_SERVERFAULT on the first dimension read after it (once). The code before S215's fix does the
-same (2 of 2), recorded as one step or not. Without equations the undo is right. The same delete and `EditUndo2` within one call,
-a rebuild right after it, held 7 of 7 with the dimensions read after it, the equations back too, so what happens between the calls bears on it. Not known: whether
-the user's own Ctrl+Z crashes too. Unsaved work in every open document is lost with it.
-Proposed: a live probe of what differs (the time between the calls, the reads `doc_undo` makes before it, a rebuild at once after
-it); until then `doc_undo` refuses the step of a delete that took driven dimensions, with the reason. Local.
-Decided 2026-12-22 by the run, not the owner: taken into group 9, right after S215, default model, a probe then a fix, because a
-crash loses the unsaved work of every open document, and `FeatureManagementService.cs` is that group's file.
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5509,4 +5496,47 @@ Decided 2026-12-22 by the run, not the owner: `keptEquations` only with `deleteE
 warning already list what stays.
 Decided 2026-12-22 by the run, not the owner: the undo is used with equations in the part too, because within the call it
 held each time (7 of 7 with the dimensions read after it, in 4 an equation set too); the crash of S304 came only in a later call.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S304 - `doc_undo` after a `feature_delete` of dimensions that equations drive crashes SOLIDWORKS - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Met in S215's probes, 2023 SP3, 7 of 7: a boss and a cut, the dimensions of their sketches driven by equations, deleted with
+`deleteAbsorbed`, `deleteEquations` or not; the `doc_undo` after it ended SOLIDWORKS ("Lost the connection to
+SOLIDWORKS", 6 times, inside `EditUndo2` where the stack was kept) or gave RPC_E_SERVERFAULT on the first dimension read after it (once). The code before S215's fix does the
+same (2 of 2), recorded as one step or not. Without equations the undo is right. The same delete and `EditUndo2` within one call,
+a rebuild right after it, held 7 of 7 with the dimensions read after it, the equations back too, so what happens between the calls bears on it. Not known: whether
+the user's own Ctrl+Z crashes too. Unsaved work in every open document is lost with it.
+Proposed: a live probe of what differs (the time between the calls, the reads `doc_undo` makes before it, a rebuild at once after
+it); until then `doc_undo` refuses the step of a delete that took driven dimensions, with the reason. Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, right after S215, default model, a probe then a fix, because a
+crash loses the unsaved work of every open document, and `FeatureManagementService.cs` is that group's file.
+
+Cause, probed 2026-12-22 on 2023 SP3 with raw calls, one thing changed at a time (9 restarts): the server's own COM objects of the
+dimensions. At the start of a write each equation's dimension is looked up (`IModelDoc2.Parameter`), and those objects were released
+after the call, once their dimensions were deleted. SOLIDWORKS then seems to free what its undo still holds, and brings back freed
+memory (heap corruption, 0xc0000374). Released within the same call, after the delete, the undo in that call crashes too; idle work
+between, no release, holds; released before the delete it holds, in the next call as well. No rebuild between, or the equations
+deleted or not, changes nothing. It needs no equation: `feature_info` of the sketches, then the delete and `doc_undo`, failed as well,
+as a short read leaves its objects to the next call. The user's own Ctrl+Z after such a delete by the server crashed too, so a
+refusal in `doc_undo` would not have been enough. Without such objects the raw delete and undo hold, so a delete and Ctrl+Z by hand
+should too. Held as they are: a suppress undone, a boss undone and redone, a `sketch_delete` of a driven side undone.
+Fix: `feature_delete` releases the COM objects nothing holds any more right before it deletes (`StaDispatcher.ReleaseUnused`, what
+the dispatcher does after a call). No refusal and no warning, as the undo is right. S215's put-back within the call was open to it, by
+a garbage collection between its delete and its undo, and is covered by the same release.
+Tests before (live, new, `FeatureManagementLiveTests`):
+`Undo_of_a_feature_delete_of_dimensions_that_equations_drive_brings_all_back` (equations kept, deleted): "Lost the connection to
+SOLIDWORKS (pid ...): it closed or crashed."; without the fix it ends SOLIDWORKS, and the class's tests after it fail;
+`Undo_of_a_feature_delete_after_feature_info_read_its_dimensions_brings_them_back`, no equation: "SOLIDWORKS raised an internal error
+during 'doc_undo' (RPC_E_SERVERFAULT)."
+Tests after: those 3/3, three times; all of `Undo*` 9/9 and `Feature_delete*` 14/14 of the class; the two undo tests of
+`AssemblyLiveTests` and one test with a delete each of `SketchEditLiveTests`, `TopDownLiveTests` and `WeldmentLiveTests` 5/5; by probe
+the user's Ctrl+Z after the delete 2/2, and delete, undo, delete, undo in one part; unit tests 583/583; `check_repo` ok. Not run:
+`--check-catalog` and the catalog test (no description changed). `docs/solidworks-api-notes.md` and `docs/DESIGN.md` say the rule.
+Known gaps: the server's other deletes (the rollback of a failed feature, a component taken out again) do not release first; `doc_undo`
+refuses after a failed call, but the user's Ctrl+Z there was not tried. Another program that holds a dimension's object while the
+server deletes it could cause the same.
+Decided 2026-12-23 by the run, not the owner: the cause removed, with no refusal in `doc_undo` and no warning in `feature_delete`'s
+result, because the undo then brings everything back and the refusal would take away a step that works.
+Decided 2026-12-23 by the run, not the owner: one release before the delete, not one at each place that reads a dimension, because it
+also covers what an earlier call left and is the smaller change.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

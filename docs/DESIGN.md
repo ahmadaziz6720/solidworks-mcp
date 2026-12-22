@@ -147,7 +147,8 @@ MCP client (Claude Code / Desktop / …)
   documents, not its square.
 - **RCW hygiene.** After each operation that ran longer than 100 ms, the dispatcher runs `GC.Collect()` plus
   `WaitForPendingFinalizers()` on the STA, which releases transient faces, edges and features. Long-lived RCWs (the
-  application, registry documents) are never force-released.
+  application, registry documents) are never force-released. `feature_delete` does the same right before its delete: a
+  dimension's object released after its dimension is deleted makes the undo of that delete crash SolidWorks (S304).
 - **Progress.** Tools that can run for more than about 5 s report progress every 5 s (operation, elapsed time, visible
   dialogs). This resets idle timers in clients that honour progress.
 

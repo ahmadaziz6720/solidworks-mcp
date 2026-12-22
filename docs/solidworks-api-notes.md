@@ -87,8 +87,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     open, used by nothing: closing it leaves the assembly whole.
 - **Undo.** `IModelDoc2.EditUndo2(steps)`. Several API calls as one step: `IModelDocExtension.StartRecordingUndoObject()` ...
   `FinishRecordingUndoObject2(name, false)`, false and no step left when nothing changed (VERIFIED on 2023 SP3, two deletes and an
-  equation's in one). An undo of a delete brings the features back with their ids, and the equations. **After a delete of dimensions
-  that equations drive, `EditUndo2` in a later call crashes SOLIDWORKS**; in the same call it held (S304).
+  equation's in one). An undo of a delete brings the features back with their ids, and the equations. **A dimension's COM object
+  (`Parameter(name)`, `GetDimension2`) got before its feature is deleted and released after it crashes SOLIDWORKS at the undo**, the
+  user's Ctrl+Z too (heap corruption, or RPC_E_SERVERFAULT at the next read of a dimension): release them before the delete. A
+  feature's object does no harm; nor did a dimension's when an undo took its boss away and a redo brought it back (VERIFIED
+  2026-12-22, 2023 SP3, S304).
 - **What a delete leaves.** `DeleteSelection2(3)` of a boss and a cut in it leaves the cut's sketch when that is no child of the boss.
 - **Two Sheet-Metal features.** With an edge flange added, `IFeatureManager.GetFeatures(false)` gives another `SheetMetal` feature
   (name, id) in place of the one the tree walk (`FirstFeature`, `GetNextFeature`) and `FeatureByName` give.

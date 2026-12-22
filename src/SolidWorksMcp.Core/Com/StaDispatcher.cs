@@ -317,10 +317,7 @@ public sealed class StaDispatcher : IDisposable
                 // Release the transient RCWs (faces, edges, features…) the operation created, so SOLIDWORKS can free
                 // the API objects they pin. Cheap for small heaps; only after operations that did real work.
                 if (DateTime.UtcNow - started > TimeSpan.FromMilliseconds(100))
-                {
-                    GC.Collect();
-                    GC.WaitForPendingFinalizers();
-                }
+                    ReleaseUnused();
                 if (locked)
                 {
                     OperationEnded?.Invoke();
@@ -330,6 +327,17 @@ public sealed class StaDispatcher : IDisposable
         }
         OleMessageFilter.Revoke();
         _mutex?.Dispose();
+    }
+
+    /// <summary>
+    /// STA thread only: releases the COM objects no managed code holds any more, those an earlier call left included. Called
+    /// before a delete too: a dimension's object released after its dimension is deleted makes SOLIDWORKS free what its undo
+    /// brings back, and that undo, the user's Ctrl+Z too, ends SOLIDWORKS (S304, live on 2023 SP3).
+    /// </summary>
+    internal static void ReleaseUnused()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
     }
 
     /// <summary>Takes the machine-wide SolidWorks lock, waiting at most until the item's start deadline.</summary>

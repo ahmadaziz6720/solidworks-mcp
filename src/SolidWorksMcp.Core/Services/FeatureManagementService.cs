@@ -545,6 +545,8 @@ public sealed partial class FeatureManagementService(SwSession session)
             var errorsBefore = ErrorMap(d);
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
+            // S304: the dimensions looked up so far (each equation's, at the start of the write) are released before they go.
+            StaDispatcher.ReleaseUnused();
             bool ok;
             using var step = new UndoStep(d); // whatever the call deletes, in however many passes, is one undo step
             d.ClearSelection2(true);
