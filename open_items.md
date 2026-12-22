@@ -1531,8 +1531,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S244: committed (not by persistent ids, which end with the move: found by file, place and configuration, a virtual part by its name before the ^; moved gives the names they have now; a form that fails is dissolved and read back, a file written is named and left; a saveTo that exists refused first; dissolve had the same slips, fixed with it; made stricter: dissolve fails when a component is not at the top level; known gap: a dissolve that fails its check is not rolled back; no description changed; default model, 207k tokens, 16 min, 32 calls; 1c404a5)
 - [x] S186 (a) and (b): committed as S294 ((a) asm_insert {like} takes a component's place in the top assembly, nested or suppressed too, refused with originMm or rotation; (b) an import's parts are not virtual but in memory with no file: SOLIDWORKS drops one with its last instance suppressed, so the suppress warns and the resolve is refused naming the file; a truly virtual part resolves; S186 stays Open for (c); S295 filed, a lead written into S5; asm_insert's description changed, paid for in itself, docs/tools.md updated; default model, 253k tokens, 19 min, 51 calls; 631b106)
 - [x] S292: committed (the reach taken on the side the bend lifts, the sheet's thickness not counted, a bend the other way off the sheet's other face; the line reads "between a and b mm"; S291's test names the window as the line does; no description changed; Sonnet, 102k tokens, 6 min, 18 calls; 8b23018)
-- [ ] Group 8: full live tests and release (build: ): live tests on 8b23018 started 2026-12-22 15:39 by `run-1127\group8-launch.ps1` through `Win32_Process.Create` (by `powershell.exe`: under `pwsh` the runner reads its free memory as -1 and its guard is off, so a first start was stopped after 2 min), pid 1744, 3.1 GB free before, the 25 classes of group 7's list with the ones group 8 changed first (Assembly, AssemblyStructure, Reference, BodySheetMetal, Hardware, TopDown), output `group8.out.txt` with an `EXIT` line, build `group8.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP8-1127 START`; watched by the plugin's `watch.py` (ended twice by Claude Code for low memory and started again); the commits from a4ea29a on not pushed yet. **Live tests done on 8b23018**, `EXIT 0` 2026-12-22 18:17, 2 h 37 min: Assembly 120/121 (a guard stop, then one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone and passed), AssemblyStructure 6/6, Reference 57/57, BodySheetMetal 63/63, Hardware 3/3, TopDown 5/5, SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's material library, as before), Drawing 72/72, Export 2/22 (the AP242 import hung, the rest queued behind it, as in group 7's third round, so not the group's; S296; rerun alone 21/22, the AP242 test then alone 1/1), M0 32/33 (its 36-document test past the guard's 4.5 GB, as before; alone with a limit of 14 GB 1/1), Recognition 1/1, Configuration 13/13, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns by `run-1127\group8-rerun.ps1`
-- [ ] Group 8: scenario test (session id: ), its entry committed and sorted
+- [x] Group 8: full live tests and release (build: `20261222-182557`, tag build-20261222-182557 at 0a273a5, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `run-1127\claude.json.bak-before-20261222-182557`), `CATALOG: 165 tools, tools/list 247.6 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 18 items of the group in Waiting name the build; published from a detached worktree, as `findings.md` holds other sessions' entries; release subagent Sonnet, 92k tokens, 1.5 min, 12 calls): live tests on 8b23018 started 2026-12-22 15:39 by `run-1127\group8-launch.ps1` through `Win32_Process.Create` (by `powershell.exe`: under `pwsh` the runner reads its free memory as -1 and its guard is off, so a first start was stopped after 2 min), pid 1744, 3.1 GB free before, the 25 classes of group 7's list with the ones group 8 changed first (Assembly, AssemblyStructure, Reference, BodySheetMetal, Hardware, TopDown), output `group8.out.txt` with an `EXIT` line, build `group8.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP8-1127 START`; watched by the plugin's `watch.py` (ended twice by Claude Code for low memory and started again); **Live tests done on 8b23018**, `EXIT 0` 2026-12-22 18:17, 2 h 37 min: Assembly 120/121 (a guard stop, then one by one; the flake `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`, rerun alone and passed), AssemblyStructure 6/6, Reference 57/57, BodySheetMetal 63/63, Hardware 3/3, TopDown 5/5, SketchEdit 106/106, PartFeature 62/62, FeatureManagement 43/43, AdvancedFeature 30/30, Modelling 13/13, SurfaceShape 8/8, Weldment 18/18, FaceEdit 5/6 (S5, as before), Molding 4/4, Properties 28/29 (the machine's material library, as before), Drawing 72/72, Export 2/22 (the AP242 import hung, the rest queued behind it, as in group 7's third round, so not the group's; S296; rerun alone 21/22, the AP242 test then alone 1/1), M0 32/33 (its 36-document test past the guard's 4.5 GB, as before; alone with a limit of 14 GB 1/1), Recognition 1/1, Configuration 13/13, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns by `run-1127\group8-rerun.ps1`
+- [ ] Group 8: scenario test, on build `20261222-182557` (session id: 5e4259af-8625-4f1a-93c6-2571458f421e; launcher `run-1127\check8.ps1` (`-Resume` to resume), output `check8.out.txt`, pid in `check8.pid`; 3.2 GB free, SOLIDWORKS pid 20040 started from its exe, check started 18:27, pid 19476), its entry committed and sorted; then the owner moves to a new session (their word, 2026-12-22)
 - [ ] S180: probed
 - [ ] S179 (b) and (d): committed
 - [ ] S179 (a), (c) and (f): committed
@@ -5163,7 +5163,7 @@ S284's metre state, because that state is a SOLIDWORKS process's, not made on de
 check could not bring the item's own case on (as S194's proof was moved); `MetreTextTests` and
 `WeldmentSpecTests` hold it meanwhile.
 
-### S265 - `model_measure` of a plane and a body skips the faces that give no distance, so a plane through the body reads 50, reported `ok` - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S265 - `model_measure` of a plane and a body skips the faces that give no distance, so a plane through the body reads 50, reported `ok` - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
 of group 4, build `20261217-164952`), point 3. `model_measure {a:{name:'right'}, b:{type:'body',
@@ -5212,10 +5212,10 @@ its leaving out of the entity's own face are dropped, because `ClosestDistance` 
 the step says never skipped.
 Decided 2026-12-22 by the run, not the owner: a point inside a solid keeps reading the distance to
 the nearest face, not 0, because the description says the least over the faces.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S266 - `model_measure` of a sketch arc and a cylindrical face gives the centre-to-axis distance as `distanceMm`, reported `ok` - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S266 - `model_measure` of a sketch arc and a cylindrical face gives the centre-to-axis distance as `distanceMm`, reported `ok` - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
 of group 4, build `20261217-164952`), point 4. `model_measure` of a sketch arc against a hole's
@@ -5265,10 +5265,10 @@ Decided 2026-12-22 by the run, not the owner: `deltaMm` of a replaced distance i
 Measure gives it so in either order.
 Decided 2026-12-22 by the run, not the owner: two faces that touch, a cylinder's wall and the face
 it ends on, stay refused as before, because the step is an arc's distance.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S293 - `model_measure` of two parallel faces on one plane or touching gives no normal distance - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S293 - `model_measure` of two parallel faces on one plane or touching gives no normal distance - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Split out of S197, its (a): two parallel planar faces of two components read `angleDeg: 0,
 parallel: true` and no distance.
@@ -5298,10 +5298,10 @@ farther apart than their planes.
 Decided 2026-12-22 by the run, not the owner: faces count as parallel within 1e-7 rad, because a
 solved mate leaves rounding of that order at most and a wider limit would give a tilted pair one
 gap.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S197 - `model_measure` between two components: no distance for parallel planes, no component or component's body taken - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S197 - `model_measure` between two components: no distance for parallel planes, no component or component's body taken - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entries of 2026-12-03 ("an assembly edited: components deleted", point 5)
 and 2026-12-04 ("shortening a frame's legs", point 2), build `20261130-090728`; bears on S145 and S172
@@ -5378,10 +5378,10 @@ its own body, face, edge or vertex is refused, because it is 0 whatever the geom
 Decided 2026-12-22 by the run, not the owner: two bodies of one part stay refused in the part's own
 document (S172), because the step is components; `distanceMm` between two of a component's bodies
 reads in the assembly.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S203 - `model_measure {type:'body', name, component}` in an assembly is refused as a feature of the component, not as a body in an assembly - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Split out of S174 (its "Met again" paragraph, findings 2026-12-03, "a printed sloped cover edited",
 point 4), build `20261130-090728`: `model_measure {a:{type:"body", name:"<body>", component}}` in an
@@ -5409,10 +5409,10 @@ Tests after: it passes, with those of S197.
 Made stricter: none beyond S197's.
 Decided 2026-12-22 by the run, not the owner: a component's body hidden in its part is not found by
 name, because a part's own list leaves it out too (S172).
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S196 - `asm_mate_add` over-defined: the hint blames the new mate's sides when existing mates conflict, and a failed mate's rollback leaves the component moved - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entry of 2026-12-03 ("an assembly edited: components deleted", points 1 and
 2), build `20261130-090728`. (a) A `concentric`, then a plain `parallel` of two planes, to a floating
@@ -5484,10 +5484,10 @@ and a component its mates hold elsewhere is left there and named, because a plac
 lasts only to the next rebuild.
 Decided 2026-12-22 by the run, not the owner: a mate accepted while an existing one goes into error
 stays `ok` with a warning, not a refusal, because the new mate holds as asked.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S183 - An assembly solve moves or reshapes what the call did not name, and the results do not say - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S183 - An assembly solve moves or reshapes what the call did not name, and the results do not say - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entries of 2026-11-29 ("a tab's arc ear widened", point 2), build `20261127-085502`,
 and 2026-12-02 ("a printed part edited", point 3), 2026-12-03 ("an assembly with in-context
@@ -5555,10 +5555,10 @@ call named it, because a mate or a rebuild is not asked to reshape a part.
 Decided 2026-12-22 by the run, not the owner: a component the call named is told in `changes` with its
 turn and not warned of, because a mate is there to move it and a warning on each would hide the
 others.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S178 - A component's point is read in its own frame by some tools and in the assembly's by others, and results do not say which - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 5), build
 `20261127-085502`, and 2026-12-02 ("reading two printed parts' joint", point 2), build `20261130-090728`.
@@ -5625,10 +5625,10 @@ normals the listings give are the assembly's.
 Decided 2026-12-22 by the run, not the owner: `originMm` and `box` of a component's row
 (`asm_component_list` and the results that carry it) get no label, because a component's place can only
 be the assembly's and the row is repeated per component.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S220 - A subassembly's name as `face_list`'s component filter matches none of its children's faces, unsaid - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S220 - A subassembly's name as `face_list`'s component filter matches none of its children's faces, unsaid - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entries of 2026-12-08 ("two subassemblies of a top assembly swapped", point
 3), 2026-12-09 ("four subassemblies placed", point 3, part) and 2026-12-12 ("two new printed
@@ -5676,10 +5676,10 @@ not loosened to a warning, because an error cannot be read as "nothing there"; t
 component that exists and gives no geometry.
 Decided 2026-12-22 by the run, not the owner: `at` with a subassembly is not widened, because the item
 and its step name the filter, and `at` has a part's coordinates as its frame.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet
 decided.
 
-### S255 - `asm_component_list`'s `mates` leaves out mates to a subassembly's children, and `asm_mate_list` gives faces with no position - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S255 - `asm_component_list`'s `mates` leaves out mates to a subassembly's children, and `asm_mate_list` gives faces with no position - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 **A result reported `ok` while misleading.** Sorted out of the entries of 2026-12-15 ("a welded
 tube frame", point 17) and 2026-12-16 ("library finishes", point 8), build `20261214-135811`.
@@ -5717,9 +5717,9 @@ Decided 2026-12-22 by the run, not the owner: a mate between two parts inside on
 assembly listed, counts in its `matesToChildren`, because it names its descendants and is this assembly's.
 Decided 2026-12-22 by the run, not the owner: `pointMm` is renamed, not doubled, because one point under
 two names would cost every row and the listings say `pickMm`.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S233 - A parent keeps reading a stale subassembly after the save and the forced rebuild its warning asks for - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S233 - A parent keeps reading a stale subassembly after the save and the forced rebuild its warning asks for - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entry of 2026-12-10 ("(late): a part inserted into an open subassembly",
 point 1), build `20261130-090728`, which has S169's fix (S148 (a), closed 2026-11-30: the
@@ -5780,9 +5780,9 @@ Decided 2026-12-22 by the run, not the owner: the warning always names both ways
 rebuild leaves the subassembly dirty again, so the server cannot tell from it that the first was done.
 Decided 2026-12-22 by the run, not the owner: the tool does not close and reopen the parent itself,
 because a listing or a check must not save or close a document.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S210 - `asm_interference` gives no overlap's box, and whether it lists touching across a subassembly's boundary is not known - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
 2; "a hole in a weldment part's plate widened", point 3) and 2026-12-11 ("a symmetric printed
@@ -5834,9 +5834,9 @@ Decided 2026-12-22 by the run, not the owner: (b) closed with no change to the c
 are listed, and what is not checked (pairs inside a subassembly) is already said (S268).
 Decided 2026-12-22 by the run, not the owner: the item moves whole, with no new number, because (b) and (d)
 were its last points.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S254 - `asm_mate_add {type:"symmetric"}` fails on planes facing opposite ways and on two faces of one component, the hint naming neither - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 17) (build
 `20261214-135811`) and 2026-12-17 ("two bought-part placeholders", point 2) (build
@@ -5885,9 +5885,9 @@ Decided 2026-12-22 by the run, not the owner: two entities of one component are 
 they are not, because SOLIDWORKS takes them and that hint would have been false.
 Decided 2026-12-22 by the run, not the owner: the other alignment is tried only for `closest` and only on this way
 through faces, because `closest` on faces was right in every case probed and a given alignment is the caller's.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S243 - A cylindrical face's axis cannot be a mate entity: `type:"axis"` with `at` is refused - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S243 - A cylindrical face's axis cannot be a mate entity: `type:"axis"` with `at` is refused - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entry of 2026-12-12 ("a printed part of 12 features with arcs", point 4),
 build `20261130-090728`. `asm_mate_add` with `{component, type:"axis", at:[...]}` on a hole's
@@ -5938,9 +5938,9 @@ Decided 2026-12-22 by the run, not the owner: the temporary axis itself, not the
 face gives a wrong limit distance and refuses mates the axis takes.
 Decided 2026-12-22 by the run, not the owner: a part with no window is shown for the pick rather than the other
 component hidden, because hiding marks the assembly changed, even in a measure.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S259 - `asm_replace` with `reattachMates` left all 12 mates in error for a part with the same holes on the same origin - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S259 - `asm_replace` with `reattachMates` left all 12 mates in error for a part with the same holes on the same origin - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entry of 2026-12-16 ("a sheet-metal console", point 3), build
 `20261214-135811`. All 12 came back in error 51, a forced rebuild did not repair them; deleted
@@ -5987,9 +5987,9 @@ Decided 2026-12-22 by the run, not the owner: a mate that would move a component
 it lost cannot be given back to it, and left active it would hold the component in the wrong place.
 Decided 2026-12-22 by the run, not the owner: a mate SOLIDWORKS kept without an error is left alone, also when its face
 stands elsewhere in the new part, because a changed copy relies on that.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S244 - `asm_structure {kind:"form"}` fails its check and leaves the parts in an unsaved virtual subassembly - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S244 - `asm_structure {kind:"form"}` fails its check and leaves the parts in an unsaved virtual subassembly - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Sorted out of the entry of 2026-12-13 (4), point 4, build `20261130-090728`. `form` of four
 top-level parts with mates among them and to a fifth, with `saveTo`: `VERIFY_FAILED: Not in the
@@ -6036,9 +6036,9 @@ Decided 2026-12-22 by the run, not the owner: by file, place and configuration, 
 because those end with the move; two instances on the same place are not told apart, and need not be.
 Decided 2026-12-22 by the run, not the owner: a file written before the failure is left and named, not deleted, because
 the call does not delete files.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S294 - A part inside an imported subassembly: no way to put another in its place, and lost for good once suppressed - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S294 - A part inside an imported subassembly: no way to put another in its place, and lost for good once suppressed - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 Split out of S186, its (a) and (b) (entry of 2026-12-01, points 1 and 5, build `20261130-090728`). (a) `asm_replace` refused a
 part inside a STEP import's subassembly; the way round was the part suppressed and the new one inserted at its `originMm` and
@@ -6072,9 +6072,9 @@ The tests' STEP is therefore not turned in its source.
 Decided 2026-12-22 by the run, not the owner: `like` with `originMm` or `rotation` is refused, not combined, because an offset could be meant
 in either frame.
 Decided 2026-12-22 by the run, not the owner: suppressing a part with no file is warned of, not refused, because it is the way to replace one.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
-### S292 - `sheetmetal_bend`'s check line gives the sheet's thickness as the reach of a strip that rises less, and reads its window as ± 5 mm - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+### S292 - `sheetmetal_bend`'s check line gives the sheet's thickness as the reach of a strip that rises less, and reads its window as ± 5 mm - BUILT 2026-12-22, proof: the scenario test of build `20261222-182557`
 
 **A result worded wrong.** Sorted out of the entry of 2026-12-21 (the scenario test of group 7's
 third round, build `20261221-102904`), point 3. `sheetmetal_bend` on a 50 x 30 x 2 plate (radius 1,
@@ -6097,5 +6097,5 @@ Test before: `BodySheetMetalLiveTests.A_bend_s_check_line_measures_the_reach_abo
 Tests after: that test (the 0.26 mm strip, the 45° strip at 7.13 mm between 2.07 and 15, and the 0.26 mm strip bent with `flip`) and the other live tests that call `sheetmetal_bend` (S270's two and S291's among them), 11/11 live; unit tests 569/569; `--check-catalog` ok; `check_repo` ok.
 Decided 2026-12-22 by the run, not the owner: a bend that lifts to the sheet's other side is measured off that side's face (`−lo − t`), not off the picked one, because from the picked face the thickness would count as reach again. S291's test now names the window as the line does.
 Made stricter: none; the window's ends are as before, but a strip rising less than the thickness is now held to its own reach, not the thickness.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`. Upstream: not yet decided.
 
