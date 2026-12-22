@@ -5,8 +5,11 @@ namespace SolidWorksMcp.Core.Services;
 /// <summary>Builds the SolidWorks BASIC wrapper for vba_run and decodes its output (pure; unit-tested).</summary>
 public static class VbaText
 {
-    /// <summary>Wraps user code: prelude, error trap, output file. Non-cp1252 characters in strings become ChrW().</summary>
-    public static string Wrap(string code, string outFile, string docName)
+    /// <summary>
+    /// Wraps user code: prelude, error trap, output file. Non-cp1252 characters in strings become ChrW(). Before the code
+    /// runs, each of <paramref name="checkNames"/> (<see cref="VbaCode.UnsetNames"/>) that is empty in the macro is written as "N|name".
+    /// </summary>
+    public static string Wrap(string code, string outFile, string docName, IReadOnlyList<string>? checkNames = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine("Dim swApp As Object");
@@ -51,6 +54,7 @@ public static class VbaText
             ? "    Set swDoc = swApp.ActiveDoc"
             : $"    Set swDoc = swApp.GetOpenDocumentByName({EscapeNonAnsi(Literal(docName))})");
         sb.AppendLine("    If swDoc Is Nothing Then Set swDoc = swApp.ActiveDoc");
+        foreach (string name in checkNames ?? []) sb.AppendLine($"    If IsEmpty({name}) Then Print #mcpFn, \"N|{name}\"");
         sb.AppendLine("    On Error GoTo mcpErr");
         sb.AppendLine("    mcpUser");
         sb.AppendLine("    Print #mcpFn, \"OK\"");

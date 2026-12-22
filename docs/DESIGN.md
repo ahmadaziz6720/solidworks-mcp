@@ -328,6 +328,13 @@ call. They come back in `warnings[]`.
   the session has no target when its target went. A file the run closed and opened again keeps its handle, its target and the
   access it had, a foreign one foreign and a read-only one read-only: the server's own call did it, and it gives no right
   over a document the server did not have. Its undo count starts at none. Another document the run opened is seen as the user's.
+- **What a `vba_run` leaves (S214).** The bound document is read back after a run, failed or not. A rollback bar not at the end
+  is named with the way back, and with `AccessSelections` as the likely cause when the script calls it (`model_review`:
+  `rolled_back`); one that was there before the run is told as such. A document that gives no units, equation manager or
+  features is named broken, with the way out (closed without saving and opened again, else a restart, the unsaved documents saved first). A failed run says what it had added. The
+  `sw…` names the script reads and never sets are checked in the macro itself before the code runs; those empty there are named.
+  A macro suspended in the engine is told by `sw_status` (`macroEngine`, only with `vba_run` on): from the editor's title in break mode, and from
+  the last refused run, kept in the data folder per SOLIDWORKS process for every server until a run goes through.
 - **Undo.** `doc_undo` is allowed only when the document's update stamp still equals the one recorded after the server's
   last write, and only up to the number of server operations since then. Each mutating tool is wrapped in a named undo
   object (to verify live). Refused in drawings (`NOT_SUPPORTED`): there most changes leave the update stamp as it was,

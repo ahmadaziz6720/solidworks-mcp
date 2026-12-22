@@ -14,7 +14,7 @@ public sealed class ReviewIssue
     /// <summary>error | warning | info.</summary>
     public required string Severity { get; init; }
     /// <summary>rebuild_error | rebuild_warning | sketch_over_defined | sketch_under_defined | sketch_contour | sketch_gained_segments |
-    /// suppressed | flat_pattern | no_material | geometry | needs_rebuild | component_missing | component_other_file | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
+    /// suppressed | rolled_back | flat_pattern | no_material | geometry | needs_rebuild | component_missing | component_other_file | reference_missing | component_lightweight | component_suppressed | component_floating | mate_error | bodies.</summary>
     public required string Kind { get; init; }
     public required string Where { get; init; }
     public required string Message { get; init; }
@@ -35,7 +35,7 @@ public sealed class ReviewResult : ToolResult
 /// <summary>
 /// model_review: a health report in one call, read-only. Parts: features with rebuild errors or warnings
 /// (IFeature.GetErrorCode2), sketches that are over- or under-defined (ISketch.GetConstrainedStatus) or whose contour
-/// broke under the feature that uses it (SketchContourState), suppressed features, the flat pattern, a missing material,
+/// broke under the feature that uses it (SketchContourState), suppressed features, a rollback bar not at the end, the flat pattern, a missing material,
 /// faulty geometry (IBody2.Check3) and a pending rebuild (IModelDocExtension.NeedsRebuild2).
 /// Assemblies: those of the top document, plus missing, unloaded and suppressed components, floating (under-defined)
 /// components and mates with errors.
@@ -120,6 +120,9 @@ public sealed class ReviewService(SwSession session)
                     e.Component ?? e.Feature, e.Type == "Reference" ? $"{e.Type}: {e.Error}" : $"'{e.Feature}' ({e.Type}): {e.Error}{(e.Contour is null ? "" : $" ({e.Contour})")}");
             checkedList.Add($"{features} feature(s), {sketches} sketch(es)");
             foreach (var flat in flats) checkedList.Add($"flat pattern '{flat}' builds (the part is flattened)");
+
+            if (FeatureManagementService.BelowBar(d) is { Count: > 0 } below) // S214 (c)
+                Add("warning", "rolled_back", below[0], RunReadback.BarIssue(below, !assembly));
 
             if (AssemblyService.Pending(d))
             {

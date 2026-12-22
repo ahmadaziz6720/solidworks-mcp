@@ -62,6 +62,8 @@ public sealed class StatusResult : ToolResult
     public IReadOnlyList<JournalRow>? PendingPreferenceRestores { get; init; }
     public IReadOnlyList<int>? OtherServerPids { get; init; }
     public bool VbaEnabled { get; init; }
+    /// <summary>S214 (b): set, on a server with vba_run on, when SOLIDWORKS runs no macros (<see cref="Services.MacroEngine"/>): what is known and the way out.</summary>
+    public string? MacroEngine { get; init; }
     public string? Note { get; init; }
 }
 
@@ -155,6 +157,9 @@ public sealed class SessionService(SwSession session)
                 PendingPreferenceRestores = pending.Count == 0 ? null : pending,
                 OtherServerPids = others.Count == 0 ? null : others,
                 VbaEnabled = session.Options.EnableVba,
+                MacroEngine = session.Options.EnableVba && procs is { Pid: int pid, Started: { } started }
+                    ? Services.MacroEngine.Status(Services.MacroEngine.InBreakMode(pid), Services.MacroEngine.RefusedAt(session.Options.DataDir, pid, started))
+                    : null,
                 Note = OthersNote(note, procs),
             };
         }
@@ -209,6 +214,7 @@ public sealed class SessionService(SwSession session)
                     PendingPreferenceRestores = st.PendingPreferenceRestores,
                     OtherServerPids = st.OtherServerPids,
                     VbaEnabled = st.VbaEnabled,
+                    MacroEngine = st.MacroEngine,
                     Note = Join(st.Note ?? (target is null && docs.Count > 0
                         ? "No target document yet: doc_new creates one; doc_activate picks an open one (allowEdit=true only if the user asked you to change it)."
                         : null), more),

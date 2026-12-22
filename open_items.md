@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212 to S214, S216 to S218, S221, S224 to S227, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S216 to S218, S221, S224 to S227, S232, S234, S235, S241, S242, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308, S309.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1137,6 +1137,9 @@ the run stands* is the order.
     told by `sw_status` after a failed run ((b)); a script that uses an `sw...` enum name is
     warned that it reads empty ((d)). Test: a run that leaves the bar mid-tree (fails now: no
     word); the enum rule by unit test.
+  - **S309** (default model), added 2026-12-23 by the run from S214's probes: a button is pressed by its own window where the dialog's
+    buttons share a control id, for `dialog_respond` and the answers a call gives by itself; `pressed` only what was pressed. Test: the
+    item's (fails now: "Cancel" goes on to Save As).
   - **S227, S242 and S216** (default model), added 2026-12-18: one step, the same refusal text
     and warning: a refusal names a dependent row that stands above the variable it reads,
     `sqr` for `sqrt`, and the bare form for a decimal with `deg`; a refused batch is tried row
@@ -1589,8 +1592,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S250: committed (config_activate and sheetmetal_flatten run on a document the server opened read-only: a configuration stays switched and the result says so, a flatten is measured with its bend lines and folded back before the call returns, the flat's figures apart from the folded part's; their save flags named as theirs, so doc_close tells of no lost changes; the user's own document stays refused; S308 filed, the crash of a reopen in another configuration, the next plan's; config_activate's, sheetmetal_flatten's and sheetmetal_export_flat's descriptions changed, docs/tools.md updated; default model, 320k tokens, 28.5 min, 56 calls; 3383ac8)
 - [x] S137: committed (with S138, one subagent and one commit, both small and in one file, moved together by the run: CloseDoc of a part an open drawing or assembly uses only took its window and save flag, so doc_close refuses it before saving or discarding, INVALID_ARGUMENT, and names the documents that use it; the dialog hint only with a dialog up; gap: a lightweight component and a derived part's base not probed; no tool description changed; Sonnet, 192k tokens for both, 29 min, 55 calls; 33f7150)
 - [x] S138: committed (with S137, in its commit: doc_activate {allowEdit} on a document opened readOnly warns that it does not apply, with S98's way back; doc_open {readOnly} of a document already open says in each case that it was not applied and whose it is)
-- [x] S230: committed (a vba_run whose document closed during the run returns its lines and result with docClosed, what closed and that the session has no target; a file the run closed and reopened keeps its handle and access; doc_close closes a document a call of the server's loaded and SOLIDWORKS left open, a derived part's source or a subassembly given a window, unless the user has it in a window or changed it, a dirty one with a copy kept, and names what stays open; gaps: forgotten at a server restart, a close by hand while a run waits counts as the run's; a close of the user's own documents left to the owner; doc_close's description changed, docs/tools.md updated; default model, 340k tokens, 27.5 min, 63 calls)
-- [ ] S214: committed
+- [x] S230: committed (a vba_run whose document closed during the run returns its lines and result with docClosed, what closed and that the session has no target; a file the run closed and reopened keeps its handle and access; doc_close closes a document a call of the server's loaded and SOLIDWORKS left open, a derived part's source or a subassembly given a window, unless the user has it in a window or changed it, a dirty one with a copy kept, and names what stays open; gaps: forgotten at a server restart, a close by hand while a run waits counts as the run's; a close of the user's own documents left to the owner; doc_close's description changed, docs/tools.md updated; default model, 340k tokens, 27.5 min, 63 calls; 62800a7)
+- [x] S214: committed (after a run the document is read back: a rollback bar left in the tree is named, by model_review too, and a document that gives no units or equation manager is named broken, a close without saving and a reopen before the restart; sw_status has macroEngine, a macro suspended in the engine told to every server, no macro run for it; the plan's premise on enum names was false, a macro reads swconst's and swcommands' right, so only names the macro finds empty are warned of, with the number; a failed or refused run says what it had added; five of the seven live tests not run on the old code; S309 filed; no tool description changed; default model, 303k tokens, 36.5 min, 83 calls)
+- [ ] S309: committed
 - [ ] S227, S242 and S216: committed
 - [ ] S185 (a) and (c): committed
 - [ ] S256: probed
@@ -3872,55 +3876,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S214 - `vba_run` leaves SOLIDWORKS in states later calls do not report: a macro engine hung for every later run and server, a feature left rolled back - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-08 ("a second assembly copied to a new folder", point 1;
-"a hung macro engine carried over", point 1; "three printed multi-body and single-body parts",
-point 2), build `20261130-090728`. (a) A `vba_run` setting a fixed component's `Transform2`
-returned `completed: true` with the component moved to the assembly origin, not to the point
-given (reported success), and the next `vba_run` was refused "SOLIDWORKS' macro engine is not
-running any macros right now ... an earlier macro is probably still suspended inside it", for
-the rest of the session. (b) The hang belongs to the SOLIDWORKS process: a second server
-attached to it later failed its first `vba_run` the same way, the other server's failed run in
-`recentOps`, with no way to tell before; only a restart of SOLIDWORKS cleared it. (c) A run
-whose `ModifyDefinition` returned False and that then failed (`13: Type mismatch`) left the
-feature rolled back (an access left open); no later result said so, `model_mass` read +23
-543.59 over the expected volume, `feature_info` showed `"rolledBack":true`, `model_review` only
-`needs_rebuild`; `feature_rollback {to:"end"}` restored it.
-
-Proposed by the sessions: `sw_status` reports the macro engine's state (the hint's own one-line
-test), so a session plans round it before its first call; `vba_run` reports the rollback bar's
-position after a run, or releases a selection access left open on an error; `model_review`
-names a feature rolled back. Local. Not decided.
-
-(d) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 5) and 2026-12-16
-("library finishes", point 2; "a sheet-metal console", point 19), build `20261214-135811`: enum
-names compile in a macro but read empty, so `SetUserPreferenceInteger` with them returned False,
-set nothing and the run read completed; two trivial runs took 10 and 30 minutes; a macro that
-opened, saved and closed several parts crashed SOLIDWORKS on the third until it cleared its
-references before each close; a run that adds a render material leaves the document's dirty flag
-false. Proposed: a warning when a script names an enum the macro has no type library for. Local.
-Not decided.
-
-(e) Sorted out of the entries of 2026-12-17 ("two bought-part placeholders", point 8; "a length
-configuration", point 1), build `20261217-164952`: on a part open in its own window and loaded
-by an open assembly that uses four of its configurations, a run added a configuration and set a
-global in it (volume right), then `ShowConfiguration2` and `ForceRebuild3` raised `61704:
-Internal application error`. After it `sw_status` gave the part `units: "-1"`, `equation_list`
-"no equation manager", `config_activate` `RPC_E_SERVERFAULT` while `config_list` read the new
-configuration active; the part was left unsaved. After a restart, with no assembly open, the
-same run was clean. Lesson until probed: configurations are added to a part with no open
-assembly using it. Proposed: after a run, the target read back (its units, its equation manager)
-and a broken one named with the restart. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 13), builds
-up to `20261218-122110`: a `vba_run` loop inserting components returned "macro engine is not
-running any macros" after it had inserted one, at the origin, and said nothing of it. Also: a
-macro that sets only units leaves the document not dirty, and `doc_close {save:true}` then
-writes nothing (`SetSaveFlag`, then `doc_save`).
-
 ### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 4; "a
@@ -4375,6 +4330,17 @@ SOLIDWORKS gone; after a restart the same call took 16 s. A crash loses the unsa
 that close and reopen on a read-only document (`config_activate` runs there now). A lead: S304's cause, COM objects of the closed document
 still held and released later. Proposed: a probe of close and reopen in another configuration, objects held and released before it. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it was met once and S250 removes its usual way in: the next plan.
+
+### S309 - `dialog_respond` can press another button than the one asked for on a dialog whose buttons share a control id: "Cancel" acted as "Save all" - OPEN 2026-12-23
+
+Seen once 2026-12-23 in S214's probes, 2023 SP3: a SOLIDWORKS task dialog, "Save all / Don't Save / Cancel", answered "Cancel" through `Dialogs.Press`,
+went on to Save As as if "Save all" had been pressed. Read in the code: `Press` finds the button by its caption, then posts `WM_COMMAND` to the
+dialog with the button's control id, and the buttons of such a dialog have none (0), so SOLIDWORKS can't tell which was meant; a click message to the
+button's own window held. `dialog_respond` reports the caption asked for as `pressed`, right or not, and its `confirm` guard of answers that discard
+work goes by that caption too. The dialogs a call answers by itself go the same way. It can save, or discard, against the user's word. Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 9, right after S214, default model, because it can write or lose the user's work
+against their answer and the change is small.
+Test to start from: that dialog made live by the server's own unsaved documents, answered "Cancel" (fails now: Save As follows).
 
 ## Waiting
 
@@ -5853,4 +5819,93 @@ the user's), because the server's call did both, and it gives no right the serve
 Decided 2026-12-23 by the run, not the owner: `doc_close` names what is left open and does not close it unasked, because the call named one document.
 Decided 2026-12-23 by the run, not the owner: a loaded document's unsaved changes are copied to the backup folder before a discard, as an adopted
 one's are (S306), because some edits by hand do not move the update stamp.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S214 - `vba_run` leaves SOLIDWORKS in states later calls do not report: a macro engine hung for every later run and server, a feature left rolled back - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entries of 2026-12-08 ("a second assembly copied to a new folder", point 1;
+"a hung macro engine carried over", point 1; "three printed multi-body and single-body parts",
+point 2), build `20261130-090728`. (a) A `vba_run` setting a fixed component's `Transform2`
+returned `completed: true` with the component moved to the assembly origin, not to the point
+given (reported success), and the next `vba_run` was refused "SOLIDWORKS' macro engine is not
+running any macros right now ... an earlier macro is probably still suspended inside it", for
+the rest of the session. (b) The hang belongs to the SOLIDWORKS process: a second server
+attached to it later failed its first `vba_run` the same way, the other server's failed run in
+`recentOps`, with no way to tell before; only a restart of SOLIDWORKS cleared it. (c) A run
+whose `ModifyDefinition` returned False and that then failed (`13: Type mismatch`) left the
+feature rolled back (an access left open); no later result said so, `model_mass` read +23
+543.59 over the expected volume, `feature_info` showed `"rolledBack":true`, `model_review` only
+`needs_rebuild`; `feature_rollback {to:"end"}` restored it.
+
+Proposed by the sessions: `sw_status` reports the macro engine's state (the hint's own one-line
+test), so a session plans round it before its first call; `vba_run` reports the rollback bar's
+position after a run, or releases a selection access left open on an error; `model_review`
+names a feature rolled back. Local. Not decided.
+
+(d) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 5) and 2026-12-16
+("library finishes", point 2; "a sheet-metal console", point 19), build `20261214-135811`: enum
+names compile in a macro but read empty, so `SetUserPreferenceInteger` with them returned False,
+set nothing and the run read completed; two trivial runs took 10 and 30 minutes; a macro that
+opened, saved and closed several parts crashed SOLIDWORKS on the third until it cleared its
+references before each close; a run that adds a render material leaves the document's dirty flag
+false. Proposed: a warning when a script names an enum the macro has no type library for. Local.
+Not decided.
+
+(e) Sorted out of the entries of 2026-12-17 ("two bought-part placeholders", point 8; "a length
+configuration", point 1), build `20261217-164952`: on a part open in its own window and loaded
+by an open assembly that uses four of its configurations, a run added a configuration and set a
+global in it (volume right), then `ShowConfiguration2` and `ForceRebuild3` raised `61704:
+Internal application error`. After it `sw_status` gave the part `units: "-1"`, `equation_list`
+"no equation manager", `config_activate` `RPC_E_SERVERFAULT` while `config_list` read the new
+configuration active; the part was left unsaved. After a restart, with no assembly open, the
+same run was clean. Lesson until probed: configurations are added to a part with no open
+assembly using it. Proposed: after a run, the target read back (its units, its equation manager)
+and a broken one named with the restart. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 13), builds
+up to `20261218-122110`: a `vba_run` loop inserting components returned "macro engine is not
+running any macros" after it had inserted one, at the origin, and said nothing of it. Also: a
+macro that sets only units leaves the document not dirty, and `doc_close {save:true}` then
+writes nothing (`SetSaveFlag`, then `doc_save`).
+
+Probed 2026-12-23 on 2023 SP3. (d) as filed is not so: a macro reads every `swconst` name (all 7,890) and the 300 `swcommands` names tried as
+their right values, `swUnitSystem` with `SetUserPreferenceInteger` included. Empty (0, no error) are the names of the add-ins' libraries (Simulation, Costing,
+Motion, DimXpert) and misspelt ones. (e) has a cause and needs no assembly: an equation manager got before a configuration was added, used after it,
+breaks the document at the next `AddConfiguration3` (61704, units -1, no equation manager), seen on the active document; other documents stay whole, and
+closed without saving and opened again it is whole, so a restart is not the only way out. (b) made at will: `Stop` suspends a macro in the VBA editor;
+with its server gone every later run, of any server, is refused as filed. The assignment of `Transform2` in (a) did not wedge the engine again.
+Cause: after a run the server read the features and the save flag, nothing of the state it left; the refusal did not look at whether its own run had started.
+Fix (c): after a run, failed or not, a rollback bar not at the end is named with the features below it and `feature_rollback {to:"end"}` (an
+assembly: the user drags it), with `AccessSelections` as the likely cause when the script calls it, or as there before the run. `model_review`: `rolled_back`, a warning.
+Fix (e): a document that then gives no units, equation manager or features is named broken: not to be saved over its file, the other unsaved documents to
+save first, closed without saving and opened again, else a restart; and the held equation manager, when the script does both.
+Fix (b): `sw_status` has `macroEngine`, on a server with `vba_run` on: a macro stopped in the VBA editor, read from the window's title, or the time of the
+last refused run, kept in the data folder per SOLIDWORKS process, so every server tells it, until a run goes through. No macro and no COM call is made for it.
+Fix (d): the `sw...` names a script reads and gives no value are checked by the macro itself before the code runs, and those empty there are named, with the
+number where the installed interop assemblies give it, else as a likely misspelling. After a failed run, an enum type the macro does not have is named too.
+Fix, the refusal after a component was inserted: it says whether this run had started, and that what it did before that stays; every failed run names
+the features and the count of components it added.
+Tests before (live, new, `M0LiveTests`): `A_vba_run_that_leaves_the_rollback_bar_in_the_tree_says_so_and_so_does_model_review`: "The collection did not contain any
+matching items"; `A_vba_run_that_fails_with_a_selection_access_open_says_what_left_the_model_rolled_back`: "13: Type mismatch Output so far: True", no more.
+The other five were written with the fix: `A_vba_run_that_breaks_its_document_says_so_and_closed_and_opened_again_it_is_whole`,
+`A_vba_run_names_the_constants_it_reads_as_empty_and_no_others`, `Status_says_that_a_macro_is_stopped_in_SOLIDWORKS_to_a_second_server_too`,
+`Status_keeps_what_the_last_refused_vba_run_found_until_one_goes_through`, `A_vba_run_that_fails_says_what_it_added_before`.
+Tests after: these 7/7; the other live tests that run VBA or `model_review`, 28/28 (`M0LiveTests` 9, `AssemblyLiveTests` 7, `SketchEditLiveTests` 6,
+`FeatureManagementLiveTests` 2, one each of `BodySheetMetalLiveTests`, `PartFeatureLiveTests`, `ReferenceLiveTests`, `TopDownLiveTests`); unit tests 656/656
+(26 new, `VbaCodeTests`); `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool description changed.
+By unit test only: the refusal of a run that had itself started (the state was not made). The refusal's record written by a run, and the two
+notes of `sw_status` after it, were seen live by hand, as they need the server that suspended the macro ended; the live test writes the record itself.
+Known gaps: the editor's title is read in English only; elsewhere the record tells, after one refused run. The record stays after a reset by hand
+until the next run. An undeclared variable that a call fills by reference reads as a name with no value and is named, as such. The bar is not looked at while
+a sketch is edited, as the features after it then read rolled back.
+Not done, left here: (a), a fixed component's `Transform2` set to the origin with `completed: true`; of (d), two trivial runs of 10 and 30 minutes, the
+crash of a macro that closes several parts without clearing its references, and the save flag a run with a render material or only units leaves false.
+Seen beside it, not fixed: `Dialogs.Press`, which `dialog_respond` uses, on a SOLIDWORKS task dialog, whose buttons have no control id: "Cancel" on "Save
+all / Don't Save / Cancel" led to Save As, as if "Save all" was pressed (once); a click message to the button itself held.
+Decided 2026-12-23 by the run, not the owner: no warning for a `swconst` or `swcommands` name, against the step as written, because the macro reads them right and
+the warning would be false; the macro's own check decides, so a SOLIDWORKS where they do read empty is told all the same.
+Decided 2026-12-23 by the run, not the owner: a broken document's way out is first to close it without saving and open it again, then the restart, because that
+held live and costs less.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

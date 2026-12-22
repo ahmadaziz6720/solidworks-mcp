@@ -1225,7 +1225,20 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Runtime errors** without a handler open a modal "Microsoft Visual Basic" dialog (Continue/End/Debug/Help).
 - **Reserved names:** `Log`, `Imp`, `Eqv` and `Mod` break silently as identifiers.
 - **Encoding.** The file is read in cp1252; non-Latin-1 characters become `?` (use `Chr(216)` for Ø).
-- **Coding rules.** Declare variables `As Object/Variant/Double/Long/String/Boolean` and use numeric enum values.
+- **Coding rules.** Declare variables `As Object/Variant/Double/Long/String/Boolean`.
+- **Constants by name** (all of them read live 2026-12-23, 2023 SP3): a macro knows the enums of `swconst` (7,890 names, each
+  its right value) and `swcommands`, bare or as `swX_e.name`. It does not know those of the add-ins (`cosworks`,
+  `sldcostingapi`, `swmotionstudy`, `swdimxpert`): with no `Option Explicit` such a name, or a misspelt one, is a new empty
+  variable, 0 with no error; `swX_e.name` of one fails with 424, and `As swX_e` does not compile. `vba_run` names them
+  (S214), with the numbers from the interop assemblies in `api\redist`.
+- **An equation manager does not outlive a new configuration** (2026-12-23). One got by `GetEquationMgr` before
+  `AddConfiguration3` and used after it (`SetEquationAndConfigurationOption`) breaks the document at the next
+  `AddConfiguration3`: "61704: Internal application error", `swUnitSystem` reads -1, `GetEquationMgr` gives nothing, tree
+  reads raise `RPC_E_SERVERFAULT`. Seen on the active document; one behind another came through. Other documents stay whole. Got again after each configuration, all runs. The broken
+  document closed without saving and opened again is whole.
+- **An open selection access rolls the model back.** After `AccessSelections` with neither `ModifyDefinition` taken nor
+  `ReleaseSelectionAccess` called (an error between them), every feature from the accessed one's sketch on reads
+  `IsRolledBack`, and it stays after the macro ended; `EditRollback(swMoveRollbackBarToEnd, "")` brings the model back.
   `Environ("TEMP")` and `Array()` work.
 - **Late binding** exposes only the default interface (ellipse methods give error 438). `face.Select4` and line
   `GetStartPoint2` work.
@@ -1237,7 +1250,13 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - `GetCurrentMacroPathName` raised `RPC_E_SERVERFAULT`.
 
   Recovery: reset the VBA project or restart SOLIDWORKS. `vba_run` detects this with a canary macro and says so,
-  instead of reporting a syntax error. Always use `Set` for object assignments.
+  instead of reporting a syntax error. Always use `Set` for object assignments. The same assignment ran without a wedge
+  on 2023 SP3 (2026-12-23).
+- **A macro suspended at will** (2026-12-23): `Stop` opens the VBA editor in break mode, its window (class
+  `wndclass_desked_gsk`) titled "Microsoft Visual Basic for Applications [break]", and `RunMacro2` does not return. With the
+  calling process gone, every later `RunMacro2`, from any process, runs nothing at once, as in the wedge above, while
+  other COM calls go through. The suspended macro's output file is there with 0 bytes: `Print #` is written out only when
+  the macro ends. Run > Reset, or closing the editor's window, ends it. `sw_status` reads the title.
 - **The engine can also be wedged before any macro ran** (seen 2026-10-24). In a session restarted before a live-test
   run that uses no VBA, the first `vba_run` found the canary failing. Closing SOLIDWORKS then crashed it ("SOLIDWORKS
   Error Report", `SLDEXITAPP.exe`, fault module `vbe7`). While that report window is open, starting SOLIDWORKS fails

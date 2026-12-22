@@ -577,6 +577,162 @@ public class M0LiveTests(LiveFixture fx) : LiveTest(fx)
         }
     }
 
+    // ------------------------------------------------------------------ vba_run: what a run leaves behind (S214)
+
+    [Fact]
+    public async Task A_vba_run_that_leaves_the_rollback_bar_in_the_tree_says_so_and_so_does_model_review()
+    {
+        // S214 (c): the run and model_review said nothing, and every figure after was of the model above the bar.
+        string doc = await BlockAsync("vbabar");
+        string title = (await new DocumentService(S).ListAsync()).Documents.Single(d => d.Handle == doc).Title;
+        var vba = new AutomationService(Fx.VbaSession);
+        var r = await vba.VbaRunAsync(title, "Echo swDoc.FeatureManager.EditRollback(3, \"Boss-Extrude1\")", 20);
+        Assert.Equal(["True"], r.Output);
+        var told = Assert.Single(r.Warnings ?? [], w => w.Contains("rollback bar"));
+        Assert.Contains("before 'Sketch1' after this run: 2 features", told); // the bar goes before the sketch the extrude absorbs (S67)
+        Assert.Contains("feature_rollback {to:\"end\"}", told);
+        Assert.DoesNotContain("AccessSelections", told);
+
+        var issue = Assert.Single((await new ReviewService(S).ReviewAsync(doc)).Issues, i => i.Kind == "rolled_back");
+        Assert.Equal("warning", issue.Severity);
+        Assert.Contains("feature_rollback {to:\"end\"}", issue.Message);
+
+        // A later run that did not move it says that it was there before.
+        Assert.Contains((await vba.VbaRunAsync(title, "Echo 1", 20)).Warnings ?? [], w => w.Contains("rollback bar") && w.Contains("before the run"));
+        await new FeatureManagementService(S).RollbackAsync(doc, "end");
+        Assert.DoesNotContain((await vba.VbaRunAsync(title, "Echo 1", 20)).Warnings ?? [], w => w.Contains("rollback bar"));
+        Assert.DoesNotContain((await new ReviewService(S).ReviewAsync(doc)).Issues, i => i.Kind == "rolled_back");
+    }
+
+    [Fact]
+    public async Task A_vba_run_that_fails_with_a_selection_access_open_says_what_left_the_model_rolled_back()
+    {
+        string doc = await BlockAsync("vbaaccess");
+        string title = (await new DocumentService(S).ListAsync()).Documents.Single(d => d.Handle == doc).Title;
+        var ex = await Assert.ThrowsAsync<SwException>(() => new AutomationService(Fx.VbaSession).VbaRunAsync(title,
+            "Dim f As Object, x As Object, q As Double\nSet f = swDoc.FeatureByName(\"Boss-Extrude1\")\nSet x = f.GetDefinition\n" +
+            "Echo x.AccessSelections(swDoc, Nothing)\nq = \"abc\"", 20));
+        Assert.Contains("13:", ex.Message);
+        Assert.Contains("AccessSelections", ex.Message);
+        Assert.Contains("feature_rollback {to:\"end\"}", ex.Message);
+        var back = await new FeatureManagementService(S).RollbackAsync(doc, "end");
+        Assert.Equal(120000, back.Model.VolumeMm3, V);
+    }
+
+    [Fact]
+    public async Task A_vba_run_that_breaks_its_document_says_so_and_closed_and_opened_again_it_is_whole()
+    {
+        // S214 (e): an equation manager got before a configuration was added, used after it, breaks the document at the next
+        // configuration ("61704: Internal application error"): units -1, no equation manager. Nothing said so.
+        string dir = Path.Combine(Path.GetTempPath(), $"swmcp_vba_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        string file = Path.Combine(dir, $"vbabroken_{Guid.NewGuid().ToString("N")[..6]}.sldprt");
+        try
+        {
+            var docs = new DocumentService(S);
+            string other = await NewPartAsync("vbaunsaved");
+            string otherTitle = (await docs.ListAsync()).Documents.Single(d => d.Handle == other).Title;
+            await TestHooks.SetSaveFlagRawAsync(S, otherTitle);
+            string doc = await BlockAsync("vbabroken");
+            await docs.SaveAsync(doc, "as", file, false);
+            var ex = await Assert.ThrowsAsync<SwException>(() => new AutomationService(Fx.VbaSession).VbaRunAsync(file,
+                "Dim m As Object\nSet m = swDoc.GetEquationMgr\nm.Add2 -1, \"\"\"Len\"\" = 20\", True\nm.Add2 -1, \"\"\"D1@Boss-Extrude1\"\" = \"\"Len\"\"\", True\nswDoc.AddConfiguration3 \"L1\", \"\", \"\", 0\n" +
+                "m.SetEquationAndConfigurationOption 0, \"\"\"Len\"\" = 25\", 1\nswDoc.AddConfiguration3 \"L2\", \"\", \"\", 0", 20));
+            Assert.Contains("61704", ex.Message);
+            Assert.Contains("no units and no equation manager", ex.Message);
+            Assert.Contains($"'{otherTitle}'", ex.Message);
+            Assert.Contains("restart SOLIDWORKS", ex.Message);
+            Assert.Contains("GetEquationMgr", ex.Message);
+
+            await docs.CloseAsync(doc, save: false, discard: true);
+            string again = (await new OpenService(S).OpenAsync(file, false, null)).Document.Handle;
+            Track(again);
+            Assert.Equal("MMGS", (await docs.ListAsync()).Documents.Single(d => d.Handle == again).Units);
+            Assert.Null((await new AutomationService(Fx.VbaSession).VbaRunAsync(file, "Echo 1", 20)).Warnings);
+        }
+        finally
+        {
+            string title = Path.GetFileName(file);
+            if ((await TestHooks.OpenTitlesAsync(S)).Contains(title, StringComparer.OrdinalIgnoreCase)) await TestHooks.CloseRawAsync(S, title);
+            try { Directory.Delete(dir, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* swept later */ }
+        }
+    }
+
+    [Fact]
+    public async Task A_vba_run_names_the_constants_it_reads_as_empty_and_no_others()
+    {
+        // S214 (d): the macro knows the constants of swconst and swcommands; one of an add-in's library, or a misspelt one,
+        // is 0 with no error, so a preference set with it changed nothing and the run read completed.
+        string doc = await NewPartAsync("vbanames", Fx.VbaSession);
+        var vba = new AutomationService(Fx.VbaSession);
+        var fine = await vba.VbaRunAsync(doc,
+            "Const swMine = 4\nDim swSeen As Long\nswLate = 5\n' swsNotRead\nEcho \"swsNorThis\"\nEcho swUnitSystem\nEcho swCommands_Open\nEcho swMine + swSeen + swLate", 20);
+        Assert.Equal(["swsNorThis", "263", "0", "9"], fine.Output);
+        Assert.Null(fine.Warnings);
+
+        var r = await vba.VbaRunAsync(doc, "Echo swUnitSystemm + swDocPART\nEcho swsAnalysisStudyTypeFrequency + 0", 20);
+        Assert.Equal(["1", "0"], r.Output);
+        Assert.Contains(r.Warnings ?? [], w => w.Contains("swUnitSystemm") && w.Contains("spelling") && !w.Contains("swDocPART"));
+        Assert.Contains(r.Warnings ?? [], w => w.Contains("swsAnalysisStudyTypeFrequency = 1"));
+
+        var ex = await Assert.ThrowsAsync<SwException>(() => vba.VbaRunAsync(doc, "Echo swsAnalysisStudyType_e.swsAnalysisStudyTypeFrequency", 20));
+        Assert.Contains("write 1 for swsAnalysisStudyType_e.swsAnalysisStudyTypeFrequency", ex.Message);
+        ex = await Assert.ThrowsAsync<SwException>(() => vba.VbaRunAsync(doc, "Dim t As swsAnalysisStudyType_e\nEcho 1", 20));
+        Assert.Contains("did not run", ex.Message);
+        Assert.Contains("declare it As Long", ex.Message);
+    }
+
+    [Fact]
+    public async Task Status_says_that_a_macro_is_stopped_in_SOLIDWORKS_to_a_second_server_too()
+    {
+        // S214 (b): a macro suspended in the engine lets no other run, for any server; only the next failed vba_run told it.
+        string doc = await BlockAsync("vbastop");
+        string title = (await new DocumentService(S).ListAsync()).Documents.Single(d => d.Handle == doc).Title;
+        var session = Fx.VbaSession;
+        Assert.Null((await new SessionService(session).StatusAsync()).MacroEngine);
+        using var second = new SwSession(SwOptions.FromEnvironment() with { EnableVba = true, MaxQueueWait = TimeSpan.FromSeconds(1) });
+        try
+        {
+            var ex = await Assert.ThrowsAsync<SwException>(() => new AutomationService(session).VbaRunAsync(title, "Echo \"one\"\nStop\nEcho \"two\"", 5));
+            Assert.Equal(ErrorCodes.Timeout, ex.Code);
+            foreach (var server in new[] { session, second })
+                Assert.Contains("break mode", (await new SessionService(server).StatusAsync()).MacroEngine ?? "(nothing)");
+            Assert.Null((await new SessionService(S).StatusAsync()).MacroEngine); // vba_run is off there
+        }
+        finally
+        {
+            await TestHooks.EndBreakModeAsync(session);
+            for (int i = 0; i < 100 && session.Dispatcher.Current is not null; i++) await Task.Delay(100);
+        }
+        Assert.Null(session.Dispatcher.Current);
+        Assert.Equal(["alive"], (await new AutomationService(session).VbaRunAsync(title, "Echo \"alive\"", 20)).Output);
+        Assert.Null((await new SessionService(session).StatusAsync()).MacroEngine);
+    }
+
+    [Fact]
+    public async Task Status_keeps_what_the_last_refused_vba_run_found_until_one_goes_through()
+    {
+        // The refusal itself needs the server that suspended the macro gone, so its record is written here.
+        var session = Fx.VbaSession;
+        string doc = await NewPartAsync("vbarefused", session);
+        int pid = session.ProcessId!.Value;
+        MacroEngine.Record(session.Options.DataDir, pid, SessionNotes.StartTime(pid)!.Value, new DateTime(2026, 1, 2, 3, 4, 5));
+        using var second = new SwSession(SwOptions.FromEnvironment() with { EnableVba = true });
+        Assert.Contains("2026-01-02 03:04:05", (await new SessionService(second).StatusAsync()).MacroEngine);
+        await new AutomationService(session).VbaRunAsync(doc, "Echo 1", 20);
+        Assert.Null((await new SessionService(second).StatusAsync()).MacroEngine);
+    }
+
+    [Fact]
+    public async Task A_vba_run_that_fails_says_what_it_added_before()
+    {
+        string doc = await NewPartAsync("vbaadded", Fx.VbaSession);
+        var ex = await Assert.ThrowsAsync<SwException>(() => new AutomationService(Fx.VbaSession).VbaRunAsync(doc,
+            "swDoc.SketchManager.Insert3DSketch True\nswDoc.SketchManager.CreateLine 0, 0, 0, 0.01, 0, 0\nswDoc.SketchManager.Insert3DSketch True\nDim q As Double\nq = \"abc\"", 20));
+        Assert.Contains("stays: it added 3DSketch1", ex.Message);
+    }
+
     [Fact]
     public async Task A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered()
     {

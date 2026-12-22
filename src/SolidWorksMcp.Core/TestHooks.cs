@@ -1,6 +1,7 @@
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
 using SolidWorksMcp.Core.Prefs;
+using SolidWorksMcp.Core.Win32;
 
 namespace SolidWorksMcp.Core;
 
@@ -10,6 +11,36 @@ namespace SolidWorksMcp.Core;
 /// </summary>
 internal static class TestHooks
 {
+    /// <summary>
+    /// S214: ends a macro stopped in the VBA editor (break mode) by closing the editor's window, and answers Cancel to the
+    /// question about unsaved documents SOLIDWORKS then puts up (have one open, so that it asks before it could close).
+    /// Win32 only: the macro's own call still runs. False when no macro was stopped.
+    /// </summary>
+    public static async Task<bool> EndBreakModeAsync(SwSession s)
+    {
+        if (s.ProcessId is not int pid) return false;
+        var editor = IntPtr.Zero;
+        NativeMethods.EnumWindows((h, _) =>
+        {
+            NativeMethods.GetWindowThreadProcessId(h, out uint p);
+            if (p == (uint)pid && Services.MacroEngine.IsBreakTitle(NativeMethods.GetClass(h), NativeMethods.GetText(h))) editor = h;
+            return true;
+        }, IntPtr.Zero);
+        if (editor == IntPtr.Zero) return false;
+        const uint WM_CLOSE = 0x0010, BM_CLICK = 0x00F5;
+        NativeMethods.PostMessage(editor, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+        for (int i = 0; i < 50; i++)
+        {
+            await Task.Delay(100);
+            if (Dialogs.List(pid).FirstOrDefault(d => d.Buttons.Any(b => b.Caption == "Don't Save")) is not { } ask) continue;
+            // A task dialog: its buttons have no control id, so Dialogs.Press's WM_COMMAND took "Save all" for "Cancel" (seen live).
+            NativeMethods.PostMessage(ask.Buttons.First(b => b.Caption == "Cancel").Handle, BM_CLICK, IntPtr.Zero, IntPtr.Zero);
+            for (int k = 0; k < 50 && Dialogs.IsOpen(ask.Handle); k++) await Task.Delay(100);
+            break;
+        }
+        return true;
+    }
+
     /// <summary>The allow-listed system preferences, read directly.</summary>
     public static Task<Dictionary<string, string>> PreferencesAsync(SwSession s) =>
         s.RunAsync("test_prefs", ctx =>

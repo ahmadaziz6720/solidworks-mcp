@@ -1069,6 +1069,17 @@ public sealed partial class FeatureManagementService(SwSession session)
         return all.Skip(origin + 1).Where(x => !Tree.SystemTypes.Contains(x.GetTypeName2())).ToList();
     }
 
+    /// <summary>
+    /// S214 (c): the features below a rollback bar that is not at the end, in tree order; none with it at the end, and none
+    /// while a sketch is edited, when the features after it read as rolled back with no bar moved.
+    /// </summary>
+    internal static List<string> BelowBar(IModelDoc2 d)
+    {
+        if (d.SketchInEdit() is not null) return [];
+        var history = History(d);
+        return history.Count == 0 || !IsRolledBack(history[^1]) ? [] : history.Where(IsRolledBack).Select(f => f.Name).ToList();
+    }
+
     /// <summary>Index in <paramref name="history"/> of the first feature that must be rolled back for this bar position.</summary>
     private static int FirstRolledBack(List<IFeature> history, IFeature f, bool before)
     {
