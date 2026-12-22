@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S185 to S188, S192, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1518,7 +1518,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S197 (b) and S203: committed (a component stands for its bodies, a subassembly for its parts', read whole body to whole body by `ClosestDistance`; a shared volume reads 0 with a warning that they interfere; `{type:"body", component, name}` is that component's body; not tested live: the 20 s pair budget, a lightweight part in a subassembly, surface bodies; model_measure's description changed, paid for in itself, `docs/tools.md` regenerated; default model, 281k tokens, 26 min, 58 calls; 360774d)
 - [x] S196: committed (the hint names the mates the call put in error and tells a conflict among existing mates from one with the new mate; the rollback puts back every component at every level, rebuilds, and names one its other mates hold elsewhere; an accepted mate that puts an existing one in error now warns; about 8 other live tests that add mates left to the group's run; `PlacementMap`, `Placements` and `AsmMath.Moved` ready for S183; SOLIDWORKS crashed once at 12.4 GB, lesson written; no description changed; default model, 235k tokens, 38 min, 60 calls; e2e47b2)
 - Added 2026-12-22 on the owner's word ("pindah sesi pas subagent sekarang beres ya"): this session stops after S196; the next session goes on from S183, SOLIDWORKS restarted first (the lesson on its memory). Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are
-- [ ] S183: committed
+- [x] S183: committed (a `changes` list with places, turn, volume and box, at most 20; the warning past 1 mm or 1 % for what the call did not name, and for every reshaped part; placements by `GetXform`, about 1.5 s for 300 components; (d) in part: the turn listed, not warned of; not covered: other tools' rebuilds, a lightweight part's shape; no description changed; default model, 241k tokens, 29 min, 43 calls)
 - [ ] S178: committed
 - [ ] S220: committed
 - [ ] S255: committed
@@ -3755,28 +3755,6 @@ Proposed by the session: `feature_reorder {feature, before|after}` that reports 
 refuses (a reference to a later face the likely cause). Local, a new tool. Not decided.
 Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8: a probe of `ReorderFeature`, then a new tool `feature_reorder {feature, before|after}` (`## Run 2026-11-27`).
 
-### S183 - An assembly solve moves or reshapes what the call did not name, and the results do not say - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-11-29 ("a tab's arc ear widened", point 2), build `20261127-085502`,
-and 2026-12-02 ("a printed part edited", point 3), 2026-12-03 ("an assembly with in-context
-virtual parts re-mated", point 1; "an assembly edited: components deleted", point 3), build
-`20261130-090728`. (a) An `asm_mate_add` that moved a frame whose in-context features other virtual parts
-reference reported `moved: [<frame>]` only; two of those parts changed shape on the solve
-(+34 781.7 mm³, four members each 21.74 longer; +9 007.8 mm³, 59.43 tall where it was 37.69),
-`model_review` with no error. Found by `body_list` and by the owner. (b) A part edit moved a
-mated face 6 mm; the mate solved by moving the component, `inError: 0`, `fully`, `model_review`
-clean; only `asm_component_list`'s `originMm` showed it. (c) `asm_component_move
-{absolute:true}` of a floating subassembly read back within 0.001 mm; the next forced
-`doc_rebuild`, clean, put it back where a failed mate had left it, twice; `fixed:true` after
-the move held. (d) A second `concentric` paired crosswise (an `at` on a component placed with
-its Z reversed is in the part's frame) solved `ok`, "axes coincide", with the other component
-turned 180° about the first hole's axis, 120 off in Z; only the result's `box` showed it.
-
-Proposed by the sessions: the results of `asm_mate_add`, `asm_component_move` and `doc_rebuild`
-name every component whose placement, volume or box changed in that solve, in-context parts
-above all, and warn when one moved by more than a share of its size. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-05 in the plan, not the owner: every component's transform read before and after, and the volume of parts with in-context features, a warning past 1 mm or 1 % of the box, because transforms are cheap to read for every component and volumes only matter where in-context features reshape a part (`## Run 2026-11-27`).
-
 ### S185 - External references: none listed with their status, none locked, and deletes blind to references from outside - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-03 ("an assembly with in-context virtual parts
@@ -5642,5 +5620,76 @@ and a component its mates hold elsewhere is left there and named, because a plac
 lasts only to the next rebuild.
 Decided 2026-12-22 by the run, not the owner: a mate accepted while an existing one goes into error
 stays `ok` with a warning, not a refusal, because the new mate holds as asked.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.
+
+### S183 - An assembly solve moves or reshapes what the call did not name, and the results do not say - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entries of 2026-11-29 ("a tab's arc ear widened", point 2), build `20261127-085502`,
+and 2026-12-02 ("a printed part edited", point 3), 2026-12-03 ("an assembly with in-context
+virtual parts re-mated", point 1; "an assembly edited: components deleted", point 3), build
+`20261130-090728`. (a) An `asm_mate_add` that moved a frame whose in-context features other virtual parts
+reference reported `moved: [<frame>]` only; two of those parts changed shape on the solve
+(+34 781.7 mm³, four members each 21.74 longer; +9 007.8 mm³, 59.43 tall where it was 37.69),
+`model_review` with no error. Found by `body_list` and by the owner. (b) A part edit moved a
+mated face 6 mm; the mate solved by moving the component, `inError: 0`, `fully`, `model_review`
+clean; only `asm_component_list`'s `originMm` showed it. (c) `asm_component_move
+{absolute:true}` of a floating subassembly read back within 0.001 mm; the next forced
+`doc_rebuild`, clean, put it back where a failed mate had left it, twice; `fixed:true` after
+the move held. (d) A second `concentric` paired crosswise (an `at` on a component placed with
+its Z reversed is in the part's frame) solved `ok`, "axes coincide", with the other component
+turned 180° about the first hole's axis, 120 off in Z; only the result's `box` showed it.
+
+Proposed by the sessions: the results of `asm_mate_add`, `asm_component_move` and `doc_rebuild`
+name every component whose placement, volume or box changed in that solve, in-context parts
+above all, and warn when one moved by more than a share of its size. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 7. Decided 2026-12-05 in the plan, not the owner: every component's transform read before and after, and the volume of parts with in-context features, a warning past 1 mm or 1 % of the box, because transforms are cheap to read for every component and volumes only matter where in-context features reshape a part (`## Run 2026-11-27`).
+
+Cause: `asm_mate_add` listed the names of what moved, with no place before or after, and nothing
+about a part whose shape the solve changed; `asm_component_move` and `doc_rebuild` read no
+component but the one moved, or none.
+Fix: the three read every component's placement at every level before and after, and the volume and
+box of each part with external references (in-context features). A result has `changes`: each
+component whose placement or part's shape changed, with its origin now and before, the degrees it
+turned, its volume now and before (its box in the part when that changed), `named` on one the call
+named; at most 20, those worth a warning first, `changesMore` counting the rest. A warning names the
+first five that moved by more than 1 mm or 1 % of their box and were not named by the call, with
+both places, and the first five parts whose shape changed by as much or whose volume changed by
+more than 1 %. `asm_mate_add`'s `moved` is as it was. `doc_rebuild` reads nothing for a part or a
+drawing.
+Which case is covered by what: (a) `asm_mate_add` warns of the part reshaped, with both volumes; a
+part reshaped only by a later rebuild is told by `doc_rebuild`. (b) `doc_rebuild` warns of the
+component the part edit moved, with both places. (c) `doc_rebuild` warns of the component it took
+back, with the place it was set to; `asm_component_move` itself still cannot tell that the next
+rebuild will refuse the place, beyond its warning on the component's own mates. (d) in part: the
+component is one the call named, so there is no warning; its row in `changes` gives `turnedDeg` and
+both origins. A mate paired crosswise still answers `ok`.
+Not covered: what other tools' rebuilds move (`dimension_set`, `asm_component_set`,
+`config_activate`, `asm_replace`); a lightweight part's shape, as it has no document to read.
+Cost: on 300 components in 20 files the two readings take about 1.5 s in `doc_rebuild`. They took
+3.6 s until the placements were read by `IComponent2.GetXform`, which gives the same 16 numbers as
+`Transform2` (compared on turned, nested, flexible and suppressed components) and makes no object;
+`asm_mate_add`'s own readings gain by it too. No rebuild was added.
+No tool description changed. `docs/solidworks-api-notes.md` added to.
+Test before: live
+`TopDownLiveTests.A_part_an_in_context_feature_reshapes_when_another_component_moves_is_named`
+failed: "asm_component_move: no warning; doc_rebuild: no warning" (it stopped there, before its
+mate); `AssemblyLiveTests.A_rebuild_names_the_components_a_part_edit_moves_and_one_its_mates_take_back`:
+"Re-activated 'asm_rb_79a678' (the active document was 'rbM_79a678.SLDPRT')." and no other warning,
+the component 6 mm away; `AssemblyLiveTests.A_mate_names_a_component_it_moved_that_the_call_did_not_and_how_far_it_turned_its_own`:
+"moved [mvF_46ebd2-3, mvF_46ebd2-2]; no warning".
+Tests after: the three pass, 3/3; 21 other live tests that call the three tools pass, a drawing's
+rebuild and the fasteners' mates among them. Unit tests 561/561, two of them new; `check_repo` ok.
+Made stricter: none; no call is refused that was not before.
+Not reproduced: (d)'s own pair of concentric mates; the test turns a component 90° by a coincident
+mate. (c) was made with a component held by a good mate, not a failed one.
+Decided 2026-12-22 by the run, not the owner: the box of a part with in-context features is compared
+besides its volume, because a feature that follows its reference can move within the part and keep
+its volume, and the box costs one call a body.
+Decided 2026-12-22 by the run, not the owner: a part that changed shape is warned of even when the
+call named it, because a mate or a rebuild is not asked to reshape a part.
+Decided 2026-12-22 by the run, not the owner: a component the call named is told in `changes` with its
+turn and not warned of, because a mate is there to move it and a warning on each would hide the
+others.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
 decided.

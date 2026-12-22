@@ -2250,6 +2250,59 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_rebuild_names_the_components_a_part_edit_moves_and_one_its_mates_take_back()
+    {
+        // S183 (b), (c): M grows 20 -> 26 in its own document, and the mate on its face moves X 6 mm at the next rebuild;
+        // doc_rebuild read clean, and only asm_component_list showed it.
+        var f = await CubeAsync("rbF");
+        var m = await BoxAsync("rbM");
+        string asm = await NewAssemblyAsync("asm_rb");
+        string nm = (await InsertAsync(asm, m.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string nx = (await InsertAsync(asm, f.Path, [0, 60, 45], fixedState: false)).Component.Name;
+        string nfree = (await InsertAsync(asm, f.Path, [200, 0, 0], fixedState: false)).Component.Name;
+        var mate = await Mate(asm, "distance", Plane(nx, "front"), Face(nm, 20, 5, 20), distanceMm: 25);
+        Assert.Null(mate.Warnings);
+        await TestHooks.SetDimensionRawAsync(S, m.Doc, "D1@Boss-Extrude1", 26);
+        AssertPoint([0, 60, 45], (await ComponentAsync(asm, nx)).OriginMm);
+        async Task<string> Rebuild(bool force = false) =>
+            string.Join(" | ", (await new FeatureManagementService(S).RebuildAsync(asm, force)).Warnings ?? ["no warning"]);
+
+        string said = await Rebuild();
+        AssertPoint([0, 60, 51], (await ComponentAsync(asm, nx)).OriginMm);
+        Assert.True(said.Contains($"'{nx}'") && said.Contains("[0, 60, 51]") && said.Contains("[0, 60, 45]"), said);
+        Assert.False(said.Contains(nm) || said.Contains(nfree), said);
+        Assert.DoesNotContain(nx, await Rebuild(force: true));
+
+        // (c): a place the mates do not allow reads back as set; the rebuild that takes the component back says so.
+        await Move(new() { Doc = asm, Component = nx, TranslateMm = [0, 60, 80], Absolute = true });
+        said = await Rebuild(force: true);
+        AssertPoint([0, 60, 51], (await ComponentAsync(asm, nx)).OriginMm);
+        Assert.True(said.Contains($"'{nx}'") && said.Contains("(was [0, 60, 80])"), said);
+    }
+
+    [Fact]
+    public async Task A_mate_names_a_component_it_moved_that_the_call_did_not_and_how_far_it_turned_its_own()
+    {
+        // S183: C hangs on B by a distance mate; a mate of B moves C too. (d): what the call names is told with its turn.
+        var f = await CubeAsync("mvF");
+        string asm = await NewAssemblyAsync("asm_mv");
+        string na = (await InsertAsync(asm, f.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string nb = (await InsertAsync(asm, f.Path, [50, 0, 60], fixedState: false)).Component.Name;
+        string nc = (await InsertAsync(asm, f.Path, [100, 0, 90], fixedState: false)).Component.Name;
+        await Mate(asm, "distance", Plane(nc, "front"), Plane(nb, "front"), distanceMm: 30);
+        var r = await Mate(asm, "coincident", Plane(nb, "front"), Plane(na, "front"));
+        AssertPoint([100, 0, 30], (await ComponentAsync(asm, nc)).OriginMm);
+        string said = string.Join(" | ", r.Warnings ?? ["no warning"]);
+        Assert.True(said.Contains($"'{nc}'") && said.Contains("[100, 0, 30]") && said.Contains("[100, 0, 90]") && !said.Contains($"'{nb}'"),
+            $"moved [{string.Join(", ", r.Moved ?? [])}]; {said}");
+
+        string nd = (await InsertAsync(asm, f.Path, [0, 100, 0], fixedState: false)).Component.Name;
+        var turned = await Mate(asm, "coincident", Plane(nd, "top"), Plane(na, "right"), alignment: "anti_aligned");
+        string json = System.Text.Json.JsonSerializer.Serialize(turned);
+        Assert.True(json.Contains("\"TurnedDeg\":90"), json);
+    }
+
+    [Fact]
     public async Task A_failed_mate_puts_back_a_component_inside_a_flexible_subassembly()
     {
         // S196: B, a child of a flexible subassembly, is held at y 0; a mate of its edge along x with G's along y cannot

@@ -115,6 +115,58 @@ internal static class TestHooks
         }, asUser ? RunOptions.Read(doc) with { Unrecorded = true } : RunOptions.Write(doc));
 
     /// <summary>
+    /// S183: a feature of <paramref name="component"/> in context of another component: with the part edited in the assembly,
+    /// the outline of its flat face <paramref name="from"/> extruded up to the other's face <paramref name="upTo"/>.
+    /// Returns the component's volume, mm³.
+    /// </summary>
+    public static Task<double> ExtrudeUpToInContextAsync(SwSession s, string asm, string component, Model.EntityRef from, Model.EntityRef upTo) =>
+        s.RunAsync("test_extrude_in_context", ctx =>
+        {
+            var a = ctx.Assembly();
+            var d = (SolidWorks.Interop.sldworks.IModelDoc2)a;
+            var comp = Geometry.EntityResolver.Component(a, component);
+            var target = (SolidWorks.Interop.sldworks.IEntity)Geometry.EntityResolver.Resolve(ctx, d, upTo, "upTo", Geometry.EntityKind.Face).Obj;
+            using var prefs = ctx.SystemPrefs();
+            prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
+            d.ClearSelection2(true);
+            comp.Select4(false, null, false);
+            int info = 0;
+            int edit = a.EditPart2(true, false, ref info);
+            object? feat = null;
+            try
+            {
+                if (a.GetEditTargetComponent() is not { } now || now.Name2 != comp.Name2)
+                    throw new SwException(ErrorCodes.FeatureFailed, $"'{component}' is not edited in the assembly (EditPart2 {edit}, {info}).");
+                var face = (SolidWorks.Interop.sldworks.IFace2)Geometry.EntityResolver.Resolve(ctx, d, from, "from", Geometry.EntityKind.Face).Obj;
+                var sm = d.SketchManager;
+                d.ClearSelection2(true);
+                ((SolidWorks.Interop.sldworks.IEntity)face).Select4(false, null);
+                sm.InsertSketch(true);
+                var sketch = sm.ActiveSketch as SolidWorks.Interop.sldworks.IFeature ?? throw new SwException(ErrorCodes.SketchState, "No sketch opened on the face.");
+                d.ClearSelection2(true);
+                foreach (var edge in face.Edges()) ((SolidWorks.Interop.sldworks.IEntity)edge).Select4(true, null);
+                sm.SketchUseEdge3(false, false);
+                sm.InsertSketch(true);
+                d.ClearSelection2(true);
+                sketch.Select2(false, 0);
+                var mark = d.Sel().CreateSelectData();
+                mark.Mark = 1;
+                target.Select4(true, mark);
+                feat = (object?)d.FeatureManager.FeatureExtrusion3(true, false, false, (int)swEndConditions_e.swEndCondUpToSurface, 0, 0, 0,
+                    false, false, false, false, 0, 0, false, false, false, false, true, true, true, (int)swStartConditions_e.swStartSketchPlane, 0, false);
+            }
+            finally
+            {
+                if (d.SketchManager.ActiveSketch is not null) d.SketchManager.InsertSketch(true);
+                a.EditAssembly();
+                d.ClearSelection2(true);
+            }
+            d.EditRebuild3();
+            if (feat is null) throw new SwException(ErrorCodes.FeatureFailed, "SOLIDWORKS made no extrusion up to the other component's face.");
+            return comp.Bodies(swBodyType_e.swSolidBody).Sum(b => b.MassOfBody()[3]) * 1e9;
+        }, RunOptions.Write(asm));
+
+    /// <summary>
     /// A document toggle (swUserPreferenceToggle_e, e.g. 4 swDisplayAxes): read, and set first when <paramref name="set"/>
     /// is given. Returns the value read after.
     /// </summary>

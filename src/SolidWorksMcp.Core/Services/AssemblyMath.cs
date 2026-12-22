@@ -127,9 +127,70 @@ internal static class AsmMath
         if (was.Length < 13 || now.Length < 13) return "its placement cannot be read";
         static string At(double[] r) =>
             "[" + string.Join(", ", r[9..12].Select(v => (Math.Round(v * 1000, 3) + 0.0).ToString(CultureInfo.InvariantCulture))) + "]";
-        double turned = Math.Round(AngleOf(Multiply(now[..9], Transpose(was[..9]))) * 180 / Math.PI, 3);
+        double turned = TurnedDeg(was, now);
         string turn = turned > 0 ? $", turned {turned.ToString(CultureInfo.InvariantCulture)}°" : "";
         return At(was) == At(now) && turn.Length > 0 ? $"its origin at {At(now)} mm as before{turn}" : $"its origin at {At(now)} mm (was {At(was)}){turn}";
+    }
+
+    /// <summary>The angle between two readings of a component's ArrayData, degrees to 0.001.</summary>
+    public static double TurnedDeg(double[] was, double[] now) => Math.Round(AngleOf(Multiply(now[..9], Transpose(was[..9]))) * 180 / Math.PI, 3);
+
+    /// <summary>S183: a part's shape: its solid bodies' volume (m³) and all its bodies' box in its own coordinates (m, six values).</summary>
+    public sealed record Shape(double Volume, double[] Box);
+
+    /// <summary>
+    /// S183: how far (m) the farthest corner of a component's box moved between two readings of its ArrayData. With its
+    /// parent's, a move that only carries it along with the parent counts as none. Without a box, how far its origin moved.
+    /// </summary>
+    public static double Shift(double[] was, double[] now, double[]? parentWas, double[]? parentNow, double[] box)
+    {
+        Xform c0 = new(was), back = new Xform(now).Inverse();
+        bool inParent = parentWas is { Length: >= 13 } && parentNow is { Length: >= 13 };
+        var toParent = inParent ? new Xform(parentWas!).Inverse() : Xform.Identity;
+        var carry = inParent ? new Xform(parentNow!) : Xform.Identity;
+        var points = box.Length == 6
+            ? from x in new[] { box[0], box[3] } from y in new[] { box[1], box[4] } from z in new[] { box[2], box[5] } select new Vec3(x, y, z)
+            : [new Xform(now).Translation];
+        return points.Max(p => carry.ApplyPoint(toParent.ApplyPoint(c0.ApplyPoint(back.ApplyPoint(p)))).DistanceTo(p));
+    }
+
+    /// <summary>S183: worth a warning: more than 1 mm, or more than 1 % of the box's diagonal.</summary>
+    public static bool Far(double shift, double[] box)
+    {
+        double size = box.Length == 6 ? new Vec3(box[0], box[1], box[2]).DistanceTo(new Vec3(box[3], box[4], box[5])) : 0;
+        return shift > (size > 0 ? Math.Min(1e-3, 0.01 * size) : 1e-3) + 1e-9;
+    }
+
+    /// <summary>The largest difference between the sides of two shapes' boxes, m.</summary>
+    public static double BoxShift(Shape was, Shape now) => was.Box.Zip(now.Box).Max(x => Math.Abs(x.First - x.Second));
+
+    private static double VolumeShift(Shape was, Shape now) => Math.Abs(now.Volume - was.Volume) / Math.Max(Math.Max(was.Volume, now.Volume), 1e-15);
+
+    /// <summary>S183: the shape changed: its volume by more than 1e-6 of it, or a side of its box by more than 0.001 mm.</summary>
+    public static bool Reshaped(Shape was, Shape now) => VolumeShift(was, now) > 1e-6 || BoxShift(was, now) > 1e-6;
+
+    /// <summary>S183: a changed shape worth a warning: its volume by more than 1 %, or a side of its box as <see cref="Far"/>.</summary>
+    public static bool FarShape(Shape was, Shape now) => VolumeShift(was, now) > 0.01 || Far(BoxShift(was, now), was.Box);
+
+    private const int ChangesTold = 5;
+
+    /// <summary>S183: the warning for components that moved and were not named by the call; the first five, the rest counted.</summary>
+    public static string MovedNote(string what, IReadOnlyList<(string Name, double[] Was, double[] Now)> moved) =>
+        $"The {what} moved {moved.Count} component(s){(what == "rebuild" ? "" : " the call did not name")}: " +
+        string.Join("; ", moved.Take(ChangesTold).Select(m => $"'{m.Name}' stands with {StandsAt(m.Was, m.Now)}")) +
+        $"{(moved.Count > ChangesTold ? $"; and {moved.Count - ChangesTold} more" : "")}. Check that this is meant (changes lists them; asm_mate_list shows what holds them).";
+
+    /// <summary>S183: the warning for parts whose shape changed; the first five, the rest counted.</summary>
+    public static string ReshapedNote(string what, IReadOnlyList<(string Name, Shape Was, Shape Now)> parts)
+    {
+        static string N(double v, int digits) => (Math.Round(v, digits) + 0.0).ToString(CultureInfo.InvariantCulture);
+        static string Box(double[] b) => $"[{string.Join(", ", b[..3].Select(v => N(v * 1000, 3)))}]..[{string.Join(", ", b[3..].Select(v => N(v * 1000, 3)))}]";
+        static string One(Shape was, Shape now) => VolumeShift(was, now) > 1e-6
+            ? $"{N(was.Volume * 1e9, 1)} → {N(now.Volume * 1e9, 1)} mm³"
+            : $"{N(now.Volume * 1e9, 1)} mm³ as before, its box in the part {Box(now.Box)} mm (was {Box(was.Box)})";
+        return $"The {what} changed the shape of {parts.Count} part(s) whose features refer to other files (in context): " +
+               string.Join("; ", parts.Take(ChangesTold).Select(p => $"'{p.Name}' {One(p.Was, p.Now)}")) +
+               $"{(parts.Count > ChangesTold ? $"; and {parts.Count - ChangesTold} more" : "")}. Check that this is meant (changes lists them).";
     }
 
     /// <summary>

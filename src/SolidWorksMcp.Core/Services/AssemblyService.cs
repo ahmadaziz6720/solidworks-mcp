@@ -222,6 +222,12 @@ public sealed class AsmMateAddResult : ToolResult
     public required IReadOnlyList<AsmComponentInfo> Components { get; init; }
     /// <summary>The components the mate moved, by full name: a nested one when it moved in its subassembly (S78 a).</summary>
     public IReadOnlyList<string>? Moved { get; init; }
+    /// <summary>
+    /// S183: the components whose placement, or whose part's shape (one with in-context features), changed:
+    /// at most 20, those worth a warning first; <see cref="ChangesMore"/> counts the rest.
+    /// </summary>
+    public IReadOnlyList<AsmComponentChange>? Changes { get; init; }
+    public int? ChangesMore { get; init; }
     public IReadOnlyList<ResolvedInfo>? Resolved { get; init; }
     /// <summary>all | this (S229).</summary>
     public required string Configs { get; init; }
@@ -284,6 +290,12 @@ public sealed class AsmMoveResult : ToolResult
     public required double[] TranslationMm { get; init; }
     /// <summary>The angle of the orientation change.</summary>
     public double RotatedDeg { get; init; }
+    /// <summary>
+    /// S183: the components whose placement (but the one moved), or whose part's shape, changed:
+    /// at most 20, those worth a warning first; <see cref="ChangesMore"/> counts the rest.
+    /// </summary>
+    public IReadOnlyList<AsmComponentChange>? Changes { get; init; }
+    public int? ChangesMore { get; init; }
     public required IReadOnlyList<string> Verified { get; init; }
 }
 
@@ -750,7 +762,8 @@ public sealed partial class AssemblyService(SwSession session)
 
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
-        var placed0 = PlacementMap(asm);
+        var state0 = ReadState(asm);
+        var placed0 = PlacementMap(state0.Places);
         var errorsBefore = MateErrors(d);
         Frame? fa0 = a.Comp is null ? null : FrameOf(ctx, a.Comp);
         Frame? fb0 = b.Comp is null ? null : FrameOf(ctx, b.Comp);
@@ -930,7 +943,12 @@ public sealed partial class AssemblyService(SwSession session)
             ctx.Warn($"The mate holds, but {lost.Count} other mate(s) went into error with it: " +
                      $"{string.Join(", ", lost.Take(10).Select(m => $"'{m.Name}' ({string.Join(", ", MateComponents(m.Mate).Distinct(StringComparer.OrdinalIgnoreCase))})"))}" +
                      $"{(lost.Count > 10 ? $" and {lost.Count - 10} more" : "")}. They no longer hold; delete or correct what conflicts (asm_mate_list).");
-        var moved = AsmMath.Moved(placed0, Placements(asm));
+        var state1 = ReadState(asm, state0);
+        var moved = AsmMath.Moved(placed0, state1.Places);
+        // S183: what the call names is a side of the mate, and the rigid subassembly that moves with it.
+        var named = refs.Select(x => x.R.Comp).OfType<IComponent2>().SelectMany(c => new[] { c.Name2, MovingBody(c).Name2 })
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var (changes, changesMore) = TellChanges(ctx, state0, state1, "mate", named);
         var counts = MateCounts(d);
         var infos = new List<AsmComponentInfo>();
         foreach (var c in new[] { a.Comp, b.Comp, mc?.Comp, md?.Comp })
@@ -944,6 +962,8 @@ public sealed partial class AssemblyService(SwSession session)
             Verified = checks,
             Components = infos,
             Moved = moved.Count > 0 ? moved : null,
+            Changes = changes,
+            ChangesMore = changesMore,
             Resolved = resolved,
             Configs = all ? "all" : "this",
             Configurations = active,
@@ -1552,6 +1572,7 @@ public sealed partial class AssemblyService(SwSession session)
             throw SwException.InvalidArgument($"'{name}' is fixed, so it can't be moved.",
                 $"Float it first with asm_component_set {{component:'{name}', fixed:false}} (only if it should move).");
 
+        var state0 = ReadState(asm);
         var f0 = FrameOf(ctx, c);
         var (r1, t1) = AsmMath.Move(f0.R, f0.Origin, translate, rot?.R, rot?.Point, q.Absolute);
         var (x, y, z) = AsmMath.Axes(r1);
@@ -1570,6 +1591,8 @@ public sealed partial class AssemblyService(SwSession session)
                 $"asm_component_move: {(sw is null ? $"{ex.GetType().Name}: " : "")}{ex.Message} {back}", sw?.Hint, ex);
         }
         d.GraphicsRedraw2();
+        var state1 = ReadState(asm, state0);
+        var (changes, changesMore) = TellChanges(ctx, state0, state1, "move", [name], tellNamed: false);
         var mates = MateNamesOf(d, name);
         if (mates.Count > 0)
             ctx.Warn($"'{name}' has {mates.Count} mate(s) ({string.Join(", ", mates.Take(5))}{(mates.Count > 5 ? ", …" : "")}): the next rebuild " +
@@ -1583,6 +1606,8 @@ public sealed partial class AssemblyService(SwSession session)
             PreviousRotation = AsmMath.Rows(f0.R),
             TranslationMm = Units.Mm(got.Origin - f0.Origin),
             RotatedDeg = Units.Deg(AsmMath.AngleOf(AsmMath.Multiply(got.R, AsmMath.Transpose(f0.R)))),
+            Changes = changes,
+            ChangesMore = changesMore,
             Verified =
             [
                 .. checks,
@@ -2056,15 +2081,23 @@ public sealed partial class AssemblyService(SwSession session)
     }
 
     /// <summary>ArrayData of every component at every level, by full name, with its parent's full name (S78 a).</summary>
-    private static List<(string Name, string? Parent, double[] Raw)> Placements(IAssemblyDoc asm) =>
-        asm.Components(false).Select(c => (c.Name2, ParentOf(c)?.Name2, Safe(() => c.AsmXformData(), Array.Empty<double>()))).ToList();
+    private static List<(string Name, string? Parent, double[] Raw)> Placements(IAssemblyDoc asm) => Placements(asm.Components(false));
+
+    /// <summary>The parent is read from the full name ("sub-1/part-1"), not asked for: each COM call here is made once per component (S183).</summary>
+    private static List<(string Name, string? Parent, double[] Raw)> Placements(List<IComponent2> components) =>
+        components.Select(c =>
+        {
+            string name = c.Name2;
+            int slash = name.LastIndexOf('/');
+            return (name, slash > 0 ? name[..slash] : null, Safe(() => c.AsmXformQuick(), Array.Empty<double>()));
+        }).ToList();
 
     /// <summary>
     /// <see cref="Placements"/> by full name, the reading before a change that <see cref="AsmMath.Moved"/> compares a later one
     /// with to name every component that moved (S78, S196).
     /// </summary>
-    private static Dictionary<string, (string? Parent, double[] Raw)> PlacementMap(IAssemblyDoc asm) =>
-        Placements(asm).ToDictionary(x => x.Name, x => (x.Parent, x.Raw), StringComparer.OrdinalIgnoreCase);
+    private static Dictionary<string, (string? Parent, double[] Raw)> PlacementMap(List<(string Name, string? Parent, double[] Raw)> places) =>
+        places.ToDictionary(x => x.Name, x => (x.Parent, x.Raw), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Puts every component, at every level, that moved since <paramref name="placed0"/> back (exact ArrayData round trip),

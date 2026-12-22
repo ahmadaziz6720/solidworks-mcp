@@ -110,6 +110,51 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_part_an_in_context_feature_reshapes_when_another_component_moves_is_named()
+    {
+        // S183 (a): the cover on the box reaches up to the frame's underside by a feature in context. A mate that moves the
+        // frame makes the cover longer: the result named the frame alone.
+        const double area = 800 - Math.PI * 9; // the box's top with its hole
+        var box = await BoxAsync("td_s183_box");
+        string f = await NewPartAsync("td_s183_frame");
+        await Block(f, [[-20, -10], [20, 10]], 10);
+        string frame = await SaveAsync(f, "td_s183_frame");
+        string asm = await AssemblyAsync("td_s183_asm", box.Path);
+        string nb = (await Asm.ComponentListAsync(asm, false, 100, 0)).Components.Single().Name;
+        string nf = (await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = frame, OriginMm = [0, 30, 0], Fixed = false })).Component.Name;
+        string nc = (await Td.PartNewAsync(new AsmPartNewRequest
+        {
+            Doc = asm, Name = $"td_s183_cover_{_tag}", Face = new EntityRef { Type = "face", Component = nb, At = [10, 10, 5] }, DepthMm = 3,
+        })).Component;
+        var under = new EntityRef { Component = nf, Type = "face", At = [10, 0, 5] };
+        double v0 = await TestHooks.ExtrudeUpToInContextAsync(S, asm, nc, new EntityRef { Type = "face", At = [10, 13, 5] }, under);
+        Assert.Equal(area * 20, v0, 0.05); // y 10..30
+        static string Said(ToolResult r) => string.Join(" | ", r.Warnings ?? ["no warning"]);
+        static string Vol(double h) => Math.Round(area * h, 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        // A move solves nothing; the rebuild after it reshapes the cover, and says so.
+        var moved = await Asm.MoveAsync(new AsmMoveRequest { Doc = asm, Component = nf, TranslateMm = [0, 5, 0] });
+        var rebuilt = await new FeatureManagementService(S).RebuildAsync(asm);
+        Assert.Equal(35, (await BoxOf(asm, nc)).Max[1], B);
+        Assert.DoesNotContain(nc, Said(moved));
+        Assert.True(Said(rebuilt).Contains($"'{nc}'") && Said(rebuilt).Contains(Vol(20)) && Said(rebuilt).Contains(Vol(25)), Said(rebuilt));
+        Assert.DoesNotContain($"'{nf}'", Said(rebuilt)); // it stands where the move put it
+
+        var m = await Asm.MateAddAsync(new AsmMateRequest
+        {
+            Doc = asm, Type = "distance", A = under, B = new EntityRef { Component = nb, Type = "face", At = [10, 10, 5] }, DistanceMm = 50,
+        });
+        Assert.Equal(60, (await BoxOf(asm, nc)).Max[1], B);
+        Assert.Contains(nf, m.Moved!);
+        Assert.True(Said(m).Contains($"'{nc}'") && Said(m).Contains(Vol(25)) && Said(m).Contains(Vol(50)),
+            $"moved [{string.Join(", ", m.Moved!)}]; {Said(m)}");
+
+        // Nothing left to change: nothing named, forced or not.
+        foreach (bool force in new[] { false, true })
+            Assert.DoesNotContain(nc, Said(await new FeatureManagementService(S).RebuildAsync(asm, force)));
+    }
+
+    [Fact]
     public async Task An_empty_new_part_has_the_assemblys_frame_so_what_is_modelled_in_it_lands_in_assembly_coordinates()
     {
         var box = await BoxAsync("td_frame_box");

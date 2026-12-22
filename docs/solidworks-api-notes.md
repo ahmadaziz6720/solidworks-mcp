@@ -592,6 +592,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   `EditRebuild3` puts both at 51, one as a warning. A mate on another component can then come back over-defined,
   or with status 1 and an existing mate in error in its place, so the other mates have to be read either way.
   A `Transform2` set to a place the mates refuse reads back as set and lasts only to the next rebuild (S196).
+- **Reading every placement** (VERIFIED 2026-12-22, 2023 SP3, 300 components). `IComponent2.GetXform` (marked obsolete) gives
+  the same 16 numbers as `Transform2.ArrayData`, for a turned, nested, flexible or suppressed one too, and makes no COM
+  object: about 0.2 ms each against 3 ms. A feature in context of a component is
+  rebuilt by the next `EditRebuild3`, not when `Transform2` moves that component (S183).
 - **Limit mates and constrained status** (VERIFIED 2026-11-13). A component held by concentric, coincident and a limit
   angle mate (30..50°) reads `GetConstrainedStatus` 3 (fully) and loses its "(-)" in the tree, a part as a subassembly,
   though it can still turn 20°: SOLIDWORKS counts a limit mate as fixing its degree of freedom.

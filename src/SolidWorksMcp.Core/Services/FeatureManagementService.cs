@@ -218,6 +218,12 @@ public sealed class RebuildResult : ToolResult
     public required IReadOnlyList<FeatureError> Errors { get; init; }
     public double DurationS { get; init; }
     public ModelState? Model { get; init; }
+    /// <summary>
+    /// S183, an assembly: the components whose placement, or whose part's shape (one with in-context features), the rebuild changed:
+    /// at most 20, those worth a warning first; <see cref="ChangesMore"/> counts the rest.
+    /// </summary>
+    public IReadOnlyList<AsmComponentChange>? Changes { get; init; }
+    public int? ChangesMore { get; init; }
     /// <summary>Other open documents the rebuild left unsaved (clean before it) that the server may save: owned, adopted (S148 b).</summary>
     public IReadOnlyList<string>? LeftDirtyOwned { get; init; }
     /// <summary>
@@ -1442,9 +1448,12 @@ public sealed partial class FeatureManagementService(SwSession session)
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
             var dirtyBefore = OtherDocsUnsaved(ctx, d);
+            var before = AssemblyService.ReadStateOrNull(ctx, d);
             var sw = Stopwatch.StartNew();
             bool ok = force ? d.ForceRebuild3(false) : d.EditRebuild3();
             sw.Stop();
+            var after = before is null ? null : AssemblyService.ReadStateOrNull(ctx, d, before);
+            var (changes, changesMore) = before is null || after is null ? (null, null) : AssemblyService.TellChanges(ctx, before, after, "rebuild", []);
             ctx.NoUndoStep(change: false);
             var (mine, theirs) = NewlyUnsaved(ctx, d, dirtyBefore);
             return new RebuildResult
@@ -1455,6 +1464,8 @@ public sealed partial class FeatureManagementService(SwSession session)
                 Errors = CollectErrors(d),
                 DurationS = Math.Round(sw.Elapsed.TotalSeconds, 2),
                 Model = IsPart(d) ? Snapshot.Take(d).ToState() : null,
+                Changes = changes,
+                ChangesMore = changesMore,
                 LeftDirtyOwned = mine.Count > 0 ? mine : null,
                 LeftDirtyForeign = ListTrim.First(theirs),
                 LeftDirtyForeignCount = theirs.Count > 0 ? theirs.Count : null,

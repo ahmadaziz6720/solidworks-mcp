@@ -218,6 +218,53 @@ public class AssemblyMathTests
     }
 
     [Fact]
+    public void How_far_a_component_moved_is_its_box_s_farthest_corner_without_what_its_parent_carried()
+    {
+        // S183.
+        static double[] At(double x, double y, double z) => [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, z, 1, 0, 0, 0];
+        double[] box = [0, 0, 0, 0.1, 0.02, 0.02];
+        Assert.Equal(0.006, AsmMath.Shift(At(0, 0, 0), At(0, 0, 0.006), null, null, box), 12);
+        // Turned half about its own origin's x axis: the origin stays, the far corner goes across.
+        double[] turned = [1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0];
+        Assert.Equal(2 * Math.Sqrt(0.02 * 0.02 * 2), AsmMath.Shift(At(0, 0, 0), turned, null, null, box), 12);
+        Assert.Equal(180, AsmMath.TurnedDeg(At(0, 0, 0), turned), 3);
+        // Carried by its parent alone: none; moved in it besides: that part alone.
+        Assert.Equal(0, AsmMath.Shift(At(0, 0, 0.1), At(0, 0, 0.3), At(0, 0, 0), At(0, 0, 0.2), box), 12);
+        Assert.Equal(0.005, AsmMath.Shift(At(0, 0, 0.1), At(0, 0.005, 0.3), At(0, 0, 0), At(0, 0, 0.2), box), 12);
+        // No box: its origin.
+        Assert.Equal(0.006, AsmMath.Shift(At(0, 0, 0), At(0, 0, 0.006), null, null, []), 12);
+
+        // A warning past 1 mm, or 1 % of a small one's size.
+        Assert.True(AsmMath.Far(0.0011, [0, 0, 0, 1, 1, 1]));
+        Assert.False(AsmMath.Far(0.0009, [0, 0, 0, 1, 1, 1]));
+        Assert.True(AsmMath.Far(0.0002, [0, 0, 0, 0.01, 0.001, 0.001]));
+        Assert.False(AsmMath.Far(0.0002, []));
+    }
+
+    [Fact]
+    public void What_a_solve_moved_or_reshaped_is_told_with_the_first_five_named()
+    {
+        // S183.
+        double[] a = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], b = [.. a];
+        b[11] = 0.006;
+        string note = AsmMath.MovedNote("rebuild", [.. Enumerable.Range(1, 7).Select(i => ($"p-{i}", a, b))]);
+        Assert.StartsWith("The rebuild moved 7 component(s): 'p-1' stands with its origin at [0, 0, 6] mm (was [0, 0, 0]); ", note, StringComparison.Ordinal);
+        Assert.Contains("'p-5'", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("'p-6'", note, StringComparison.Ordinal);
+        Assert.Contains("; and 2 more.", note, StringComparison.Ordinal);
+        Assert.StartsWith("The mate moved 1 component(s) the call did not name: ", AsmMath.MovedNote("mate", [("p-1", a, b)]), StringComparison.Ordinal);
+
+        AsmMath.Shape s = new(1e-6, [0, 0, 0, 0.01, 0.01, 0.01]), longer = new(2e-6, [0, 0, 0, 0.01, 0.01, 0.02]), aside = new(1e-6, [0, 0.005, 0, 0.01, 0.015, 0.01]);
+        Assert.False(AsmMath.Reshaped(s, s with { Volume = 1e-6 * (1 + 1e-8) }));
+        Assert.True(AsmMath.Reshaped(s, s with { Volume = 1.001e-6 }));
+        Assert.False(AsmMath.FarShape(s, s with { Volume = 1.001e-6 }));
+        Assert.True(AsmMath.FarShape(s, longer) && AsmMath.FarShape(s, aside));
+        Assert.Contains("'c-1' 1000 → 2000 mm³.", AsmMath.ReshapedNote("mate", [("c-1", s, longer)]), StringComparison.Ordinal);
+        Assert.Contains("'c-1' 1000 mm³ as before, its box in the part [0, 5, 0]..[10, 15, 10] mm (was [0, 0, 0]..[10, 10, 10]).",
+            AsmMath.ReshapedNote("mate", [("c-1", s, aside)]), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Where_a_component_stands_is_told_beside_where_it_was()
     {
         double[] at0 = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.045, 1, 0, 0, 0];
