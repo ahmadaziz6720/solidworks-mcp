@@ -705,6 +705,80 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_plane_through_a_body_measures_0()
+    {
+        // S265: a 100 × 20 × 60 block centred on the origin. The right plane is perpendicular to four of its faces (Measure:
+        // an angle, no distance) and parallel to the two ends, 50 away: those four were skipped and the result read 50.
+        string doc = await NewPartAsync("measure_plane_body");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20, End = "mid_plane" });
+        var body = new EntityRef { Type = "body", Name = (await Measure.BodyListAsync(doc)).Bodies.Single().Name };
+        foreach (var plane in new[] { "right", "top", "front" })
+        {
+            var r = await Measure.MeasureAsync(doc, new EntityRef { Name = plane }, body);
+            Assert.Equal(0, r.DistanceMm!.Value, L);
+            Assert.NotNull(r.NearestFace);
+            Assert.Equal(0, (await Measure.MeasureAsync(doc, body, new EntityRef { Name = plane })).DistanceMm!.Value, L);
+        }
+        // A plane on the end face touches the body; one 30 beyond it is 30 away, parallel, by Measure's own reading.
+        var on = await Ref.PlaneAsync(new RefPlaneRequest { Doc = doc, Kind = "offset", Base = new EntityRef { Name = "right" }, OffsetMm = 50 });
+        Assert.Equal(0, (await Measure.MeasureAsync(doc, new EntityRef { Name = on.Feature.Name }, body)).DistanceMm!.Value, L);
+        var clear = await Ref.PlaneAsync(new RefPlaneRequest { Doc = doc, Kind = "offset", Base = new EntityRef { Name = "right" }, OffsetMm = 80 });
+        var c = await Measure.MeasureAsync(doc, new EntityRef { Name = clear.Feature.Name }, body);
+        Assert.Equal(30, c.DistanceMm!.Value, L);
+        Assert.True(c.Parallel);
+        Assert.Equal((await Measure.MeasureAsync(doc, Face(50, 0, 0), null)).Resolved[0].Id, c.NearestFace);
+    }
+
+    [Fact]
+    public async Task A_slanted_plane_measures_the_least_distance_to_a_block_and_a_cylinder()
+    {
+        // S265: planes clear of the body and parallel to none of its faces. The plane x + y = 1000 is met far from both bodies
+        // and from the points it is made by. The block's nearest point is its edge x = 50, y = 20: 930/√2. A Ø20 cylinder along
+        // z about (0, 100), z 0 to 40, is nearest on its wall: 900/√2 - 10. The plane x + y = 100 cuts the cylinder.
+        string doc = await BlockAsync("measure_slanted");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [0, 100], DiameterMm = 20 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 40, Merge = false });
+        var bodies = (await Measure.BodyListAsync(doc)).Bodies;
+        var block = new EntityRef { Type = "body", Id = bodies.Single(x => x.Faces == 6).Id };
+        var cyl = new EntityRef { Type = "body", Id = bodies.Single(x => x.Faces == 3).Id };
+        await Ref.PlaneAsync(new RefPlaneRequest { Doc = doc, Kind = "three_points", Points = [[1000, 0, 0], [1000, 0, 10], [990, 10, 0]], Name = "Far" });
+        await Ref.PlaneAsync(new RefPlaneRequest { Doc = doc, Kind = "three_points", Points = [[100, 0, 0], [100, 0, 10], [90, 10, 0]], Name = "Cut" });
+        async Task<MeasureResult> To(string plane, EntityRef body) => await Measure.MeasureAsync(doc, new EntityRef { Name = plane }, body);
+        Assert.Equal(930 / Math.Sqrt(2), (await To("Far", block)).DistanceMm!.Value, 1e-4);
+        var wall = await To("Far", cyl);
+        Assert.Equal(900 / Math.Sqrt(2) - 10, wall.DistanceMm!.Value, 1e-4);
+        Assert.Equal((await Measure.MeasureAsync(doc, Face(10, 100, 20), null)).Resolved[0].Id, wall.NearestFace);
+        Assert.Equal(0, (await To("Cut", cyl)).DistanceMm!.Value, L);
+        Assert.Equal(30 / Math.Sqrt(2), (await To("Cut", block)).DistanceMm!.Value, 1e-4);
+    }
+
+    [Fact]
+    public async Task A_line_through_a_body_or_a_point_on_it_measures_0()
+    {
+        // S265, the same rule for the other entities: an axis along z and a sketch line through the block read the distance to
+        // the faces they are parallel to (10 and 30), a point on the end face the 10 to the faces beside it.
+        string doc = await BlockAsync("measure_line_body");
+        var body = new EntityRef { Type = "body", Id = (await Measure.BodyListAsync(doc)).Bodies.Single().Id };
+        var axis = await Ref.AxisAsync(doc, "two_points", null, [[0, 10, -50], [0, 10, 50]], null);
+        var point = await Ref.PointAsync(doc, "xyz", [50, 10, 0], null, null);
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        var add = await sk.AddAsync(doc, [new SketchEntity { Kind = "line", From = [-10, -5], To = [10, 30] }]);
+        await sk.FinishAsync(doc);
+        foreach (var e in new[]
+                 {
+                     new EntityRef { Name = axis.Feature.Name }, new EntityRef { Name = point.Feature.Name },
+                     new EntityRef { Type = "sketch_segment", Name = add.Entities[0].Segments[0], Sketch = add.Sketch },
+                 })
+            Assert.Equal(0, (await Measure.MeasureAsync(doc, e, body)).DistanceMm!.Value, L);
+    }
+
+    [Fact]
     public async Task A_body_name_that_is_also_a_feature_name_is_refused_with_the_body_form()
     {
         // S174: SOLIDWORKS names a body after the feature that made it, so {name:'<body>'} resolves to that feature. The refusal

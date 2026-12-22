@@ -994,6 +994,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   to the Top Plane under it read 20.62 (center to the hole's bottom circle on that plane), 1 = minimum gave the true 20,
   2 = maximum 22.36. Set `ArcOption = 1` before `Calculate` for "the distance".
 - **Touching faces** (VERIFIED): `Distance` is -1 (not applicable); `Angle` (rad) and `IsPerpendicular` still read.
+- **Closest distance** (VERIFIED 2026-12-22, 2023, S265). `IModelDoc2.ClosestDistance(a, b, out p, out q)` gives the true
+  least distance (m) between trimmed geometry and its two points, 0 where they cross or touch: a face or a body against a
+  face, edge, vertex, sketch segment (an arc over its own span), `IRefPlane`, `IRefAxis` (both unbounded), `IRefPoint` or
+  coordinate system (`IFeature.GetSpecificFeature2`, not the feature). Measure gives an angle and no distance for two
+  faces, or a plane and a face, that are not parallel, and read a cylinder's end face 53.85 from a face 44.72 away.
+  `IEntity.GetDistance` measures untrimmed surfaces (0 for faces 20 apart) and returns -1 for reference geometry.
 
 ## 13. Display, views, images
 - **Named views.** `IModelDoc2.ShowNamedView2("*Isometric", -1)`, then `ViewZoomtofit2()`.

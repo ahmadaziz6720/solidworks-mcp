@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264 to S266, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S180, S182, S183, S185 to S188, S192, S196, S197, S203, S210 to S218, S220, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254 to S256, S258, S259, S261, S264, S266, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1507,7 +1507,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 7 again (3): scenario test, on build `20261221-102904` (session id: 936617ae-e7e0-492e-8340-6257be1369ca; launcher `run-1127\check7c.ps1`, output `check7c.out.txt`; 2.10 GB free, SOLIDWORKS pid 6400 started from its exe at 10.30; started 10:30 through `Win32_Process.Create`, launcher pid 11960, `EXIT 0` 10:35, 50 calls, 0 errors, entry 728fb34; S262 and S291 held, closed; S239 checked; S292 new, into group 8; group 7 done), its entry committed and sorted
 - Added 2026-12-21 by the sort of group 7's third check: S262 and S291 held on build `20261221-102904`, so group 7 is done. S292, a small point of S291's kind found by the same check, goes into group 8, before its live tests (decided by the run, not the owner)
 - For the report, from group 7 (2026-12-21): group 7's first check (session 00027b37) opened a blank tab in the owner's Notepad window and left it there; test files left on disk, none in the repo: `Documents\solidworks-mcp\s284` (S284's subagent), `Documents\solidworks-mcp\uji-072222` and `uji-102904` (the second and third checks' saved parts); the third check's sort subagent cost 129k tokens, 3 min, 30 calls; group 7 took three builds (040058, 072222, 102904), S262 three fixes (the circles counted per centre, then the marks read in the view's own axes)
-- [ ] S265: committed
+- [x] S265: committed (the least over the faces now from `IModelDoc2.ClosestDistance`, 0 where they cross or touch, Measure read once on the nearest face; the same fault held for an axis, a line and a point; no description changed; default model, 175k tokens, 10 min, 29 calls)
 - [ ] S266: committed
 - [ ] S197 (a): committed
 - [ ] S197 (b) and S203: committed
@@ -4713,22 +4713,6 @@ refusal names a model edge by its `edge_list` id as `sketch_info` does. Test to 
 U of point 2 (fails now: no sentence on what is under) and point 5's coincident to a model edge
 (fails now: "a model entity").
 
-### S265 - `model_measure` of a plane and a body skips the faces that give no distance, so a plane through the body reads 50, reported `ok` - OPEN 2026-12-18
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
-of group 4, build `20261217-164952`), point 3. `model_measure {a:{name:'right'}, b:{type:'body',
-name}}` on a 100 × 20 × 60 block centred on the origin read `distanceMm` 50, `nearestFace` an
-end face, `parallel: true`, reported `ok`. The Right plane cuts the body through its middle: the
-distance is 0. The plane against a face perpendicular to it gives an angle and no distance, so
-the least over the faces kept only the two parallel end faces. Bears on S172 (closed: a body's
-least distance taken over its faces). Local.
-Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, first in group
-8, default model, test first, because it is a result reported `ok` while wrong in S172's code
-(`MeasureService.cs`), which the run's order puts first: the body's least distance counts a face
-that crosses or touches the plane as 0, and a face that gives no distance is measured otherwise,
-never skipped. Test to start from: the 100 × 20 × 60 block centred on the origin against the
-Right plane, 0 expected (fails now: 50).
-
 ### S266 - `model_measure` of a sketch arc and a cylindrical face gives the centre-to-axis distance as `distanceMm`, reported `ok` - OPEN 2026-12-18
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
@@ -5413,3 +5397,55 @@ Decided 2026-12-21 by the run, not the owner: the proof moved to the first sessi
 S284's metre state, because that state is a SOLIDWORKS process's, not made on demand, and the
 check could not bring the item's own case on (as S194's proof was moved); `MetreTextTests` and
 `WeldmentSpecTests` hold it meanwhile.
+
+### S265 - `model_measure` of a plane and a body skips the faces that give no distance, so a plane through the body reads 50, reported `ok` - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-18 (the scenario test
+of group 4, build `20261217-164952`), point 3. `model_measure {a:{name:'right'}, b:{type:'body',
+name}}` on a 100 × 20 × 60 block centred on the origin read `distanceMm` 50, `nearestFace` an
+end face, `parallel: true`, reported `ok`. The Right plane cuts the body through its middle: the
+distance is 0. The plane against a face perpendicular to it gives an angle and no distance, so
+the least over the faces kept only the two parallel end faces. Bears on S172 (closed: a body's
+least distance taken over its faces). Local.
+Decided 2026-12-18 by the run, not the owner: taken into the run of 2026-11-27, first in group
+8, default model, test first, because it is a result reported `ok` while wrong in S172's code
+(`MeasureService.cs`), which the run's order puts first: the body's least distance counts a face
+that crosses or touches the plane as 0, and a face that gives no distance is measured otherwise,
+never skipped. Test to start from: the 100 × 20 × 60 block centred on the origin against the
+Right plane, 0 expected (fails now: 50).
+
+Cause: `MeasureService.NearestFace` took the least of Measure's distances, and Measure gives an
+angle and no distance for a plane and a face that are not parallel, and nothing for a pair that
+touches; such a face was skipped.
+Probed 2026-12-22 (19 entities against a block and a cylinder, on the code before): the fault was
+not the plane's alone. An axis through the block read 10, a sketch line through it 30, a point on
+its end face 10 (each 0), and a cylinder's end face 53.85 from the block (44.72, the nearest face
+skipped). `IModelDoc2.ClosestDistance` read every pair right, within the faces' bounds, planes and
+axes unbounded, 0 where they cross or touch; `IEntity.GetDistance` did not (untrimmed surfaces, -1
+for reference geometry). In `docs/solidworks-api-notes.md`, section 12.
+Fix: the least over the body's faces is taken from `ClosestDistance`, each result held to its two
+points; the nearest face's pair is then measured once for the other fields (angle, parallel,
+crossings), its distance and delta replaced where Measure gives none or another. A face
+`ClosestDistance` can't read is measured as a pair as before, and one neither reads is named in a
+warning that the body may be nearer. No description changed.
+Test before: live `ReferenceLiveTests.A_plane_through_a_body_measures_0` (the block centred on the
+origin, the right, top and front planes) failed: "Assert.Equal() Failure: Values are not within
+tolerance ... Expected: 0, Actual: 50".
+Tests after: it passes, with both orders, a plane on the end face (0) and one 30 beyond it (30,
+parallel, that face named); new `A_slanted_plane_measures_the_least_distance_to_a_block_and_a_cylinder`
+(the plane x + y = 1000: 930/√2 to the block's edge, 900/√2 - 10 to the cylinder's wall; the plane
+x + y = 100: 0 and 30/√2) and `A_line_through_a_body_or_a_point_on_it_measures_0`; with the
+point-to-body, body-name, both curve-crossing, hole-edge and bad-reference tests 9/9 live; unit
+tests 557/557; `check_repo` ok. A second probe on the fix read a coordinate system, a spline, an
+arc over its own span, a vertex, the origin and another body's face right.
+Made stricter: none; a body against its own face, or a face touching it, now reads 0 where it read
+the distance to another face (S172 left those faces out).
+Decided 2026-12-22 by the run, not the owner: the rule holds for every entity measured against a
+body, not a plane alone, because the same skipped faces gave the same wrong distances.
+Decided 2026-12-22 by the run, not the owner: S172's "0 would be invented" for a touching face and
+its leaving out of the entity's own face are dropped, because `ClosestDistance` reads those 0 and
+the step says never skipped.
+Decided 2026-12-22 by the run, not the owner: a point inside a solid keeps reading the distance to
+the nearest face, not 0, because the description says the least over the faces.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet
+decided.

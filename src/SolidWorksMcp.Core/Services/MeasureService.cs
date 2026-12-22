@@ -42,7 +42,7 @@ public sealed class BodyListResult : ToolResult
 public sealed class MeasureResult : ToolResult
 {
     /// <summary>Two entities: their distance (arcs/circles per <see cref="ArcOption"/>).</summary>
-    public double? DistanceMm { get; init; }
+    public double? DistanceMm { get; set; }
 
     public double? NormalDistanceMm { get; init; }
     public double? CenterDistanceMm { get; init; }
@@ -53,7 +53,7 @@ public sealed class MeasureResult : ToolResult
     public double? AngleDeg { get; init; }
 
     /// <summary>Two entities: [dx, dy, dz] between the measured points.</summary>
-    public double[]? DeltaMm { get; init; }
+    public double[]? DeltaMm { get; set; }
 
     public double? LengthMm { get; init; }
     public double? AreaMm2 { get; init; }
@@ -245,32 +245,75 @@ public sealed class MeasureService(SwSession session)
             : EntityResolver.Resolve(ctx, d, r, arg, MeasureKinds);
 
     /// <summary>
-    /// S172: an entity and a body: the distance is the least over the body's faces, each measured as a pair, and the face is
-    /// named. Faces that give no distance (the entity's own face, a face it touches) are left out.
+    /// S172: an entity and a body: the distance is the least over the body's faces, and the face is named, with Measure's
+    /// reading of that pair. S265: the least is taken from IModelDoc2.ClosestDistance, not from Measure, which gives an angle
+    /// and no distance for a face that crosses, touches or is not parallel to the entity (live: a plane through a block read
+    /// the 50 to its ends). A face it can't read is measured as a pair, and one neither reads is named in a warning.
     /// </summary>
     private static MeasureResult NearestFace(SwContext ctx, IModelDoc2 d, ISelectionMgr sel, Resolved entity, Resolved body, bool bodyFirst,
         List<ResolvedInfo> resolved)
     {
-        MeasureResult? best = null;
-        string? bestFace = null;
+        MeasureResult? Pair(Resolved face)
+        {
+            try { return bodyFirst ? MeasurePair(ctx, d, sel, face, entity, resolved) : MeasurePair(ctx, d, sel, entity, face, resolved); }
+            catch (SwException e) when (e.Code == ErrorCodes.NotSupported) { return null; }
+        }
+        (Resolved Face, double Mm, Vec3? Delta, MeasureResult? Pair)? best = null;
+        var unread = new List<string>();
         foreach (var f in ((IBody2)body.Obj).Faces())
         {
             var inner = Topology.InteriorPoint(f);
             string id = ctx.Entities.IdFor(d, f, 'F', "face", Topology.SurfaceKind(f.Surface()), inner);
-            if (id == entity.Id) continue;
             var face = new Resolved { Obj = f, Kind = EntityKind.Face, Id = id, Label = $"face {id}", Pick = inner };
-            MeasureResult r;
-            try { r = bodyFirst ? MeasurePair(ctx, d, sel, face, entity, resolved) : MeasurePair(ctx, d, sel, entity, face, resolved); }
-            catch (SwException e) when (e.Code == ErrorCodes.NotSupported) { continue; }
-            if (r.DistanceMm is not double dist || (best is not null && dist >= best.DistanceMm!.Value)) continue;
-            best = r;
-            bestFace = id;
+            double mm;
+            Vec3? delta = null;
+            MeasureResult? pair = null;
+            if (Closest(d, entity, f) is { } c)
+            {
+                mm = c.Distance <= MeetTol ? 0 : Mm(c.Distance);
+                delta = mm == 0 ? Vec3.Zero : bodyFirst ? -c.Delta : c.Delta;
+            }
+            else if (id != entity.Id && (pair = Pair(face))?.DistanceMm is double m) mm = m;
+            else
+            {
+                unread.Add(id);
+                continue;
+            }
+            if (best is null || mm < best.Value.Mm) best = (face, mm, delta, pair);
         }
-        if (best is null)
+        if (best is not { } b)
             throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS reported no distance from {entity.Label} to {body.Label}.",
-                "Try a face of the body, or entities that do not touch it.");
-        best.NearestFace = bestFace;
-        return best;
+                "Try a face of the body.");
+        if (unread.Count > 0 && b.Mm > 0)
+            ctx.Warn($"{unread.Count} face(s) of {body.Label} gave no distance ({string.Join(", ", unread.Take(5))}{(unread.Count > 5 ? ", …" : "")}): " +
+                     "distanceMm is the least over the others, and the body may be nearer.");
+        var r = b.Pair ?? (b.Face.Id == entity.Id ? null : Pair(b.Face)) ?? new MeasureResult { Doc = ctx.Title(d), Resolved = resolved };
+        if (r.DistanceMm is not double read || Math.Abs(read - b.Mm) > 1e-5)
+        {
+            r.DistanceMm = b.Mm;
+            r.DeltaMm = b.Delta is Vec3 v ? [Mm(v.X), Mm(v.Y), Mm(v.Z)] : null;
+        }
+        r.NearestFace = b.Face.Id;
+        return r;
+    }
+
+    /// <summary>
+    /// The least distance (m) from an entity to a face within its bounds, 0 where they meet, and the vector between the
+    /// closest points; planes and axes are unbounded. Null when SOLIDWORKS doesn't read the pair (-1).
+    /// </summary>
+    private static (double Distance, Vec3 Delta)? Closest(IModelDoc2 d, Resolved entity, IFace2 face)
+    {
+        try
+        {
+            object from = entity.Obj is IFeature f && f.Specific() is { } geometry ? geometry : entity.Obj;
+            double dist = d.ClosestDistance(from, face, out object a, out object b);
+            var (p, q) = (ComArgs.Doubles(a), ComArgs.Doubles(b));
+            if (!double.IsFinite(dist) || dist < 0 || p.Length < 3 || q.Length < 3) return null;
+            var delta = Vec3.From(q) - Vec3.From(p);
+            // The points must bear the distance out, or it is not taken.
+            return Math.Abs(delta.Length - dist) <= 1e-7 ? (dist, delta) : null;
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
     }
 
     /// <summary>One Measure of the entity (or the two) selected as given, as the result of the tool.</summary>
