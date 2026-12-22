@@ -818,6 +818,47 @@ public class ReferenceLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_plane_off_an_end_face_names_that_face_on_a_tie()
+    {
+        // S299: a plane parallel to an end face of a 100 × 20 × 60 block is as near that face as the side faces meeting it
+        // at its edges; a side face was named, parallel: false, angleDeg 90 and no normalDistanceMm.
+        string doc = await NewPartAsync("measure_plane_tie");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20, End = "mid_plane" });
+        EntityRef Body(string name) => new() { Type = "body", Name = name };
+        var body = Body((await Measure.BodyListAsync(doc)).Bodies.Single().Name);
+        foreach (var (name, offset, flip, end) in new[]
+                 {
+                     ("right", 60.0, false, Face(50, 0, 0)), ("right", 60.0, true, Face(-50, 0, 0)),
+                     ("top", 20.0, false, Face(0, 10, 0)), ("front", 40.0, false, Face(0, 0, 30)),
+                 })
+        {
+            var plane = await Ref.PlaneAsync(new RefPlaneRequest { Doc = doc, Kind = "offset", Base = new EntityRef { Name = name }, OffsetMm = offset, Flip = flip });
+            var p = new EntityRef { Name = plane.Feature.Name };
+            var face = await Measure.MeasureAsync(doc, p, end);
+            string id = face.Resolved[1].Id!;
+            foreach (var r in new[] { await Measure.MeasureAsync(doc, p, body), await Measure.MeasureAsync(doc, body, p) })
+            {
+                string got = ResultJson.Serialize(r);
+                Assert.Equal(10, r.DistanceMm!.Value, L);
+                Assert.True(r.NearestFace == id && r.Parallel == true && r.NormalDistanceMm is double n && Math.Abs(n - 10) < L &&
+                            r.AngleDeg == face.AngleDeg, $"{name} {flip}: expected {id}: {got}");
+            }
+        }
+        // Only a tie: a boss on the end face reaches 5 nearer the plane than the face it stands on, and stays the one named.
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [50, 0], RadiusMm = 5 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20, End = "mid_plane" });
+        var beyond = await Ref.PlaneAsync(new RefPlaneRequest { Doc = doc, Kind = "offset", Base = new EntityRef { Name = "right" }, OffsetMm = 60 });
+        var one = (await Measure.BodyListAsync(doc)).Bodies.Single();
+        var near = await Measure.MeasureAsync(doc, new EntityRef { Name = beyond.Feature.Name }, Body(one.Name));
+        Assert.Equal(5, near.DistanceMm!.Value, L);
+        Assert.True(near.Parallel != true && near.NormalDistanceMm is null, ResultJson.Serialize(near)); // the boss's, not a face 10 off
+    }
+
+    [Fact]
     public async Task A_slanted_plane_measures_the_least_distance_to_a_block_and_a_cylinder()
     {
         // S265: planes clear of the body and parallel to none of its faces. The plane x + y = 1000 is met far from both bodies

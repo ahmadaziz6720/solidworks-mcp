@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S299 to S301, S308, S311.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1599,10 +1599,10 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S185 (a) and (c): committed (S310: sketch_info and feature_info list a feature's external references with their status, model_review warns of a lost one by the feature that holds it, also where SOLIDWORKS reads no error, feature_delete names dry and real the features of other parts that refer to what goes; asm_part_new had the status names wrong, fixed; 60 components: 3 to 8 ms with none, 300 ms for a dry run with five, was 85; gaps: a face or edge is only named so, a non-English UI names no component, a closed assembly not looked at; a lead for (b) written into S185, UpdateExternalFileReferences locks and unlocks; three descriptions changed, docs/tools.md updated; default model, 323k tokens, 42.5 min, 82 calls; da76b8f)
 - [x] S256: probed (not reproduced: 271 batches of three dimensions in 22 arrangements, none past 2.4 s, and 41 on the finding's commit, one there stopped at 18 s with SOLIDWORKS busy, not idle; parked until met again, decided by the run; S311 filed, values with no solution, the next plan's; no code changed; default model, 235k tokens, 24.5 min, 47 calls; 3587538)
 - [x] S241: committed (doc_open and body_save matched the documents after them with those before pair by pair, two paths a pair; they match through OpenIndex now, and the components of the server's assemblies are read once a step for all documents tracked in it: with 64 documents loaded a small doc_open 4615 to 141 path reads, 1.6 to 1.9 s to 1.1 to 1.35 s, body_save 5085 to 279, doc_close unchanged at 0.8 s; whose a document is stays decided as before; S230's and S211's helpers read in the code, not counted; no tool description changed; default model, 295k tokens, 35 min, 56 calls; b9071a3)
-- [x] S298: committed ((a) true and wider: SaveVirtualComponent wrote every component inside marked unsaved, the user's too, and an import's part over another file at its path; the subassembly is saved by its document's SaveAs3, its own file only, what stays unsaved named in checks, an import's part with no file yet written and named in a warning, refused before the move where another file stands at its path; (b) moved gives the names usable from the top; gap: with an unsaved part inside the new subassembly is marked unsaved right after its save; a part opened read-only not tried; no tool description changed; default model, 242k tokens, 21 min, 47 calls)
-- [ ] S299: committed
-- [ ] S300: committed
-- [ ] S301: committed
+- [x] S298: committed ((a) true and wider: SaveVirtualComponent wrote every component inside marked unsaved, the user's too, and an import's part over another file at its path; the subassembly is saved by its document's SaveAs3, its own file only, what stays unsaved named in checks, an import's part with no file yet written and named in a warning, refused before the move where another file stands at its path; (b) moved gives the names usable from the top; gap: with an unsaved part inside the new subassembly is marked unsaved right after its save; a part opened read-only not tried; no tool description changed; default model, 242k tokens, 21 min, 47 calls; 2f41910)
+- [x] S299: committed with S300 and S301 in one commit (they share files; of faces equally near a plane the parallel one is named, with its normal distance, the distance unchanged; the same preference on a component's path, where no test fails without it; Sonnet, one subagent for the three, 198k tokens, 14.5 min, 53 calls)
+- [x] S300: committed with S299 (inWarning counts the mates whose error is marked a warning, beside inError, which keeps its meaning; a whole component of a lock mate gives no pickMm; no tool description changed)
+- [x] S301: committed with S299 (the user is asked to rebuild only a foreign assembly, in asm_component_list and in asm_interference's warning too; unit test)
 - [ ] Group 9: full live tests and release (build: )
 - [ ] Group 9: scenario test (session id: ), its entry committed and sorted
 - [ ] S264: committed
@@ -4212,47 +4212,6 @@ Proposed: a probe from a detached process, the foreground read before and after;
 ended early with the reason. The test's check for "front" to allow an import that needed none. Local. Not decided. Left by the
 run of 2026-11-27, group 8.
 
-### S299 - `model_measure` of a plane against a body names a side face, not the parallel one, when both are equally near - OPEN 2026-12-22
-
-Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 19. A plane 10 mm off a block's end face and parallel to it: the end face and the side
-faces that meet it at its edges are equally near, and `nearestFace` is a side face, `parallel:
-false`, `angleDeg` 90, no `normalDistanceMm`; `distanceMm` 10 is right. Met twice. S265's record
-has the parallel face named at 30, so which one comes is chance. Bears on S265 (closed). Local
-(`MeasureService.cs`).
-Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because it is small, its
-fix is known and a build is made anyway: on a tie within the tolerance the face parallel to the
-plane is the one named, its angle, `parallel` and `normalDistanceMm` with it.
-Test to start from: a plane 10 mm off the end face of a 100 x 20 x 60 block, in both orders (fails
-now: a side face, no `normalDistanceMm`).
-
-### S300 - `asm_mate_list`: `inError` leaves out rows marked as a warning, and a lock mate's `pickMm` is [0, 0, 0] - OPEN 2026-12-22
-
-Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 20 and 21 (a).
-(a) `inError: 1` above two rows with `error: 51` "mate not satisfied", one of them also `warning:
-true`; `asm_mate_add` had just said that both went into error. The count leaves out rows marked as
-a warning (`MateListAsync`) and does not say so: a caller who reads the count alone misses one.
-`doc_rebuild` calls the same state on the mates folder `swSketchErrorExtRefFail`.
-(b) A lock mate's entities read `kind: "set"`, `pickMm` [0, 0, 0] for components standing
-elsewhere: not a point of either.
-Bears on S255 (closed). Local.
-Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because a count that
-misses a mate in error misleads, and both are small and in one listing: the rows marked as a
-warning are counted too, or given a count of their own beside `inError`; an entity with no point of
-its own gives no `pickMm`.
-Test to start from: two mates made to disagree by a part edit (fails now: `inError` 1 above two
-rows with an error); a lock mate between two components off the origin (fails now: [0, 0, 0]).
-
-### S301 - The stale subassembly warning says "the user's: ask them to rebuild it" of an assembly the server owns - OPEN 2026-12-22
-
-Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 21 (c). `asm_component_list`'s warning before a rebuild says "doc_rebuild '<assembly>'
-(the user's: ask them to rebuild it, Ctrl+Q)" of an assembly that is `owned`: it reads as a claim,
-not a condition. The text is fixed in `AssemblyMath.cs`. Bears on S233 (closed). Local.
-Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because it is a wording
-that sends a caller to the user for nothing, and small: the clause is said only of a document the
-server may not change, and an owned one gets `doc_rebuild` alone.
-Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
-now: the clause in both).
-
 ### S308 - `doc_open {configuration}` just after closing the same file ended SOLIDWORKS once - OPEN 2026-12-23
 
 Split out of S250, where it was told: met once 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 18), builds up to
@@ -6152,4 +6111,80 @@ tried. A failure after the file was written still has no test (S244).
 Decided 2026-12-23 by the run, not the owner: the server's own unsaved parts are not saved either, only named, because the call was asked for the
 subassembly's file; `doc_save {references:true}` saves them.
 Decided 2026-12-23 by the run, not the owner: what stays unsaved is a line in `checks`, not a warning, because a rebuild marks every part and nothing is lost.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S299 - `model_measure` of a plane against a body names a side face, not the parallel one, when both are equally near - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 19. A plane 10 mm off a block's end face and parallel to it: the end face and the side
+faces that meet it at its edges are equally near, and `nearestFace` is a side face, `parallel:
+false`, `angleDeg` 90, no `normalDistanceMm`; `distanceMm` 10 is right. Met twice. S265's record
+has the parallel face named at 30, so which one comes is chance. Bears on S265 (closed). Local
+(`MeasureService.cs`).
+Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because it is small, its
+fix is known and a build is made anyway: on a tie within the tolerance the face parallel to the
+plane is the one named, its angle, `parallel` and `normalDistanceMm` with it.
+Test to start from: a plane 10 mm off the end face of a 100 x 20 x 60 block, in both orders (fails
+now: a side face, no `normalDistanceMm`).
+
+Fix (2026-12-23): in the face-by-face loop (`MeasureService.cs`, `NearestFace`) the nearest face parallel to a plane or planar face is kept
+beside the nearest one, and named when it is as near within 1e-5 mm; `distanceMm` stays the least, and a face truly nearer stays the one named.
+The component path (`MeasureService.Components.cs`) takes the parallel one of the faces at the nearest point the same way.
+Test before (live, new): `ReferenceLiveTests.A_plane_off_an_end_face_names_that_face_on_a_tie`: "right True: expected F4: ... angleDeg 90 ...
+nearestFace F5, parallel false". `AssemblyLiveTests.A_plane_off_a_component_s_face_names_that_face_on_a_tie` passed before the fix (a cube's end
+face came first there), so the component path's line is a guard with no failing test.
+Tests after: the two new 2/2; `ReferenceLiveTests`' six other body measures 6/6; `AssemblyLiveTests`' body and component measures 6/6; unit
+tests 733/733; `check_repo` ok. No tool description changed.
+Decided 2026-12-23 by the run, not the owner: the component path names the parallel face too, though its test did not fail, because it is the
+same tie and which face came first there is chance.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S300 - `asm_mate_list`: `inError` leaves out rows marked as a warning, and a lock mate's `pickMm` is [0, 0, 0] - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 20 and 21 (a).
+(a) `inError: 1` above two rows with `error: 51` "mate not satisfied", one of them also `warning:
+true`; `asm_mate_add` had just said that both went into error. The count leaves out rows marked as
+a warning (`MateListAsync`) and does not say so: a caller who reads the count alone misses one.
+`doc_rebuild` calls the same state on the mates folder `swSketchErrorExtRefFail`.
+(b) A lock mate's entities read `kind: "set"`, `pickMm` [0, 0, 0] for components standing
+elsewhere: not a point of either.
+Bears on S255 (closed). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because a count that
+misses a mate in error misleads, and both are small and in one listing: the rows marked as a
+warning are counted too, or given a count of their own beside `inError`; an entity with no point of
+its own gives no `pickMm`.
+Test to start from: two mates made to disagree by a part edit (fails now: `inError` 1 above two
+rows with an error); a lock mate between two components off the origin (fails now: [0, 0, 0]).
+
+Fix (2026-12-23): (a) `asm_mate_list` gives `inWarning`, the mates whose error is marked a warning, beside `inError`, whose meaning is
+unchanged; left out when none. (b) An entity that is a whole component (`kind: "set"`, a lock mate's) gives no `pickMm`; a point or origin at
+the origin still gives [0, 0, 0].
+Tests before (live, new): `AssemblyLiveTests.Mates_put_in_error_by_a_part_edit_are_all_counted`: "2 rows in error, 1 counted" (both error 51, one
+`warning: true`, `inError: 1`); `A_lock_mate_s_components_give_no_point_and_an_origin_at_the_origin_keeps_its_own`: both lock entities
+`"kind":"set","pickMm":[0,0,0]`.
+Tests after: the two new 2/2; the live tests of the lock mate, of a mate's origin, of a gone component's mates and of the rigid subassembly pass;
+unit tests 733/733; `check_repo` ok. No tool description changed (`inError` means what it did).
+Decided 2026-12-23 by the run, not the owner: a count of their own, not counted into `inError`, because `inError` then keeps its meaning and
+the result still says of every row with an error, at no description bytes.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S301 - The stale subassembly warning says "the user's: ask them to rebuild it" of an assembly the server owns - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 21 (c). `asm_component_list`'s warning before a rebuild says "doc_rebuild '<assembly>'
+(the user's: ask them to rebuild it, Ctrl+Q)" of an assembly that is `owned`: it reads as a claim,
+not a condition. The text is fixed in `AssemblyMath.cs`. Bears on S233 (closed). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because it is a wording
+that sends a caller to the user for nothing, and small: the clause is said only of a document the
+server may not change, and an owned one gets `doc_rebuild` alone.
+Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
+now: the clause in both).
+
+Fix (2026-12-23): `asm_component_list`'s warning says "(the user's: ask them to rebuild it, Ctrl+Q)" only of a foreign assembly; one the server
+may change gets `doc_rebuild` alone. The same clause in `asm_interference`'s "Not rebuilt" warning follows: a foreign assembly, "Ask the user to
+rebuild ... (Ctrl+Q)"; one left alone for an open sketch, "sketch_finish, then doc_rebuild {force:true} ...". Whose it is comes from the registry
+(`ctx.DocEntry.Class`), passed to `AssemblyMath`. A document opened read-only counts as one the server may change, as `doc_rebuild` takes it.
+Test before (unit, new): `The_user_is_asked_to_rebuild_only_a_document_the_server_may_not_change`: "Not found: \"doc_rebuild 'top.SLDASM' and
+list again\"", the string carrying the clause.
+Tests after: unit tests 733/733; the live tests of interference after a part grew and of a gone component's mates (its listing before the
+rebuild) pass; `check_repo` ok. No tool description changed.
+Changed in two unit tests: they pass who may change the assembly.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

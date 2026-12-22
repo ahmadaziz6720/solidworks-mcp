@@ -350,11 +350,13 @@ internal static class AsmMath
 
     /// <summary>
     /// S209: asm_interference's warning on an assembly it may not rebuild (<paramref name="why"/>) while <paramref name="pending"/>
-    /// wait for a rebuild: the pairs may be those of the geometry before it.
+    /// wait for a rebuild: the pairs may be those of the geometry before it. S301: the user is asked only where the server may
+    /// not change the assembly (<paramref name="mayChange"/>).
     /// </summary>
-    public static string NotRebuilt(string asm, IReadOnlyList<string> pending, string why) =>
+    public static string NotRebuilt(string asm, IReadOnlyList<string> pending, string why, bool mayChange) =>
         $"Not rebuilt, as {why}: {Few(pending)} wait for a rebuild, so the pairs may be those of the geometry before it " +
-        $"(a part changed since, its mates not solved). Ask the user to rebuild '{asm}' (Ctrl+Q), or doc_rebuild {{force:true}} it if it is this server's, and check again.";
+        $"(a part changed since, its mates not solved). " +
+        (mayChange ? $"sketch_finish, then doc_rebuild {{force:true}} '{asm}'" : $"Ask the user to rebuild '{asm}' (Ctrl+Q)") + " and check again.";
 
     /// <summary>
     /// S180: what model_review and doc_rebuild say of a document that waits for a rebuild, naming the components that wait too
@@ -371,9 +373,9 @@ internal static class AsmMath
     /// constrained status (and its mates' count) is SOLIDWORKS' of before it, e.g. "fully" for a component whose mates lost
     /// their other side when a subassembly changed on disk.
     /// </summary>
-    public static string ConstrainedBeforeRebuild(string asm, IReadOnlyList<string> pending) =>
-        $"constrained was read before a rebuild ({Few(pending)} wait for one), so it may be that of before: doc_rebuild '{asm}' " +
-        "(the user's: ask them to rebuild it, Ctrl+Q) and list again.";
+    public static string ConstrainedBeforeRebuild(string asm, IReadOnlyList<string> pending, bool mayChange) =>
+        $"constrained was read before a rebuild ({Few(pending)} wait for one), so it may be that of before: doc_rebuild '{asm}'" +
+        (mayChange ? "" : " (the user's: ask them to rebuild it, Ctrl+Q)") + " and list again.";
 
     /// <summary>
     /// asm_interference's filter: with one name, anything that involves it; with more, interferences among them. A named

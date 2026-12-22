@@ -3023,6 +3023,72 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_lock_mate_s_components_give_no_point_and_an_origin_at_the_origin_keeps_its_own()
+    {
+        // S300 (b): a lock mate's entities read pickMm [0, 0, 0] for components standing elsewhere.
+        var a = await CubeAsync("lkA");
+        string asm = await NewAssemblyAsync("asm_lockpt");
+        string na = (await InsertAsync(asm, a.Path, [40, 0, 0], fixedState: true)).Component.Name;
+        string nb = (await InsertAsync(asm, a.Path, [80, 5, -7], fixedState: false)).Component.Name;
+        var lk = await Mate(asm, "lock", new EntityRef { Name = na }, new EntityRef { Name = nb });
+        // A real point at the origin still has its point.
+        string nc = (await InsertAsync(asm, a.Path, [20, 30, 40], fixedState: false)).Component.Name;
+        var og = await Mate(asm, "coincident", new EntityRef { Component = nc, Name = "origin" }, new EntityRef { Name = "origin" });
+        var rows = (await Asm.MateListAsync(asm, 100, 0)).Mates;
+        foreach (var row in new[] { lk.Mate, rows.Single(m => m.Name == lk.Mate.Name) })
+            Assert.All(row.Entities, e => Assert.True(e.PickMm is null, ResultJson.Serialize(lk) + " | " + string.Join(", ", row.Entities.Select(x => x.Kind))));
+        foreach (var row in new[] { og.Mate, rows.Single(m => m.Name == og.Mate.Name) })
+            Assert.All(row.Entities, e => AssertPoint([0, 0, 0], e.PickMm));
+    }
+
+    [Fact]
+    public async Task Mates_put_in_error_by_a_part_edit_are_all_counted()
+    {
+        // S300 (a): inError 1 above two rows with error 51, one of them marked a warning.
+        var a = await CubeAsync("errA");
+        var b = await CubeAsync("errB");
+        string asm = await NewAssemblyAsync("asm_errcount");
+        string na = (await InsertAsync(asm, a.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        string nb = (await InsertAsync(asm, b.Path, [0, 0, 25], fixedState: false)).Component.Name;
+        await Mate(asm, "coincident", new EntityRef { Component = nb, At = [0, 0, -10] }, new EntityRef { Component = na, At = [0, 0, 10] });
+        var plane = await new ReferenceService(S).PlaneAsync(new RefPlaneRequest { Doc = asm, Kind = "offset", Base = new EntityRef { Name = "front" }, OffsetMm = 30 });
+        await Mate(asm, "coincident", new EntityRef { Component = nb, At = [0, 0, 10] }, new EntityRef { Name = plane.Feature.Name });
+        Assert.Equal(0, (await Asm.MateListAsync(asm, 100, 0)).InError);
+        var fm = new FeatureManagementService(S);
+        await fm.DimensionSetAsync(a.Doc, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = 30 }]);
+        await fm.RebuildAsync(asm);
+        var list = await Asm.MateListAsync(asm, 100, 0);
+        var json = System.Text.Json.JsonDocument.Parse(ResultJson.Serialize(list)).RootElement;
+        int counted = json.GetProperty("inError").GetInt32() + (json.TryGetProperty("inWarning", out var w) ? w.GetInt32() : 0);
+        int rows = list.Mates.Count(m => m.Error is not null);
+        Assert.True(rows == 2 && counted == rows && list.Mates.Any(m => m.Warning == true), $"{rows} rows in error, {counted} counted: {json.GetRawText()}");
+    }
+
+    [Fact]
+    public async Task A_plane_off_a_component_s_face_names_that_face_on_a_tie()
+    {
+        // S299, the component path: a plane parallel to a face of a cube, 10 off it.
+        var a = await CubeAsync("tieA");
+        string asm = await NewAssemblyAsync("asm_tie");
+        string na = (await InsertAsync(asm, a.Path, [0, 0, 0], fixedState: true)).Component.Name;
+        var measure = new MeasureService(S);
+        var refs = new ReferenceService(S);
+        foreach (var (name, flip, at) in new[] { ("right", false, new double[] { 10, 0, 0 }), ("right", true, [-10, 0, 0]), ("top", false, [0, 10, 0]), ("front", false, [0, 0, 10]) })
+        {
+            var plane = await refs.PlaneAsync(new RefPlaneRequest { Doc = asm, Kind = "offset", Base = new EntityRef { Name = name }, OffsetMm = 20, Flip = flip });
+            var p = new EntityRef { Name = plane.Feature.Name };
+            var body = new EntityRef { Type = "component", Name = na };
+            var end = await measure.MeasureAsync(asm, p, new EntityRef { Type = "face", Component = na, At = at });
+            foreach (var r in new[] { await measure.MeasureAsync(asm, p, body), await measure.MeasureAsync(asm, body, p) })
+            {
+                Assert.Equal(10, r.DistanceMm!.Value, P);
+                Assert.True(r.NearestFace == end.Resolved[1].Id && r.Parallel == true && r.NormalDistanceMm is double n && Math.Abs(n - 10) < P,
+                    $"{name} {flip}: expected {end.Resolved[1].Id}: {ResultJson.Serialize(r)}");
+            }
+        }
+    }
+
+    [Fact]
     public async Task Mates_that_cant_hold_are_refused_rolled_back_and_nothing_moves()
     {
         var a = await CubeAsync("negA");

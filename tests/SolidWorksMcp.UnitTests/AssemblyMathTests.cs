@@ -651,7 +651,7 @@ public class AssemblyMateIntentTests
         Assert.Contains("rebuilt first (forced), as p1, p2, p3, p4, p5 and 2 more waited", forced, StringComparison.Ordinal);
         Assert.DoesNotContain("unsaved", forced, StringComparison.Ordinal);
         // Not the server's: a warning that names the assembly, what waits, and the way.
-        string w = AsmMath.NotRebuilt("top.SLDASM", ["top.SLDASM"], "it is not this server's document");
+        string w = AsmMath.NotRebuilt("top.SLDASM", ["top.SLDASM"], "it is not this server's document", mayChange: false);
         Assert.Contains("Not rebuilt, as it is not this server's document: top.SLDASM wait", w, StringComparison.Ordinal);
         Assert.Contains("may be those of the geometry before it", w, StringComparison.Ordinal);
         Assert.Contains("rebuild 'top.SLDASM'", w, StringComparison.Ordinal);
@@ -675,10 +675,29 @@ public class AssemblyMateIntentTests
     {
         // S219 (b): asm_component_list right after an open that needs a rebuild read "fully" for components whose mates
         // had lost their other side; the warning names what waits and the way.
-        string w = AsmMath.ConstrainedBeforeRebuild("top.SLDASM", ["top.SLDASM", "sub.SLDASM"]);
+        string w = AsmMath.ConstrainedBeforeRebuild("top.SLDASM", ["top.SLDASM", "sub.SLDASM"], mayChange: false);
         Assert.Contains("constrained was read before a rebuild (top.SLDASM, sub.SLDASM wait for one)", w, StringComparison.Ordinal);
         Assert.Contains("doc_rebuild 'top.SLDASM'", w, StringComparison.Ordinal);
         Assert.Contains("Ctrl+Q", w, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_user_is_asked_to_rebuild_only_a_document_the_server_may_not_change()
+    {
+        // S301: "the user's: ask them to rebuild it, Ctrl+Q" was said of an assembly the server owns.
+        string owned = AsmMath.ConstrainedBeforeRebuild("top.SLDASM", ["top.SLDASM"], mayChange: true);
+        Assert.Contains("doc_rebuild 'top.SLDASM' and list again", owned, StringComparison.Ordinal);
+        Assert.DoesNotContain("user", owned, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ctrl+Q", owned, StringComparison.Ordinal);
+        Assert.Contains("(the user's: ask them to rebuild it, Ctrl+Q)", AsmMath.ConstrainedBeforeRebuild("top.SLDASM", ["top.SLDASM"], mayChange: false), StringComparison.Ordinal);
+        // The same clause in asm_interference's: an owned assembly is left alone for an open sketch.
+        string sketch = AsmMath.NotRebuilt("top.SLDASM", ["top.SLDASM"], "its sketch 'Sketch1' is open", mayChange: true);
+        Assert.Contains("doc_rebuild {force:true} 'top.SLDASM'", sketch, StringComparison.Ordinal);
+        Assert.DoesNotContain("user", sketch, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ctrl+Q", sketch, StringComparison.Ordinal);
+        string theirs = AsmMath.NotRebuilt("top.SLDASM", ["top.SLDASM"], "it is not this server's document", mayChange: false);
+        Assert.Contains("Ask the user to rebuild 'top.SLDASM' (Ctrl+Q)", theirs, StringComparison.Ordinal);
+        Assert.DoesNotContain("doc_rebuild", theirs, StringComparison.Ordinal);
     }
 
     [Fact]

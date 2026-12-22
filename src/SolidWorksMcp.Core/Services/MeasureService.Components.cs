@@ -335,7 +335,9 @@ public sealed partial class MeasureService
             if (unread > 0 && mm > 0)
                 ctx.Warn($"{unread} of {bodies.Count} bodies of {set.Label} were not read: distanceMm is the least over the others, and one may be nearer.");
             WarnHidden(ctx, m.Body);
-            var face = WithId(ctx, d, m.Faces.FirstOrDefault(f => Facing(entity, f, m.Near.Distance)) ?? m.Faces[0]);
+            var normal = ReferenceService.PlaneNormal(ctx, entity);
+            var face = WithId(ctx, d, m.Faces.FirstOrDefault(f => Facing(entity, f, m.Near.Distance)) ??
+                                      m.Faces.FirstOrDefault(f => LevelWith(normal, f)) ?? m.Faces[0]); // S299
             MeasureResult? pair = null;
             if (face.Id != entity.Id)
             {

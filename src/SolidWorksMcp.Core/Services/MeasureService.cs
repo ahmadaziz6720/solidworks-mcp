@@ -278,7 +278,8 @@ public sealed partial class MeasureService(SwSession session)
     /// S172: an entity and a body: the distance is the least over the body's faces, and the face is named, with Measure's
     /// reading of that pair. S265: the least is taken from IModelDoc2.ClosestDistance, not from Measure, which gives an angle
     /// and no distance for a face that crosses, touches or is not parallel to the entity (live: a plane through a block read
-    /// the 50 to its ends). A face it can't read is measured as a pair, and one neither reads is named in a warning.
+    /// the 50 to its ends). A face it can't read is measured as a pair, and one neither reads is named in a warning. S299: of
+    /// faces equally near a plane, the one parallel to it is named.
     /// </summary>
     private static MeasureResult NearestFace(SwContext ctx, IModelDoc2 d, ISelectionMgr sel, Resolved entity, Resolved body, bool bodyFirst,
         List<ResolvedInfo> resolved)
@@ -288,7 +289,8 @@ public sealed partial class MeasureService(SwSession session)
             try { return bodyFirst ? MeasurePair(ctx, d, sel, face, entity, resolved) : MeasurePair(ctx, d, sel, entity, face, resolved); }
             catch (SwException e) when (e.Code == ErrorCodes.NotSupported) { return null; }
         }
-        (Resolved Face, double Mm, Vec3? Delta, MeasureResult? Pair)? best = null;
+        (Resolved Face, double Mm, Vec3? Delta, MeasureResult? Pair)? best = null, level = null; // level: the nearest parallel one
+        var normal = ReferenceService.PlaneNormal(ctx, entity);
         var unread = new List<string>();
         foreach (var f in ((IBody2)body.Obj).Faces())
         {
@@ -310,6 +312,7 @@ public sealed partial class MeasureService(SwSession session)
                 continue;
             }
             if (best is null || mm < best.Value.Mm) best = (face, mm, delta, pair);
+            if (id != entity.Id && (level is null || mm < level.Value.Mm) && LevelWith(normal, face)) level = (face, mm, delta, pair);
         }
         if (best is not { } b)
             throw new SwException(ErrorCodes.NotSupported, $"SOLIDWORKS reported no distance from {entity.Label} to {body.Label}.",
@@ -317,16 +320,25 @@ public sealed partial class MeasureService(SwSession session)
         if (unread.Count > 0 && b.Mm > 0)
             ctx.Warn($"{unread.Count} face(s) of {body.Label} gave no distance ({string.Join(", ", unread.Take(5))}{(unread.Count > 5 ? ", …" : "")}): " +
                      "distanceMm is the least over the others, and the body may be nearer.");
+        // S299: a plane off an end face is as near it as the faces meeting it at its edges; only such a tie moves the name.
+        if (level is { } l && l.Mm - b.Mm <= SameMm) b = (l.Face, b.Mm, l.Delta, l.Pair);
         var r = b.Pair ?? (b.Face.Id == entity.Id ? null : Pair(b.Face)) ?? new MeasureResult { Doc = ctx.Title(d), Resolved = resolved };
         SetLeast(r, b.Mm, b.Delta);
         r.NearestFace = b.Face.Id;
         return r;
     }
 
+    private const double SameMm = 1e-5; // two distances this close are one
+
+    /// <summary>Whether a face is planar and parallel to a plane of that normal (document space).</summary>
+    private static bool LevelWith(Vec3? normal, Resolved face) =>
+        normal is Vec3 n && Topology.Describe((IFace2)face.Obj) is { Surface: "plane", Normal: Vec3 own } &&
+        n.Cross(ReferenceService.ToDoc(face).ApplyVector(own).Normalized()).Length <= 1e-7;
+
     /// <summary>The least distance found, in place of a pair's reading that differs from it.</summary>
     private static void SetLeast(MeasureResult r, double mm, Vec3? delta)
     {
-        if (r.DistanceMm is double read && Math.Abs(read - mm) <= 1e-5) return;
+        if (r.DistanceMm is double read && Math.Abs(read - mm) <= SameMm) return;
         r.DistanceMm = mm;
         r.DeltaMm = delta is Vec3 v ? [Mm(v.X), Mm(v.Y), Mm(v.Z)] : null;
     }

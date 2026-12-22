@@ -255,6 +255,8 @@ public sealed class AsmMateListResult : ToolResult
     public int Total { get; init; }
     /// <summary>Mates with a rebuild error (not warnings), and those whose component is gone (S219).</summary>
     public int InError { get; init; }
+    /// <summary>S300: mates whose error is marked a warning, not counted in <see cref="InError"/>.</summary>
+    public int? InWarning { get; init; }
     public bool? Truncated { get; init; }
 }
 
@@ -1450,13 +1452,16 @@ public sealed partial class AssemblyService(SwSession session)
             var mates = Mates(d);
             int skip = Math.Max(0, offset), take = Math.Clamp(limit, 1, 500);
             var rows = mates.Skip(skip).Take(take).Select(m => MateRow(ctx, d, m)).ToList();
+            var faults = mates.Select(m => (Mate: MateError(m), Gone: ComponentGone(m.Feature))).ToList();
+            int warned = faults.Count(f => f.Mate is { Error: not 0, Warning: true } && !f.Gone);
             return new AsmMateListResult
             {
                 Doc = ctx.Title(d),
                 Mates = rows,
                 Frame = rows.Count > 0 ? PointFrame.Assembly : null,
                 Total = mates.Count,
-                InError = mates.Count(m => MateError(m) is { Error: not 0, Warning: false } || ComponentGone(m.Feature)),
+                InError = faults.Count(f => f.Mate is { Error: not 0, Warning: false } || f.Gone),
+                InWarning = warned > 0 ? warned : null,
                 Truncated = skip + rows.Count < mates.Count ? true : null,
             };
         }, RunOptions.Read(doc), ct);
@@ -1483,7 +1488,7 @@ public sealed partial class AssemblyService(SwSession session)
             // waits too, its statuses solved (S148's listing), and a warning on every such listing would say nothing.
             var pending = ctx.DocEntry.OpenedNeedingRebuild is int s0 && s0 == Safe(() => d.GetUpdateStamp(), s0 - 1)
                 ? PendingRebuilds(ctx, d, asm) : [];
-            if (pending.Count > 0) ctx.Warn(AsmMath.ConstrainedBeforeRebuild(ctx.Title(d), pending));
+            if (pending.Count > 0) ctx.Warn(AsmMath.ConstrainedBeforeRebuild(ctx.Title(d), pending, ctx.DocEntry.Class != DocClass.Foreign));
             return new AsmComponentListResult
             {
                 Doc = ctx.Title(d),
@@ -2097,7 +2102,7 @@ public sealed partial class AssemblyService(SwSession session)
             : null;
         if (notMine is not null)
         {
-            ctx.Warn(AsmMath.NotRebuilt(ctx.Title(d), pending, notMine));
+            ctx.Warn(AsmMath.NotRebuilt(ctx.Title(d), pending, notMine, ctx.DocEntry.Class != DocClass.Foreign));
             return (false, [], []);
         }
         using var prefs = ctx.SystemPrefs();
@@ -3011,7 +3016,7 @@ public sealed partial class AssemblyService(SwSession session)
         Vec3? point = null;
         if (id is not null)
             point = Safe<Vec3?>(() => comp is null ? local!.Value : TopoQuery.ToAssembly(comp).ApplyPoint(local!.Value), null);
-        else
+        else if (kind != "set") // S300: a whole component (a lock mate's) has no point: its parameters read zeros
         {
             var p = Safe(() => ComArgs.Doubles((object?)e.EntityParams), []);
             if (p.Length >= 3)

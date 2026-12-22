@@ -843,6 +843,12 @@ public sealed partial class ReferenceService(SwSession session)
         throw SwException.InvalidArgument($"'{arg}' resolved to {r.Label}; it needs a plane or a planar face.");
     }
 
+    /// <summary>The unit normal of a reference plane or planar face, document space; null for any other entity.</summary>
+    internal static Vec3? PlaneNormal(SwContext ctx, Resolved r) =>
+        r.Obj is IFace2 f && Topology.SurfaceKind(f.Surface()) == "plane" ||
+        r.Obj is IFeature feat && OwnFeature(r, feat).Specific() is IRefPlane
+            ? PlaneOf(ctx, r, "a").Normal : null;
+
     /// <summary>
     /// A reference plane in model space. Its transform gives the frame: row 3 is the normal and the translation a
     /// point on the plane (the convention EntityResolver.StandardPlane uses). The displayed corner points, which don't
