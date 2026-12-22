@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S241, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S241, S245, S246, S256, S258, S261, S264, S295, S296, S298 to S301, S308, S311.**
 Sorted 2026-12-22, the scenario test of group 8 on build `20261222-182557` (findings 2026-12-22,
 "scenario test of group 8"): its 18 items held and closed (S265, S266, S293, S197, S203, S196, S183,
 S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292); S297 new, reported `ok` while
@@ -1596,8 +1596,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S214: committed (after a run the document is read back: a rollback bar left in the tree is named, by model_review too, and a document that gives no units or equation manager is named broken, a close without saving and a reopen before the restart; sw_status has macroEngine, a macro suspended in the engine told to every server, no macro run for it; the plan's premise on enum names was false, a macro reads swconst's and swcommands' right, so only names the macro finds empty are warned of, with the number; a failed or refused run says what it had added; five of the seven live tests not run on the old code; S309 filed; no tool description changed; default model, 303k tokens, 36.5 min, 83 calls; 4918c4c)
 - [x] S309: committed (a task dialog's buttons all have the control id 0, so Cancel and Don't Save sent by id acted as Save all; such a button, or one that shares its id, is clicked through its own window, the others as before; an answer that can't be told is refused with the buttons named, confirm goes by the caption really pressed, No needs it too where the text can't be read, next names the dialog that follows; a rule's refused answer ends the call with DIALOG_BLOCKING; gap: Yes never asks for confirm; two of the four live tests not run on the old code, the AP242 question left to the group's run; dialog_respond's descriptions changed, docs/tools.md updated; default model, 216k tokens and 16.5 min to its first report, 49 calls; ca9458b)
 - [x] S227, S242 and S216: committed (a refused batch of a part is put back, tried row by row for at most 20 s and put back again: the rows that hold, their order and those refused alone named; sqrt, a decimal with deg and rad get the form SOLIDWORKS takes, never S92's hint; a row above that reads the variable is named, though its refusal was not reproduced; the bare-number warning once a call and only for what stands for a length, a whole number alone on a new global no longer; a rollback checks faces and centre of mass too; S92's hint held by unit test only; equation_set's description changed, docs/tools.md updated; default model, 307k tokens, 29 min, 61 calls; 988f0c8)
-- [x] S185 (a) and (c): committed (S310: sketch_info and feature_info list a feature's external references with their status, model_review warns of a lost one by the feature that holds it, also where SOLIDWORKS reads no error, feature_delete names dry and real the features of other parts that refer to what goes; asm_part_new had the status names wrong, fixed; 60 components: 3 to 8 ms with none, 300 ms for a dry run with five, was 85; gaps: a face or edge is only named so, a non-English UI names no component, a closed assembly not looked at; a lead for (b) written into S185, UpdateExternalFileReferences locks and unlocks; three descriptions changed, docs/tools.md updated; default model, 323k tokens, 42.5 min, 82 calls)
-- [ ] S256: probed
+- [x] S185 (a) and (c): committed (S310: sketch_info and feature_info list a feature's external references with their status, model_review warns of a lost one by the feature that holds it, also where SOLIDWORKS reads no error, feature_delete names dry and real the features of other parts that refer to what goes; asm_part_new had the status names wrong, fixed; 60 components: 3 to 8 ms with none, 300 ms for a dry run with five, was 85; gaps: a face or edge is only named so, a non-English UI names no component, a closed assembly not looked at; a lead for (b) written into S185, UpdateExternalFileReferences locks and unlocks; three descriptions changed, docs/tools.md updated; default model, 323k tokens, 42.5 min, 82 calls; da76b8f)
+- [x] S256: probed (not reproduced: 271 batches of three dimensions in 22 arrangements, none past 2.4 s, and 41 on the finding's commit, one there stopped at 18 s with SOLIDWORKS busy, not idle; parked until met again, decided by the run; S311 filed, values with no solution, the next plan's; no code changed; default model, 235k tokens, 24.5 min, 47 calls)
 - [ ] S241: committed
 - [ ] S298: committed
 - [ ] S299: committed
@@ -4114,7 +4114,7 @@ Proposed: a signed value, or a side option. Local, a new option. Not decided.
 Decided 2026-12-18 in the plan, not the owner: not in the run of 2026-11-27, because it is a new
 option and was not offered; the next plan.
 
-### S256 - `dimension_set` of three dimensions of one sketch hung SOLIDWORKS - OPEN 2026-12-18
+### S256 - `dimension_set` of three dimensions of one sketch hung SOLIDWORKS - OPEN 2026-12-18, parked: probed, not reproduced; taken up when met again
 
 Sorted out of the entry of 2026-12-15 ("a read-only check of a large assembly", point 9), build
 `20261214-135811`. Width, height and offset of one rectangle in one call: `TIMEOUT` at 120 s,
@@ -4127,6 +4127,37 @@ state with no solution, repeated; not reproduced: parked. Local. Not decided.
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-23, 2023 SP3, not reproduced: 271 batches of width, height and offset on the
+current code, in 22 arrangements, none past 2.4 s.
+- What a batch does: `SetSystemValue3` per value, then one `EditRebuild3`; in the server's open
+  sketch the values alone, which solve one by one. No code of the batch waits on a dialog.
+- The offset from the origin to the near side, to the far side (a width grown past it crosses the
+  origin) and as the slant distance to a corner, which has no solution while the height is
+  larger; six orders of the three values, sizes 0.01 to 900 mm, up to 20 random batches a case. A
+  length of 0 or below is refused before anything changes.
+- A sketch on a plane, on a face and open; equations on the depth and the offset; a fillet; three
+  configurations at once; a sheet-metal base with an edge flange; a cover made in context of the
+  part. The part in its own window with an assembly of 200 copies open, and set from that assembly,
+  with the part in a window and in none; minimized; `asm_interference`, `dimension_list` and
+  `view_screenshot` before each batch; a second session listing the documents meanwhile, with a
+  third server process attached.
+- 238 `ok`, 4 refused for the 0 or negative length, 29 refused after the rebuild or the solve for
+  values with no solution or a broken feature. SOLIDWORKS answered after each.
+- The finding's commit (`3f7a705`): 41 batches held, up to 9.1 s. One more, set from an assembly of
+  200 copies, was stopped at the probe's limit of 18 s: SOLIDWORKS used a full core, its window
+  answered and no dialog was up, so not the finding's idle hang. The first batch took 4.1 s with
+  20 copies and 9.1 s with 60, so probably slow, not hung; the current code takes 1.9 s with 200.
+Seen on the way, not this item: in an open sketch a batch refused for `no_solution` can end in
+"Restore incomplete" (the width kept another value, 8 of 13 refusals there; the message says so);
+and a closed sketch with no solution for the values can come back `ok` with only the rebuild
+warning 51.
+Not tried: the finding's own parts, and a SOLIDWORKS that has already lost its COM connection, as
+that session's had more than once (points 1, 8 and 12 of the entry). No code changed. When met
+again, before the kill: every window of SOLIDWORKS (hidden too), the foreground window, the main
+thread's wait reason and `sw_status`'s `otherServerPids`.
+Decided 2026-12-23 by the run, not the owner: parked until met again, not closed, because it was
+met once and the finding's own parts were not tried; the same as S232 and S234.
 
 ### S258 - No tool renders, or lists, adds or sets a light - OPEN 2026-12-18
 
@@ -4266,6 +4297,17 @@ SOLIDWORKS gone; after a restart the same call took 16 s. A crash loses the unsa
 that close and reopen on a read-only document (`config_activate` runs there now). A lead: S304's cause, COM objects of the closed document
 still held and released later. Proposed: a probe of close and reopen in another configuration, objects held and released before it. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it was met once and S250 removes its usual way in: the next plan.
+
+### S311 - `dimension_set` with values a sketch has no solution for: `ok` with only a rebuild warning on a closed sketch, "Restore incomplete" on an open one - OPEN 2026-12-23
+
+Split out of S256's probe (2026-12-23, 2023 SP3, code of `da76b8f`), its record there. (a) Width, height and slant offset of a rectangle set in
+one call to values with no solution: on a closed sketch the call can come back `ok` with only the rebuild warning 51, the values not
+those of a solved sketch. (b) In an open sketch such a batch is refused `no_solution`, and in 8 of 13 refusals the restore did not bring all
+back (the width kept another value); the message says "Restore incomplete". Proposed: (a) the sketch's own status read after the
+rebuild (over-defined, no solution) and the call refused and put back, as in an open sketch; (b) the values put back in another order, or
+by an undo, and read back. Local. Not decided.
+Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it needs its own diagnosis and both cases are told, if
+weakly: the next plan.
 
 ## Waiting
 
