@@ -282,7 +282,8 @@ internal static class AsmMath
         return $"Subassembly {string.Join(", ", instances)} reads stale here: its document '{doc}', open{(dirty ? " with unsaved changes" : "")}, " +
                $"holds {inDoc.Count} component(s), this assembly reads {string.Join(" or ", stale.Select(h => h.Count).Distinct().Order())}" +
                (unread.Count > 0 ? $" (not read: {Few(unread)})" : "") + (gone.Count > 0 ? $" (no longer in it: {Few(gone)})" : "") +
-               ". doc_save it, then doc_rebuild {force:true} this assembly, and read again.";
+               ". doc_save it, then doc_rebuild {force:true} this assembly, and read again. " +
+               "If it still reads stale, doc_close {save:true} this assembly and doc_open it again.";
     }
 
     private static string Few(IReadOnlyList<string> l) => string.Join(", ", l.Take(5)) + (l.Count > 5 ? $" and {l.Count - 5} more" : "");

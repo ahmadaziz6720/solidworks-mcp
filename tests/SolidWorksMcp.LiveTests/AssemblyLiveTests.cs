@@ -1548,6 +1548,21 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         var after = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
         Assert.Equal(5, after.Components.Single(c => c.Name == ns).Children);
         Assert.True(after.Warnings is null, string.Join(" | ", after.Warnings ?? []));
+
+        // S233: the warning's second way, where that one does not clear it: the parent saved, closed and reopened, no
+        // rebuild, reads the open subassembly's new child.
+        string topPath = (await Docs.SaveAsync(top, "as", Path.Combine(_dir, $"s148_top_{_tag}.sldasm"), overwrite: false)).SavedTo!;
+        await InsertAsync(sub, b.Path, [200, 0, 0]);
+        await Docs.SaveAsync(sub, "inPlace", null, overwrite: false);
+        var again = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
+        Assert.Contains(again.Warnings ?? [], x => x.Contains("doc_close {save:true}", StringComparison.Ordinal));
+        await Docs.CloseAsync(top, save: true, discard: false);
+        _asms.Remove(top);
+        top = (await new OpenService(S).OpenAsync(topPath, false, null)).Document.Handle;
+        _asms.Add(top);
+        var reopened = await Asm.ComponentListAsync(top, allLevels: true, 100, 0);
+        Assert.Equal(6, reopened.Components.Single(c => c.Name == ns).Children);
+        Assert.DoesNotContain(reopened.Warnings ?? [], x => x.Contains("reads stale", StringComparison.Ordinal));
     }
 
     [Fact]

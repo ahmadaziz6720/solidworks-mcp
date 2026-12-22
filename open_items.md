@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S221, S224 to S227, S230, S232 to S235, S241 to S246, S250, S254, S256, S258, S259, S261, S264, S292.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S137, S138, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S180, S182, S185 to S188, S192, S210 to S218, S221, S224 to S227, S230, S232, S234, S235, S241 to S246, S250, S254, S256, S258, S259, S261, S264, S292.**
 Sorted 2026-12-21, the third scenario test of group 7 on build `20261221-102904` (findings
 2026-12-21, its third entry): S262 (front, top and right views at 1:1 and 1:2, no warning, a deleted
 mark re-added exactly, the ten-hole top view that failed twice now clean) and S291 (the line names
@@ -1523,7 +1523,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S255: committed (`matesToChildren` beside `mates`; `pickMm` on each mate entity, renamed from `pointMm`, a plane's or axis' only where it lies on it; `frame` once per result, `asm_mate_add`'s and `asm_replace`'s too; `asm_mate_list` of 66 mates 4.2 s to 6.8 s, under the double allowed; no description changed; Sonnet, 172k tokens, 32 min, 46 calls; 334cc17)
 - [x] S232: probed (not reproduced: `fully` in 11 arrangements, in the entries' own sequence and on their build; a distance mate's flip is not counted; parked until met again, decided by the run; no code changed; default model, 179k tokens, 11 min, 28 calls; f87b610)
 - Added 2026-12-22 on the owner's word ("pindah sesi"): this session stops at S233, whose subagent the usage limit cut off; S183, S178, S220, S255 and S232 were done in it. The next session goes on from S233, SOLIDWORKS restarted first: it holds four test documents of S233's probe (`s233*`, in the temp folder, two of them dirty) and 5.5 GB private; none is the owner's. Group 8's commits from a4ea29a on are not pushed yet (pushed at its release). Two entries of other sessions in `findings.md` (2026-12-21 and 2026-12-22, folders moved with their references) are neither committed nor sorted: not the run's, left as they are. `run-1127\tick.py` and `run-1127\next.py`, run from the repo, tick a step and start the next one (`next.py` writes the date 2026-12-22: change it)
-- [ ] S233: started 2026-12-22 11:48; its subagent (default model) cut off by the 5-hour usage limit about 12:01, mid-probe, no fix begun and no failing case found. Observed: in about 20 arrangements the parent read the new child after `doc_save` and one forced `doc_rebuild` (nested, two instances, a pattern, flexible, another configuration, hidden window, read-only part or parent, opened from disk); lightweight as set by `SetSuppression2` stayed resolved in probe 3, so that case is weak. One case (`topcfg+supp`) was marked stale, but only a suppressed second instance read 0 children, the resolved one having the new child: inferred to be the probe's own criterion, not the fault; whether the server's stale warning (S169) fires on such a suppressed instance is not checked, and is the first thing to test. Notes and logs in `run-1127\scratch\S233` (`notes.md`, `p1.probe` to `p4.probe`); the probe code in the stash `run-1127-S233` (two new files), a draft to read, not a base. Next: a fresh subagent; where the case still does not reproduce, the item is parked as S232 and S234 were, or its warning names the close and reopen that cleared it on 2026-12-19
+- [x] S233: committed (the fault not reproduced in about 26 arrangements over two sessions, its cause unknown; the stale warning now also names closing and reopening the parent, which cleared it on 2026-12-19; no false warning for a suppressed instance; the stash run-1127-S233 no longer needed, left; no tool description changed; default model, second subagent 167k tokens, 28 min, 41 calls)
 - [ ] S210 (b) and (d): committed
 - [ ] S254: committed
 - [ ] S243: committed
@@ -4315,30 +4315,6 @@ and of what it is mated to, and `asm_component_list` before and after `doc_rebui
 Decided 2026-12-22 by the run, not the owner: parked until met again, not closed, because two
 sessions read it and their own parts were not tried; the same as S234 and S109.
 
-### S233 - A parent keeps reading a stale subassembly after the save and the forced rebuild its warning asks for - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-10 ("(late): a part inserted into an open subassembly",
-point 1), build `20261130-090728`, which has S169's fix (S148 (a), closed 2026-11-30: the
-warning). A part inserted by `asm_insert` into a subassembly open in its own window, saved in
-place (verified); the parent given `doc_rebuild {force:true}` (no errors, `leftDirtyOwned`
-naming the subassembly again). `asm_component_list` and `asm_interference` on the parent read
-11 children against 12, with the warning "doc_save it, then doc_rebuild {force:true} this
-assembly, and read again"; doing exactly that, twice, and once a save with no rebuild after it,
-gave the same count. Each forced rebuild left the subassembly dirty again. `view_screenshot`
-showed the new part in place: the graphics had it, the API's component tree did not.
-`asm_interference` on the new part failed `ENTITY_NOT_FOUND`, and the parent's run did not
-check it. No call reported success wrongly.
-
-Proposed by the session: when the counts still differ after the save and the rebuild, the
-warning gives a step that works, or the tool does it (the parent closed and reopened, or the
-subassembly component reloaded, `ReloadOrReplace`). Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 12), builds
-up to `20261218-122110`: `asm_interference` called a subassembly stale after a save and a forced
-rebuild; only a close and reopen cleared it.
-
 ### S234 - `feature_fillet` with `propagate:false` rounds a longer edge than the one picked - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-11 ("edge breaks on
@@ -5820,4 +5796,67 @@ Decided 2026-12-22 by the run, not the owner: a mate between two parts inside on
 assembly listed, counts in its `matesToChildren`, because it names its descendants and is this assembly's.
 Decided 2026-12-22 by the run, not the owner: `pointMm` is renamed, not doubled, because one point under
 two names would cost every row and the listings say `pickMm`.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S233 - A parent keeps reading a stale subassembly after the save and the forced rebuild its warning asks for - BUILT 2026-12-22, proof: the scenario test of the group 8 build
+
+Sorted out of the entry of 2026-12-10 ("(late): a part inserted into an open subassembly",
+point 1), build `20261130-090728`, which has S169's fix (S148 (a), closed 2026-11-30: the
+warning). A part inserted by `asm_insert` into a subassembly open in its own window, saved in
+place (verified); the parent given `doc_rebuild {force:true}` (no errors, `leftDirtyOwned`
+naming the subassembly again). `asm_component_list` and `asm_interference` on the parent read
+11 children against 12, with the warning "doc_save it, then doc_rebuild {force:true} this
+assembly, and read again"; doing exactly that, twice, and once a save with no rebuild after it,
+gave the same count. Each forced rebuild left the subassembly dirty again. `view_screenshot`
+showed the new part in place: the graphics had it, the API's component tree did not.
+`asm_interference` on the new part failed `ENTITY_NOT_FOUND`, and the parent's run did not
+check it. No call reported success wrongly.
+
+Proposed by the session: when the counts still differ after the save and the rebuild, the
+warning gives a step that works, or the tool does it (the parent closed and reopened, or the
+subassembly component reloaded, `ReloadOrReplace`). Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 8. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 12), builds
+up to `20261218-122110`: `asm_interference` called a subassembly stale after a save and a forced
+rebuild; only a close and reopen cleared it.
+
+Probed 2026-12-22 in two sessions, 2023 SP3: the fault itself not reproduced, its cause not found.
+- About 20 arrangements by the API's child count: nested, two instances, a pattern, flexible, another
+  configuration, a hidden window, a read-only part or parent, opened from disk. The parent read the
+  new child after `doc_save` and one forced `doc_rebuild` in each.
+- 6 more with the server's own tools (`asm_insert`, `asm_component_list` and `asm_interference` while
+  stale, `doc_save`, `doc_rebuild {force:true}`, twice over, then a save alone): the finding's order; a
+  second instance suppressed; 11 children, 12 parts beside them and mates to the children; an
+  in-context part in the parent, which was dirty; one in the subassembly; the parent opened
+  lightweight. Each was stale and warned of at the insert, and clear after one save and forced
+  rebuild, though that left the subassembly dirty again each time, as in the finding.
+- In these runs the parent went stale only when the part inserted was already open. With a file
+  `asm_insert` opened itself, it read the new child at once, before any save (in the first session's one
+  such run, the parent's window hidden, it still went stale).
+- A suppressed instance (beside a resolved one, alone, or its parent suppressed) draws no false
+  warning: `WarnStaleSubassemblies` skips it.
+- A lightweight instance is resolved once the subassembly is open in its own window, so the two states
+  do not meet.
+- The parent saved, closed and reopened, with no rebuild: it reads the new child, the subassembly open
+  all the while. The parent's own `doc_save` alone cleared this ordinary stale state too, so the probe
+  shows that the sequence works, not that the reopen is what clears it; for the finding's state only
+  the session of 2026-12-19 shows that. `ReloadOrReplace` of the subassembly returned 16 and changed nothing.
+Not tried: the finding's own assemblies.
+Fix: the warning goes on: "If it still reads stale, doc_close {save:true} this assembly and doc_open it
+again." (`AsmMath.StaleSubassembly`, so `asm_component_list` and `asm_interference` both). No tool
+description changed.
+Test before: `AssemblyMateIntentTests.A_subassembly_reads_stale_when_its_open_document_holds_other_components`
+(extended) failed: "Assert.Contains() Failure: Sub-string not found", "Not found: "If it still reads
+stale, doc_close {save:true} thi"".
+Tests after: it passes, 1/1; live `AssemblyLiveTests.A_subassembly_changed_unsaved_beside_its_parent_is_named_by_the_parent_s_listing_and_interference` (extended with the second way, to its end) passes, 1/1; unit tests 564/564; `check_repo` ok.
+Made stricter: nothing.
+Decided 2026-12-22 by the run, not the owner: the warning's text changed and the item moved here, not
+parked, because the item asks for a step that works, and the close and reopen cleared it on 2026-12-19
+and the sequence works live on an ordinary stale parent; what makes the forced rebuild fail stays unknown.
+Decided 2026-12-22 by the run, not the owner: the warning always names both ways, in order, because the
+rebuild leaves the subassembly dirty again, so the server cannot tell from it that the first was done.
+Decided 2026-12-22 by the run, not the owner: the tool does not close and reopen the parent itself,
+because a listing or a check must not save or close a document.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -556,6 +556,8 @@ public class AssemblyMateIntentTests
         Assert.Contains("with unsaved changes", w, StringComparison.Ordinal);
         Assert.Contains("holds 3 component(s), this assembly reads 2 (not read: b-2)", w, StringComparison.Ordinal);
         Assert.Contains("doc_save it, then doc_rebuild {force:true}", w, StringComparison.Ordinal);
+        // S233: that way did not clear it in two sessions; in one of them closing and reopening the parent did.
+        Assert.Contains("If it still reads stale, doc_close {save:true} this assembly and doc_open it again.", w, StringComparison.Ordinal);
         // One replaced, the count kept: still named.
         string? r = AsmMath.StaleSubassembly(["sub-1"], "sub.SLDASM", false, doc, [["sub-1/a-1", "sub-1/b-1", "sub-1/c-1"]]);
         Assert.NotNull(r);
