@@ -5347,3 +5347,65 @@ Build `bin\0.1.0-20261222-182557` (`serverVersion` `0.1.0-sw2023-20261222-182557
 23. Short regression run held: a tray part read-only, 174 346.977 mm³ and 116 546.84 mm²; a hinge assembly read-only, interference 0; a hand-mated assembly read-only, 2 mates, none in error. Test files' hashes unchanged. 211 calls, 7 errors (all refusals tested), 137.5k characters; no `sw_help`. Every document closed at the end without saving, none refused.
 
 Sorted into S297 (17), new; S5 (17), a line in its lead; S298 (18, 21), new; S299 (19), new; S300 (20, 21), new; S301 (21), new; S158 (22), met again. Held: S265 (1), S266 (2), S293 (3), S197 (3), S203 (3), S210 (4), S178 (5), S220 (6), S243 (7), S255 (8), S254 (9), S183 (10), S196 (11), S233 (12), S259 (13), S244 (14), S294 (15), S292 (16). Nothing to file (23): held.
+
+**2026-12-23: scenario test of group 9 (S297, S180, S302, S303, S215, S304, S305, S306, S187, S307, S211, S250, S137, S138, S230, S214, S309, S227, S242, S216, S310, S241, S298, S299, S300, S301)**
+
+Build `0.1.0-sw2023-20261223-223934+54d5a60`. Parts and assemblies made for the test, small, numbers worked out by hand first. Held as each item's
+fix says: S297 (a part's STEP back at radius 2.75, place 10.5, 5.25, the volume to 0.001; an assembly STEP warned), S180, S305, S306, S187, S307, S211, S250,
+S138, S310, S298, S299, S300, S301, and in a second SOLIDWORKS process (points 10 to 12) S227, S242, S216, S215/S304 with equations and S302's
+error case; S137 and S303 in part, as below. Not reachable: S230 and S214 (`vba_run` off). S227, S242 and S216 were refused in the first process
+by S92's state (point 1). S309: the "Save all" question did not come up.
+
+1. S92, met again: in a SOLIDWORKS process started minutes before, every `equation_set` was refused with S92's restart hint, a plain global
+   (`"W"` = 60mm) in a new empty part too. No equation had been tried in that process before. What ran before it: two STEP imports (a part's,
+   through 3D Interconnect as S297 now does, and an assembly's through the older translator), read-only opens with `config_activate` and
+   `sheetmetal_flatten`, a drawing. Whether the new import route leaves the state was not tried; the process was not this session's to restart
+   (another server attached), so S227, S242 and S216 went untested.
+2. S306 / S230: a part file the server wrote in this session, not open, loaded by `drw_views_standard` into the server's new drawing, reads
+   `foreign`: `doc_open` of it "already open in SOLIDWORKS (the user's document)", `doc_close` `NOT_OWNED` "is the user's document", so S137's
+   refusal naming the drawing was not reached that way. After the drawing closed the part stayed open (the `doc_open` had given it a window), still
+   `foreign`, and closed only after `doc_activate {allowEdit:true}`, which made a backup. A drawing's view load is not recorded as the server's.
+   With the part opened first, S137 held: `INVALID_ARGUMENT` "the drawing ... uses it. Nothing was saved or discarded", the same for an assembly.
+3. A result reported `ok` while a feature broke: `feature_rollback {to:"end"}` returned `volumeDeltaMm3: 0` and no warning while a through cut below
+   the bar failed on the way forward (error 51; it had been rolled past while a notch was inserted before it). The volume read was the part's
+   without the cut. `model_review` then named it right (S303 (a): the error with `contour`, and `sketch_gained_segments` naming the four lines; making
+   them construction as it says gave the volume worked out). A rollback to the end could name the features that fail there.
+4. S303, the open side not reachable: on a used sketch with one line of its profile deleted, `sketch_finish` made SOLIDWORKS show its Repair Sketch
+   window (no buttons, "No problems found") and keep the sketch open, twice; the server said `SKETCH_STATE` "did not close. Hint: Check dialog_list",
+   nothing of the feature needing a closed profile. `dialog_respond {button:"cancel"}` closed the window (S309's rule for a dialog naming no button).
+   `sketch_finish {discard:true}` then warned "'Sketch5' was re-opened by doc_undo", where `sketch_edit` had opened it: the wording is wrong.
+5. S303 (c) held: `dimension_set` refused with "its sketch ... closes but crosses or touches itself (EntXEnt); no relation of it has lost its
+   reference". Its hint stays generic ("e.g. a fillet radius smaller than the faces it joins"). Small. A flat pattern that does not build was not
+   made (a cut across the bend still flattened); the folded info and the flattened "builds" line held.
+6. S302 held for warnings only: a forced rebuild of the top assembly listed the in-context part's three rows under `featureWarnings` by
+   `sub-1/part-1`, `errors` empty; `model_review` the same plus `external_reference`. A failed feature (an error) inside a subassembly was not made.
+7. S215/S304 by the route without equations (point 1): `feature_info` of the sketches, then `feature_delete` of two bosses and a through cut whose
+   sketch is on a plane that stays, `deleteAbsorbed`: the real delete removed the six the dry run listed; `doc_undo` brought all six back, the
+   volume and a sketch dimension read right after, SOLIDWORKS alive, the same process.
+8. Small: `asm_structure {form, saveTo}`'s `checks` read "2 component(s) moved into Assem7^<assembly>-1 (Component2[])", the virtual name before the
+   save, where `subassembly` and `moved` give the saved one (S298). `asm_part_new` in an unsaved assembly listed `externalReferences` as four equal
+   lines "Sketch1 → : Edge of <component> (in context)", the assembly's name empty; `sketch_info` gives them once with `count` 4. `sketch_info`'s
+   `relationList` names all four on-edge relations "edge E2" for four edges.
+9. S241: with 91 documents loaded (a large assembly opened read-only, 15.4 s), `doc_open` of a small part took 1.07 s. The large assembly's own
+   open warned of S211's case inside itself: two parts of one file name from two folders, one component shown from the other's file.
+10. In a second SOLIDWORKS process, restarted by another session, no document open, equations first, before any import: S216 held (a count
+    `"N"` = 5, `("N" - 1) / 2 + 1`, `"W"` = 60mm, `"W"` / 3 on a depth and `"W"` * 0.2 + 4mm on a diameter: no warning; `"W"` + 5 one warning,
+    naming that row only). S242 held: `sqrt(16)` refused with "write sqr(...)", `sin(5.5deg)` with "write the bare number ... (5.5 for 5.5deg)";
+    `sqr(16)` = 4 and `sin(5.5)` = 0.0958458 (sin 5.5°) then taken, no warning. S227 held: a batch of four with an unknown function in the third row
+    refused with "Tried one by one, 3 of 4 held, in this order: "P", "Q", "D1@Boss-Extrude1". Refused alone too: "R". None of them stays applied";
+    `equation_list` after it as before the call.
+11. S215/S304 with equations, same process: two bosses and a through cut whose sketch is on a plane that stays, four of their dimensions driven by
+    equations; `feature_delete {deleteAbsorbed, deleteEquations}`: the real call removed the six features and four equations the dry run listed,
+    seven equations left; `doc_undo` brought back the six and the four equations with their values, the volume as before (to 0.001), SOLIDWORKS
+    alive, the same process.
+12. S302's error case held: a fillet in a part derived from another, inside a subassembly, whose edge a cut in the source part took away; the
+    forced rebuild of the top assembly listed `Fillet1` under `errors` by `sub-1/part-1` (code 51), `model_review` the same as an error. Before it a
+    fillet of 4 on a side the source's change made 3 high still built, with no error or warning.
+13. S92's trigger not found: after S216, S242, S227, S215/S304 and S302 above, a plain global (`"W"` = 60mm) in a new empty part was taken, and again
+    after each of a part's STEP import, an assembly's STEP import, a read-only part's `config_activate`, a read-only `sheetmetal_flatten` and a drawing
+    with a view, each closed before the probe. So none of what ran before point 1 sets the state in a fresh process; the first process may have had it
+    from before this session (it was started minutes before by another session, nothing of what ran in it known).
+14. S297 / S5: in that process the same assembly STEP came in as three solids, the hole at radius 2.75 and its place 10.5, 5.25, the volume the sum
+    to 0.001, where the first process gave two solids and two surfaces and a volume short by one part. The older translator read the decimals right
+    there, and the warning (sizes may be wrong) was given all the same. The cut decimals may be a state of the process, as S92's is, not of the
+    system's separator alone; both met in the same process is the lead.
