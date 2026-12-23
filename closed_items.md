@@ -11692,6 +11692,1094 @@ Local: on `sw2023`, in the commit that moves it here; in build `20261222-182557`
 
 Held 2026-12-22: the scenario test of build `20261222-182557` (findings 2026-12-22, "scenario test of group 8", point 16): a strip of 0.26 mm: "reaches 1.118407 mm off the face (expected ... 0.26 mm, between 0 and 5.26 mm ...)", the box's top 1.118407 above the face; 45° at 10 mm: 7.13192, "between 2.071068 and 15 mm".
 
+### S297 - `doc_open` of a STEP cuts decimals off the part's sizes where the system's decimal separator is a comma, reported `ok` - CLOSED 2026-12-23
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 17. A STEP that `model_export` wrote holds a
+hole's cylinder as `2.749999999999999112`; `doc_open` brings it in at radius 2: wall area
+251.3274 (2π·2·20), `imported.volumeMm3` 158 177.876 for a sum of 157 954.037, the difference
+223.839 being π·20·(2.75² − 2²). Radii 3 and 4 and whole-number places came in right, all as
+solids. The number is cut, not rounded. The system's decimal separator is a comma, the likely
+cause, not proven: the same import with a decimal point set was not run. So an import comes in as
+clean solids of wrong sizes with no warning, worse than S5's surfaces, which may have the same
+cause (S5's lead: placements cut to whole numbers, turns lost). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, as its first step, default
+model, a probe then a fix, because it is a result reported `ok` while wrong, in a part's own
+geometry, the most important point of group 8's check, and `OpenService.cs` is that group's file.
+First the test that fails; then whether the separator can be set for the import only, inside the
+SOLIDWORKS process or by its own import options, never by changing the user's Windows regional
+settings, not even for a moment. Not found: a warning on every STEP import where the decimal
+separator is not a point, saying the numbers may be cut and how to import right, or the import
+held against the file's own numbers. S5's surfaces are read again with it.
+Test to start from: a part with a hole of radius 2.75 exported by `model_export` and opened by
+`doc_open`, its volume and the hole's radius read (fails now: radius 2).
+
+Probed 2026-12-22, 2023 SP3, the system's decimal separator a comma. Observed: `doc_open` loads a STEP by `LoadFile4` with 3D
+Interconnect (system toggle 691) forced off, SOLIDWORKS' older translator, which stops reading a number at its decimal point and
+drops the exponent too: the same radius written `275.0E-2` came in as 275, `27.5E-1` as 27, `2.75` as 2. SOLIDWORKS' own separator
+options (82 off, 46 a point) change nothing. With 691 on, the same files read 2.75 and the hole's place 10.5, 5.25, one solid of the
+exact volume. ACIS and Parasolid come in right by both routes. Inferred, not proven: the comma is the cause; a system with a point
+was not tried, as the user's Windows settings are not touched.
+What 3D Interconnect gets wrong: an assembly STEP's placements. Every component comes in at the origin, unturned (a cube at x 40
+read at 0), whatever the import options say, written by AP214 or AP203, its transformation written either way round; a part's STEP with a
+`MAPPED_ITEM` likewise. So it does not serve those files.
+Fix: `doc_open` imports the STEP of a part through 3D Interconnect, with its link to the file off (791; plain `Imported1`, as before)
+and solids and surfaces on (686), all three put back by the preference scope. A STEP that places parts (`StepSchema.HasStructure`:
+`NEXT_ASSEMBLY_USAGE_OCCURRENCE` or `MAPPED_ITEM` in the file), or whose schema is neither AP203's nor AP214's, keeps the older
+translator, and where the system's decimal separator is not a point the result warns that sizes, places and turns may be wrong and
+how to import right (Parasolid, or each part's own AP214/AP203 STEP). An import whose title is taken is renamed before anything tracks it:
+3D Interconnect titles each one `<file>.SLDPRT`, and two unsaved documents of one title were taken for one, the first no longer closable.
+`docs/solidworks-api-notes.md` and `docs/DESIGN.md` say so; no tool description changed.
+Test before (live, new): `ExportLiveTests.A_step_with_a_hole_of_radius_2_75_imports_with_that_radius`, the hole at 10, 5 and at 10.5, 5.25, both:
+"The hole of radius 2.75 came in as radius 2, axis 10 20 -5; 0 solid and 2 surface bodies, volume  for 119524,83411114455."
+Tests after: that test 2/2, twice; `ExportLiveTests.A_step_of_a_shelled_tray_imports_as_one_solid` (new, S5's case) 1/1;
+`AssemblyLiveTests`' four that open an assembly STEP (one of them now also asserting the warning) 4/4; the other callers of `doc_open`'s import in `ExportLiveTests` (STEP round
+trip, STL, STL options, refusals, a file already open) 5/5; `RecognitionLiveTests`' imported block 1/1;
+`FaceEditLiveTests.Delete_heals_a_hole_in_an_imported_STEP_body_without_history` 1/1, which failed in every run till now for S5; unit tests 571/571 (two new in `SafetyTests`);
+`ContractTests` 10/10; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok.
+Not run: `A_step_ap242_file_imports_with_the_reader_s_schema_question_answered_yes` (the AP242 import can hang, S296); its route is
+unchanged but for the new warning.
+Changed in a test: `Delete_heals_...` takes 2 cylinder faces, was 1: the STEP holds the hole's wall in two halves and the import keeps them.
+Known gaps: an assembly STEP and other schemas still come in with cut numbers, now warned of: S5. The test for structure reads
+the whole file, 1 MB at a time.
+Decided 2026-12-22 by the run, not the owner: an assembly STEP keeps the older translator with a warning, rather than 3D
+Interconnect, because that one loses every place, a whole-number one too.
+Decided 2026-12-22 by the run, not the owner: another schema (AP242) keeps the older translator with the warning, because its
+import can hang and was not tried through 3D Interconnect.
+Decided 2026-12-22 by the run, not the owner: the warning is given on every such import where the separator is not a point, whole
+numbers or not, because the file's numbers are not compared with what came in.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines and point 14): a part's STEP written by `model_export` came back with the hole at radius 2.75, its place 10.5, 5.25 and the volume right to 0.001; an assembly STEP came in with the warning. Beside it: in a second SOLIDWORKS process the older translator read the same assembly STEP's decimals right too, so the cut may be a state of the process and not of the decimal separator alone: a lead, in S5.
+
+### S180 - `model_review` reads `needs_rebuild` right after a forced rebuild that returned no errors - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-11-29 ("two leftovers of a mirrored end tab", point 2),
+build `20261127-085502`, and 2026-12-02 ("a printed part edited", point 2), build `20261130-090728`. `model_review`
+on an assembly called right after `doc_rebuild {force:true}` that returned `errors: []`,
+`rebuilt: true`, no call between, warned `needs_rebuild` ("the model needs a rebuild"); met
+twice in one session, once after a second plain rebuild too, which left a part dirty
+(`leftDirtyOwned`). The save that followed went through and the file reads clean. Either the
+flag reads a part's dirty state, or the load warning's "needs a rebuild", as the assembly's, or
+the rebuild does not clear it; a session may loop on rebuilds chasing it.
+
+Proposed: a probe of what the flag reads; then cleared by a forced rebuild, or the warning
+naming what needs the rebuild. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, a probe first (`## Run 2026-11-27`).
+Met again 2026-12-08 to 12-12, eight times (findings 2026-12-08, "a printed drum's hub
+rebuilt", point 3; "printed parts edited across a two-stand assembly", point 1; 2026-12-09, "an
+owner-made part edited", point 2; 2026-12-10, "a subassembly raised", point 4; "a broken
+rebuild warning traced", point 5; "(evening): a printed part widened", point 3; 2026-12-11, "a
+subassembly inserted into a large assembly", point 1; 2026-12-12, "a split clamp bracket
+redrawn", point 4), build `20261130-090728`. A lead, three times: a plain `doc_rebuild` (0.2 to
+0.8 s) after the forced one cleared the flag, where a second `model_review` alone did not; the
+forced rebuild had left documents dirty (`leftDirty*`), and an inserted subassembly that reads
+"needs a rebuild" when opened alone may be the source.
+Met again 2026-12-12 and 12-15 (findings 2026-12-12, "a configuration of a profile part", point
+5; 2026-12-15, "a welded tube frame", point 4), builds `20261130-090728` and `20261214-135811`:
+on a top assembly the flag stayed after two `doc_rebuild` and only a save cleared it.
+
+Probed 2026-12-22, 2023 SP3. Observed: the flag is `IModelDocExtension.NeedsRebuild2` of the reviewed document alone. It is not
+the dirty state (a forced rebuild marks every document unsaved with every flag at 0) nor the load warning (which one forced
+rebuild cleared, nested too), and the server's own reads after the rebuild do not set it. One forced rebuild left it at 0 for: a
+part edited in its own document, a nested subassembly, several configurations of a part or a subassembly, in-context parts (chained,
+in reverse order, across levels), assembly equations, an over-defined mate, an assembly cut, lightweight and read-only opens,
+files saved and reopened, a document not active. What sets it is a **part derived from another** (inserted or mirrored,
+`part_derive`):
+- Base and derived part both components, in either order: `ForceRebuild3` returns true with no error and leaves the derived part, and
+  every assembly above it, at 1; a second forced one leaves them so again, one `EditRebuild3` clears them, as in the lead. A save
+  clears the parts' flags, not the assemblies'. The flag is true: in a chain of three, listed worst first, the last part
+  still had its old volume after the forced rebuild (12 000, 12 000, 8 000 mm³) and the right one after the plain one. A plain rebuild
+  after an edit of the base falls one pass short the same way.
+- A changed base that is open, waiting for its own rebuild, and no component of the assembly: a plain rebuild of the assembly
+  never clears it, nor, two derivations away, does a forced one; the base's own rebuild and then the assembly's does, and saving the
+  base with a forced rebuild after it (the case "only a save cleared it").
+Inferred, not proven: that the sessions' assemblies held such parts; their files were not opened.
+Beside it: a flexible subassembly with a mate reads 1 on its own document after every rebuild of its parent, which reads 0;
+`asm_interference` (S209) took that for a rebuild to do, forced, at every call, and warned that it still waits.
+Fix: `doc_rebuild` of an assembly that still reads the flag after its pass makes one plain pass more; one was enough for a chain of
+five. If a part or an assembly still waits then, `doc_rebuild` warns, and `model_review`'s `needs_rebuild` says the same: the
+components that wait with it, and apart from them the referenced documents that wait and are no component, with "doc_rebuild
+{doc:"<base>"} first, then this one". Nothing is saved, and a model that waits is told of as before. A flexible
+subassembly's own document no longer counts as waiting (`AssemblyService.PendingRebuilds`). The wording in
+`AsmMath.WaitsForRebuild`; `docs/solidworks-api-notes.md` says what the flag reads. No tool description changed.
+Tests before (live, new): `TopDownLiveTests.A_rebuild_brings_parts_derived_from_another_up_to_date_and_leaves_nothing_waiting`: "base
+rebuilt True, doc_rebuild force True: rebuilt True, 0 error(s), needs_rebuild [the model needs a rebuild (doc_rebuild)]", the same
+in 3 of its 4 cases; `TopDownLiveTests.A_base_part_waiting_outside_the_assembly_is_named_by_the_rebuild_and_the_review`: "needs_rebuild
+names no '<base>.sldprt': the model needs a rebuild (doc_rebuild)"; `AssemblyLiveTests.Interference_with_a_flexible_subassembly_does_not_rebuild_what_no_rebuild_clears`:
+"rebuilt first (forced), as <sub>.SLDASM waited for a rebuild ... Still waiting for a rebuild after it".
+Tests after: those three and the live tests that call `doc_rebuild`, `model_review` or `asm_interference`'s rebuild (`TopDownLiveTests` 6,
+`AssemblyLiveTests` 23, `FeatureManagementLiveTests` 5, one each in `ReferenceLiveTests`, `PartFeatureLiveTests`, `DrawingLiveTests`,
+`ExportLiveTests`, `SketchEditLiveTests`) 39/39; unit tests 572/572 (one new); `check_repo` ok. Not run: `--check-catalog` and the
+catalog test (no description changed).
+Made stricter: `doc_rebuild`'s `rebuilt` is true only when both passes returned true.
+Known gaps: the first pass's flag did not come up in every single run (one case of the first test passed once before the fix), so
+that test tries four. The stale volume of the chain was read by the probe; the live test's volumes read right before the fix too.
+Decided 2026-12-22 by the run, not the owner: a second, plain pass rather than a second forced one, because the forced one leaves
+the flag again and the plain one takes only what waits; one, not a loop, because one was enough in every arrangement tried and what
+is left then waits for another document's rebuild.
+Decided 2026-12-22 by the run, not the owner: a base that is no component is named, not rebuilt, because it is another
+document, which the call did not name and may be the user's.
+Decided 2026-12-22 by the run, not the owner: the flexible subassembly's false wait is fixed here, because the new warning reads
+the same list and would have named it.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): a chain of parts derived from one another rebuilt: both derived parts at their new size and no `needs_rebuild` from `model_review`.
+
+### S302 - S179 (b) and (d): a rebuild's problems told as "feature_list shows features with errors"; a warning inside a subassembly listed as an error of the subassembly - CLOSED 2026-12-23
+
+S179 (b) and (d), split out of S179 (which stays Open for (a), (c), (e) and (f)) in the run of 2026-11-27, group 9. Sorted out
+of the entries of 2026-11-27 ("a tilted plate given an arc slot", point 2) and 2026-12-03 ("an existing hand-made part edited",
+point 2), builds `20261127-085502` and `20261130-090728`. (b) The call that broke a part listed `featureErrors`; the call that set
+the values back said only "The rebuild reported problems; feature_list shows features with errors". (d) `doc_rebuild
+{force:true}` of an assembly listed under `errors` a warning (`"warning":true`, code 51) named by the subassembly component;
+`model_review` of the subassembly named the in-context part inside it, two calls where one would do.
+Met again 2026-12-10 ((d); findings 2026-12-10, "a broken rebuild warning traced in a nested assembly", point 2), build
+`20261130-090728`: `model_review` of the middle assembly named the warning's `where` as the subassembly component, its own angle
+mate unnamed; `doc_rebuild {force:true}` then named the mate group and the angle mate.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27. Decided 2026-12-05 in the plan, not the owner:
+`featureErrors` on every call whose rebuild reports problems, warnings apart and the component's path (`## Run 2026-11-27`).
+
+Cause: (b) `equation_set` listed only the faults new since the call, so one from before it left the generic line, the only one of
+its kind; `dimension_set` did not read what its rebuild returned. (d) `doc_rebuild` put What's Wrong's rows in one list, and
+neither it nor `model_review` looked into a component's document.
+Fix: when the rebuild reports problems, `equation_set` and `dimension_set` list every feature with an error or warning in
+`featureErrors`; the generic line is gone. `doc_rebuild` lists warnings in `featureWarnings`, apart from `errors`. In an assembly,
+a component's row carries `component`, its path, and the faults of its document follow it, level by level (features and mates
+included); `model_review` does the same, `where` the path. A component's own row is dropped only when a fault inside reads the
+same code, no less severe.
+Tests before (live, new): `PropertiesLiveTests.A_change_that_leaves_a_feature_broken_still_lists_it`: the warnings held "The
+rebuild reported problems; feature_list shows ..."; `TopDownLiveTests.A_warning_inside_a_subassembly_is_listed_apart_from_errors_by_its_component_path`:
+"errors: <sub>-1 swSketchErrorExtRefFail warning=True".
+Tests after: both and the live tests that call `doc_rebuild`, `model_review` or `equation_set` (`TopDownLiveTests` 6,
+`PropertiesLiveTests` 13, `FeatureManagementLiveTests` 13, `AssemblyLiveTests` 19, `ConfigurationLiveTests` 4,
+`PartFeatureLiveTests` 2, `SketchEditLiveTests` 2, one each in `ReferenceLiveTests`, `ExportLiveTests`, `M0LiveTests`) 63/63;
+unit tests 572/572; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB; `doc_rebuild`'s description reworded, shorter).
+Made stricter: a rebuild test that asserted no `errors` now asserts no `featureWarnings` too.
+Known gaps: a component's document is looked into once a configuration, so a part placed many times lists its features under
+the first placement, the others keeping their own row; a component whose referenced configuration is not the one its document
+shows is not looked into. The mate case of 2026-12-10 was not built as a test.
+Decided 2026-12-22 by the run, not the owner: the component's own row is kept unless a fault inside reads its code, because the
+assembly's code (51, a lost reference) is not the part's own (its sketch reads 1) and nothing told before may vanish.
+Decided 2026-12-22 by the run, not the owner: a part that is a direct component gets the same, because a row naming only the
+component costs the same second call.
+Decided 2026-12-22 by the run, not the owner: `featureErrors` on the two value setters only (`equation_set`, `dimension_set`),
+because the generic line was `equation_set`'s alone and the other writes already name what they broke.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", points 6 and 12): a forced rebuild of the top assembly listed the three rows of an in-context part inside a subassembly under `featureWarnings` by `sub-1/part-1`, `errors` empty, and `model_review` the same; a fillet that lost its edge, in a derived part inside a subassembly, came under `errors` by the same path (`Fillet1`, code 51), `model_review` the same as an error.
+
+### S215 - `feature_delete` leaves absorbed sketches and their equations that its dry run listed as going, and a failed verify leaves the features deleted - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 2; "a
+printed disc part edited", point 2; "a body taken out of a multi-body printed part", point 1),
+build `20261130-090728`; S85 the other way round (the real call removing more than the dry run
+said), and S64 (d) (closed 2026-11-14: a failure that changed the model) met again in another
+form. `feature_delete {deleteAbsorbed:true, deleteEquations:true}`: the dry run listed every
+absorbed sketch as going; the real call warned "'<sketch>' (absorbed by <cut>) was expected to
+go but is still in the model", for through-all or up-to-surface cuts whose parents included
+another deleted feature (the boss they cut, a cut their end face was on), and its `equations`
+list was silent on the five equations left on two such sketches. Once (the disc) the call
+failed `VERIFY_FAILED` "... still exist after the delete" with the two features deleted and not
+restored and an equation on one of them left in spite of `deleteEquations`; there the dry run
+had listed the sketches as `keptAbsorbed`. A fillet whose edges were on the deleted cuts, not
+in the dry run, was left with error 51 (said plainly). Workaround each time: a second
+`feature_delete` and `equation_delete`, 2 calls.
+
+Proposed by the sessions: absorbed sketches the call cannot remove are deleted in a second
+pass, or the call refused before anything is deleted; `deleteEquations` applies to what was
+removed when the verify of the rest fails, and equations left are listed (`keptEquations`); the
+dry run lists a feature that will lose its references, as it lists children. Local. Not
+decided.
+Met again 2026-12-13 to 12-18, four times (findings 2026-12-13, "a printed part's twelve
+features", point 2; 2026-12-15, "a read-only check of a large assembly", point 13; 2026-12-16,
+"a sheet-metal console", point 14; 2026-12-18, "a frame's revision", point 3), builds
+`20261130-090728`, `20261214-135811` and `20261217-164952`: the sketches and their equations
+(10, and 2) left, warned of, a second call each. On a sheet-metal part's Sheet-Metal feature,
+base-flange plane and Flat-Pattern `VERIFY_FAILED` "'?' still exist" on 4 of 4 parts though
+every named feature was gone: the '?' names nothing.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 8), builds up
+to `20261218-122110`: `feature_delete` on a copied sheet part's features said "'?' still exist"
+though they were gone, and left the absorbed sketches with equations that gave error 51; a
+second call with `deleteEquations:true` cleared them. A cut's delete also took the part's
+Sheet-Metal feature, warned.
+
+Cause, probed 2026-12-22 on 2023 SP3: (1) a cut that goes as the child of a boss deleted with it leaves its own sketch, with
+swDelete_Absorbed given, when that sketch is no child of the boss (drawn on a plane that stays); on the boss's face it goes. The
+equations stayed because only those on features that went were deleted. (2) The '?': once a flange is added,
+`IFeatureManager.GetFeatures` gives another Sheet-Metal feature (another id) than the one the tree shows, so the one asked for was
+not in the call's list of names and counted as left, everything gone. Not asked for, it went unsaid, the hidden one named instead.
+(3) A feature SOLIDWORKS does not delete (an edge flange's bend) with others in the same call: these were gone, the call failed.
+Fix: what is there and what went is read from the tree, with the names from before the call, so no `'?'`. What the dry run
+listed and the first pass left is deleted in a second pass, the last first, each only when nothing that stays uses it;
+`deleteEquations` then covers all of it, and `keptEquations` lists the equations still there. Both passes are recorded as one undo
+step. When a feature asked for stays, that step is undone and read back: "'EdgeBend1' still exists after the delete. What it had
+removed was put back; nothing is deleted.", or what is gone, by name. A Sheet-Metal feature that goes with its last base
+flange is in the dry run ("goes with Base-Flange1"); the body's cut list item that goes is listed, not warned of.
+Tests before (live, new, `FeatureManagementLiveTests`):
+`Feature_delete_of_a_boss_and_a_through_cut_in_it_takes_both_sketches_and_their_equations_as_the_dry_run_says` and
+`Feature_delete_in_two_passes_is_one_undo_step`: the warning "'Sketch2' (absorbed by Cut-Extrude1) was expected to go but is still in
+the model"; `Feature_delete_of_a_sheet_metal_part_s_features_names_all_that_went`: "'?' still exist after the delete (removed:
+'Sheet<1>', 'Base-Flange1', ...)", and with the base flange alone asked for "SOLIDWORKS also removed 'Sheet-Metal2'";
+`Feature_delete_that_leaves_a_feature_asked_for_puts_back_what_went`: "'EdgeBend1' still exist after the delete (removed: ...)".
+Tests after: all of `Feature_delete*` 14/14, `Undo*` and the equation pick-up test of the same class 7/7,
+`AssemblyLiveTests.Feature_delete_of_a_mate_is_as_the_dry_run_says_and_one_undo_step` (new, a guard, not run on the old code) and its
+undo test 2/2, `TopDownLiveTests`' one with a delete 1/1; unit tests 583/583; `check_repo` ok. Not run: `--check-catalog` and
+the catalog test (no description changed). `docs/solidworks-api-notes.md` gains the delete, the undo step and the sheet's two features.
+Made stricter: a call that leaves a feature asked for changes nothing; `equationsDeleted` is true only when all of them went.
+Known gaps: the fillet with error 51 was not reproduced: in four arrangements (a fillet on a cut's own edges, on the corner two cuts
+share, on one half and on both halves of an edge a cut splits) SOLIDWORKS lists it as the cut's child, so the dry run lists it and
+the call refuses, or it rebuilds without error once the cut is gone. So the dry run lists nothing more; a feature
+that loses its references is still named by the warning after the delete. No case was found for `keptEquations`, nor for an undo
+that does not bring all back, so neither has a test. A bend asked for is listed by the dry run as going, and the call then fails with
+nothing changed. A doc_undo after the delete of driven dimensions crashes SOLIDWORKS, before this fix too: S304.
+Decided 2026-12-22 by the run, not the owner: the second pass also takes a child or a feature asked for that the first pass left, not
+sketches only, because what the dry run lists as going is to go.
+Decided 2026-12-22 by the run, not the owner: `keptEquations` only with `deleteEquations`, because without it `equations` and its
+warning already list what stays.
+Decided 2026-12-22 by the run, not the owner: the undo is used with equations in the part too, because within the call it
+held each time (7 of 7 with the dimensions read after it, in 4 an equation set too); the crash of S304 came only in a later call.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", points 7 and 11): two bosses and a through cut whose sketch is on a plane that stays: the real delete removed the six features the dry run listed, and in a second process, four dimensions driven by equations, the six and the four equations it listed, seven equations left.
+
+### S304 - `doc_undo` after a `feature_delete` of dimensions that equations drive crashes SOLIDWORKS - CLOSED 2026-12-23
+
+Met in S215's probes, 2023 SP3, 7 of 7: a boss and a cut, the dimensions of their sketches driven by equations, deleted with
+`deleteAbsorbed`, `deleteEquations` or not; the `doc_undo` after it ended SOLIDWORKS ("Lost the connection to
+SOLIDWORKS", 6 times, inside `EditUndo2` where the stack was kept) or gave RPC_E_SERVERFAULT on the first dimension read after it (once). The code before S215's fix does the
+same (2 of 2), recorded as one step or not. Without equations the undo is right. The same delete and `EditUndo2` within one call,
+a rebuild right after it, held 7 of 7 with the dimensions read after it, the equations back too, so what happens between the calls bears on it. Not known: whether
+the user's own Ctrl+Z crashes too. Unsaved work in every open document is lost with it.
+Proposed: a live probe of what differs (the time between the calls, the reads `doc_undo` makes before it, a rebuild at once after
+it); until then `doc_undo` refuses the step of a delete that took driven dimensions, with the reason. Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, right after S215, default model, a probe then a fix, because a
+crash loses the unsaved work of every open document, and `FeatureManagementService.cs` is that group's file.
+
+Cause, probed 2026-12-22 on 2023 SP3 with raw calls, one thing changed at a time (9 restarts): the server's own COM objects of the
+dimensions. At the start of a write each equation's dimension is looked up (`IModelDoc2.Parameter`), and those objects were released
+after the call, once their dimensions were deleted. SOLIDWORKS then seems to free what its undo still holds, and brings back freed
+memory (heap corruption, 0xc0000374). Released within the same call, after the delete, the undo in that call crashes too; idle work
+between, no release, holds; released before the delete it holds, in the next call as well. No rebuild between, or the equations
+deleted or not, changes nothing. It needs no equation: `feature_info` of the sketches, then the delete and `doc_undo`, failed as well,
+as a short read leaves its objects to the next call. The user's own Ctrl+Z after such a delete by the server crashed too, so a
+refusal in `doc_undo` would not have been enough. Without such objects the raw delete and undo hold, so a delete and Ctrl+Z by hand
+should too. Held as they are: a suppress undone, a boss undone and redone, a `sketch_delete` of a driven side undone.
+Fix: `feature_delete` releases the COM objects nothing holds any more right before it deletes (`StaDispatcher.ReleaseUnused`, what
+the dispatcher does after a call). No refusal and no warning, as the undo is right. S215's put-back within the call was open to it, by
+a garbage collection between its delete and its undo, and is covered by the same release.
+Tests before (live, new, `FeatureManagementLiveTests`):
+`Undo_of_a_feature_delete_of_dimensions_that_equations_drive_brings_all_back` (equations kept, deleted): "Lost the connection to
+SOLIDWORKS (pid ...): it closed or crashed."; without the fix it ends SOLIDWORKS, and the class's tests after it fail;
+`Undo_of_a_feature_delete_after_feature_info_read_its_dimensions_brings_them_back`, no equation: "SOLIDWORKS raised an internal error
+during 'doc_undo' (RPC_E_SERVERFAULT)."
+Tests after: those 3/3, three times; all of `Undo*` 9/9 and `Feature_delete*` 14/14 of the class; the two undo tests of
+`AssemblyLiveTests` and one test with a delete each of `SketchEditLiveTests`, `TopDownLiveTests` and `WeldmentLiveTests` 5/5; by probe
+the user's Ctrl+Z after the delete 2/2, and delete, undo, delete, undo in one part; unit tests 583/583; `check_repo` ok. Not run:
+`--check-catalog` and the catalog test (no description changed). `docs/solidworks-api-notes.md` and `docs/DESIGN.md` say the rule.
+Known gaps: the server's other deletes (the rollback of a failed feature, a component taken out again) do not release first; `doc_undo`
+refuses after a failed call, but the user's Ctrl+Z there was not tried. Another program that holds a dimension's object while the
+server deletes it could cause the same.
+Decided 2026-12-23 by the run, not the owner: the cause removed, with no refusal in `doc_undo` and no warning in `feature_delete`'s
+result, because the undo then brings everything back and the refusal would take away a step that works.
+Decided 2026-12-23 by the run, not the owner: one release before the delete, not one at each place that reads a dimension, because it
+also covers what an earlier call left and is the smaller change.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", points 7 and 11): `doc_undo` after each of S215's two deletes brought all six features back, and the four equations with their values, the volume as before (to 0.001), SOLIDWORKS alive in the same process.
+
+### S305 - S187 (a) and (b): the parts a STEP import made read `foreign`, so `doc_save` left them unwritten and an edit needed `allowEdit`; a save could write over a user's file at their path - CLOSED 2026-12-23
+
+S187 (a) and (b), split out of S187 (its (c) to (f) apart) in the run of 2026-11-27, group 9. Sorted out of the entries of
+2026-12-01 ("a vendor STEP assembly imported, one nested part swapped", point 5) and 2026-12-02 ("a vendor STEP assembly imported, one
+part cut", point 3), build `20261130-090728`. (a) `doc_save {mode:"as"}` of a STEP-imported assembly saved the top file only and warned
+per component "which is not on disk (its document is not the server's to save)": the 21 documents the import made were listed `foreign`.
+By tools about 42 calls; one `vba_run` `Save3(5, ...)` wrote all 21. (b) Parts so written, opened again, read `foreign`, each needing
+`doc_activate {allowEdit:true}` and a backup before `material_set`: 17 calls.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27.
+
+Cause, probed 2026-12-23 on 2023 SP3: `doc_open` marked as its own what `GetDocuments` listed after the import, and SOLIDWORKS does not list
+an import's parts (subassemblies only at times) until something asks a component for its document. The next call that did met them as first
+seen: the user's. Never owned, they were not taken back on a reopen either (S62 d). Whether the save writes them is SOLIDWORKS' doing: it does
+as a rule, and writes none when a nested component is suppressed, the finding's case.
+Two faults the probes met, both in the code before: (1) an import gives its parts paths with no file, and SOLIDWORKS' save writes them there over a
+file put there since; `asm_insert` of a part's STEP does so over a `<step>.SLDPRT` that was there first, a user's file lost. (2) The user's own import of
+the same STEP has documents of the same paths, and the registry, which finds a document by its path, called the user's subassembly `owned`.
+Fix: `doc_open` asks every component for its document and marks them its own; left `foreign`, with a warning, are those whose file was on disk
+or whose path an open document (a component's included) had before. An imported document is known by its object, not its path, and its path
+counts as a file the server owned only once it is saved. `doc_save` writes the import's parts not on disk yet and names them (ten at most), also one alone
+by mode `inPlace`, and `doc_save` and `doc_close {save}` refuse with `IO_ERROR`, before writing, when an import's part never saved would go over a file
+put there since. `asm_insert` refuses a STEP whose `<step>.SLDPRT` is on disk and not the server's (`IO_ERROR`), and an assembly STEP
+(`NOT_SUPPORTED`, S5). `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so; no tool description changed.
+Tests before (live, new, `AssemblyLiveTests`): `A_step_assembly_with_a_part_suppressed_is_saved_with_its_other_parts`: "... was not written: ... not on
+disk (its document is not the server's to save)"; `A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again` and
+`An_import_beside_the_user_s_part_leaves_it_foreign_and_as_it_was`: "The collection was empty" (the part not among the documents);
+`A_save_that_would_write_an_import_s_part_over_a_file_put_there_since_is_refused`: no error (the file written over in a probe, where the parts had been
+read first); `The_user_s_own_import_of_the_same_step_stays_the_user_s`: "imptwice_sub_...-1 Owned", and with the user's first no warning;
+`A_file_put_at_the_path_of_an_import_that_was_never_saved_is_the_user_s`: "The collection was empty";
+`Insert_of_a_step_whose_part_file_is_the_user_s_is_refused_and_the_file_kept`: "the user's file was written over (no error)";
+`Insert_of_a_step_with_an_assembly_structure_is_refused_with_the_reason_and_leaves_nothing`: "VERIFY_FAILED: ... has no bodies: nothing usable came in".
+Tests after: these 9/9, a second server session taking the parts as its own among them; the live tests that import, insert a STEP, save or close an
+assembly or tell whose a document is, 31/31 (`AssemblyLiveTests` 13, `M0LiveTests` 6, `ExportLiveTests` 6, `AssemblyStructureLiveTests` 2,
+`TopDownLiveTests` 2, `RecognitionLiveTests` 1, `FaceEditLiveTests` 1); unit tests 583/583; `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok
+(165 tools, 247.6 KB). One run of the second new test failed on Double2 (S158), the next passed. Not run: `M0LiveTests`' test of 36 documents
+(memory), left to the group's run.
+Changed in a test: `A_step_imported_as_an_assembly_counts_bodies_...` expects the component's part among the open documents, `owned`, and not in
+`imported.otherDocuments`, which now names only what no component uses.
+Made stricter: `asm_insert` refuses a `<step>.SLDPRT` an earlier session wrote too; its hint is to insert that file itself.
+Known gaps: the files the server wrote are remembered for one server process, as for any part (S62 d): after a restart of the server a part loaded by a
+reopened assembly is `foreign` again. Two imports of one STEP by the server, both open and unsaved: the second's parts stay `foreign`, as told.
+The components are written beside the STEP, where the import puts them, not beside the assembly.
+Decided 2026-12-23 by the run, not the owner: where the paths of two imports clash the later parts stay `foreign`, with a warning, because a path cannot
+tell the user's from the server's and a wrong `foreign` costs a call, a wrong `owned` a user's document.
+Decided 2026-12-23 by the run, not the owner: a save that would go over a file it did not write is refused whole, not done for the other parts, because
+SOLIDWORKS writes them all in the one save.
+Decided 2026-12-23 by the run, not the owner: `asm_insert` of an assembly STEP is refused, not let in with a warning as `doc_open` does, because it never
+worked, and every part at the origin is no assembly to go on with.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): the documents a STEP assembly's import made read `owned`, `doc_save` wrote the component files with the assembly, and a part of it was edited with no `allowEdit`.
+
+### S306 - S187 (f): a part file `doc_save` wrote as a copy read `foreign` once an assembly loaded it, and a document adopted by `allowEdit` could not be closed without saving - CLOSED 2026-12-23
+
+S187 (f), split out of S187 (its (c) to (e) apart) in the run of 2026-11-27, group 9. Sorted out of the entry of 2026-12-20 (the
+scenario test of group 5, build `20261220-020103`), point 3; bears on S62 (d) (closed) and S230. A part file written by `doc_save {mode:"copy"}`,
+never open under that path, then inserted into an assembly the server made: `doc_open` of it said "already open in SOLIDWORKS (the user's
+document)", `access: foreign`, `dimension_set` `NOT_OWNED`. After `doc_activate {allowEdit:true}` and one `dimension_set`, `doc_close
+{discard:true}` was refused `NOT_OWNED` "belongs to the user", so the part could not be closed without saving. Not reported `ok`.
+Decided 2026-12-20 by the run, not the owner: a file the server itself wrote (a save as or a copy) is the server's when it is loaded later, and a
+document adopted by `allowEdit` may be closed with `discard` by the server that adopted it, because the server's own file holds nothing of the
+user's, and the user's word that `allowEdit` stands for covers dropping the changes the server made under it.
+
+Cause: S62 (d) claimed only the files of documents the server had owned, whatever became of them on disk since; `doc_close` refused every discard of an
+adopted document. Probed 2026-12-23 on 2023 SP3: a forced rebuild of the server's assembly marks its parts changed and moves their update stamps (an
+insert, a mate, a plain rebuild do not), so a part can be dirty at its adoption from the server alone; a custom property, colour, summary, unit or
+feature name set by hand sets the save flag and leaves the stamp as it was; the file of a loaded document cannot be replaced on disk.
+Fix: a part with no window that an assembly of the server's loads is the server's when the server owned or wrote its file in this session (`doc_save`
+as or copy, a pack, saved bodies) and the file's size and write time are what the server left. `doc_close {discard:true}` closes an adopted document
+when its window, if any, is one the server opened, and every unsaved change in it is the server's, followed by save flag and stamp over the server's
+calls from the call that loaded it; a copy of it as it is goes to the backup folder first (`backupPath`), its file is left as it was. Else `NOT_OWNED`,
+saying which: "in a window this server did not open", or "has unsaved changes this server did not make"; the hint gives `doc_save`, or that the user
+closes it. A later write or `doc_activate` of the server's does not take the user's change in; a save does. `doc_close` and `doc_activate`'s
+descriptions, `docs/tools.md`, the guide, `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Tests before (live, new, `AssemblyLiveTests`): `A_copy_the_server_saved_is_the_server_s_when_an_assembly_loads_it`: "foreign: ... was already open in
+SOLIDWORKS (the user's document, D5)"; `An_adopted_part_the_server_s_assembly_loaded_is_closed_with_discard`: "belongs to the user; the server never
+discards its changes"; `A_file_of_the_server_s_that_someone_replaced_since_is_not_the_server_s` for a document the server had closed: "owned: ... was
+already open (owned)" (S62 (d)'s own claim). The refused sides `An_adopted_part_the_user_changed_since_is_not_discarded_until_it_is_saved`,
+`A_part_with_unsaved_changes_of_the_user_s_when_adopted_is_not_discarded` and `An_adopted_part_the_user_had_open_is_not_discarded` failed on the hint
+only (no `doc_save` in it). `A_copy_the_server_saved_that_the_user_opened_is_the_user_s` and the replaced copy passed before, as guards.
+Tests after: these 8/8; the live tests that tell whose a document is, load, save or close one, 34/34 (`AssemblyLiveTests` 23, `M0LiveTests` 7,
+`DrawingLiveTests` 2, `TopDownLiveTests` 1, `AssemblyStructureLiveTests` 1); `ContractTests` 10/10; unit tests 585/585 (two new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB). Two failed once and passed when run again: one on equations refused (S92's state, after a restart of
+SOLIDWORKS), one on Double2 (S158).
+Made stricter: S62 (d)'s claim too: a file of a closed document of the server's that was changed or replaced since is `foreign` when loaded.
+Known gaps: a property, colour, unit or name set by hand on top of an unsaved change of the server's is not told from it; the copy in the backup folder
+holds it. After a restart of the server its adopted documents are discarded only by the user, as what is unsaved in them is not known as its own. A part
+an open assembly holds stays loaded when closed (`VERIFY_FAILED`, as before): close the assembly first. Left as they were: `asm_insert` of a STEP
+(S305) and `overwrite:true` without a backup still go by the server having written a file in this session, changed since or not.
+Decided 2026-12-23 by the run, not the owner: an adopted document in a window the server did not open is not closed with `discard`, because closing it takes
+away what the user has in front of them; `allowEdit` covers the edit, not that.
+Decided 2026-12-23 by the run, not the owner: the discard is refused when no copy can be written, because the stamp does not tell every edit by hand.
+Decided 2026-12-23 by the run, not the owner: the file's state on disk is asked of S62 (d)'s claim as well, because a file put over the server's own is
+the user's in both cases.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): a part file `doc_save {mode:"copy"}` wrote read `owned` once an assembly loaded it. A part file of the server's that a drawing's view loads still reads `foreign`, a route this item did not take in: S313 (point 2).
+
+### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
+swapped", point 5), 2026-12-02 ("a vendor STEP assembly imported, one part cut", points 3 and
+4), 2026-12-03 ("an in-context part's sketch redrawn", point 1; "a check before an export",
+point 10), build `20261130-090728`; bears on S27 and S170 (closed). (a) and (b), the import's own
+documents, moved to S305. (c) `doc_close {save:true}` of that assembly closed six
+subassemblies it loaded, dirty and `foreign` just before, with "SOLIDWORKS also closed: ..." and
+no word whether they were saved. (d) Asked to save everything open: 37 dirty documents, most
+`foreign` and dirty from an assembly rebuild only, about 74 calls by tools; one `vba_run` over
+`GetDocuments`, parts then assemblies, `Save3(1, ...)` where `GetSaveFlag` and not read-only:
+36 saved, the read-only one skipped. (e) A forced rebuild of an assembly, or a saved part placed
+in a new assembly, leaves the parts under it dirty (S170's `leftDirtyOwned`, right), so parts
+saved before their assemblies were built are left dirty; saved bottom-up after the last forced
+rebuild.
+
+Proposed by the sessions: `doc_save {references:true}` and `doc_save {all:true}` (parts, then assemblies bottom-up,
+read-only ones listed as skipped, what stays dirty read back); `doc_close` saying of each
+document it took with it whether it was saved. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8, in two steps: (a) and (b) the documents a server import made counted as its own; (c) to (e) `doc_save {all}` and `{references}`, and `doc_close` saying what it saved (`## Run 2026-11-27`).
+Met again 2026-12-08 and 12-09, six times (findings 2026-12-08, "an assembly copied to a new
+folder", point 6; "a multibody drum part lengthened", point 3; "a hung macro engine", point 4;
+"a hole in a weldment part's plate", point 2; "printed parts edited across a two-stand
+assembly", point 3; 2026-12-09, "two driven parts re-parameterised by three equations", point
+3), build `20261130-090728`: (d) saved with references by `vba_run` `Save3(1+4)`; (c)
+`doc_close {save:true}` returned `"dirty": true` and no word of a save for parts that were
+written (file times), twice; (e) a forced rebuild left 80 documents dirty, most of them vendor
+parts, and left owned parts saved just before dirty again (10 more `doc_save` calls, each
+warning "Re-activated …").
+Met again 2026-12-16 ((e); findings 2026-12-16, "a sheet-metal console", point 19; "a turned and
+drilled tube", point 9), build `20261214-135811`: a forced rebuild left 37 documents dirty,
+foreign ones too, and listed read-only parts from other folders as dirty with access `owned`. A
+save of every dirty document ((d)) would have written those: `all` has to leave out what was
+opened read-only and what the server did not open by itself.
+(f), a copy the server wrote read `foreign` and an adopted document not closed without saving, moved to S306.
+
+Cause: no option saved more than one document; `doc_close` read the flag before its save and named what closed with it by title only.
+Probed 2026-12-23 on 2023 SP3: a forced rebuild marks every document of the assembly unsaved, the user's, the read-only and the virtual
+ones too; `Save3` of an assembly writes its own file and its virtual parts, and leaves the file and flag of every other part and
+subassembly as they were. So saved parts first, then the subassembly, then the assembly, nothing is unsaved again, and a foreign part under
+an assembly is not written by the assembly's save.
+Fix: `doc_save {all:true}` saves every unsaved document the server owns, `doc_save {references:true}` the target (or `doc`) and what it
+references at any level, each to its own file: parts, then assemblies from the innermost, then drawings, through the same checks as one
+save (S305's refusal and component files, S100's library features, the file read back as rewritten), and one read of the flags at the end.
+The result: `saved` with the first five names, `skipped` by reason with counts and first names, `failed` and `failedDocuments` with the
+reason (the rest are saved all the same; nothing saved and one failed is `IO_ERROR`), `stillDirty`. Skipped: foreign; opened read-only
+(by `readOnly` or by the file, whatever its access); never saved; adopted; and one that is `owned` only because an assembly loaded it from a
+file the server once opened and never wrote. `doc_save` with its `doc` still saves the last two. A virtual part goes with its assembly and is
+not listed. `all` or `references` with a path, `overwrite` or mode `as` or `copy`, both at once, or `all` with `doc`: `INVALID_ARGUMENT`.
+`doc_close` counts what closed along as saved, unchanged or "with changes NOT saved", with the first names, says "Saved and closed", and
+its `document.dirty` reads as at the close. The rules are in `SavePlan` (interop-free).
+Tests before (live, new, `AssemblyLiveTests`; no such option, so with `doc_save` of the assembly in its place):
+`Save_all_writes_every_unsaved_document_of_the_server_s_and_none_of_the_user_s`: "4 out of 5 items ... did not pass: s187a_....sldprt was not
+written"; `Save_references_writes_a_document_and_what_it_references_only`: `"Saved":1` of 3.
+`Closing_says_of_each_document_that_closed_along_whether_it_was_saved`: `"Dirty":true` after `save:true`, "SOLIDWORKS also closed: s187own_...,
+..." with no word more.
+Tests after: these and `Save_all_names_what_could_not_be_saved_and_saves_the_rest` (new, not run before the fix) 4/4, twice; the live tests that
+save in place, close with a save, or tell whose a document is, 20/20 (`AssemblyLiveTests` 15, `WeldmentLiveTests` 2, `DrawingLiveTests` 1,
+`M0LiveTests` 1, `TopDownLiveTests` 1); unit tests 613/613 (`SavePlanTests` new); `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok
+(165 tools, 247.6 KB). Two of the 20 failed first: one on equations refused (S92's state), passed after a restart; one on Double2 (S158), twice
+beside others, then passed alone three times.
+Descriptions changed: `doc_save` (`all`, `references`), `doc_close`; trimmed to pay for them: `doc_new`, `doc_list`, `doc_activate`,
+`doc_pack`. `docs/tools.md`, the guide, `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Known gaps: a foreign or adopted part a session works on still costs a `doc_save` of its own. An owned document with changes made outside this
+server is saved, and a warning names it, as one save does. `doc_close {save:true}` saves its own document only, as before, and now says what was
+lost; `doc_save {references:true}` first keeps them. Which files the server saved in place is remembered for one server process.
+Decided 2026-12-23 by the run, not the owner: an adopted document is left out unless it is the one the call names, because `all` writes nothing of
+the user's, and `allowEdit` was given for that document, not for a save of everything.
+Decided 2026-12-23 by the run, not the owner: a part that is owned only by S62 (d)'s claim, from a file the server opened and never wrote, is left out
+too, because the server did not open that document itself and the file may be the user's; `doc_open` or a `doc_save` of it by name lets it in.
+Decided 2026-12-23 by the run, not the owner: a save that fails does not stop the others, because each writes its own file and stopping leaves
+more unsaved; the call fails only when nothing was saved.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): `doc_save {references}` and then `{all}` saved parts first, then the subassembly, then the top; `doc_close` counted what closed along with changes not saved ("3 with changes NOT saved").
+
+### S307 - `overwrite:true` and `asm_insert` of a STEP go over a file the server wrote that the user changed since, with no backup - CLOSED 2026-12-23
+
+Left by S305 and S306. A file this server wrote in the session is overwritten by `overwrite:true` with no backup, and `asm_insert` of a
+part's STEP writes over a `<step>.SLDPRT` it wrote, whether or not someone changed or replaced the file since: the user's work in it is lost
+with no word. Read in the code (`PathPolicy.ForWrite` and `InsertStep` ask only whether the server wrote the file), not met in a session.
+S306's `PathPolicy.IsAsWritten` (size and write time as the server left them) tells it. Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 9, after S187 (c) to (e), Sonnet, because it can lose the user's work, is small
+and uses S306's rule: a file changed since is backed up as any other file, and `asm_insert` refuses it as it does the user's.
+Test to start from: a file the server saved, changed by another program, saved over with `overwrite:true` (fails now: no backup).
+
+Cause: `PathPolicy.ForWrite` and `AssemblyService.InsertStep` asked only whether the server had written the file (`ContainsKey`,
+`WroteThisSession`), and a save in place or of several documents never recorded what it wrote again.
+Fix: both ask `IsAsWritten` (size and write time as the server left them). A file changed since is backed up before `overwrite:true` as any
+other, and `asm_insert` refuses a STEP whose `.SLDPRT` it is ("did not write it, or it was changed since"). So that the server's own later
+writes do not count as changes, `PathPolicy.Saving` is held around `doc_save` (every mode, all and references), `doc_close {save}` and the
+save of a drawing after its export (S139): a file recorded before that changes during it is recorded again; a file never recorded stays
+unrecorded, so a user's file saved in place is still backed up. The other writers record after their own write, as before. The descriptions of
+`doc_save`, `doc_pack`, `model_export` and `model_export_all`, `docs/tools.md` and the README say "unchanged".
+Tests before (live, new, `AssemblyLiveTests`): `A_file_the_server_saved_and_someone_changed_since_is_backed_up_before_overwrite`: "the changed
+file was written over with no backup"; `Insert_of_a_step_whose_part_file_changed_since_the_server_wrote_it_is_refused`: "inserted over a part
+file changed since the server wrote it". `A_part_the_server_saved_again_is_overwritten_with_no_backup` (saved in place; with all the assembly
+references) passed before, as the guard of the false side. Unit: `Overwrite_backs_up_a_written_file_only_when_changed_since`,
+`A_save_refreshes_the_files_written_before_that_it_changes`.
+Tests after: the new live tests 4/4; the live tests of STEP insert, ownership of written files, overwrite, pack, save many, close and the
+export of a drawing 13/13; unit tests 615/615; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB).
+Probed on 2023 SP3 with those tests: a save in place of an assembly, and `doc_close {save}` of it, did not write again its part whose
+dimension had been changed; where SOLIDWORKS does write one during a save of the server's, `Saving` takes it.
+Made stricter: a file the server wrote and someone changed since is backed up, and refused as a STEP's part.
+Known gaps: the mark is size and write time, so a change that keeps both is not seen; a file another program changes while a save of the
+server's runs is taken as the server's.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): a file the server wrote, changed from outside since, was backed up before `overwrite:true` went over it, the backup the same byte for byte as the changed file.
+
+### S211 - A component loaded from a same-named document of another folder, and no result says so - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
+3; "a hung macro engine carried over", point 2; "a second assembly copied to a new folder",
+point 2), 2026-12-09 ("four subassemblies placed", point 6) and 2026-12-10 ("a broken rebuild
+warning traced", point 1), build `20261130-090728`. SOLIDWORKS takes an open document for a
+reference of the same file name, whatever its folder. `asm_insert` of a subassembly one of
+whose parts shares a file name with a part loaded from another folder took the loaded one, its
+result silent (`asm_component_list {allLevels}` showed the other path); a copy's references
+resolved the same way after `doc_save {mode:"copy"}` and `asm_replace`; `doc_open {readOnly}`
+would have done it with documents another server had left open. In a nested assembly the wrong
+file broke a mate: `doc_open` reported one unrelated missing reference, `model_review` gave
+only "mate not satisfied" (error 51) and `swSketchErrorExtRefFail` on the subassembly; found by
+the component's `path` in `asm_component_list` and its box (149 long where the part is 37),
+fixed by a copy under a unique name and `asm_replace`. In `vba_run`, `GetDocumentDependencies2`
+lists the open document's path, not the stored one.
+
+Proposed by the sessions: `asm_insert`, `doc_open` and `model_review` warn when a component's
+loaded path differs from the path stored in its assembly, or when two loaded documents of one
+file name come from different folders. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 11), builds
+up to `20261218-122110`: a worse case: a subassembly inserted while a sibling just deleted was
+still loaded took three same-named parts from the sibling's folder, no warning; closed and
+reopened, the paths were right.
+
+Probed 2026-12-23 on 2023 SP3. (1) With a document of the reference's file name open, no API gives the stored path:
+`GetDocumentDependencies2` and `IModelDoc2.GetDependencies2` give the open one's with every flag, the assembly open or closed. The file itself
+has it: its stream `Header2` (raw deflate, SOLIDWORKS 2015 or later) lists the referenced paths and its own, and `ReplaceReferencedDocument`
+changes them there; the XML stream `COMPINSTANCETREE` keeps the old ones. Read in 2727 of 2731 assembly files of that format on this disk,
+and in all 245 SOLIDWORKS ships. (2) With nothing open SOLIDWORKS loads the first there is of: the file name in the assembly's own folder;
+there under the last folder of the stored path, its last two, and so on; the same, with at least one folder, in each folder above; the
+stored path. A file beside the assembly so wins over the stored one, and a copied or moved project loads its own files. With "Search file
+locations for external references" on, the Referenced Documents folders come first. The folder is the subassembly's, not the top's.
+(3) A save of an assembly that shows the wrong file stores the wrong path.
+Cause: SOLIDWORKS takes a loaded document for a reference of its file name and reports nothing (at most "internal id mismatch"), and the
+server read only what was loaded.
+Fix: `StoredReferences` (interop-free) reads the paths from the assembly's file and gives the file it would load with nothing open;
+`ComponentFiles` holds each component's loaded file against it, for the assembly the component is in, at every level. `doc_open` of an
+assembly and `asm_insert` of a subassembly (into an unsaved assembly too) give one warning: the count, the first three files with both paths
+and a component each, and the way out (close both without saving, open the assembly again; or `asm_replace` by a copy under a unique name).
+`model_review` lists each file as a warning `component_other_file`, and says under `checked` which assembly files gave no paths. No tool
+description changed.
+Decided 2026-12-23 by the run, not the owner: a component is named when the file its assembly would load with nothing open exists and is
+another than the loaded one, because "loaded differs from stored" is true of every part of a moved or copied project, where it is right.
+Decided 2026-12-23 by the run, not the owner: the stored path loaded is right for an assembly that stands where it was saved, whatever lies
+beside it, and not for a copy of it, because a copy that shows the original's part gets the original edited.
+Decided 2026-12-23 by the run, not the owner: silent where neither place has a file (nothing better to name), where both paths lead to one
+file (a junction, a mapped drive), for a file from the Referenced Documents folders with that option on (the user's setting), and for a
+suppressed component (not loaded).
+Decided 2026-12-23 by the run, not the owner: the path is read from the file's own stream, not documented by SOLIDWORKS, because no API gives
+it; a file that does not read so gives no warning, never a wrong one, and `model_review` says it was not checked.
+Tests before (live, new, `AssemblyLiveTests`), no word in any of the three results (`"Warnings":null`):
+`Doc_open_names_a_component_taken_from_a_same_named_open_document_of_another_folder` (one level down; with `model_review`, the sound side with
+nothing open, and the way out), `Asm_insert_of_a_second_subassembly_whose_part_shares_a_file_name_with_the_first_names_both_files` (unsaved top; a
+40 mm part shown 20 wide), `A_project_folder_copied_or_moved_opens_without_a_word_of_other_files` (its sound half passed before; a copy that
+shows the original's part failed). Unit, new: `StoredReferencesTests`, the probed search cases with their outcomes, the stream, the wording.
+Tests after: the new live tests 3/3; 25 other live tests of insert, review, open, replace, STEP components, ownership and the contract 25/25;
+unit tests 626/626; `check_repo` ok; `--check-catalog` ok (165 tools, 247.6 KB). `A_step_assembly_s_parts_are_the_server_s...` failed on Double2
+(S158) on a fresh SOLIDWORKS, with the calls of this fix taken out too (2 of 2), and passed on the next run.
+Cost, 66 components in 7 assembly files: 34 to 63 ms of a `doc_open` of 3.8 s, the same in a copied folder; 4 ms of an `asm_insert` of 11
+components (2.3 s), 18 ms for all 67 (4.3 s); 16 ms of a `model_review` of 0.6 s. Two reads a component and one of each assembly's file, none
+per pair of documents (S241).
+Made stricter: a component that shows another folder's file of the same name is a warning in all three.
+Known gaps: `asm_replace` by a subassembly and `doc_open` of a drawing give no word (`model_review` of the assembly does); neither does an
+assembly already open when `doc_open` is called; once saved so, the wrong path is the stored one, and is not named.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines and point 9): `doc_open` and `model_review` named the component shown from another folder's file of its name, with both paths; a large assembly opened read-only warned of a real case of its own, two parts of one file name from two folders.
+
+### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 10; "a read-only check of
+a large assembly", point 3; "a second read-only check", point 1) and 2026-12-16 ("library
+finishes", point 5; "a read-only check of a finished drum", point 4), build `20261214-135811`.
+Both refuse a document opened read-only (`NOT_OWNED`): reading another configuration of a large
+assembly took a close and a reopen, minutes each; a flatten check of 11 parts opened each one
+editable and closed it discarding, or worked on renamed copies.
+
+Proposed: both allowed on a document this server opened read-only, the configuration or the fold
+put back for a flatten, since nothing is saved there. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 18), builds
+up to `20261218-122110`: `config_activate` and `sheetmetal_flatten` refused on a read-only
+document. Also: `doc_open {configuration}` of another configuration just after closing the same
+file crashed SOLIDWORKS once (`NOT_CONNECTED` after 14.6 s); after a restart the same call took
+16 s.
+
+Cause: both calls are writes, and a write on a document `doc_open {readOnly:true}` opened was refused whatever it did, but for `doc_rebuild` and
+`doc_save` mode `copy`. Probed 2026-12-23 on 2023 SP3: both work on a read-only document. An assembly's switch marks the assembly unsaved, not the
+two parts tried; a part's switch leaves it clean; a flatten marks the part, folded back or not, and so does the flat's export to DXF.
+Fix: `config_activate` (a display state too) and `sheetmetal_flatten` run on a document this server opened read-only. A configuration stays
+switched; `message` says so and that the file is not changed, `dirty` whether the document reads changed. A flatten there is measured and folded back
+before the call returns: `flat:false` and `foldedBack:true`; `flatSizeMm`, `thicknessMm`, `flatBox`, `flatVolumeMm3`, `bendLines` (ends in model mm, length,
+40 at most, `bendLineCount`) and `checks` (builds, or a warning with its code) are the flat's; `box` and `volumeMm3` the folded part's, read after the fold.
+`message` says which is which, that every later call reads the folded part, and the ways to the flat itself: a copy, or `sheetmetal_export_flat`, which
+works from the folded part. A flat pattern that does not build is `REBUILD_ERROR` with its error, as on any part, folded back. A part saved flat stays
+flat, and says so; `flat:false` on it folds it and leaves it folded.
+The save flags such a call sets, in the document and in the models open or loaded with it, are named as its doing (`dirtyOnlyFrom`) where nothing
+unsaved was there before; `doc_close` then closes with no save, discard or word of lost changes, `discardedChanges` left out, and does not count
+such parts as "with changes NOT saved". `sheetmetal_export_flat` is named so too, and no longer warns of unsaved changes for such a flag. The parts a
+configuration loads are recorded as loaded by the server (`loadedBy`, S306), on an assembly open for editing too.
+Tests before (live, new): `BodySheetMetalLiveTests.Flatten_of_a_read_only_part_reports_the_flat_and_folds_it_back`,
+`..._whose_flat_pattern_does_not_build_says_so_and_leaves_it_folded`, `..._saved_flat_leaves_it_flat`,
+`ConfigurationLiveTests.Config_activate_on_a_read_only_part_switches_it_and_says_nothing_is_saved` and
+`AssemblyLiveTests.Config_activate_on_a_read_only_assembly_writes_nothing_and_closes_without_a_word_of_changes`: each "NOT_OWNED: '...' was opened
+with readOnly, so this server won't modify it". `Config_activate_and_flatten_stay_refused_on_the_user_s_own_document` (opened by the user for editing,
+and read-only) passed before, as the guard. `Flatten_of_a_read_only_plate_with_no_bend_gives_no_bend_lines` was added with the fix, not run before it; so
+was the assembly test's part that only the second configuration loads.
+Tests after: the new live tests 8/8, each file the same byte for byte after the close; 26 other live tests of flatten, flat export, configurations,
+save flags, read-only documents, saves of several and closes 26/26; unit tests 628/628 (two new); `ContractTests` 10/10; `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Descriptions changed: `config_activate`, `sheetmetal_flatten`; trimmed to pay for them: both, and `sheetmetal_export_flat`. `docs/tools.md`, the guide,
+`docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Known gaps: a property, colour or name set by hand on a part after such a call leaves its update stamp as it was, so the part still reads as marked by the
+call only (S306's gap). No part was seen marked by an assembly's switch, so that naming is proven by the unit test only. The crash of `doc_open
+{configuration}` just after closing the same file, told above, is not looked into; it was not met here.
+Decided 2026-12-23 by the run, not the owner: `flat:false` on a read-only part saved flat leaves it folded, because the caller asked for the state the later
+calls then read, as with a configuration; only an unfolding is undone.
+Decided 2026-12-23 by the run, not the owner: a flat pattern that does not build stays an error there, not a result with a field, because it is the same
+answer an editable part gives, and it names the pattern and its error.
+Decided 2026-12-23 by the run, not the owner: `bendLines` comes only where the call folds the part back, because on a part left flat `sketch_info` reads them.
+Decided 2026-12-23 by the run, not the owner: a rebuild of a read-only document (`doc_rebuild`) still closes with "its unsaved changes were discarded",
+because a rebuild can change the model, which a switch of the view does not.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): `config_activate` and `sheetmetal_flatten` ran on documents opened read-only, the flat's length as worked out by hand, the files the same byte for byte after the close.
+
+### S137 - `doc_close` of a part an open drawing uses is `VERIFY_FAILED` with a hint of a dialog, not of the drawing - CLOSED 2026-12-23
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+12. `doc_close {discard:true}` on an owned part whose drawing was still open:
+`VERIFY_FAILED` "... is still open after CloseDoc. Hint: A dialog may have interrupted the
+close; check dialog_list." No dialog was up; the open drawing held the part. `doc_list` then
+showed the part `dirty: false`, its changes gone, and closing the drawing later said
+"SOLIDWORKS also closed: <part>". Not reported `ok`; the hint misses the cause, and nothing
+said the changes were discarded though the part stayed open.
+
+Proposed: the error names the open documents that use the part ("the drawing <name> uses it;
+close it first, or close the part with it") and says whether the discard took. Local, in
+`DocumentService.cs`. Not decided.
+Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
+behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
+for the next plan.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: the error names the documents that use the part and says whether the discard took (an extra the owner chose) (`## Run 2026-11-27`).
+Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a welded tube frame", point 12;
+2026-12-16, "fixes to sheet-metal parts", point 3), build `20261214-135811`: the same on a part
+an open assembly loads, "still open after CloseDoc" with a dialog's hint and no dialog.
+Met again 2026-12-18 (findings 2026-12-18, the scenario test of group 4, point 7), build
+`20261217-164952`: `doc_close` of a subassembly and of a part that an open top assembly loads,
+`VERIFY_FAILED` "still open after CloseDoc" with the dialog hint and no dialog up; closing the
+top assembly closed both.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 14), builds
+up to `20261218-122110`: the same shape with an assembly: `doc_close {save:true}` on a part an
+open assembly uses, `VERIFY_FAILED` "still open after CloseDoc" with a dialog hint; saved, and
+only still loaded.
+
+Cause: `CloseAsync` called `CloseDoc` and only saw afterwards that the document was still open, blaming a dialog. Probed 2026-12-23 on 2023 SP3:
+`CloseDoc` of a part an open drawing, assembly or top assembly uses discards nothing. It takes the part's window and save flag, so the part reads
+saved with its changes still in memory, and marks the user of it changed. So "its changes gone" above was the flag only, and the discard never took.
+Fix: before anything is saved, discarded or closed, `doc_close` looks for an open assembly with the document as a component at any level and a drawing
+with a view of it or of such an assembly, and refuses `INVALID_ARGUMENT`: "'<part>' was not closed: the drawing '<name>' (D4) uses it. Nothing was
+saved or discarded." Named are those with a window of their own, all of them when none has one; a user's says "the user's". The hint: close it first,
+then this one; for a document with no window, close its user and it closes with it. Still open after `CloseDoc` all the same: the dialog hint only
+when a dialog is up, else what references it and whether it was saved first. This is S306's adopted part too.
+Tests before (live, new, `AssemblyLiveTests`): `A_part_an_open_drawing_uses_is_not_closed_and_the_drawing_is_named`,
+`A_part_an_open_assembly_loads_is_not_closed_saved_or_discarded` (save and discard) and
+`A_nested_part_s_close_names_the_open_assembly_and_not_the_subassembly_on_the_way`, 4/4 failing on "'<part>.SLDPRT' is still open after CloseDoc" with
+the dialog's hint.
+Tests after: these and S138's 6/6; the other live tests that close, activate or open again a document, 67 methods, 72 cases, all passed, one after a second
+run (S158's Double2); unit tests 628/628; `check_repo` ok. No tool description changed.
+Made stricter: a part an open assembly holds no longer loses its window by a `doc_close` that fails. The live fixture closes its documents newest first
+and tries the refused ones again.
+Known gaps: a lightweight component is not found before the close, only after it (the fallback); neither it nor a part another part derives from was
+probed or has a test.
+Decided 2026-12-23 by the run, not the owner: the close is refused before the save too, with `save:true`, because the call cannot close and one that
+fails should change nothing; `doc_save` saves it.
+Decided 2026-12-23 by the run, not the owner: `INVALID_ARGUMENT`, not `VERIFY_FAILED`, because nothing was tried.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", point 2): with the part opened first: `INVALID_ARGUMENT` "the drawing ... uses it. Nothing was saved or discarded", and the same for a part an assembly uses. A part not open that a drawing's view loaded did not reach this refusal: it reads `foreign` and `doc_close` stops there, another cause, S313.
+
+### S138 - `doc_activate {allowEdit:true}` on a document opened read-only does not say that `allowEdit` did not apply - CLOSED 2026-12-23
+
+Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
+13; bears on S98 (closed: a read-only document's way back to editing is `doc_close` and
+`doc_open` without `readOnly`). `doc_activate {allowEdit:true}` on a document opened
+`readOnly:true`: "Active and targeted.", `access` still `readOnly`; nothing said `allowEdit`
+did not apply, or how to edit it. Small; the access read right.
+
+Proposed: a warning that `allowEdit` does not apply to a document opened read-only, with
+S98's reopen hint. Local, small, in `DocumentService.cs`. Not decided.
+Decided 2026-11-24 by the run, not the owner: not taken into this run, because it is a
+behaviour group 6 did not change, found beside its proof, and group 7 is the owner's extras:
+for the next plan.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a warning with S98's reopen hint (an extra the owner chose) (`## Run 2026-11-27`).
+Met again 2026-12-15 in another form (findings 2026-12-15, "a welded tube frame", point 12),
+build `20261214-135811`: `doc_open {readOnly:true}` of subassemblies a top assembly had loaded
+gave one "owned, readOnly was not applied" and two `foreign`.
+
+Cause: `doc_activate` acted on `allowEdit` only for a foreign document and said nothing else. `doc_open {readOnly:true}` of a document already open
+warned that readOnly was not applied only when the document was not the user's, so of a foreign one (the two met 2026-12-15) there was no word; whose it
+is was said already ("the user's document", or the access).
+Fix: `allowEdit` on a document opened read-only warns "allowEdit does not apply" with S98's way back (`doc_close`, `doc_open` without `readOnly`).
+`doc_open {readOnly:true}` of a document already open warns in each case that readOnly was not applied, unless it is open read-only by this server:
+the user's "which this server does not change anyway", else "it stays owned (adopted), and this server can still change it".
+Tests before (live, new, `AssemblyLiveTests`): `Activate_with_allowEdit_on_a_read_only_document_says_it_does_not_apply` and
+`Open_readOnly_of_a_part_an_assembly_loaded_says_it_was_not_applied_and_whose_it_is`, both failing with no warning at all.
+Tests after: as S137's.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): `doc_activate {allowEdit:true}` on a document opened read-only said that `allowEdit` does not apply.
+
+### S227 - `equation_set` refuses rows that hold apart or in another order, its hint blaming the expression or S92's state - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-12-09 ("a bolt hole moved by a new global", point 1) and
+2026-12-10 ("(night): a printed part's holes and a cut resized", point 1), build
+`20261130-090728`; bears on S92 (a) (a hint that blames the expression), not on its state: the
+globals read right before and after. (1) A new global `<gap>` = 8mm and an existing global
+rewritten to read it, in one call: held. Then `<gap>` = 9mm alone: `VERIFY_FAILED` "SOLIDWORKS
+kept the previous equation "<gap>" = 8mm and did not take 9mm (a value the dimension can't
+have, such as 0?)", the hint on the expression. With the dependent row restated in the same
+call it was taken, and set back. The row reading `<gap>` stood above it in the list (the new
+global appended below). (2) Two rows, one redefining a rectangle's offset and one a new
+equation on its length, together a valid rectangle: `FEATURE_FAILED: SOLIDWORKS rejected the
+equation ... Rolled back`, the hint naming syntax and a restart; the same rows one per call,
+the length first, held. Neither reported `ok`.
+
+Proposed by the sessions: a refusal names a dependent row that stands above the variable it
+reads, and the workaround (restate it in the same call); a refused batch is tried row by row
+before it is rolled back, or the hint says the rows may hold apart. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-23 on 2023 SP3. **(1) was not reproduced**: a global appended below the row that reads it took every later change alone, in five parts
+(whole and decimal values, a sketch dimension driven through that row and through a second global, solve order automatic and not, the file closed and
+opened again). (2)'s own two rows, an offset and a length of a rectangle, held together too. A batch that is refused and holds one by one was made
+otherwise: a depth set to a global that reads 0 until a later row of the batch changes what it reads.
+Cause: the hint of a refusal was one fixed text; a batch was put back at its first refused row, nothing tried of the rest.
+Fix: a refused batch is put back, then its rows are tried one by one in the part, each rebuilt and checked with those that held before it, the refused ones
+again once others hold; then all is put back. The message names the rows that held, in the order they held, those refused alone too and those not tried, and
+says that none stays applied; the hint sends the rows one a call in that order, or without the refused ones. A changed variable whose old value SOLIDWORKS
+kept while a row above it reads it: the message names that row, the hint the call that gives it again.
+Bounded: 20 s for the try, less when the call is already long (half of its 120 s in all); a try starts only when the longest so far still fits. The refused
+row is tried first. Measured: 100 rows, one wrong, 53 s in all, 49 tried and the rest named as not tried (99 good rows alone take 34 s).
+S92's state: its hint is kept, and no try is made, where a global set to a number is refused or a global reads wrong; it is given too when no row held and
+such a global was among the refused. The line "if a plain "W" = 1mm is refused too" stays only where no row held. The
+state can't be made: its hint on a refused global is held by unit test, the rest of this was read in the code only.
+Tests before (live, new, `PropertiesLiveTests`; run on the old code in a copy): `A_refused_batch_names_the_rows_that_hold_one_by_one_and_leaves_none`: "SOLIDWORKS
+rejected the equation ..." with neither the rows nor what was put back; `A_refusal_names_the_row_above_that_reads_the_variable`: not found "(row 0) reads "gap" and
+stands above it". The second forces the refusal with a wrong function, as (1) was not reproduced; so whether giving the row again
+clears a real one rests on the session's report.
+Tests after: these 4/4; the other live tests that call `equation_set` (`PropertiesLiveTests` 13, `ConfigurationLiveTests` 4, `FeatureManagementLiveTests` 8,
+`AssemblyLiveTests` 2, `SketchEditLiveTests` 2, `PartFeatureLiveTests` 1) 30/30; unit tests 721/721 (`EquationRefusalTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Made stricter: "Rolled back" is said of a part only when its body and face counts and centre of mass are as before too, not the volume alone.
+Known gaps: in an assembly the rows are not tried, and the message says so. A row that holds alone may still break a feature, as it may in a call of its own.
+Decided 2026-12-23 by the run, not the owner: a batch whose rows all held one by one is still refused and put back, because the step names the rows and keeps the
+call all or none; letting it through would be a small change.
+Decided 2026-12-23 by the run, not the owner: no try in an assembly, because nothing there checks that the components came back to where they were.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", point 10): a batch of four with an unknown function in its third row: refused with "Tried one by one, 3 of 4 held, in this order: "P", "Q", "D1@Boss-Extrude1". Refused alone too: "R". None of them stays applied"; `equation_list` after it as before the call.
+
+### S242 - `equation_set` refuses `sqrt` and a decimal with `deg` with a hint on syntax, and warns for the form it needs - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-12-12 ("a printed part of 12 features with arcs", points 1 and
+2) and 2026-12-13 ("a printed part's twelve features", point 1), build `20261130-090728`. A
+global with `sqrt(...)`: `FEATURE_FAILED` "Check the syntax", where SOLIDWORKS' function is
+`sqr()`; four calls. A global with `sin(5.5deg)`: "SOLIDWORKS kept the previous equation", while
+`sin(5.5)` took, with the warning "Bare number(s) 5.5 ... write units (60mm, 30deg)", the form
+just refused. A dimension's equation `"<angle>" + 5.5deg` was refused and took the batch of 13
+down, `+ 3deg` and `+ 11deg` taken: a decimal followed by `deg` fails, a whole number passes.
+Bears on S216 (the bare-number warning) and S227 (a hint that blames the expression).
+
+Proposed: the hint names `sqr` when the expression holds `sqrt`, and the bare form when it holds
+a decimal with `deg`; no bare-number warning for an angle's decimal. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-23 on 2023 SP3: on a global `5.5deg`, `5.5 deg` and `5.0deg` are refused, `5deg` is taken; `0.1rad` is refused, and `1rad` is taken but reads 57.3,
+rounded. `5.5deg` alone on a global got S92's restart hint ("though the equation is valid"), and so did a unit that does not exist (`5.5foo`); `1rad` was told as
+the sign of S92's state.
+Cause: every number with letters after it counted as a valid one, and the hint did not look at the expression.
+Fix: a refusal whose expression holds `sqrt(` names `sqr`; an angle with a decimal and a unit, or in rad, gets the bare number in the document's angle unit
+("5.5 for 5.5deg"); neither mentions a restart, and "a value the dimension can't have, such as 0?" is not guessed there. A number in a unit not known gets the
+syntax hint. A global in rad is no longer judged for S92's sign, by `equation_list` either. The bare-number warning no longer asks for `deg` (S216).
+In S92's state the restart hint stays first, the form after it.
+Test before (live, new): `PropertiesLiveTests.A_refused_square_root_or_decimal_angle_names_the_form_that_is_taken`: the hint "Check the syntax: names in double
+quotes, units on ...", not found "sqr(". `A_refused_plain_global_points_to_a_restart` (no SOLIDWORKS), extended: `5.5deg` "until it is restarted".
+Tests after: these 4/4; the other live tests that call `equation_set` (`PropertiesLiveTests` 13, `ConfigurationLiveTests` 4, `FeatureManagementLiveTests` 8,
+`AssemblyLiveTests` 2, `SketchEditLiveTests` 2, `PartFeatureLiveTests` 1) 30/30; unit tests 721/721 (`EquationRefusalTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Not known: whether the decimal is refused on a system with a decimal point too; this one has a comma. The hint comes only after a refusal, so it is not wrong there.
+Decided 2026-12-23 by the run, not the owner: rad taken in with deg, because it fails the same way and one of its forms was told as S92's state.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", point 10): `sqrt(16)` refused with "write sqr(...)", `sin(5.5deg)` with "write the bare number ... (5.5 for 5.5deg)"; `sqr(16)` = 4 and `sin(5.5)` = 0.0958458 then taken with no warning.
+
+### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - CLOSED 2026-12-23
+
+Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 4; "a
+one-lane printed part widened", point 4; "a printed drum's hub rebuilt", point 4; "a body taken
+out", point 2) and 2026-12-09 ("two driven parts re-parameterised by three equations", point 2;
+"a printed part's lane features cut", point 3), build `20261130-090728`. "Bare number(s) 5 in
+'5' are in the document's units; write units … unless they are counts or factors" fired on a
+count global (`Lanes = 5`) at each change, on a count expression (`("Lanes" - 1) / 2 + 1`), on
+divisors and a function's argument (`"PCD" / 2 / sqr(2)`, four times for four rows), and on the
+`1` in `sqr(1 + s ^ 2)` and `(1 - x / y)`, five times. The warning exempts counts and factors
+in its own words. Noise; the results were right.
+
+Proposed by the sessions: no warning for a number that divides, multiplies, adds to a unitless
+term or is a function's argument, or for a whole number set to a global with no unit; one
+warning per call for the same text. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: every bare number not beside `*`, `/` or `^` was warned of, whatever it was added to, a line a row.
+Fix: what a bare number stands for is read from what it is added to or compared with, through the definitions of the names used, and from what the row drives
+(a dimension's type, a global's definition before the call). A count, a factor, a function's argument and an angle in degrees carry no warning; a number added to a
+length, or a length dimension's own value, does. One warning a call, naming each row.
+Test before (live, new): `PropertiesLiveTests.Counts_factors_and_function_arguments_carry_no_warning_and_a_length_without_a_unit_one`: expected null, five
+warnings ("Bare number(s) 5 in '5' are in the document's units ...", four more).
+Tests after: these 4/4; the other live tests that call `equation_set` (`PropertiesLiveTests` 13, `ConfigurationLiveTests` 4, `FeatureManagementLiveTests` 8,
+`AssemblyLiveTests` 2, `SketchEditLiveTests` 2, `PartFeatureLiveTests` 1) 30/30; unit tests 721/721 (`EquationRefusalTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB).
+Changed: `equation_set`'s description ("a length without one warns"), `docs/tools.md` with it.
+Made looser: a whole number alone on a new global (`H = 25`) no longer warns, as the sessions proposed, so a length given that way is not told; one with a
+decimal (`25.5`) is, and so is a whole number on a global that was a length before. The test that asserted the warning on 25 now uses 25.5.
+Known gap: a bare number that multiplies, meant as a length (`60 * "k"`), is not told, as before.
+Decided 2026-12-23 by the run, not the owner: a number added to or compared with a known length warns inside a function too (`abs("W" - 5)`), and so does a bare angle in
+a document in radians, because both are read as something else than meant.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", point 10): a count (`"N"` = 5), `("N" - 1) / 2 + 1`, `"W"` / 3 on a depth and `"W"` * 0.2 + 4mm on a diameter: no warning; `"W"` + 5: one, naming that row only.
+
+### S310 - S185 (a) and (c): a sketch in context of another component reads `fully` with nothing of what it hangs on, and a delete is blind to it - CLOSED 2026-12-23
+
+S185 (a) and (c), split out of S185 (which stays Open for (b) and (d)) in the run of 2026-11-27, group 9. Sorted out of the entries of
+2026-12-03 ("an assembly with in-context virtual parts re-mated", point 2; "an assembly's lost mate remade", points 1 and 3), build
+`20261130-090728`; bears on S154. (a) A part sketch related to a sketch point of another component read `fully` with nothing of the
+external entity; `model_review` gave `swFeatureErrorUnknown` on the part and `swSketchErrorExtRefFail` on the assembly's `MateGroup`;
+only `vba_run` `Feature.ListExternalFileReferences2` named it (`SketchEntity of <component><1>`, status 4). (c) `feature_delete
+{dryRun:true}` on components listed their mates and in-context holders, not a part elsewhere in the assembly holding an in-context
+reference into one of them; the delete left that part's sketch reference broken.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27.
+
+Cause, probed 2026-12-23 on 2023 SP3: nothing read the references. Through the typed interop `ListExternalFileReferences2` of `IFeature`
+and of `IModelDocExtension` both work, with the same rows. The statuses are those of `swExternalReferenceStatus_e` (0 broken, 1 locked,
+3 in context, 4 out of context, 5 dangling), but 4 stands for three things: the assembly not open, the component suppressed, and the
+component deleted. 5 is a sketch deleted in a component that is still there. An extrude up to a face of a deleted component carried no
+error at all, only status 4. An assembly lists the references its components hold at every level in one call. `asm_part_new` had its
+own names for the numbers, all wrong: a sound reference read "(broken)".
+Fix: `sketch_info` and `feature_info` give `externalReferences` (entity, component, the assembly or a derived part's file, status, and a
+`note` with why it is dangling or out of context; equal ones once, with a `count`). With the assembly open, a 4 whose component is gone
+is told as `dangling`. `model_review` has `external_reference`: a warning for a dangling one, by the feature that holds it (in an
+assembly by the component and the feature), an info for one broken on purpose; the rest is counted in `checked`. `feature_delete` gives
+`referencedBy` and a warning, in the dry run and after the real delete: the features of parts that stay that refer to a component that
+goes, or to a sketch that goes, read from every open assembly that holds the document, so a delete in a subassembly or in the part
+itself is told too. A result with no external reference is as it was. `asm_part_new` names the statuses right.
+Cost, 60 components of 10 parts: 3 to 8 ms with no reference in the assembly, 15 to 25 ms with five, as the assembly's own list is read,
+not each part's (a count in each part is about 40 ms, and finding the parts about 240 ms); the dry run 85 ms without references and 300 ms
+with five of them to the component, the real delete 0.7 s and 1.0 s.
+Tests before (live, new, `TopDownLiveTests`): `A_sketch_on_another_component_s_point_names_it_and_whether_it_still_follows_it`: "Not found:
+"ExternalReferences""; `Feature_delete_of_a_component_names_the_sketch_of_another_part_that_hangs_on_it`: "the dry run: ''";
+`Feature_delete_names_references_across_the_levels_of_the_open_assemblies`: "the top's plate: ''"; the first assertion of
+`An_in_context_cover_is_the_faces_outline_extruded_and_follows_the_face_when_the_box_grows`, made stricter: "Edge of <component><1> (broken)".
+After that run the first test was moved to an absorbed sketch's point, and the hook's circle drawn without snapping.
+Tests after: these 4/4 and `A_part_an_in_context_feature_reshapes_when_another_component_moves_is_named`; `FeatureManagementLiveTests`
+`Feature_*` 16/16 and `Undo_*` with `AssemblyLiveTests`' delete, undo and review tests 13/13; the review tests of `SketchEditLiveTests`,
+`ReferenceLiveTests` and `BodySheetMetalLiveTests` and two of `TopDownLiveTests` 7/7; `SketchEditLiveTests`' `sketch_info` tests and two on
+relations 6/6; `ContractTests.Tool_catalog_follows_the_conventions`; unit tests 732/732 (`ExternalReferenceTextTests` new); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.7 KB).
+Changed: the descriptions of `sketch_info`, `feature_info` and `feature_delete`, paid for by trimming the first and the last, `docs/tools.md` with them.
+`docs/solidworks-api-notes.md` gains the statuses as observed.
+Made stricter: `model_review` warns of a reference whose component is gone where the feature reads no error.
+Known gaps: SOLIDWORKS names a face or an edge only as "Face" or "Edge", so a delete of a feature in a part is told only for its sketches,
+not for a face another part refers to (S185 (d) is near it); an assembly's plane was not tried. A reference made in an assembly that is not
+open is not told by a delete. "of" is read as the English SOLIDWORKS writes it: in another UI language the entity stays whole, its
+component unnamed, and a delete tells nothing. Which numbers a lightweight component gives was not probed.
+Decided 2026-12-23 by the run, not the owner: `dangling` for SOLIDWORKS' 4 too once the component is gone from its open assembly, because
+"out of context" would say that opening the assembly brings it back.
+Decided 2026-12-23 by the run, not the owner: a reference broken on purpose is an info in `model_review`, not a warning, because the user
+asked SOLIDWORKS to cut it and the model is sound; one out of context only because its assembly is closed is no issue, only counted.
+Decided 2026-12-23 by the run, not the owner: a locked or broken reference is not named by a delete, because it follows nothing.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines and point 8): `sketch_info` gave `externalReferences`, four equal ones once with `count` 4, and `feature_delete` gave `referencedBy` in the dry run and after the real delete. `asm_part_new` still lists such references one by one: S315 (point 8).
+
+### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - CLOSED 2026-12-23
+
+Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 4, build
+`20261217-164952`. With about 184 documents loaded, `doc_open` of a small part or a two-part
+assembly took 5.2 to 6.4 s, where the other calls on that part took 0.4 to 1.3 s and a STEP
+import 1.9 s. S238 (closed) left `OwnedLoaderOf` (`DocumentRegistry.cs`), `OpenService` and
+`TopDownService` comparing new documents with the open ones pair by pair; that this is the cause
+is not measured.
+
+Proposed: those three matched through S238's `OpenIndex`, after a count of the reads `doc_open`
+makes. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 9. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause, counted 2026-12-23 on 2023 SP3 with 64 documents loaded (60 of them parts of one assembly): `doc_open` compared each document open
+after it with those open before pair by pair, two paths a pair: N² reads, 4615 for a small part, 0.14 ms each. At 184 documents that is about
+38 000 reads, 5.4 s: the finding's time. `body_save` did the same for the documents its feature opened. For an assembly of the server's own
+parts opened again, `OwnedLoaderOf` (S62 d) read the components of every owned assembly anew for each part it loaded.
+Fix: `DocumentRegistry.Prune` gives back the `OpenIndex` it reads (S238), and `doc_open`, a STEP import and the import's `Claim` (S305) match
+in it; `body_save` in one of its own, read once for its files too. `LoaderFiles` (new) reads each owned assembly's components once for all the
+documents one step tracks: what a call loaded (S306, S230), what `Prune` finds opened again (S193), and, by `TrackNew` (new), the documents
+`doc_list`, `sw_status` and `vba_run` meet for the first time. The rules are as they were: the same assemblies in the same order, by the
+component's own document, no claim where a component cannot be read. The count takes in components' paths too, not only documents'.
+
+Reads and time, 64 documents loaded, before and after:
+- `doc_open` of a part: 4615 reads, 1.63 to 1.92 s; after 141, 1.09 to 1.35 s. Its `doc_close`: 402 reads, 0.77 to 0.82 s; after 402, 0.80 to 0.91 s.
+- `doc_open` of a two-part assembly: 5017, 2.07 s; after 219, 1.50 to 1.68 s. Its `doc_close`: 414 both, 0.72 s; after 0.73 to 0.81 s.
+- `doc_open` of a STEP assembly: 518, 1.89 s; after 252, 1.94 s. `body_save` of two bodies: 5085, 9.3 s; after 279, 8.8 to 9.2 s.
+- `doc_open` of the 60-part assembly, its parts the server's: 2969, 4.5 s; after 503, 4.0 to 4.3 s. `asm_insert` of it: 2360, 6.2 s; after 410, 5.9 to 6.2 s.
+- `doc_list` meeting 60 of the server's parts for the first time: 4369, 2.2 s; after 831, 2.0 s.
+Looked at and left, no read per pair in the count: `asm_part_new` (564 reads over its four calls: `TopDownService`'s pairs were `body_save`'s),
+`doc_close` with S137's `Users`, S187's save plan (1420 reads for 61 documents saved, about 16 each). Read in the code, not counted apart:
+S230's `LeftLoaded`, `ByPath` and `References`, and S211's `ComponentFiles`, which read each document and each assembly's component once.
+Test before (live, new): `AssemblyLiveTests.Opening_saving_and_closing_read_each_loaded_document_a_fixed_number_of_times`: "with 64 documents
+loaded, 8 call(s) read too many titles and paths: doc_open of a part: 4615 reads, 1,92 s | ...". Its limits were then set closer to the new
+counts, and its save made one of 61 unsaved documents; the `doc_list` part, added with the fix half made, failed with the 4369.
+Tests after: that test and S238's `A_call_reads_each_loaded_document_a_fixed_number_of_times` 2/2; the live tests of S305, S306, S230, S137,
+S187, S193 and S211 and others that open, import, close, save or make parts top down, 51 passed, `A_vba_run_that_closes_everything_...` among
+them run alone, as it asks for no document open. `A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again` failed twice
+on Double2 only (S158), once on a fresh SOLIDWORKS, and passed alone after. Unit tests 732/732; `check_repo` ok; `--check-catalog` ok
+(165 tools, 247.7 KB).
+Made stricter: none.
+Known gaps: the 184 documents of the finding were not loaded again, their time is worked out from the 64. `doc_open` of a small part still takes
+about 1.1 s with 64 loaded, not from path reads. An import that fails with no bodies still reads every title for each document it closes.
+Decided 2026-12-23 by the run, not the owner: the update stamps S187's save plan reads of every other document for each one it saves stay as
+they are, because they are no path reads, took 0.14 s of 10.6 s for 61 documents saved, and tell the user's changes from the server's.
+Decided 2026-12-23 by the run, not the owner: what `LoaderFiles` read is dropped after each step, not kept between calls, because a component
+added or replaced since would otherwise change whose a document is.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", point 9): with 91 documents loaded, `doc_open` of a small part took 1.07 s (5.2 to 6.4 s with about 184 in the finding).
+
+### S298 - `asm_structure {kind:"form", saveTo}` wrote every unsaved part inside to its file, the user's too, unsaid, and `moved` gave names not usable from the top - CLOSED 2026-12-23
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 18 and 21 (b).
+(a) `asm_structure {kind:"form", saveTo}` seems to have written the moved part's own file too: the
+file of a part with unsaved changes carries a time 0.09 s before the subassembly's; the result
+names only `savedTo`. Read from the file times, not isolated in a run of its own. The changes were
+only a rebuild's there; an unsaved edit would go to disk unsaid.
+(b) `moved` gives the names inside the new subassembly without it ("part-1"), the same as a
+component left at the top level has; the name a call takes is "sub-1/part-1".
+Bears on S244 (closed). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, after S297, default model,
+because (a) would write a user's or a session's unsaved edit with no word, which is that group's
+subject (saving), and (b) is the same result. (a) is isolated first: found true, the part's file is
+left as it was, or, where SOLIDWORKS saves it with the subassembly whatever is asked, each file
+written is named in the result with a warning; not true, (a) is closed with the probe recorded.
+(b): `moved` gives the names usable from the top assembly.
+Test to start from: a part saved, then its dimension changed and not saved, formed with `saveTo`,
+its file's bytes and the result read (expected to fail now: the file changed, only `savedTo`
+named); a name from `moved` passed to `asm_component_set` or `face_list {component}` (fails now:
+not that component).
+
+(a) isolated 2026-12-23 on 2023 SP3, true and wider than read from the file times. The form itself writes nothing. `IComponent2.SaveVirtualComponent`,
+which saved the subassembly, writes the file of every component inside, at any level, whose document is marked unsaved: the server's edited part, the
+user's (foreign) edited part, those only a forced rebuild had marked, a subassembly and the part in it; not one unmarked, nor a part left outside.
+It also wrote an import's part that had no file yet over a file put at its path since (S305's fault, in this call too), with no error.
+`SaveAs3` of the subassembly's document, silent, writes its own file only; every other file and save flag stays, and name, path and `IsVirtual`
+come out the same.
+Fix: (a) `saveTo` saves by that `SaveAs3`: no part's file is written, the server's or the user's. `checks` names what is inside and still unsaved
+("marked unsaved and not saved by this call: ..."). An import's part with no file yet is written, as `doc_save` does (S305), and named in a warning;
+where a file came to its path since, the call is refused with `IO_ERROR` before anything moves. The file saved is recorded, and the new subassembly
+is the server's own (`owned`). (b) `moved` gives the full names, read after the save, which names the subassembly and a virtual part in it anew;
+`checks` lists old → new so too. `dissolve` gave names of the top level already, and still does. No tool description changed; `docs/DESIGN.md` and
+`docs/solidworks-api-notes.md` say so.
+Tests before (live, new): `AssemblyStructureLiveTests.A_form_saved_to_a_file_leaves_the_files_of_its_parts_as_they_were`: "written: st_own_....sldprt,
+st_marked_....sldprt, st_users_....sldprt", the result naming only `SavedTo`; `The_names_in_moved_are_taken_by_the_next_call`, virtual and saved: "Expected: 50,
+Actual: 0", the name being that of the instance left at the top level;
+`AssemblyLiveTests.A_form_of_an_import_s_part_saved_to_a_file_names_the_part_file_it_wrote`: "the file put at the part's path was written over (no error)".
+Tests after: these 4/4 (the second in both forms), the names used in `asm_component_set` and `face_list {component}` after a form and after a dissolve,
+and the saved assembly closed and opened again with every part, a virtual one too, at its place; the class's five older ones of form and dissolve
+5/5; two of S305's saves 2/2; unit tests 732/732; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB).
+Changed in two tests: they expected `moved` without the subassembly's name.
+Made stricter: `saveTo` with an import's part whose path holds a file of someone else's is refused.
+Known gaps: with an unsaved part inside, SOLIDWORKS marks the new subassembly unsaved again right after its save. A part opened read-only was not
+tried. A failure after the file was written still has no test (S244).
+Decided 2026-12-23 by the run, not the owner: the server's own unsaved parts are not saved either, only named, because the call was asked for the
+subassembly's file; `doc_save {references:true}` saves them.
+Decided 2026-12-23 by the run, not the owner: what stays unsaved is a line in `checks`, not a warning, because a rebuild marks every part and nothing is lost.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): a form with `saveTo` left the parts' files the same byte for byte, and a name from `moved` was taken by the next call from the top. `checks` still gives the subassembly's virtual name from before the save: S315 (point 8).
+
+### S299 - `model_measure` of a plane against a body names a side face, not the parallel one, when both are equally near - CLOSED 2026-12-23
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 19. A plane 10 mm off a block's end face and parallel to it: the end face and the side
+faces that meet it at its edges are equally near, and `nearestFace` is a side face, `parallel:
+false`, `angleDeg` 90, no `normalDistanceMm`; `distanceMm` 10 is right. Met twice. S265's record
+has the parallel face named at 30, so which one comes is chance. Bears on S265 (closed). Local
+(`MeasureService.cs`).
+Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because it is small, its
+fix is known and a build is made anyway: on a tie within the tolerance the face parallel to the
+plane is the one named, its angle, `parallel` and `normalDistanceMm` with it.
+Test to start from: a plane 10 mm off the end face of a 100 x 20 x 60 block, in both orders (fails
+now: a side face, no `normalDistanceMm`).
+
+Fix (2026-12-23): in the face-by-face loop (`MeasureService.cs`, `NearestFace`) the nearest face parallel to a plane or planar face is kept
+beside the nearest one, and named when it is as near within 1e-5 mm; `distanceMm` stays the least, and a face truly nearer stays the one named.
+The component path (`MeasureService.Components.cs`) takes the parallel one of the faces at the nearest point the same way.
+Test before (live, new): `ReferenceLiveTests.A_plane_off_an_end_face_names_that_face_on_a_tie`: "right True: expected F4: ... angleDeg 90 ...
+nearestFace F5, parallel false". `AssemblyLiveTests.A_plane_off_a_component_s_face_names_that_face_on_a_tie` passed before the fix (a cube's end
+face came first there), so the component path's line is a guard with no failing test.
+Tests after: the two new 2/2; `ReferenceLiveTests`' six other body measures 6/6; `AssemblyLiveTests`' body and component measures 6/6; unit
+tests 733/733; `check_repo` ok. No tool description changed.
+Decided 2026-12-23 by the run, not the owner: the component path names the parallel face too, though its test did not fail, because it is the
+same tie and which face came first there is chance.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): a plane 10 mm off a block's end face: the parallel face named, at 10, in both orders.
+
+### S300 - `asm_mate_list`: `inError` leaves out rows marked as a warning, and a lock mate's `pickMm` is [0, 0, 0] - CLOSED 2026-12-23
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 20 and 21 (a).
+(a) `inError: 1` above two rows with `error: 51` "mate not satisfied", one of them also `warning:
+true`; `asm_mate_add` had just said that both went into error. The count leaves out rows marked as
+a warning (`MateListAsync`) and does not say so: a caller who reads the count alone misses one.
+`doc_rebuild` calls the same state on the mates folder `swSketchErrorExtRefFail`.
+(b) A lock mate's entities read `kind: "set"`, `pickMm` [0, 0, 0] for components standing
+elsewhere: not a point of either.
+Bears on S255 (closed). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because a count that
+misses a mate in error misleads, and both are small and in one listing: the rows marked as a
+warning are counted too, or given a count of their own beside `inError`; an entity with no point of
+its own gives no `pickMm`.
+Test to start from: two mates made to disagree by a part edit (fails now: `inError` 1 above two
+rows with an error); a lock mate between two components off the origin (fails now: [0, 0, 0]).
+
+Fix (2026-12-23): (a) `asm_mate_list` gives `inWarning`, the mates whose error is marked a warning, beside `inError`, whose meaning is
+unchanged; left out when none. (b) An entity that is a whole component (`kind: "set"`, a lock mate's) gives no `pickMm`; a point or origin at
+the origin still gives [0, 0, 0].
+Tests before (live, new): `AssemblyLiveTests.Mates_put_in_error_by_a_part_edit_are_all_counted`: "2 rows in error, 1 counted" (both error 51, one
+`warning: true`, `inError: 1`); `A_lock_mate_s_components_give_no_point_and_an_origin_at_the_origin_keeps_its_own`: both lock entities
+`"kind":"set","pickMm":[0,0,0]`.
+Tests after: the two new 2/2; the live tests of the lock mate, of a mate's origin, of a gone component's mates and of the rigid subassembly pass;
+unit tests 733/733; `check_repo` ok. No tool description changed (`inError` means what it did).
+Decided 2026-12-23 by the run, not the owner: a count of their own, not counted into `inError`, because `inError` then keeps its meaning and
+the result still says of every row with an error, at no description bytes.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): two mates in error, one of them marked a warning: `inError` 1 and `inWarning` 1; a lock mate's entities with no `pickMm`.
+
+### S301 - The stale subassembly warning says "the user's: ask them to rebuild it" of an assembly the server owns - CLOSED 2026-12-23
+
+Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 21 (c). `asm_component_list`'s warning before a rebuild says "doc_rebuild '<assembly>'
+(the user's: ask them to rebuild it, Ctrl+Q)" of an assembly that is `owned`: it reads as a claim,
+not a condition. The text is fixed in `AssemblyMath.cs`. Bears on S233 (closed). Local.
+Decided 2026-12-22 by the run, not the owner: taken into group 9, Sonnet, because it is a wording
+that sends a caller to the user for nothing, and small: the clause is said only of a document the
+server may not change, and an owned one gets `doc_rebuild` alone.
+Test to start from: the warning's text for an owned and for a foreign assembly, by unit test (fails
+now: the clause in both).
+
+Fix (2026-12-23): `asm_component_list`'s warning says "(the user's: ask them to rebuild it, Ctrl+Q)" only of a foreign assembly; one the server
+may change gets `doc_rebuild` alone. The same clause in `asm_interference`'s "Not rebuilt" warning follows: a foreign assembly, "Ask the user to
+rebuild ... (Ctrl+Q)"; one left alone for an open sketch, "sketch_finish, then doc_rebuild {force:true} ...". Whose it is comes from the registry
+(`ctx.DocEntry.Class`), passed to `AssemblyMath`. A document opened read-only counts as one the server may change, as `doc_rebuild` takes it.
+Test before (unit, new): `The_user_is_asked_to_rebuild_only_a_document_the_server_may_not_change`: "Not found: \"doc_rebuild 'top.SLDASM' and
+list again\"", the string carrying the clause.
+Tests after: unit tests 733/733; the live tests of interference after a part grew and of a gone component's mates (its listing before the
+rebuild) pass; `check_repo` ok. No tool description changed.
+Changed in two unit tests: they pass who may change the assembly.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", its opening lines): the stale subassembly warning on an assembly the server owns, without "the user's: ask them".
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,

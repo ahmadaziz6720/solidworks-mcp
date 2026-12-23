@@ -5409,3 +5409,5 @@ by S92's state (point 1). S309: the "Save all" question did not come up.
     to 0.001, where the first process gave two solids and two surfaces and a volume short by one part. The older translator read the decimals right
     there, and the warning (sizes may be wrong) was given all the same. The cut decimals may be a state of the process, as S92's is, not of the
     system's separator alone; both met in the same process is the lead.
+
+Sorted into S92 (1, 13), met again; S313 (2), new; S312 (3), new; S314 (4), new; S315 (5, 8), new; S5 (14), a line in its lead; S309 (4), checked; S230, S214 (the opening lines), checked, not reached. Held: S137 (2); S303 (3, 5), in part; S302 (6, 12); S215 (7, 11); S304 (7, 11); S241 (9); S211 (9); S227 (10); S242 (10); S216 (10); S297 (14); S310 (8); S180, S305, S306, S187, S307, S250, S138, S298, S299, S300, S301 (the opening lines).
