@@ -311,6 +311,79 @@ public class DrawingLayoutTests
         Assert.Equal(2, keepSheet.Scale); // the sheet scale when it fits (no enlarging beyond it)
     }
 
+    // The ISO A3 format as read live on 2023 SP3: its border and its title block.
+    private static readonly SheetRect A3Border = new(20, 10, 410, 287), A3Title = new(230, 10, 410, 65.25);
+
+    /// <summary>Every view (but those named) inside the border, clear of what is taken and of the others, and aligned.</summary>
+    private static void AssertFree(StandardLayout l, IReadOnlyList<SheetRect> taken, params string[] but)
+    {
+        var r = l.Slots.Where(s => !but.Contains(s.View))
+            .Select(s => (s.View, Box: SheetRect.Around(s.Cx, s.Cy, s.W1 * l.Scale, s.H1 * l.Scale).Inflate(DrawingLayout.ViewMargin))).ToList();
+        for (int i = 0; i < r.Count; i++)
+        {
+            Assert.True(r[i].Box.Inside(A3Border), $"{r[i].View} {r[i].Box} leaves the border");
+            Assert.All(taken, o => Assert.False(r[i].Box.Overlaps(o), $"{r[i].View} {r[i].Box} overlaps {o}"));
+            for (int j = i + 1; j < r.Count; j++) Assert.False(r[i].Box.Overlaps(r[j].Box), $"{r[i].View} overlaps {r[j].View}");
+        }
+        ViewSlot? At(string v) => l.Slots.FirstOrDefault(s => s.View == v);
+        if (At("front") is not { } f) return;
+        if (At("top") is { } t) Assert.Equal(f.Cx, t.Cx, 9);
+        if (At("right") is { } p) Assert.Equal(f.Cy, p.Cy, 9);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Views_at_a_given_scale_are_laid_in_the_free_area_when_the_grid_runs_off_the_sheet(bool firstAngle)
+    {
+        // S221: 120 x 90 x 60 at 1:1 on A3; the iso view (127 x 147) in the grid's corner makes its row too high.
+        var start = DrawingLayout.LayoutStandard(["front", "top", "right", "iso"], firstAngle, 120, 90, 60, A3Usable, 1, 1.0);
+        Assert.False(start.Fits);
+        Assert.Equal("1:1.169642", DrawingLayout.FormatScale(start.FitScale));
+        var f = DrawingLayout.InFreeArea(start, A3Border, [A3Title]);
+        Assert.Equal((FreeFit.Moved, (double?)null), (f.Fit, f.SmallerScale));
+        Assert.Equal(1, f.Layout.Scale);
+        Assert.Equal(["front", "top", "right", "iso"], f.Layout.Slots.Select(s => s.View));
+        AssertFree(f.Layout, [A3Title]);
+        int sign = firstAngle ? -1 : 1;
+        var (front, top, right) = (f.Layout.Slots[0], f.Layout.Slots[1], f.Layout.Slots[2]);
+        Assert.True((top.Cy - front.Cy) * sign > 0 && (right.Cx - front.Cx) * sign > 0, "the views changed sides");
+    }
+
+    [Fact]
+    public void A_grid_that_lies_free_stays_and_views_already_there_are_kept_clear_of()
+    {
+        var small = DrawingLayout.LayoutStandard(["front", "top", "right", "iso"], true, 100, 60, 20, A3Usable, 1, 1.0);
+        var same = DrawingLayout.InFreeArea(small, A3Border, [A3Title]);
+        Assert.Equal(FreeFit.AsItWas, same.Fit);
+        Assert.Same(small, same.Layout);
+
+        SheetRect[] taken = [A3Title, new(150, 100, 260, 200)];
+        var moved = DrawingLayout.InFreeArea(DrawingLayout.LayoutStandard(["front", "iso"], true, 100, 60, 20, A3Usable, 1, 1.0), A3Border, taken);
+        Assert.Equal(FreeFit.Moved, moved.Fit);
+        AssertFree(moved.Layout, taken);
+    }
+
+    [Fact]
+    public void Views_with_no_place_at_the_given_scale_get_the_scale_that_has_one()
+    {
+        // S221: the iso view of 150 x 90 x 100 has no place at 1:1 beside the others; at 1:2 it has.
+        var start = DrawingLayout.LayoutStandard(["front", "top", "right", "iso"], true, 150, 90, 100, A3Usable, 1, 1.0);
+        var f = DrawingLayout.InFreeArea(start, A3Border, [A3Title]);
+        Assert.Equal((FreeFit.NotTheIso, (double?)0.5), (f.Fit, f.SmallerScale));
+        AssertFree(f.Layout, [A3Title], "iso");
+        var iso = f.Layout.Slots.Single(s => s.View == "iso");
+        Assert.Equal(start.Slots.Single(s => s.View == "iso").W1, iso.W1); // still at the scale asked for
+        AssertFree(f.Layout with { Slots = f.Layout.Slots.Select(s => s == iso ? s with { W1 = s.W1 / 2, H1 = s.H1 / 2 } : s).ToList() }, [A3Title]);
+
+        // The front view alone takes the sheet's height: no place for the top view under it.
+        var big = DrawingLayout.LayoutStandard(["front", "top"], true, 200, 260, 100, A3Usable, 1, 1.0);
+        var none = DrawingLayout.InFreeArea(big, A3Border, [A3Title]);
+        Assert.Equal((FreeFit.None, (double?)0.5), (none.Fit, none.SmallerScale));
+        Assert.Same(big, none.Layout);
+        Assert.Null(DrawingLayout.InFreeArea(big, A3Border, [A3Border]).SmallerScale);
+    }
+
     [Fact]
     public void Layouts_move_away_from_views_already_on_the_sheet()
     {

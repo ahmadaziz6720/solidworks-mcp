@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S221, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1656,8 +1656,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S225: committed (a feature that must add material and leaves fewer solid bodies warns which bodies it joined, by their names before it, and which is there now, in the result every feature tool shares; the chain through a face did not reproduce in ten layouts, so the test's tube reaches both bodies; no tool description changed; Sonnet, 128k tokens, 8 min, 32 calls; 406f4bd)
 - [x] S226: committed (sketch_info gives freePoints, each point on no segment with what holds it, defined or not, and an arc's midMm, in a 3D sketch too; sketch_delete warns of a point it leaves, with the call that removes it, and names the dimensions that went; the shapes' own points told apart by type or relation; S319 filed, a 3D arc of 270 degrees drawn as 90, into this group, next; sketch_info's description changed, shorter, docs/tools.md updated; default model, 248k tokens, 24 min, 58 calls; 2178530)
 - [x] S319: committed ((a) real and reported ok: in a 3D sketch every centre-form arc over 180 degrees came out as 360 less its sweep, as CreateArc turns about start x end there; drawn as asked now, and each centre-form arc's sweep checked by its mid point and given, the wrong way round refused; (b) underDefined leaves out every point a shape brings; S225's new test fails 2 of 3 runs on the order of its names, to be fixed with S217; no tool description changed; default model, 215k tokens, 22 min, 43 calls; 9ae5e53)
-- [x] S217: committed (where the area or a position is off, the linear and circular patterns and the feature mirror look for each of the seed's own faces on the body at every copy; all whole: a check says they coincide with geometry already there, else both warnings as before; faces rather than the plan's volume per instance, as the item's own right mirror would not match by volume; a copy flush against a wall still warns; S225's names in tree order now, its test 4/4; no tool description changed; default model, 236k tokens, 21 min, 32 calls)
-- [ ] S221: committed
+- [x] S217: committed (where the area or a position is off, the linear and circular patterns and the feature mirror look for each of the seed's own faces on the body at every copy; all whole: a check says they coincide with geometry already there, else both warnings as before; faces rather than the plan's volume per instance, as the item's own right mirror would not match by volume; a copy flush against a wall still warns; S225's names in tree order now, its test 4/4; no tool description changed; default model, 236k tokens, 21 min, 32 calls; 66312b8)
+- [x] S221: committed (reproduced at the finding's 1:1.169642 with a 120 x 90 x 60 block; at an explicit scale the grid stays where it lies free, else front, top and right move together, aligned, and the iso view goes to the nearest free place; a view with none is named with the scale and the spot that has room; with no scale the layout is as before; no tool description changed; default model, 210k tokens, 14 min, 32 calls)
 - [ ] S213: committed
 - [ ] S261: committed
 - [ ] S157: committed
@@ -3886,21 +3886,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-08 ("a small machined bracket (six features) and its A3
-drawing", point 3), build `20261130-090728`. `drw_views_standard {scale:"1:1"}` on an A3 sheet
-placed the front and right views partly off the sheet, with a warning ("runs off the sheet ...
-they fit at 1:1.169642 or less"), so not a false `ok`; four `drw_view_edit move` calls laid
-them out by hand at 1:1, each move's overlap check clean.
-
-Proposed by the session: with an explicit scale, the views laid out from the sheet's drawable
-area and the title block's box, or the warning saying which views to move where. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S224 - `asm_replace` takes no placement: a replacing part whose origin or axes differ costs three calls an instance - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("two printed parts from a written plan", point 3; "a
@@ -5677,4 +5662,46 @@ the seed's, because the seed's own volume is known only by rolling the tree back
 match it (most of its copies were there and added nothing) while it is right.
 Decided 2026-12-24 by the run, not the owner: the line goes to the checks, not the warnings, as S84 (a) did for a mirror, because nothing is
 to be done about it.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-08 ("a small machined bracket (six features) and its A3
+drawing", point 3), build `20261130-090728`. `drw_views_standard {scale:"1:1"}` on an A3 sheet
+placed the front and right views partly off the sheet, with a warning ("runs off the sheet ...
+they fit at 1:1.169642 or less"), so not a false `ok`; four `drw_view_edit move` calls laid
+them out by hand at 1:1, each move's overlap check clean.
+
+Proposed by the session: with an explicit scale, the views laid out from the sheet's drawable
+area and the title block's box, or the warning saying which views to move where. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Reproduced 2026-12-24 on 2023 SP3 with a 120 x 90 x 60 block, front, top, right and iso at 1:1 on the ISO A3 sheet: the finding's
+1:1.169642 to the last digit.
+Cause: the views were laid on one grid, the iso view in the corner between the top and the right view, so its 147 mm set the height of
+the top view's row; the grid was centred above a band kept for the title block over the sheet's whole width, whether it fitted or not.
+Fix, with an explicit scale only: the free area is read (inside the border, off the title block and the format's other blocks, the
+views and the tables already there). The usual grid stays when every view's outline lies free in it. Else front, top, right and the
+other orthographic views move together on a grid of their own, aligned as before, and the iso view goes to the nearest free place on
+its own; the gap goes from 15 to 12 mm (outline to outline) when only that fits. The checks then read "laid out in the sheet's free
+area, the iso view where there is room for it". Where the iso view has no place the others are laid out and the warning names it with the
+way: "'Drawing View4' (iso) has no free place at 1:1 (177 x 176 mm); the other views are laid out. Delete it (drw_view_delete) and make it
+smaller: drw_views_standard {views:['iso'], scale:'1:2'}, which has room at about [x, y] mm." Where the orthographic views have none, the
+default places are used and the warning gives the largest standard scale all of them fit at. The two older warnings ("need more room than
+the sheet offers", "no free area of ...") stay for a call with no scale, whose layout is unchanged.
+Tests before (live, new in `DrawingLiveTests`): `Standard_views_at_a_given_scale_are_laid_in_the_sheets_free_area`: "the front view leaves
+the drawable area: front [220.2, 208.245, 352.08, 310.125] ... they fit at 1:1.169642 or less";
+`Standard_views_with_no_place_at_the_given_scale_are_named_with_the_way_to_one`: "the front view leaves the drawable area".
+Tests after: these two (the first also at 1:2 with a block of twice the size, where the sheet's scale changes after the views are made; the
+second follows the way named, and the smaller iso view lies free) and `Standard_views_too_large_for_the_sheet_are_told_the_scale_they_fit_at`,
+new, not run before the fix; the class's other tests of `drw_views_standard` and those that give it a scale: 13/13 live; unit tests 756/756,
+four of them new; the LiveTests project offline 123/123; `check_repo` ok. No tool description changed.
+Made stricter: with an explicit scale a view whose outline would cross the border or lie on the title block or a table is moved, where it was
+left and warned.
+Decided 2026-12-24 by the run, not the owner: the iso view leaves the grid first, because it aligns with no other view.
+Decided 2026-12-24 by the run, not the owner: a view with no free place is still made, at the scale asked for, and warned, not left out or made
+smaller unasked, because the caller asked for that view at that scale.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

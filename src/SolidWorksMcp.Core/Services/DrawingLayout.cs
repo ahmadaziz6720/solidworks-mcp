@@ -70,6 +70,16 @@ internal sealed record StandardLayout(double Scale, IReadOnlyList<ViewSlot> Slot
     public StandardLayout Shift(double dx, double dy) => this with { Slots = Slots.Select(s => s with { Cx = s.Cx + dx, Cy = s.Cy + dy }).ToList() };
 }
 
+/// <summary>How standard views at a given scale fit the sheet's free area (S221): on the usual grid, moved, all but the iso view, or not.</summary>
+internal enum FreeFit { AsItWas, Moved, NotTheIso, None }
+
+/// <summary>
+/// Standard views at a given scale in the sheet's free area (S221). <see cref="SmallerScale"/>: for
+/// <see cref="FreeFit.NotTheIso"/> the scale that has room for the iso view at its place in the layout, for
+/// <see cref="FreeFit.None"/> the scale at which all the views fit; null when no standard scale does.
+/// </summary>
+internal sealed record FreeLayout(StandardLayout Layout, FreeFit Fit, double? SmallerScale);
+
 /// <summary>The sheet as it is: paper (swDwgPaperSizes_e) and size, scale, projection and its sheet-format file (null = none).</summary>
 internal sealed record SheetState(int Paper, double WidthMm, double HeightMm, double Num, double Den, bool FirstAngle, string? FormatPath);
 
@@ -411,23 +421,129 @@ internal static class DrawingLayout
         var colW = cols.ToDictionary(c => c, c => slots.Where(s => s.Col == c).Max(s => s.W1) * scale);
         var rowH = rows.ToDictionary(r => r, r => slots.Where(s => s.Row == r).Max(s => s.H1) * scale);
         double totalW = colW.Values.Sum() + gapsW, totalH = rowH.Values.Sum() + gapsH;
-        var colX = new Dictionary<int, double>();
-        double x = usable.Cx - totalW / 2;
-        foreach (var c in cols)
-        {
-            colX[c] = x + colW[c] / 2;
-            x += colW[c] + Gap;
-        }
-        var rowY = new Dictionary<int, double>();
-        double y = usable.Cy - totalH / 2;
-        foreach (var r in rows)
-        {
-            rowY[r] = y + rowH[r] / 2;
-            y += rowH[r] + Gap;
-        }
-        var placed = slots.Select(s => s with { Cx = colX[s.Col], Cy = rowY[s.Row] }).ToList();
         bool fits = totalW <= usable.W + 1e-6 && totalH <= usable.H + 1e-6;
-        return new StandardLayout(scale, placed, fits, fit);
+        return new StandardLayout(scale, Grid(slots, scale, Gap, usable.Cx, usable.Cy), fits, fit);
+    }
+
+    /// <summary>The views on their grid at a scale, <paramref name="gap"/> between columns and rows, the grid centred at (cx, cy).</summary>
+    private static List<ViewSlot> Grid(IReadOnlyList<ViewSlot> slots, double scale, double gap, double cx, double cy)
+    {
+        Dictionary<int, double> Centres(Func<ViewSlot, int> cell, Func<ViewSlot, double> size, double centre)
+        {
+            var sizes = slots.GroupBy(cell).OrderBy(g => g.Key).Select(g => (g.Key, Size: g.Max(size) * scale)).ToList();
+            double at = centre - (sizes.Sum(s => s.Size) + gap * (sizes.Count - 1)) / 2;
+            var centres = new Dictionary<int, double>();
+            foreach (var (key, taken) in sizes)
+            {
+                centres[key] = at + taken / 2;
+                at += taken + gap;
+            }
+            return centres;
+        }
+        var x = Centres(s => s.Col, s => s.W1, cx);
+        var y = Centres(s => s.Row, s => s.H1, cy);
+        return slots.Select(s => s with { Cx = x[s.Col], Cy = y[s.Row] }).ToList();
+    }
+
+    // ------------------------------------------------------------------ standard views at a given scale (S221)
+
+    /// <summary>What a view covers on the sheet: its geometry at the scale and SOLIDWORKS' outline margin.</summary>
+    private static SheetRect Footprint(ViewSlot s, double scale) => SheetRect.Around(s.Cx, s.Cy, s.W1 * scale, s.H1 * scale).Inflate(ViewMargin);
+
+    /// <summary>True when every view's outline lies inside <paramref name="area"/>, clear of <paramref name="taken"/> and of the other views.</summary>
+    public static bool LiesFree(StandardLayout layout, SheetRect area, IReadOnlyList<SheetRect> taken)
+    {
+        var f = layout.Slots.Select(s => Footprint(s, layout.Scale)).ToList();
+        return f.All(r => r.Inside(area) && !taken.Any(o => r.Overlaps(o))) &&
+               !f.Where((r, i) => f.Skip(i + 1).Any(o => r.Overlaps(o))).Any();
+    }
+
+    /// <summary>
+    /// S221: the views at their given scale in the sheet's free area. <paramref name="start"/> (the usual centred grid) is kept
+    /// when it lies free. Else the orthographic views, on a grid of their own so that they stay aligned, and the iso view,
+    /// which aligns with none, go to the free places nearest to where they were. Where the iso view has none, the others are
+    /// laid out, with the largest smaller standard scale that has room for it beside them; where the others have none either,
+    /// the start is returned, with the largest smaller standard scale at which all of them fit.
+    /// </summary>
+    public static FreeLayout InFreeArea(StandardLayout start, SheetRect area, IReadOnlyList<SheetRect> taken)
+    {
+        if (LiesFree(start, area, taken)) return new FreeLayout(start, FreeFit.AsItWas, null);
+        if (Pack(start, area, taken) is { } all) return new FreeLayout(all, FreeFit.Moved, null);
+        var smaller = StandardScales.Where(s => s < start.Scale * (1 - 1e-9)).ToList();
+        if (start.Slots.Count > 1 && start.Slots.Any(s => s.View == "iso"))
+        {
+            foreach (double s in smaller)
+            {
+                double r = s / start.Scale;
+                var reduced = start with { Slots = start.Slots.Select(v => v.View == "iso" ? v with { W1 = v.W1 * r, H1 = v.H1 * r } : v).ToList() };
+                if (Pack(reduced, area, taken) is not { } fit) continue;
+                var full = fit.Slots.Select((v, i) => v with { W1 = start.Slots[i].W1, H1 = start.Slots[i].H1 }).ToList();
+                return new FreeLayout(start with { Slots = full }, FreeFit.NotTheIso, s);
+            }
+            if (Pack(start with { Slots = start.Slots.Where(v => v.View != "iso").ToList() }, area, taken) is { } rest)
+                return new FreeLayout(start with { Slots = start.Slots.Select(v => rest.Slots.FirstOrDefault(p => p.View == v.View) ?? v).ToList() },
+                    FreeFit.NotTheIso, null);
+        }
+        double? at = smaller.Where(s => Pack(start with { Scale = s }, area, taken) is not null).Select(s => (double?)s).FirstOrDefault();
+        return new FreeLayout(start, FreeFit.None, at);
+    }
+
+    /// <summary>
+    /// The views of <paramref name="start"/> in the free area, first at the usual gap, then with their outlines side by side;
+    /// null when there is no such place.
+    /// </summary>
+    private static StandardLayout? Pack(StandardLayout start, SheetRect area, IReadOnlyList<SheetRect> taken)
+    {
+        var iso = start.Slots.Count > 1 ? start.Slots.FirstOrDefault(s => s.View == "iso") : null;
+        var others = start.Slots.Where(s => s != iso).ToList();
+        var from = (start with { Slots = others }).Bounds;
+        double step = Math.Max(5, Math.Max(area.W, area.H) / 80); // a larger sheet is searched no longer than an A3
+        foreach (double gap in new[] { Gap, 2 * ViewMargin })
+        {
+            double clear = gap - 2 * ViewMargin;
+            var grid = Grid(others, start.Scale, gap, from.Cx, from.Cy);
+            foreach (var (dx, dy) in Shifts(grid.Select(s => Footprint(s, start.Scale)).ToList(), area, taken, clear, step))
+            {
+                var placed = grid.Select(s => s with { Cx = s.Cx + dx, Cy = s.Cy + dy }).ToList();
+                if (iso is not null)
+                {
+                    List<SheetRect> withOthers = [.. taken, .. placed.Select(s => Footprint(s, start.Scale))];
+                    SheetRect[] print = [Footprint(iso, start.Scale)];
+                    // The places against an edge settle whether it has one; the nearest is looked for once.
+                    if (!Shifts(print, area, withOthers, clear, null).Any()) continue;
+                    var (ix, iy) = Shifts(print, area, withOthers, clear, step).First();
+                    placed.Add(iso with { Cx = iso.Cx + ix, Cy = iso.Cy + iy });
+                }
+                return start with { Slots = start.Slots.Select(s => placed.First(p => p.View == s.View)).ToList(), Fits = true };
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The shifts, nearest first, that put all <paramref name="boxes"/> together inside <paramref name="area"/> and
+    /// <paramref name="clear"/> off <paramref name="taken"/>: every <paramref name="step"/> mm, and those that lay a box
+    /// against an edge of the area or of what is taken. If any shift is free, one of the latter is.
+    /// </summary>
+    private static IEnumerable<(double Dx, double Dy)> Shifts(IReadOnlyList<SheetRect> boxes, SheetRect area, IReadOnlyList<SheetRect> taken,
+        double clear, double? step)
+    {
+        static List<double> Along(double lo, double hi, IEnumerable<double> edges, double? step)
+        {
+            if (lo > hi + 1e-6) return [];
+            var at = edges.Append(0).Where(d => d >= lo && d <= hi).Append(lo).Append(Math.Max(lo, hi)).ToList();
+            if (step is double s)
+                for (double d = lo + s; d < hi; d += s) at.Add(d);
+            return at.Distinct().ToList();
+        }
+        const double off = 1e-6; // against an edge, not on it
+        var xs = Along(area.X0 - boxes.Min(b => b.X0), area.X1 - boxes.Max(b => b.X1),
+            boxes.SelectMany(b => taken.SelectMany(o => new[] { o.X1 + clear + off - b.X0, o.X0 - clear - off - b.X1 })), step);
+        var ys = Along(area.Y0 - boxes.Min(b => b.Y0), area.Y1 - boxes.Max(b => b.Y1),
+            boxes.SelectMany(b => taken.SelectMany(o => new[] { o.Y1 + clear + off - b.Y0, o.Y0 - clear - off - b.Y1 })), step);
+        bool Free(double dx, double dy) => !boxes.Any(b =>
+            taken.Any(o => new SheetRect(b.X0 + dx, b.Y0 + dy, b.X1 + dx, b.Y1 + dy).Overlaps(o, clear)));
+        return xs.SelectMany(dx => ys.Select(dy => (dx, dy))).Where(s => Free(s.dx, s.dy)).OrderBy(s => s.dx * s.dx + s.dy * s.dy);
     }
 
     /// <summary>

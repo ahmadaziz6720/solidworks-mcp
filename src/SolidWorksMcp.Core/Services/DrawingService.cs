@@ -458,6 +458,10 @@ public sealed partial class DrawingService(SwSession session)
         bool hasFormat = (int)Math.Round(sp[1]) != TemplateNone && !string.IsNullOrEmpty(sheet.GetTemplateName());
         var usable = DrawingLayout.Usable(sheetW, sheetH, hasFormat);
         var existing = sheet.DrwViews();
+        // S221: read before a view is made, which can change the sheet's scale. Where a format's border could not be read, its
+        // title block could not be either: the usual area above it then.
+        (SheetRect Area, List<SheetRect> Taken)? space = fixedScale is null ? null : FreeSpace(ctx, sheet);
+        if (space is not null && hasFormat && FrameOfSheet(drw, sheet)?.Border is null) space = (usable, space.Value.Taken);
         var checks = new List<string>();
         var created = new List<(string Slot, IView View)>();
         d.ClearSelection2(true);
@@ -479,16 +483,27 @@ public sealed partial class DrawingService(SwSession session)
             double dx = (box[3] - box[0]) * 1000, dy = (box[4] - box[1]) * 1000, dz = (box[5] - box[2]) * 1000;
             var layout = DrawingLayout.LayoutStandard(names, firstAngle, dx, dy, dz, usable, sheetScale, fixedScale);
             double sc = layout.Scale;
-            if (!layout.Fits)
+            if (!layout.Fits && space is null)
                 ctx.Warn($"At {DrawingLayout.FormatScale(sc)} the views need more room than the sheet offers (they fit at {DrawingLayout.FormatScale(layout.FitScale)} or less); some may overlap the border.");
             var occupied = existing.Select(v => SheetRect.FromMeters(v.DrwOutline())).OfType<SheetRect>().ToList();
             if (occupied.Count > 0)
             {
                 var (moved, free) = DrawingLayout.PlaceGroup(layout, usable, occupied);
                 layout = moved;
-                if (!free)
+                if (!free && space is null)
                     ctx.Warn($"The sheet already has {occupied.Count} view(s) and no free area of {Math.Round(layout.Bounds.W)} x {Math.Round(layout.Bounds.H)} mm " +
                              "is left for these; they may overlap (pass a smaller scale, or use another drawing).");
+            }
+            FreeLayout? inFree = space is { } fs ? DrawingLayout.InFreeArea(layout, fs.Area, fs.Taken) : null;
+            if (inFree is not null)
+            {
+                layout = inFree.Layout;
+                if (inFree.Fit == FreeFit.Moved)
+                    checks.Add("laid out in the sheet's free area" + (names.Contains("iso") && names.Count > 1 ? ", the iso view where there is room for it" : ""));
+                else if (inFree.Fit == FreeFit.None)
+                    ctx.Warn($"At {DrawingLayout.FormatScale(sc)} no free area of the sheet holds {string.Join(", ", names)}" +
+                             (names.Count(n => n != "iso") > 1 ? ", the orthographic views aligned" : "") + "; the default places were used. " +
+                             (inFree.SmallerScale is double all ? $"The largest standard scale they fit at here is {DrawingLayout.FormatScale(all)}: delete them (drw_view_delete) and pass that." : "Use another sheet or drawing."));
             }
             // VERIFIED live: SOLIDWORKS rescales an empty sheet when its first view is inserted (a 1:2 set before that read
             // 1:1 again after the next rebuild; a 250 mm assembly on a 1:1 sheet came out 1:2), so an empty sheet gets the
@@ -548,6 +563,15 @@ public sealed partial class DrawingService(SwSession session)
                 result.Add(info with { Model = FileOnly(info.Model) });
             }
             checks.Add($"{created.Count} view(s) of {Path.GetFileName(path)} at {DrawingLayout.FormatScale(sc)}, orientation, model and scale read back");
+            if (inFree?.Fit == FreeFit.NotTheIso)
+            {
+                var iso = layout.Slots.First(s => s.View == "iso");
+                ctx.Warn($"'{SafeName(created.First(c => c.Slot == "iso").View)}' (iso) has no free place at {DrawingLayout.FormatScale(sc)} " +
+                         $"({Math.Round(iso.W1 * sc)} x {Math.Round(iso.H1 * sc)} mm); the other views are laid out. Delete it (drw_view_delete)" +
+                         (inFree.SmallerScale is double less
+                             ? $" and make it smaller: drw_views_standard {{views:['iso'], scale:'{DrawingLayout.FormatScale(less)}'}}, which has room at about [{Fmt([iso.Cx, iso.Cy])}] mm."
+                             : ", or use another sheet."));
+            }
             OverlapCheck(ctx, sheet, created.Select(c => c.View).ToList(), checks);
             return new DrwViewsResult { Doc = ctx.Title(d), Model = path, Scale = DrawingLayout.FormatScale(sc), Views = result, Checks = checks };
         }

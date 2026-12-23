@@ -578,6 +578,89 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal("1:2", (await Drw.InfoAsync(drw)).Sheets[0].Scale);
     }
 
+    /// <summary>A saved block of the given size, drawn on the front plane: its file.</summary>
+    private async Task<string> SizedBlockAsync(string name, double x, double y, double z)
+    {
+        string doc = await NewPartAsync(name);
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = x, HeightMm = y }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = z });
+        return (await Docs.SaveAsync(doc, "as", Path.Combine(_dir, name + ".sldprt"), false)).SavedTo!;
+    }
+
+    /// <summary>S221: the views lie inside the ISO A3 format's border, off its title block and clear of each other, the first-angle L aligned.</summary>
+    private static void AssertLaidOut(DrwViewsResult r, IReadOnlyList<DrwView> views)
+    {
+        string seen = string.Join("; ", r.Views.Select(v => $"{v.Orientation} [{string.Join(", ", v.BoundsMm!)}]")) + "; warnings: " + string.Join(" | ", r.Warnings ?? []);
+        double[] title = [230, 10, 410, 65.25];
+        for (int i = 0; i < views.Count; i++)
+        {
+            var b = views[i].BoundsMm!;
+            Assert.True(b[0] >= 20 - L && b[1] >= 10 - L && b[2] <= 410 + L && b[3] <= 287 + L, $"the {views[i].Orientation} view leaves the drawable area: {seen}");
+            Assert.False(Overlap(b, title), $"the {views[i].Orientation} view lies on the title block: {seen}");
+            for (int j = i + 1; j < views.Count; j++)
+                Assert.False(Overlap(b, views[j].BoundsMm!), $"the {views[i].Orientation} view overlaps the {views[j].Orientation} view: {seen}");
+        }
+        var (front, top, right) = (views.Single(v => v.Orientation == "front"), views.Single(v => v.Orientation == "top"), views.Single(v => v.Orientation == "right"));
+        Assert.Equal(front.CenterMm![0], top.CenterMm![0], 0.5);
+        Assert.Equal(front.CenterMm[1], right.CenterMm![1], 0.5);
+        Assert.True(top.CenterMm[1] < front.CenterMm[1] && right.CenterMm[0] < front.CenterMm[0], $"not first angle: {seen}");
+    }
+
+    [Fact]
+    public async Task Standard_views_at_a_given_scale_are_laid_in_the_sheets_free_area()
+    {
+        // S221: 1:1 on A3, in a grid with the iso view under the front they need 1:1.169642; with the iso beside them they fit.
+        // The same at 1:2 of twice the size, where the sheet's scale changes once the views are there.
+        foreach (var (k, scale) in new[] { (1, "1:1"), (2, "1:2") })
+        {
+            string path = await SizedBlockAsync($"drw_free_area{k}", 120 * k, 90 * k, 60 * k);
+            string drw = await DrawingAsync($"drw_free_area{k}");
+            var r = await Drw.ViewsStandardAsync(path, null, scale, drw);
+            Assert.All(r.Views, v => Assert.Equal(scale, v.Scale));
+            AssertLaidOut(r, r.Views);
+            Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("overlap", StringComparison.Ordinal) || w.Contains("runs off", StringComparison.Ordinal)
+                                                         || w.Contains("border", StringComparison.Ordinal));
+            Assert.Contains(r.Checks!, c => c.Contains("no overlaps", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Standard_views_with_no_place_at_the_given_scale_are_named_with_the_way_to_one()
+    {
+        // S221: at 1:1 the front, top and right views fit on the A3 sheet, the iso (177 x 176 mm) beside them does not.
+        string path = await SizedBlockAsync("drw_no_place", 150, 90, 100);
+        string drw = await DrawingAsync("drw_no_place");
+        var r = await Drw.ViewsStandardAsync(path, null, "1:1", drw);
+        var iso = r.Views.Single(v => v.Orientation == "iso");
+        AssertLaidOut(r, r.Views.Where(v => v != iso).ToList());
+        string said = string.Join(" | ", r.Warnings ?? []);
+        Assert.True((r.Warnings ?? []).Any(w => w.Contains($"'{iso.Name}' (iso)", StringComparison.Ordinal) && w.Contains("drw_view_delete", StringComparison.Ordinal)
+                                               && w.Contains("scale:'1:2'", StringComparison.Ordinal)), $"the way is not named: {said}");
+
+        // The way it names.
+        await Drw.ViewDeleteAsync(iso.Name, false, drw);
+        var again = await Drw.ViewsStandardAsync(path, ["iso"], "1:2", drw);
+        Assert.Equal("1:2", again.Views.Single().Scale);
+        Assert.DoesNotContain(again.Warnings ?? [], w => w.Contains("overlap", StringComparison.Ordinal) || w.Contains("border", StringComparison.Ordinal));
+        AssertLaidOut(again, [.. r.Views.Where(v => v != iso), again.Views.Single()]);
+    }
+
+    [Fact]
+    public async Task Standard_views_too_large_for_the_sheet_are_told_the_scale_they_fit_at()
+    {
+        // S221: a 200 x 260 front view at 1:1 takes the A3 sheet's height, with no place for the top view under it.
+        string path = await SizedBlockAsync("drw_too_large", 200, 260, 100);
+        string drw = await DrawingAsync("drw_too_large");
+        var r = await Drw.ViewsStandardAsync(path, ["front", "top"], "1:1", drw);
+        string said = string.Join(" | ", r.Warnings ?? []);
+        Assert.True((r.Warnings ?? []).Any(w => w.Contains("holds front, top", StringComparison.Ordinal) && w.Contains("fit at here is 1:2", StringComparison.Ordinal)),
+            $"the scale is not named: {said}");
+        foreach (var v in r.Views) await Drw.ViewDeleteAsync(v.Name, false, drw);
+        var again = await Drw.ViewsStandardAsync(path, ["front", "top"], "1:2", drw);
+        Assert.Contains(again.Checks!, c => c.Contains("no overlaps", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Standard_views_refuse_unsaved_models_bad_names_and_drawings()
     {
