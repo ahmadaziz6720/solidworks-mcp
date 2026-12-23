@@ -2415,6 +2415,118 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_distance_mate_of_0_leaves_0_to_the_side_the_component_was_on()
+    {
+        // S324: a plane offset driven by a variable that is 0 now was refused ("distanceMm > 0"), so it was made coincident and
+        // replaced when the variable changed. SOLIDWORKS takes 0; above it the mate's flip decides the side, whatever side the
+        // component came from: without flip the side it was on is kept, by dimension_set and by an equation.
+        var cube = await CubeAsync("s324");
+        string asm = await NewAssemblyAsync("asm_s324");
+        var fm = new FeatureManagementService(S);
+        var eq = new PropertiesService(S);
+        var right = new EntityRef { Name = "right" };
+        async Task<double> X(string name) => (await ComponentAsync(asm, name)).OriginMm![0];
+        foreach (double x in new[] { 30.0, -30.0 })
+        {
+            string n = (await InsertAsync(asm, cube.Path, [x, 0, x * 2], fixedState: false)).Component.Name;
+            await Mate(asm, "coincident", Plane(n, "top"), new EntityRef { Name = "top" });
+            var m = await Mate(asm, "distance", Plane(n, "right"), right, distanceMm: 0);
+            Assert.Equal("distance", m.Mate.Type);
+            Assert.Equal(0, m.Mate.DistanceMm!.Value, 1e-9);
+            Assert.Equal(0, m.Components.Single(c => c.Name == n).OriginMm![0], P);
+            Assert.Contains("planes 0 mm apart", m.Verified);
+            Assert.Contains(m.Verified, v => v.Contains("above 0 it goes to the") && v.EndsWith("the side it was on"));
+            Assert.DoesNotContain(m.Warnings ?? [], w => w.Contains("other side"));
+            string dim = m.Mate.Dimension!;
+            foreach (double v in new[] { 10.0, 0.0, 25.0, 0.0 })
+            {
+                var r = await fm.DimensionSetAsync(asm, [new DimensionValue { Name = dim, Value = v }]);
+                Assert.Equal(v, r.Changes.Single().Value, 1e-9);
+                Assert.Equal(Math.Sign(x) * v, await X(n), P);
+                if (v == 0) await fm.RebuildAsync(asm, force: true); // the side is kept through it, unlike a point's below
+            }
+            string g = x > 0 ? "GAP_A" : "GAP_B";
+            await eq.EquationSetManyAsync(asm, [new EquationInput { Lhs = g, Expression = "0" }, new EquationInput { Lhs = dim, Expression = $"\"{g}\"" }]);
+            foreach (double v in new[] { 15.0, 0.0, 5.0 })
+            {
+                await eq.EquationSetManyAsync(asm, [new EquationInput { Lhs = g, Expression = v.ToString(System.Globalization.CultureInfo.InvariantCulture) }]);
+                Assert.Equal(Math.Sign(x) * v, await X(n), P);
+            }
+        }
+
+        // Where it already is, there is no side to keep: the result says which one it takes, and flip gives the other.
+        var ends = new List<double>();
+        foreach (bool flip in new[] { false, true })
+        {
+            string n = (await InsertAsync(asm, cube.Path, [0, 0, flip ? 200 : 300], fixedState: false)).Component.Name;
+            var m = await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "distance", A = Plane(n, "right"), B = right, DistanceMm = 0, Flip = flip });
+            string line = Assert.Single(m.Verified, v => v.Contains("above 0 it goes to the"));
+            var side = System.Text.RegularExpressions.Regex.Match(line, @"to the ([+-]) side of the normal \[(-?[\d.]+), ");
+            Assert.True(side.Success, line);
+            Assert.Contains(flip ? "(flip false: the other)" : "(flip true: the other)", line);
+            await fm.DimensionSetAsync(asm, [new DimensionValue { Name = m.Mate.Dimension!, Value = 10 }]);
+            double at = await X(n), normal = double.Parse(side.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+            Assert.True(Math.Abs(at - (side.Groups[1].Value == "+" ? 10 : -10) * normal) <= P, $"{line}; at 10 mm it stands at {at}");
+            ends.Add(at);
+        }
+        Assert.Equal(ends[0], -ends[1], P);
+
+        // A limit mate that starts at its minimum of 0: the same side.
+        string nl = (await InsertAsync(asm, cube.Path, [30, 0, 400], fixedState: false)).Component.Name;
+        var lim = await Asm.MateAddAsync(new AsmMateRequest
+        {
+            Doc = asm, Type = "distance", A = Plane(nl, "right"), B = right, DistanceMm = 0, MinMm = 0, MaxMm = 20,
+        });
+        Assert.Equal(0, await X(nl), P);
+        await fm.DimensionSetAsync(asm, [new DimensionValue { Name = lim.Mate.Dimension!, Value = 10 }]);
+        Assert.Equal(10, await X(nl), P);
+
+        // Two vertices: no plane keeps the side (after a forced rebuild SOLIDWORKS picked another direction), so 0 is warned of.
+        string nf = (await InsertAsync(asm, cube.Path, [0, 0, 500], fixedState: true)).Component.Name;
+        string nv = (await InsertAsync(asm, cube.Path, [-30, 20, 440], fixedState: false)).Component.Name;
+        EntityRef Corner(string c) => new() { Component = c, Type = "vertex", At = [10, 10, 10] };
+        var pt = await Mate(asm, "distance", Corner(nv), Corner(nf), distanceMm: 0);
+        Assert.Contains(pt.Warnings ?? [], w => w.Contains("joins no plane"));
+        Assert.Null((await fm.DimensionSetAsync(asm, [new DimensionValue { Name = pt.Mate.Dimension!, Value = 10 }])).Warnings);
+        var zero = await fm.DimensionSetAsync(asm, [new DimensionValue { Name = pt.Mate.Dimension!, Value = 0 }]);
+        Assert.Contains(zero.Warnings ?? [], w => w.Contains($"'{pt.Mate.Name}' joins no plane"));
+        var neg = await Assert.ThrowsAsync<SwException>(() => Mate(asm, "distance", Plane(cube.Name + "-1", "front"), new EntityRef { Name = "front" }, distanceMm: -5));
+        Assert.Contains("flip", neg.Hint ?? "");
+    }
+
+    [Fact]
+    public async Task An_angle_mate_s_dimension_takes_0_and_turns_back_to_the_side_it_was_on()
+    {
+        // S324: dimension_set refused 0 on an angle mate's dimension ("must be in (0, 360] degrees"), the whole batch with it.
+        // SOLIDWORKS takes it, and from 0 turns the component back to the side it was on. A part's own dimension still
+        // refuses 0.
+        var cube = await CubeAsync("s324a");
+        string asm = await NewAssemblyAsync("asm_s324a");
+        var fm = new FeatureManagementService(S);
+        async Task<double> Turn(string name)
+        {
+            var r = (await ComponentAsync(asm, name)).Rotation!;
+            return Math.Atan2(-r[2][0], r[0][0]) * 180 / Math.PI;
+        }
+        string last = "";
+        foreach (double deg in new[] { 20.0, -20.0 })
+        {
+            string n = last = (await InsertAsync(asm, cube.Path, [0, 0, deg * 5], Rot([0, 1, 0], deg), fixedState: false)).Component.Name;
+            await Mate(asm, "coincident", Plane(n, "top"), new EntityRef { Name = "top" });
+            var m = await Mate(asm, "angle", Plane(n, "front"), new EntityRef { Name = "front" }, angleDeg: 30, alignment: "aligned");
+            Assert.Equal(Math.Sign(deg) * 30, await Turn(n), 1e-4);
+            foreach (double v in new[] { 0.0, 30.0, 0.0, 10.0 })
+            {
+                var r = await fm.DimensionSetAsync(asm, [new DimensionValue { Name = m.Mate.Dimension!, Value = v }]);
+                Assert.Equal(v, r.Changes.Single().Value, 1e-9);
+                Assert.Equal(Math.Sign(deg) * v, await Turn(n), 1e-4);
+            }
+        }
+        var ex = await Assert.ThrowsAsync<SwException>(() => fm.DimensionSetAsync(asm, [new DimensionValue { Name = $"D1@Boss-Extrude1@{last}", Value = 0 }]));
+        Assert.Contains("must be > 0 mm", ex.Message);
+    }
+
+    [Fact]
     public async Task Plane_mates_coincident_and_distance_reproduce_the_4000_mm3_overlap()
     {
         var a = await CubeAsync("mateA");

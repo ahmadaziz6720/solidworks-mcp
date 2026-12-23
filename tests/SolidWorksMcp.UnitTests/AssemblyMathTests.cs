@@ -432,6 +432,30 @@ public class AssemblyMateIntentTests
         Assert.False(stayed.Crossed);
     }
 
+    [Fact]
+    public void A_distance_mate_of_0_names_the_side_it_takes_above_0()
+    {
+        // S324: at 0 the offset shows no side; it is read with the value just above 0.
+        var b = Plane(Vec3.Zero, Vec3.UnitX);
+        AsmGeo At(double x) => Plane(new Vec3(x, 0, 0), Vec3.UnitX);
+        var kept = AsmMateIntent.SideAtZero(At(0.03), b, At(0.0001), b, "a", "b")!.Value;
+        Assert.Equal("a at 0 mm from b; above 0 it goes to the + side of the normal [1, 0, 0], the side it was on", kept.Line);
+        Assert.Null(kept.Warning);
+        Assert.False(kept.Crossed);
+        var crossed = AsmMateIntent.SideAtZero(At(0.03), b, At(-0.0001), b, "a", "b")!.Value;
+        Assert.True(crossed.Crossed);
+        Assert.Contains("other side of b: it was 30 mm along its normal before", crossed.Warning);
+        Assert.Contains("as flip asks", AsmMateIntent.SideAtZero(At(0.03), b, At(-0.0001), b, "a", "b", flip: true)!.Value.Warning);
+        // Already on b: no side to keep, the one it takes is told with the flip for the other.
+        var on = AsmMateIntent.SideAtZero(b, b, At(-0.0001), b, "a", "b")!.Value;
+        Assert.EndsWith("goes to the - side of the normal [1, 0, 0] (flip true: the other)", on.Line);
+        Assert.Null(on.Warning);
+        // Made at 0 because other mates hold it there: not read, and said so.
+        Assert.Contains("could not be read", AsmMateIntent.SideAtZero(At(0.03), b, b, b, "a", "b")!.Value.Line);
+        // Points: no plane, so no side is kept.
+        Assert.Contains("joins no plane", AsmMateIntent.SideAtZero(Point(Vec3.UnitX), Point(Vec3.Zero), Point(Vec3.Zero), Point(Vec3.Zero), "a", "b")!.Value.Warning);
+    }
+
     /// <summary>A front plane turned by <paramref name="deg"/> about +y: its normal (sin, 0, cos).</summary>
     private static AsmGeo Turned(double deg) =>
         Plane(Vec3.Zero, new Vec3(Math.Sin(deg * Math.PI / 180), 0, Math.Cos(deg * Math.PI / 180)));

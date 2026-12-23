@@ -720,11 +720,6 @@ internal static class AsmMateIntent
     public static (string Line, string? Warning, bool Crossed)? Side(AsmGeo a0, AsmGeo b0, AsmGeo a1, AsmGeo b1, string aLabel,
         string bLabel, bool flip = false)
     {
-        // A line has a side only while it is parallel to the plane (S243).
-        static bool Beside(AsmGeo g, AsmGeo plane) => IsPoint(g) || (IsLine(g) && Math.Abs(g.D.Dot(plane.D)) <= AngTol);
-        double? Offset(AsmGeo a, AsmGeo b) =>
-            IsPlane(b) && (IsPlane(a) || Beside(a, b)) ? AsmMath.PointToPlane(b.P, b.D, a.P)
-            : IsPlane(a) && Beside(b, a) ? AsmMath.PointToPlane(a.P, a.D, b.P) : null;
         if (Offset(a1, b1) is not double now) return null;
         bool alongB = IsPlane(b1);
         string what = alongB ? $"{aLabel} at {Mm(now)} mm along the normal of {bLabel} [{Dir(b1.D)}]"
@@ -736,6 +731,44 @@ internal static class AsmMateIntent
                       $": {Mm(was)} mm along its normal before, {Mm(now)} mm after. " + Redo(flip);
         return (what, warn, true);
     }
+
+    /// <summary>The signed offset <see cref="Side"/> judges by; null for geometry without a plane.</summary>
+    private static double? Offset(AsmGeo a, AsmGeo b)
+    {
+        // A line has a side only while it is parallel to the plane (S243).
+        static bool Beside(AsmGeo g, AsmGeo plane) => IsPoint(g) || (IsLine(g) && Math.Abs(g.D.Dot(plane.D)) <= AngTol);
+        return IsPlane(b) && (IsPlane(a) || Beside(a, b)) ? AsmMath.PointToPlane(b.P, b.D, a.P)
+            : IsPlane(a) && Beside(b, a) ? AsmMath.PointToPlane(a.P, a.D, b.P) : null;
+    }
+
+    /// <summary>
+    /// S324: <see cref="Side"/> for a distance mate of 0, whose offset shows no side: judged by where the entities stood with
+    /// the value just above 0 (<paramref name="a1"/>, <paramref name="b1"/>); still at 0 there, other mates held them and the
+    /// side is said not to be read. Without a plane the way back is lost (<see cref="ZeroHasNoSide"/>), which is warned of;
+    /// null for a plane and a round face.
+    /// </summary>
+    public static (string Line, string? Warning, bool Crossed)? SideAtZero(AsmGeo a0, AsmGeo b0, AsmGeo a1, AsmGeo b1, string aLabel,
+        string bLabel, bool flip = false)
+    {
+        bool alongB = IsPlane(b1);
+        var (x, y) = alongB ? (aLabel, bLabel) : (bLabel, aLabel);
+        if (!alongB && !IsPlane(a1)) return ($"{aLabel} at 0 mm from {bLabel}", ZeroHasNoSide("The distance mate"), false);
+        if (Offset(a1, b1) is not double now) return null;
+        if (Math.Abs(now) <= PosTol) return ($"{x} at 0 mm from {y}; the side it takes above 0 could not be read (other mates hold it there)", null, false);
+        string line = $"{x} at 0 mm from {y}; above 0 it goes to the {(now > 0 ? "+" : "-")} side of the normal [{Dir((alongB ? b1 : a1).D)}]";
+        if (Offset(a0, b0) is not double was || Math.Abs(was) <= PosTol) return ($"{line} (flip {(flip ? "false" : "true")}: the other)", null, false);
+        if (Math.Sign(was) == Math.Sign(now)) return ($"{line}, the side it was on", null, false);
+        return (line, $"Above 0 the distance mate puts {x} on the other side of {y}{(flip ? " from where it was before the mate, as flip asks" : "")}: " +
+                      $"it was {Mm(was)} mm along its normal before. " + Redo(flip), true);
+    }
+
+    /// <summary>
+    /// S324: the warning for a distance of 0 between points, lines or axes: above 0 they went back the way they came until a
+    /// forced rebuild or a reopening, then another way (VERIFIED); a plane keeps its side through both.
+    /// </summary>
+    public static string ZeroHasNoSide(string mate) =>
+        $"{mate} joins no plane: at 0 its direction is lost at a forced rebuild or a reopening, and above 0 SOLIDWORKS then picks another. " +
+        "Mate a plane or planar face to keep a side.";
 
     private static string Redo(bool flip) => flip
         ? "If it should have stayed, add the mate again without flip."

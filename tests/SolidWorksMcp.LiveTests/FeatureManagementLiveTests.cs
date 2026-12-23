@@ -1407,6 +1407,11 @@ public class FeatureManagementLogicTests
         Assert.Equal("scalar", FeatureManagementLogic.UnitOf(Scalar)); // a helix's revolutions: not mm, not ×1000 (S63)
         Assert.Equal(5.527778, FeatureManagementLogic.FromApi(Scalar, 5.5277777777));
         Assert.Equal(6.5, FeatureManagementLogic.ToApi(Scalar, 6.5, "D5"));
+        // S324: a mate's distance or angle takes 0, still nothing below it.
+        Assert.Equal(0.0, FeatureManagementLogic.ToApi(Linear, 0, "D1@Distance1", zero: true));
+        Assert.Equal(0.0, FeatureManagementLogic.ToApi(Angular, 0, "D1@Angle1", zero: true));
+        Assert.Equal(ErrorCodes.InvalidArgument, Code(() => FeatureManagementLogic.ToApi(Linear, -1, "D1@Distance1", zero: true)));
+        Assert.Equal(ErrorCodes.InvalidArgument, Code(() => FeatureManagementLogic.ToApi(Angular, -1, "D1@Angle1", zero: true)));
     }
 
     [Theory]

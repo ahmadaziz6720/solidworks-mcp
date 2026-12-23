@@ -1665,8 +1665,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S316: committed with S65 (m) (the refusal of a flat-pattern view of a part that is not open says so and names doc_open; nothing is opened by the tool)
 - [x] S129: probed (SOLIDWORKS puts the arrow on the line through the parent view's centre, square to the edge, whatever the pick or the view's place, and no call moves it; so built: the result gives its place and its distance from the edge, and the overlap checks and free spots count view arrows, so one on another view is warned of; no tool description changed; default model, 221k tokens, 15.5 min, 44 calls; af1e16e)
 - [x] S149 (a): committed (S321: feature_rename takes renames, a list of {name, to}, at most 100, checked whole before the first change, all or none, names may swap through temporary ones; a row per rename in the result; paid for by trimming seven other descriptions, only feature_rollback's 'with every feature's rolled-back state' dropped; gap: the put-back when SOLIDWORKS refuses a name has no live test; docs/tools.md updated; Sonnet, 132k tokens, 7 min, 23 calls; 577ec8c)
-- [x] S151, S151 (d) and (e), S65 (v), S177 (c): committed (S65 (v) as S323, S177 whole; a clause each on sketch_convert, part_derive, ref_plane, feature_delete, face_list, weldment_member, sheetmetal_edge_flange, and the cost of face_list, edge_list and vertex_list without a component on a large assembly; paid for by 'default: the target.' on 34 doc texts; catalog 247.0 KB; left: the reference face in the flange's result; docs/tools.md updated; Sonnet, one subagent with S65 (r), 181k tokens, 5.5 min, 36 calls)
-- [ ] S65 (o): probed
+- [x] S151, S151 (d) and (e), S65 (v), S177 (c): committed (S65 (v) as S323, S177 whole; a clause each on sketch_convert, part_derive, ref_plane, feature_delete, face_list, weldment_member, sheetmetal_edge_flange, and the cost of face_list, edge_list and vertex_list without a component on a large assembly; paid for by 'default: the target.' on 34 doc texts; catalog 247.0 KB; left: the reference face in the flange's result; docs/tools.md updated; Sonnet, one subagent with S65 (r), 181k tokens, 5.5 min, 36 calls; 0633059)
+- [x] S65 (o): probed (SOLIDWORKS takes 0 on both mates; so built, S324: asm_mate_add takes distanceMm 0, made at 0.1 mm, its side read, then set to 0, as made at 0 SOLIDWORKS drops the flip; dimension_set takes 0 on a distance or angle mate's dimension; a mate of points or edges at 0 is warned of; gaps: config_table still refuses 0 for a mate, equation_set gives no such warning, a mate that can only be made at 0 has no live test; docs/tools.md updated; default model, 275k tokens, 27 min, 57 calls)
 - [x] S65 (r): committed with S151 (S322: part_derive's description gives the route in place: insert, feature_mirror {bodies}, body_delete)
 - [ ] Group 10: full live tests and release (build: ; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean, kept from group 9's release)
 - [ ] Group 10: scenario test (session id: ), its entry committed and sorted
@@ -2646,10 +2646,7 @@ came back as 2 lines and 2 arcs each with no relation; each took 4 `tangent`, 1 
 plates. Held once added.
 (m) done in the run of 2026-11-27, group 10, split out as S320 (Waiting).
 (n) done in the run of 2026-11-27, group 4, split out as S202 (Waiting).
-(o) Sorted out of the same entry, point 4: `asm_mate_add {type:"distance"}` takes only a gap
-above 0, so a plane offset driven by a variable now at 0 is made `coincident` and must be
-replaced when the variable changes. Proposed by the session: a distance of 0 allowed, or the
-schema's hint says to use coincident. Local, small. Not decided.
+(o) done in the run of 2026-11-27, group 10, split out as S324 (Waiting).
 (p) done in the run of 2026-11-27, group 4, split out as S200 (Waiting).
 (q) done in the run of 2026-11-27, group 4, split out as S201 (Waiting).
 (r) done in the run of 2026-11-27, group 10, split out as S322 (Waiting).
@@ -2736,10 +2733,6 @@ Met again 2026-12-15 to 12-18 (findings 2026-12-15, "a welded tube frame", point
 the mass unit set by `vba_run` on every new part, (u) and (f); 2026-12-16, "a turned and drilled
 tube", point 5, and 2026-12-18, "a frame's revision", point 11: (f), six and eight relations a
 slot), builds `20261214-135811` and `20261217-164952`.
-A line for (o) 2026-12-17 (findings 2026-12-17, "two small printed parts", point 2), build
-`20261217-164952`: `dimension_set` refuses 0 on an angle mate's dimension too ("must be in (0,
-360] degrees"), the whole batch of six with it; 0.01 took. Whether SOLIDWORKS takes 0 there was
-not tried.
 A line for (s) 2026-12-18: the same need through `equation_set` is S252.
 
 (aa) Sorted out of the entry of 2026-12-15 ("a welded tube frame", point 6), build
@@ -5914,4 +5907,47 @@ Paid for with S151's trim.
 Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
 `docs/tools.md` regenerated. No live test: text only.
 Made stricter: none.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S324 - S65 (o): a distance mate of 0, and 0 on an angle mate's dimension, were refused - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+S65 (o), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
+(o) Sorted out of the same entry, point 4: `asm_mate_add {type:"distance"}` takes only a gap
+above 0, so a plane offset driven by a variable now at 0 is made `coincident` and must be
+replaced when the variable changes. Proposed by the session: a distance of 0 allowed, or the
+schema's hint says to use coincident. Local, small. Not decided.
+A line for (o) 2026-12-17 (findings 2026-12-17, "two small printed parts", point 2), build
+`20261217-164952`: `dimension_set` refuses 0 on an angle mate's dimension too ("must be in (0,
+360] degrees"), the whole batch of six with it; 0.01 took. Whether SOLIDWORKS takes 0 there was
+not tried.
+Decided 2026-11-27 by the owner: (o) a probe of a distance mate of 0, then allowed or the refusal naming `coincident`.
+Probed 2026-12-24 (2023 SP3), places read by coordinates: SOLIDWORKS takes 0. A distance mate made at 0, or set to 0 by its
+dimension or an equation, and an angle mate's dimension set to 0, all solve with no error and leave 0 again.
+- Which side: a distance mate with a plane goes back to the side of its flip, through 10, 0, 10 and 0, a forced rebuild at 0, and a
+  save and reopening. An angle mate goes back to its sense and axis the same way, with or without another mate on the component.
+- Made at 0, the mate drops the flip given, and above 0 it goes to one side whatever side the component came from. Made at
+  0.1 mm and then set to 0, it keeps the flip.
+- Between two vertices or two edges the direction is kept only until a forced rebuild or a reopening; then SOLIDWORKS picks
+  another. This is the one case where it can flip.
+- A distance of 0 beside a coincident mate of the same planes is over-defined, as at any other value: refused and rolled back.
+Cause: the server's own checks (`distanceMm > 0` in `MateSpecOf`, `ToApi` in `dimension_set`), not SOLIDWORKS.
+Fix: `asm_mate_add` takes `distanceMm` 0, a limit mate's too. It is made at 0.1 mm, its side read there, then set to 0 and checked
+(`MakeSided`, `SetToZero`); without `flip` the side the component was on is kept, as S191 does. The result says which side it goes
+to above 0, along the plane's normal, and for a component already in place which `flip` gives the other
+(`AsmMateIntent.SideAtZero`). When it can't be made above 0 it is made at 0, and the result says the side was not read; no live
+test reaches a mate that holds that way. `dimension_set` takes 0 on a distance or angle mate's dimension only (`MateOf`); a part's
+own dimension still refuses it. Both warn at 0 for a distance mate that joins no plane. A negative distance names `flip`.
+Not changed: `asm_mate_add`'s `angleDeg` 0 still names `parallel`; `config_table` still refuses 0 for a mate's dimension;
+`equation_set` drives a mate to 0 with no warning of the points and edges case.
+Test before: `A_distance_mate_of_0_leaves_0_to_the_side_the_component_was_on` failed, "type 'distance' needs distanceMm > 0.";
+`An_angle_mate_s_dimension_takes_0_and_turns_back_to_the_side_it_was_on` failed, "'D1@Angle1' is an angle: the value must be in
+(0, 360] degrees (got 0)."
+Tests after: both pass, and 13 other live tests of mates and `dimension_set` 13/13; unit tests 758/758 (one new);
+`FeatureManagementLogicTests` and `ContractTests` 39/39; `--check-catalog` ok (165 tools, 247.0 KB); `check_repo` ok.
+`distanceMm`'s description changed ("> 0" to "0 too"), `docs/tools.md` regenerated; `docs/solidworks-api-notes.md` has the probe.
+Made stricter: none.
+Decided 2026-12-24 by the run, not the owner: a distance of 0 is made just above 0 first, because made at 0 the side was SOLIDWORKS'
+own and the component could come out on the wrong side when the variable changed.
+Decided 2026-12-24 by the run, not the owner: points and edges at 0 are taken with a warning, not refused, because the mate holds and
+only its direction can be lost.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

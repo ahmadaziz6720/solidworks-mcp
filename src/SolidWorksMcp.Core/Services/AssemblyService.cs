@@ -744,8 +744,9 @@ public sealed partial class AssemblyService(SwSession session)
         {
             case "distance":
             {
-                if (q.DistanceMm is not double dm || !double.IsFinite(dm) || dm <= 0)
-                    throw SwException.InvalidArgument("type 'distance' needs distanceMm > 0.", "For 0 mm use type 'coincident'.");
+                // S324: SOLIDWORKS takes 0 too, and keeps the dimension that an equation can drive away from it later.
+                if (q.DistanceMm is not double dm || !double.IsFinite(dm) || dm < 0)
+                    throw SwException.InvalidArgument("type 'distance' needs distanceMm of 0 or more.", "For the other side of b use flip, not a negative distance.");
                 dist = Units.M(dm);
                 if (q.MinMm is not null || q.MaxMm is not null)
                 {
@@ -866,9 +867,11 @@ public sealed partial class AssemblyService(SwSession session)
         string alignHint = typeName == "symmetric" && align != (int)swMateAlign_e.swMateAlignCLOSEST
             ? $"alignment '{AsmParse.AlignmentName(align)}' was given: 'closest' (the default) takes the one the components stand in. " : "";
 
-        // One try: the mate made with the given flip, then judged (nothing warned yet: a try may be undone).
-        MateTry Make(bool flip)
+        // One try: the mate made with the given flip, then judged (nothing warned yet: a try may be undone). start: S324, the
+        // value a distance mate of 0 is made at before it is set to 0.
+        MateTry Make(bool flip, double start = 0)
         {
+            var at = start > 0 ? spec with { Dist = start } : spec;
             d.ClearSelection2(true);
             int status;
             object? api;
@@ -885,13 +888,13 @@ public sealed partial class AssemblyService(SwSession session)
                 if (byData)
                 {
                     var objs = Enumerable.Range(1, selected).Select(i => (object?)sm.GetSelectedObject6(i, -1)).ToArray();
-                    api = CreateMateByData(asm, typeName, align, flip, spec, objs, attempts, out status);
+                    api = CreateMateByData(asm, typeName, align, flip, at, objs, attempts, out status);
                     if (api is null && typeName == "symmetric") api = SymmetricThroughFaces(ctx, d, asm, a, b, mp!, objs, align, placed0, attempts, ref status, ref alignNote);
                 }
                 else
                 {
-                    var (maxD, minD, maxA, minA) = axisLimits ? (spec.MaxD, spec.MinD, spec.MaxA, spec.MinA) : (spec.Dist, spec.Dist, spec.Ang, spec.Ang);
-                    api = asm.AddMate5(type, align, flip, spec.Dist, maxD, minD, 0, 0, spec.Ang, maxA, minA, false, false, 0, out status);
+                    var (maxD, minD, maxA, minA) = axisLimits ? (spec.MaxD, spec.MinD, spec.MaxA, spec.MinA) : (at.Dist, at.Dist, spec.Ang, spec.Ang);
+                    api = asm.AddMate5(type, align, flip, at.Dist, maxD, minD, 0, 0, spec.Ang, maxA, minA, false, false, 0, out status);
                 }
             }
             finally
@@ -938,16 +941,20 @@ public sealed partial class AssemblyService(SwSession session)
                         if (err != 0) t.Warnings.Add($"'{t.Main.Name}' has rebuild warning {err} ({FeatureVerifier.ErrorName(err, "Mate")}).");
                         t.Checks.Add($"{t.Main.Name} ({(spec.Limits ? "limit " : "")}{typeName}) created and solved without errors");
                         if (alignNote is not null) t.Checks.Add(alignNote);
+                        AsmGeo a1 = default, b1 = default;
+                        if (sided) (a1, b1) = (ToAsm(ctx, a), ToAsm(ctx, b)); // before the value goes to 0, which shows no side
+                        if (start > 0) SetToZero(d, t.Main);
                         var problems = isLock
                             ? LockIntent(ctx, a, b, fa0, fb0, t.Checks)
                             : MateIntent(ctx, typeName, a, b, mc, md, mp, spec, t.Main, t.Checks);
                         if (problems.Count > 0) t.Problem = string.Join("; ", problems);
                         else if (ga0 is AsmGeo a0 && gb0 is AsmGeo b0)
                         {
-                            AsmGeo a1 = ToAsm(ctx, a), b1 = ToAsm(ctx, b);
                             string la = $"a ({a.Label})", lb = $"b ({b.Label})";
                             // The mate is right either side; flip given takes the side it gives (S50, S83).
-                            t.Side = typeName == "distance" ? AsmMateIntent.Side(a0, b0, a1, b1, la, lb, flip) : AsmMateIntent.Turn(a0, b0, a1, b1, la, lb, flip);
+                            t.Side = typeName == "angle" ? AsmMateIntent.Turn(a0, b0, a1, b1, la, lb, flip)
+                                : spec.Dist > 0 ? AsmMateIntent.Side(a0, b0, a1, b1, la, lb, flip)
+                                : AsmMateIntent.SideAtZero(a0, b0, a1, b1, la, lb, flip);
                             if (t.Side is { } side) t.Checks.Add(side.Line);
                         }
                     }
@@ -962,7 +969,22 @@ public sealed partial class AssemblyService(SwSession session)
             return t;
         }
 
-        var made = Make(q.Flip ?? false);
+        // S324: made at 0, SOLIDWORKS drops the flip and the side above 0 is its own (VERIFIED): so a distance of 0 is made just
+        // above it, its side read there, and set to 0. When other mates hold it at 0 that fails, and it is made at 0.
+        MateTry MakeSided(bool flip)
+        {
+            if (typeName != "distance" || spec.Dist > 0) return Make(flip);
+            try
+            {
+                var t = Make(flip, spec.Limits ? Math.Min(1e-4, spec.MaxD / 2) : 1e-4);
+                if (t.Problem is null) return t;
+                RollbackMate(ctx, d, asm, t.Created, placed0);
+            }
+            catch (SwException) { /* nothing was made, and what moved is back */ }
+            return Make(flip);
+        }
+
+        var made = MakeSided(q.Flip ?? false);
         string? sideNote = null;
         if (q.Flip is null && made.Problem is null && made.Side is { Crossed: true } crossed)
         {
@@ -971,7 +993,7 @@ public sealed partial class AssemblyService(SwSession session)
             string? failed;
             try
             {
-                var again = Make(true);
+                var again = MakeSided(true);
                 failed = again.Problem ?? (again.Side is { Crossed: false } ? null : "it crossed too");
                 if (failed is null)
                 {
@@ -986,7 +1008,7 @@ public sealed partial class AssemblyService(SwSession session)
             }
             if (failed is not null)
             {
-                made = Make(false);
+                made = MakeSided(false);
                 sideNote = $"Made again with flip to keep the side it was on, it failed ({failed}); made as SOLIDWORKS first solved it.";
             }
         }
@@ -1296,6 +1318,18 @@ public sealed partial class AssemblyService(SwSession session)
         }
         if (comp is not null) Walk(comp);
         return [.. square.Concat(other).Take(2)];
+    }
+
+    /// <summary>S324: a distance mate's value set to 0 in every configuration, and solved; throws when it does not hold.</summary>
+    private static void SetToZero(IModelDoc2 d, MateFeat main)
+    {
+        if ((object?)main.Feature.GetFirstDisplayDimension() is not IDisplayDimension disp || (object?)disp.GetDimension2(0) is not IDimension dim)
+            throw new SwException(ErrorCodes.VerifyFailed, $"'{main.Name}' has no dimension to set to 0");
+        int status = dim.SetSystemValue3(0, (int)swSetValueInConfiguration_e.swSetValue_InAllConfigurations, ComArgs.Empty);
+        d.EditRebuild3();
+        int err = main.Feature.GetErrorCode2(out bool warn);
+        if (status != (int)swSetValueReturnStatus_e.swSetValue_Successful || Math.Abs(dim.SystemValue) > 1e-9 || (err != 0 && !warn))
+            throw new SwException(ErrorCodes.VerifyFailed, $"'{main.Name}' did not take 0 (status {status}, reads {Units.Mm(dim.SystemValue)} mm, error {err})");
     }
 
     /// <summary>Tier B of a mate: the solved geometry (and, for mechanical mates, the numbers read back from the mate).</summary>
@@ -2923,6 +2957,11 @@ public sealed partial class AssemblyService(SwSession session)
         }
         return list;
     }
+
+    /// <summary>S324: a distance mate of points, lines or round faces only: at 0 no plane keeps the side it was on.</summary>
+    internal static bool DistanceWithoutPlane(IFeature f) =>
+        f.Specific() is IMate2 m && Safe(() => m.Type, -1) == (int)swMateType_e.swMateDISTANCE && MateEntities(m) is { Count: > 0 } es
+        && es.All(e => Safe(() => e.ReferenceType, -1) is >= 0 and not (int)swMateEntity2ReferenceType_e.swMateEntity2ReferenceType_Plane);
 
     /// <summary>The component a mate entity belongs to (null for the assembly's own planes, axes and origin).</summary>
     private static IComponent2? EntityComponent(IMateEntity2 e) =>

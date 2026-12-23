@@ -1343,7 +1343,7 @@ public sealed partial class FeatureManagementService(SwSession session)
                 if (plan.Any(p => string.Equals(p.Name, full, StringComparison.OrdinalIgnoreCase)))
                     throw SwException.InvalidArgument($"'{full}' is listed twice.");
                 int type = dim.GetType();
-                plan.Add(new PlannedValue(dim, full, type, dim.SystemValue, FeatureManagementLogic.ToApi(type, value, full)));
+                plan.Add(new PlannedValue(dim, full, type, dim.SystemValue, FeatureManagementLogic.ToApi(type, value, full, zero: !part && MateOf(dim) is not null)));
             }
             if (open is not null) return SetInOpenSketch(ctx, d, open, plan, cfg);
 
@@ -1393,6 +1393,8 @@ public sealed partial class FeatureManagementService(SwSession session)
             }
             foreach (var e in newErrors) ctx.Warn($"'{e.Feature}' now has rebuild warning {e.Code} ({e.Error}).");
             WarnShrunkSketches(ctx, d, sketchLines);
+            foreach (var p in plan.Where(p => !part && p.Api == 0))
+                if (MateOf(Fresh(d, p)) is { } mate && AssemblyService.DistanceWithoutPlane(mate)) ctx.Warn(AsmMateIntent.ZeroHasNoSide($"'{mate.Name}'"));
 
             var after = Snapshot.Take(d);
             if (part) WarnPatterns(ctx, d, plan, after.Volume - before.Volume);
@@ -1494,6 +1496,20 @@ public sealed partial class FeatureManagementService(SwSession session)
         var bad = items.Where(p => !FeatureManagementLogic.SameApi(p.Type, ReadBack(d, p), p.Previous)).Select(p => p.Name).ToList();
         return bad.Count == 0 ? "The previous values were restored."
             : $"Restore incomplete: {Quote(bad)} still differ from their previous values.";
+    }
+
+    /// <summary>
+    /// S324: the distance or angle mate a dimension belongs to, else null: SOLIDWORKS takes 0 for its value, and leaves 0 to the
+    /// side it was on (a distance without a plane apart, which is warned of).
+    /// </summary>
+    private static IFeature? MateOf(IDimension dim)
+    {
+        try
+        {
+            return (object?)dim.GetFeatureOwner() is IFeature f && f.Specific() is IMate2 m
+                   && m.Type is (int)swMateType_e.swMateDISTANCE or (int)swMateType_e.swMateANGLE ? f : null;
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
     }
 
     /// <summary>
@@ -2407,15 +2423,15 @@ internal static class FeatureManagementLogic
         _ => "mm",
     };
 
-    /// <summary>A tool value (mm / deg / count / scalar) → the API value (m / rad / count / scalar), validated for the dimension's type.</summary>
-    public static double ToApi(int dimType, double value, string name)
+    /// <summary>A tool value (mm / deg / count / scalar) → the API value (m / rad / count / scalar), validated for the dimension's type; zero: 0 is a value too (a mate's dimension, S324).</summary>
+    public static double ToApi(int dimType, double value, string name, bool zero = false)
     {
         if (!double.IsFinite(value)) throw SwException.InvalidArgument($"The value for '{name}' must be a finite number.");
         switch (dimType)
         {
             case (int)swDimensionParamType_e.swDimensionParamTypeDoubleAngular:
-                if (value <= 0 || value > 360)
-                    throw SwException.InvalidArgument($"'{name}' is an angle: the value must be in (0, 360] degrees (got {Fmt(value)}).");
+                if (value < 0 || (value == 0 && !zero) || value > 360)
+                    throw SwException.InvalidArgument($"'{name}' is an angle: the value must be in {(zero ? "[" : "(")}0, 360] degrees (got {Fmt(value)}).");
                 return Units.Rad(value);
             case (int)swDimensionParamType_e.swDimensionParamTypeInteger:
                 if (value < 1 || Math.Abs(value - Math.Round(value)) > 1e-9)
@@ -2424,8 +2440,8 @@ internal static class FeatureManagementLogic
             case (int)swDimensionParamType_e.swDimensionParamTypeUnknown:
                 return value; // no unit: SOLIDWORKS' own status and the read-back judge the range
             default:
-                if (value <= 0)
-                    throw SwException.InvalidArgument($"'{name}' is a length: the value must be > 0 mm (got {Fmt(value)}).",
+                if (value < 0 || (value == 0 && !zero))
+                    throw SwException.InvalidArgument($"'{name}' is a length: the value must be {(zero ? ">= 0" : "> 0")} mm (got {Fmt(value)}).",
                         "To flip a direction, use the feature's reverse option instead of a negative value.");
                 return Units.M(value);
         }

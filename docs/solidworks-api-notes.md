@@ -713,6 +713,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   gives the other. An angle mate of 30°, anti-aligned, turned a component set at +10° about y to 210°, not 150°; aligned
   it kept the sense. So neither value keeps the side by itself: `asm_mate_add` reads it after the solve and makes the
   mate again flipped when flip is not given (S191).
+- **A distance or angle mate of 0** (VERIFIED 2026-12-24, 2023 SP3). `AddMate5` and `CreateMate` take a distance of 0 and
+  `SetSystemValue3` takes 0 on either mate's dimension, no error, and an equation drives it there and away. But made at 0 the
+  mate drops the flip given: above 0 it goes to the same side whatever flip and whatever side the component came from. Made at
+  0.1 mm with flip and then set to 0, it goes back to that side, after a forced rebuild and a save and reopening too, and so
+  does an angle mate (its axis too, with no other mate on the component). Between two vertices or two edges the direction is
+  kept only until a forced rebuild or a reopening; then SOLIDWORKS takes one of its own (S324).
 - **Mates that conflict after a part edit** (VERIFIED 2026-12-22, 2023 SP3). Two coincident mates on faces of a part whose
   thickness was changed in its own document read `GetErrorCode2` 0 until the assembly solves; the next `AddMate5` plus
   `EditRebuild3` puts both at 51, one as a warning. A mate on another component can then come back over-defined,

@@ -56,7 +56,7 @@ public sealed class AssemblyTools(SwSession session)
         [Description("symmetric: the symmetry plane, e.g. {name:'right'}.")] EntityRef? plane = null,
         [Description("closest | aligned | anti_aligned (normals/axes same or opposite).")] string alignment = "closest",
         [Description("Unset: keeps the side it is on (distance/angle); else as given (gear/rack: reverse).")] bool? flip = null,
-        [Description("distance: the gap in mm (> 0).")] double? distanceMm = null,
+        [Description("distance: the gap in mm (0 too).")] double? distanceMm = null,
         [Description("angle: degrees (0-180).")] double? angleDeg = null,
         [Description("distance: limit minimum in mm (with maxMm).")] double? minMm = null,
         [Description("distance: limit maximum in mm.")] double? maxMm = null,
