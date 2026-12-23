@@ -16,7 +16,7 @@ public sealed class InspectTools(SwSession session)
     [Description("Summary of the target document: type, units, configurations, material, bodies (id, volume), total volume, area, mass, " +
                  "center of mass, bounding box (mm), feature count and open sketch.")]
     public async Task<string> ModelInfo(
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.ModelInfoAsync(doc, cancellationToken));
 
@@ -28,7 +28,7 @@ public sealed class InspectTools(SwSession session)
         [Description("Also list system folders (Annotations, Lights, …).")] bool includeSystem = false,
         [Description("Maximum rows (1-500).")] int limit = 100,
         [Description("Rows to skip (paging).")] int offset = 0,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.FeatureListAsync(doc, includeSystem, limit, offset, cancellationToken));
 
@@ -38,10 +38,10 @@ public sealed class InspectTools(SwSession session)
                  "(planar) or axis and radius (cylinder/cone), and the feature that made it. Filter examples: {surface:'plane', normal:'+y'} " +
                  "(top faces), {surface:'cylinder', radiusMm:3}, {feature:'Cut-Extrude1'}, {extreme:'+y'}.")]
     public async Task<string> FaceList(
-        [Description("Filter: surface, normal, parallelTo, radiusMm, near+withinMm, extreme, feature, body, component.")] EntityFilter? where = null,
+        [Description("Filter: surface, normal (planar faces), parallelTo (an axis; planes have none), radiusMm, near+withinMm, extreme, feature, body, component. Large assembly without component: can take minutes.")] EntityFilter? where = null,
         [Description("Maximum faces (1-1000).")] int limit = 50,
         [Description("Faces to skip (paging).")] int offset = 0,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.FaceListAsync(doc, where, limit, offset, cancellationToken));
 
@@ -51,11 +51,11 @@ public sealed class InspectTools(SwSession session)
                  "radius/center/axis for circles. Filter examples: {curve:'line', parallelTo:'y'} (vertical edges), {ofFace:{id:'F2'}, loop:'outer'}, " +
                  "{curve:'circle', radiusMm:5}, {feature:'Boss-Extrude1'}.")]
     public async Task<string> EdgeList(
-        [Description("Filter: curve, parallelTo, radiusMm, lengthMm, ofFace (+loop), near+withinMm, extreme, feature, body, component.")] EntityFilter? where = null,
+        [Description("Filter: curve, parallelTo, radiusMm, lengthMm, ofFace (+loop), near+withinMm, extreme, feature, body, component. Large assembly without component: can take minutes.")] EntityFilter? where = null,
         [Description("Maximum edges (1-1000).")] int limit = 50,
         [Description("Edges to skip (paging).")] int offset = 0,
         [Description("Also report the ids of the two faces each edge joins.")] bool withFaces = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.EdgeListAsync(doc, where, limit, offset, withFaces, cancellationToken));
 
@@ -63,10 +63,10 @@ public sealed class InspectTools(SwSession session)
     [McpMeta("anthropic/maxResultSizeChars", 200000)]
     [Description("Vertices matching a filter (near, extreme, ofFace, body, component), each with an id and point (mm).")]
     public async Task<string> VertexList(
-        [Description("Filter: near+withinMm, extreme, ofFace, body, component.")] EntityFilter? where = null,
+        [Description("Filter: near+withinMm, extreme, ofFace, body, component. Large assembly without component: can take minutes.")] EntityFilter? where = null,
         [Description("Maximum vertices (1-1000).")] int limit = 50,
         [Description("Vertices to skip (paging).")] int offset = 0,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.VertexListAsync(doc, where, limit, offset, cancellationToken));
 }

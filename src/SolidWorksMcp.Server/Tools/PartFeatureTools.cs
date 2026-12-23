@@ -14,7 +14,7 @@ public sealed class PartFeatureTools(SwSession session)
 {
     private const string NameDesc = "Rename the new feature.";
     private const string KeepDesc = "Keep the feature even if verification fails (for diagnosis).";
-    private const string DocDesc = "Document (handle, title or path); default: the target document.";
+    private const string DocDesc = "Document (handle, title or path); default: the target.";
     private const string FeaturesDesc = "Features to copy, by name (feature_list), e.g. [\"Cut-Extrude1\"].";
 
     private readonly PartFeatureService _svc = new(session);

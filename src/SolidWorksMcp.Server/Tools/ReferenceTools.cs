@@ -14,7 +14,7 @@ public sealed class ReferenceTools(SwSession session)
 {
     private readonly ReferenceService _svc = new(session);
 
-    private const string DocDescription = "Document (handle, title or path); default: the target document.";
+    private const string DocDescription = "Document (handle, title or path); default: the target.";
 
     [McpServerTool(Name = "ref_plane", Title = "Reference plane", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Reference plane. kind: offset {base, offsetMm}, angle {base, axis, angleDeg}, three_points {points}, " +
@@ -25,7 +25,7 @@ public sealed class ReferenceTools(SwSession session)
         IProgress<ProgressNotificationValue> progress,
         [Description("offset | angle | three_points | parallel_point | mid_plane | normal_to_curve")] string? kind = null,
         [Description("Plane or planar face, e.g. {name:'top'}, {id:'F3'}; normal_to_curve: the edge.")] EntityRef? @base = null,
-        [Description("offset: along the base normal (faces: outward); negative = other side, 0 = on it.")] double? offsetMm = null,
+        [Description("offset: along the base normal (faces: outward); negative = other side, stored as a flip with a positive value; 0 = on it.")] double? offsetMm = null,
         [Description("angle: to the base, 0-180.")] double? angleDeg = null,
         [Description("angle: edge, axis or sketch line in the base to turn about.")] EntityRef? axis = null,
         [Description("three_points: [[x,y,z]×3] mm.")] double[][]? points = null,

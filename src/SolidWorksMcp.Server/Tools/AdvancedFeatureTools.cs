@@ -14,7 +14,7 @@ public sealed class AdvancedFeatureTools(SwSession session)
 {
     private const string NameDesc = "Rename the new feature.";
     private const string KeepDesc = "Keep the feature even if verification fails (for diagnosis).";
-    private const string DocDesc = "Document (handle, title or path); default: the target document.";
+    private const string DocDesc = "Document (handle, title or path); default: the target.";
     private const string GuidesDesc = "Guide curves that shape the section (sketches, edges, curves).";
     private const string CutDesc = "Cut material instead of adding it.";
     private const string MergeDesc = "Merge the result with existing bodies (boss).";

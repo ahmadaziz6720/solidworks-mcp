@@ -30,7 +30,7 @@ public sealed class FeatureTools(SwSession session)
         [Description("Rename the new feature.")] string? name = null,
         [Description("Keep the feature even if verification fails (for diagnosis).")] bool keepOnFailure = false,
         [Description("true: newFaces in full.")] bool faceDetail = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.ExtrudeAsync(new ExtrudeRequest
         {
@@ -57,7 +57,7 @@ public sealed class FeatureTools(SwSession session)
         [Description("Rename the new feature.")] string? name = null,
         [Description("Keep the feature even if verification fails (for diagnosis).")] bool keepOnFailure = false,
         [Description("true: newFaces in full.")] bool faceDetail = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.FilletAsync(new FilletRequest
         {
@@ -79,7 +79,7 @@ public sealed class FeatureTools(SwSession session)
         [Description("Rename the new feature.")] string? name = null,
         [Description("Keep the feature even if verification fails (for diagnosis).")] bool keepOnFailure = false,
         [Description("true: newFaces in full.")] bool faceDetail = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.ThreadAsync(new ThreadRequest
         {
@@ -97,7 +97,7 @@ public sealed class FeatureTools(SwSession session)
         [Description("Rename the new feature.")] string? name = null,
         [Description("Keep the feature even if verification fails (for diagnosis).")] bool keepOnFailure = false,
         [Description("true: newFaces in full.")] bool faceDetail = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.SplitLineAsync(new SplitLineRequest { Doc = doc, Faces = faces, Sketch = sketch, Direction = direction, Name = name, KeepOnFailure = keepOnFailure },
             cancellationToken), progress, "feature_split_line", faceDetail);

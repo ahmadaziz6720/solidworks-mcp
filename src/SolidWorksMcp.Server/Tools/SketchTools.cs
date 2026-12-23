@@ -20,7 +20,7 @@ public sealed class SketchTools(SwSession session)
     public async Task<string> SketchStart(
         [Description("Plane or planar face to sketch on.")] EntityRef? on = null,
         [Description("Open a 3D sketch instead (points are then model [x,y,z]).")] bool threeD = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.StartAsync(doc, on, threeD, cancellationToken));
 
@@ -33,7 +33,7 @@ public sealed class SketchTools(SwSession session)
                  "rectangle's diagonals), relations SOLIDWORKS made, ends merged where they meet, and the contour status (extrudes need closed loops).")]
     public async Task<string> SketchAdd(
         [Description("Entities to draw, e.g. [{kind:'rectangle',center:[0,0],widthMm:100,heightMm:60}].")] SketchEntity[] entities,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.AddAsync(doc, entities, cancellationToken));
 
@@ -46,7 +46,7 @@ public sealed class SketchTools(SwSession session)
         [Description("The .dxf or .dwg file.")] string path,
         [Description("Plane or flat face (default: the Front plane).")] EntityRef? on = null,
         [Description("The drawing's unit: mm | cm | m | in | ft.")] string units = "mm",
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(new SketchImportService(session).ImportAsync(new SketchImportRequest { Doc = doc, Path = path, On = on, Units = units }, cancellationToken),
             progress, "sketch_import");
@@ -56,7 +56,7 @@ public sealed class SketchTools(SwSession session)
                  "loops, regions). Feature tools use it by default.")]
     public async Task<string> SketchFinish(
         [Description("Drop the changes since sketch_start/sketch_edit; a new sketch is removed.")] bool discard = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.FinishAsync(doc, discard, cancellationToken));
 }

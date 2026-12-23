@@ -12,7 +12,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("bodies")]
 public sealed class BodyTools(SwSession session)
 {
-    private const string DocDesc = "Document (handle, title or path); default: the target document.";
+    private const string DocDesc = "Document (handle, title or path); default: the target.";
     private const string KeepDesc = "Keep a failed result (for diagnosis).";
     private const string SketchDesc = "Sketch name (default: the open sketch, else the last finished one).";
 

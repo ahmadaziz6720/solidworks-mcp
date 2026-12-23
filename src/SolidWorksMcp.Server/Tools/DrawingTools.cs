@@ -16,7 +16,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("drawing")]
 public sealed class DrawingTools(SwSession session)
 {
-    private const string DocDesc = "Drawing (handle, title or path); default: the target document.";
+    private const string DocDesc = "Drawing (handle, title or path); default: the target.";
     private const string ParentDesc = "Parent view name, e.g. \"Drawing View1\" (drw_info lists views).";
     private const string LabelDesc = "View label letter; default: the next free one.";
     private const string AtDesc = "Center of the new view [x,y] sheet mm; default: free space beside the parent.";

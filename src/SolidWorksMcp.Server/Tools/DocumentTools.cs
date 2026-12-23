@@ -53,7 +53,7 @@ public sealed class DocumentTools(SwSession session)
         [Description("inPlace | as | copy")] string mode = "inPlace",
         [Description("Target file for as/copy (a part also .sldlfp; extension added if missing).")] string? path = null,
         [Description("Replace an existing file.")] bool overwrite = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         [Description("Save every open document.")] bool all = false,
         [Description("Save doc and what it references.")] bool references = false,
         CancellationToken cancellationToken = default) =>
@@ -74,7 +74,7 @@ public sealed class DocumentTools(SwSession session)
         [Description("Also copy the drawings of the models.")] bool includeDrawings = true,
         [Description("All copies in one folder (else the original folder structure).")] bool flatten = true,
         [Description("Replace existing files (backed up unless this server's, unchanged).")] bool overwrite = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(new PackService(session).PackAsync(new DocPackRequest
         {
@@ -88,7 +88,7 @@ public sealed class DocumentTools(SwSession session)
     public async Task<string> DocClose(
         [Description("Save before closing (it must have a file).")] bool save = false,
         [Description("Throw away unsaved changes (adopted or loaded: only this server's, a copy is kept).")] bool discard = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         ResultJson.Serialize(await _svc.CloseAsync(doc, save, discard, cancellationToken));
 }

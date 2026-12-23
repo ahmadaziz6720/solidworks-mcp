@@ -12,7 +12,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("sheetmetal")]
 public sealed class SheetMetalTools(SwSession session)
 {
-    private const string DocDesc = "Document (handle, title or path); default: the target document.";
+    private const string DocDesc = "Document (handle, title or path); default: the target.";
     private const string KeepDesc = "Keep a failed result (for diagnosis).";
 
     private readonly SheetMetalService _svc = new(session);
@@ -45,7 +45,7 @@ public sealed class SheetMetalTools(SwSession session)
     public Task<string> SheetMetalEdgeFlange(
         IProgress<ProgressNotificationValue> progress,
         [Description("Straight edges of the sheet's top/bottom face, e.g. [{type:'edge',at:[25,0,0]}].")] EntityRef[] edges,
-        [Description("Flange length in mm.")] double lengthMm,
+        [Description("Flange length in mm, from the base's inner face.")] double lengthMm,
         [Description("Bend angle in degrees (0 to 180).")] double angleDeg = 90,
         [Description("material_inside | material_outside | bend_outside")] string position = "material_inside",
         [Description("Bend radius in mm (default: the sheet's).")] double? bendRadiusMm = null,

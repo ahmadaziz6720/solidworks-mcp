@@ -12,7 +12,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("features")]
 public sealed class FeatureManagementTools(SwSession session)
 {
-    internal const string DocArg = "Document (handle, title or path); default: the target document.";
+    internal const string DocArg = "Document (handle, title or path); default: the target.";
     private readonly FeatureManagementService _svc = new(session);
 
     [McpServerTool(Name = "feature_info", Title = "Feature details", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
@@ -26,7 +26,7 @@ public sealed class FeatureManagementTools(SwSession session)
         ResultJson.Serialize(await _svc.InfoAsync(doc, feature, cancellationToken));
 
     [McpServerTool(Name = "feature_delete", Title = "Delete features", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("Deletes features by name. By default absorbed sketches stay, and the call refuses " +
+    [Description("Deletes features by name (in an assembly also components, their mates being dependents). By default absorbed sketches stay, and the call refuses " +
                  "(listing them) when other features depend on them. dryRun lists what would go, and other parts' references into it. Verified: they are gone; " +
                  "returns everything removed, the equations on their dimensions and the volume change.")]
     public Task<string> FeatureDelete(

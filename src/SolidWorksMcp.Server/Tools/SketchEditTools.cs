@@ -12,7 +12,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("sketch")]
 public sealed class SketchEditTools(SwSession session)
 {
-    private const string DocDescription = "Document (handle, title or path); default: the target document.";
+    private const string DocDescription = "Document (handle, title or path); default: the target.";
     private const string CornerAt = "Or the corner point [x,y] sketch mm.";
 
     private readonly SketchEditService _svc = new(session);
@@ -172,8 +172,8 @@ public sealed class SketchEditTools(SwSession session)
         ResultJson.Serialize(await _svc.MirrorAsync(doc, entities, about, cancellationToken));
 
     [McpServerTool(Name = "sketch_convert", Title = "Convert entities", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Convert Entities: projects model edges (or all edges of a face) into the open sketch as segments linked to the model. " +
-                 "Verified: new segments, with their total length compared to the edges'.")]
+    [Description("Convert Entities: projects model edges (or a face's outline) into the open sketch as segments linked to the model; " +
+                 "to dimension from them only, make them construction (sketch_construction_set). Verified: new segments, their total length against the edges'.")]
     public async Task<string> SketchConvert(
         [Description("Model edges or faces, e.g. [{type:'edge',at:[x,y,z]}] or [{id:'E3'}]; a bare {at:[x,y,z]} is an edge.")] EntityRef[] entities,
         [Description(DocDescription)] string? doc = null,

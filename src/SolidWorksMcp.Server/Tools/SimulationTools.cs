@@ -13,7 +13,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("simulation")]
 public sealed class SimulationTools(SwSession session)
 {
-    private const string DocArg = "Document (handle, title or path); default: the target document.";
+    private const string DocArg = "Document (handle, title or path); default: the target.";
     private readonly SimulationService _svc = new(session);
 
     [McpServerTool(Name = "sim_static", Title = "Static stress analysis (FEA)", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]

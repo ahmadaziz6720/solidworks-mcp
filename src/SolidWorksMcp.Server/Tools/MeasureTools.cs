@@ -14,7 +14,7 @@ public sealed class MeasureTools(SwSession session)
     private readonly MeasureService _svc = new(session);
     private readonly MoldingService _mold = new(session);
 
-    private const string DocDescription = "Document (handle, title or path); default: the target document.";
+    private const string DocDescription = "Document (handle, title or path); default: the target.";
 
     [McpServerTool(Name = "body_list", Title = "List bodies", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Bodies of the part: id (B…, usable as {id}), name, solid or surface, volume, area, bounding box (mm), face and edge " +

@@ -12,7 +12,7 @@ namespace SolidWorksMcp.Server.Tools;
 [McpServerToolType, Toolset("properties")]
 public sealed class PropertiesTools(SwSession session)
 {
-    private const string DocArg = "Document (handle, title or path); default: the target document.";
+    private const string DocArg = "Document (handle, title or path); default: the target.";
     private readonly PropertiesService _svc = new(session);
 
     // ------------------------------------------------------------------ materials

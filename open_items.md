@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S151, S158, S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1664,10 +1664,10 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S65 (m): committed with S316 in one commit (S320: the refusal of a view on another sheet names drw_sheet_setup {sheet}, checked live to make it current; the only such hint; no tool description changed; Sonnet, one subagent for the two, 114k tokens, 4 min, 19 calls; d0fe6b9)
 - [x] S316: committed with S65 (m) (the refusal of a flat-pattern view of a part that is not open says so and names doc_open; nothing is opened by the tool)
 - [x] S129: probed (SOLIDWORKS puts the arrow on the line through the parent view's centre, square to the edge, whatever the pick or the view's place, and no call moves it; so built: the result gives its place and its distance from the edge, and the overlap checks and free spots count view arrows, so one on another view is warned of; no tool description changed; default model, 221k tokens, 15.5 min, 44 calls; af1e16e)
-- [x] S149 (a): committed (S321: feature_rename takes renames, a list of {name, to}, at most 100, checked whole before the first change, all or none, names may swap through temporary ones; a row per rename in the result; paid for by trimming seven other descriptions, only feature_rollback's 'with every feature's rolled-back state' dropped; gap: the put-back when SOLIDWORKS refuses a name has no live test; docs/tools.md updated; Sonnet, 132k tokens, 7 min, 23 calls)
-- [ ] S151, S151 (d) and (e), S65 (v), S177 (c): committed
+- [x] S149 (a): committed (S321: feature_rename takes renames, a list of {name, to}, at most 100, checked whole before the first change, all or none, names may swap through temporary ones; a row per rename in the result; paid for by trimming seven other descriptions, only feature_rollback's 'with every feature's rolled-back state' dropped; gap: the put-back when SOLIDWORKS refuses a name has no live test; docs/tools.md updated; Sonnet, 132k tokens, 7 min, 23 calls; 577ec8c)
+- [x] S151, S151 (d) and (e), S65 (v), S177 (c): committed (S65 (v) as S323, S177 whole; a clause each on sketch_convert, part_derive, ref_plane, feature_delete, face_list, weldment_member, sheetmetal_edge_flange, and the cost of face_list, edge_list and vertex_list without a component on a large assembly; paid for by 'default: the target.' on 34 doc texts; catalog 247.0 KB; left: the reference face in the flange's result; docs/tools.md updated; Sonnet, one subagent with S65 (r), 181k tokens, 5.5 min, 36 calls)
 - [ ] S65 (o): probed
-- [ ] S65 (r): committed
+- [x] S65 (r): committed with S151 (S322: part_derive's description gives the route in place: insert, feature_mirror {bodies}, body_delete)
 - [ ] Group 10: full live tests and release (build: ; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean, kept from group 9's release)
 - [ ] Group 10: scenario test (session id: ), its entry committed and sorted
 - [ ] S182: probed
@@ -2652,14 +2652,7 @@ replaced when the variable changes. Proposed by the session: a distance of 0 all
 schema's hint says to use coincident. Local, small. Not decided.
 (p) done in the run of 2026-11-27, group 4, split out as S200 (Waiting).
 (q) done in the run of 2026-11-27, group 4, split out as S201 (Waiting).
-(r) Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
-right one", point 1), the same build: `part_derive {kind:"mirror"}` writes a new file only.
-A part whose file an assembly already holds (its fixed base) had to keep its name and path,
-so the mirror was made in place in 3 calls: `part_derive {kind:"insert"}` of the other part,
-`feature_mirror {bodies}` about the Front plane, `body_delete` of the inserted body; each
-held (volumes, reflected vertices). What the route's results lack is S157. Proposed by the
-session: `part_derive mirror` with `into: <the target document>` doing those three, or a
-line in its description that the in-place route exists. Local. Not decided.
+(r) done in the run of 2026-11-27, group 10, split out as S322 (Waiting).
 (s) Sorted out of the entry of 2026-11-26 ("two printed parts from a written plan", point
 1), the same build: `config_table` takes a dimension, `$STATE`, `$PRP`, `$MATERIAL` and
 `$CONFIGURATION` columns, but no global variable (SOLIDWORKS' `$VALUE@<name>@equations`). A
@@ -2682,14 +2675,7 @@ part's only; `vba_run` `IBody2.SetMaterialPropertyName2(cfg, "SOLIDWORKS Materia
 doesn't support this property or method" on a body from `GetBodies2` and from a face's
 `GetBody` alike. Left to the owner by hand. Proposed by the session: `material_set {body}`
 (id or name), read back per body, the cut list's MATERIAL with it. Local. Not decided.
-(v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
-segment", point 2), the same build: no tool edits an existing structural member's segments
-(`weldment_member` only creates). A member whose path line had been deleted (warning 51)
-took a line added to the same path sketch into its empty slot at the next rebuild, warning
-gone; reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked, while
-`.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438. Proposed: a member edit
-(segments added or removed), or a line in `weldment_member`'s description that a lost segment
-is refilled by a new line in its sketch. Local. Not decided.
+(v) done in the run of 2026-11-27, group 10, split out as S323 (Waiting).
 Decided 2026-12-05 by the owner: (t) taken into the run of 2026-11-27, group 4, a probe of a discard, then `sketch_finish {discard}`; (u) group 8, a probe, then `material_set {body}`; (v) a line in `weldment_member`'s description, on S151's step in group 6, no member edit (`## Run 2026-11-27`). (i)'s start offset of 0, met again 2026-12-03, not in it.
 Met again 2026-12-08 and 12-11 (findings 2026-12-08, "an assembly copied to a new folder with
 every part it uses", point 1: (h), the references of 24 copied files repointed by `vba_run`
@@ -3443,43 +3429,6 @@ Open for (a), in group 10.
 (a) done 2026-12-24 in the run of 2026-11-27, group 10, split out as S321 (Waiting):
 `feature_rename` takes `renames`, all or none. The item stays Open for (c)'s other proposals above.
 
-### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - OPEN 2026-11-27
-
-Sorted out of two entries of 2026-11-25 on build `20261124-174916`; none a fault, each a line
-a session needed. (a) "a new part from a face sketch", point 3: `sketch_convert` of a whole
-angled face, to dimension from its edges, makes the converted lines real geometry, so the
-sketch had 3 closed contours and a cut would have removed the face's outline; one more call,
-`sketch_construction_set`, made it 2. (b) "two plain plates with a hole cut each", point 2:
-`part_derive {kind:"mirror"}` makes a part of one `Mirror part` feature that stays linked to
-the source file (a change of the source reaches it); its checks name volume and box only.
-(c) The same entry, point 3: `ref_plane {kind:"offset", base: front, offsetMm: -92}` reports
-its dimension as `D1@<plane>: 92` with the plane at Z -92, the sign in the flip, so a later
-`dimension_set` of 92 reads as the same plane.
-
-Proposed: a clause each in the descriptions of `sketch_convert` (convert a face's edges as
-construction to dimension from them), `part_derive` (mirror: linked to the source) and
-`ref_plane` (a negative offset is stored as a flip with a positive value), or usage lines.
-Usage. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 6: a clause each in the three descriptions, paid for by trimming (`## Run 2026-11-27`).
-(d) Sorted out of the entries of 2026-12-03 ("an assembly edited: components deleted",
-point 4; "a subassembly inserted into a large assembly", point 2), on build `20261130-090728`: no
-description says that `feature_delete` deletes an assembly component (its dry run lists the
-component's mates as dependents, `deleteChildren` removes them; it worked), and `face_list`
-`where.parallelTo` on planar faces returned nothing where `surface:"plane"` alone found both
-faces with normal ±z: `normal` is the filter for a planar face. Proposed: a clause each in
-the two descriptions, paid for by trimming. Usage. Not decided.
-Decided 2026-12-05 by the owner: (d) taken into the run of 2026-11-27, group 6, on S151's own step: a clause in `feature_delete`'s and in `face_list`'s descriptions (`## Run 2026-11-27`).
-
-(e) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 9; "a read-only check
-of a large assembly", point 17; "a second read-only check", point 10), build `20261214-135811`:
-`sheetmetal_edge_flange`'s length runs from the base's inner face (20 gives 21.2 on 1.2 sheet,
-23.8 gives 25), which its result does not say; a square-ended flange on a sloped edge dips t x
-sin(slope) under the base's lower edge. Proposed: a clause in its description, and the reference
-face in its result. Usage. Not decided.
-Met again 2026-12-19 ((d); findings 2026-12-19, "an unattended run of four days", point 24),
-builds up to `20261218-122110`: `face_list` with `parallelTo` beside `normal` gave 0 where
-`normal` alone gave 14 or 33, no warning.
-
 ### S158 - A live test's preference check finds Double2 (STL deviation) changed by a test that sets no preference - OPEN 2026-11-27
 
 Filed 2026-11-27 at the closing of the run of 2026-11-21, from its "Left for the end of the
@@ -3599,68 +3548,6 @@ Decided 2026-11-30 by the run, not the owner: left out of the run, by the run's 
 point needing the owner (a choice, a new option, a large change), a new Open item, not in this
 run", because it is a larger change (a check across every equation-driven dimension): for the
 next plan.
-
-### S177 - Calls sent while another runs are dropped `BUSY` after 20 s, read-only ones too - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 2),
-2026-12-02 ("a vendor STEP assembly imported, one part cut", point 5), 2026-12-03 ("a
-multibody part's broken feature", point 4; "a sloped printed cover part", point 1; "a printed
-sloped cover edited", point 3; "an edit to a part in an open assembly", point 1; "a STEP
-export of one part", point 2; "two mirrored printed brackets", points 3 and 5), on builds
-`20261127-085502` and `20261130-090728`. A call sent beside another, or queued by the client while one runs, waits
-20 s and is refused "BUSY: '<tool>' could not start within 20 s because '<tool>' (running for N
-s) is still in progress ... The request was dropped and will not run." Met with read-only
-calls (six or seven `sketch_info` in one turn, three `face_list`, `body_list` beside
-`equation_list`) and behind slow ones: `asm_mate_list` on 16 components 21 s,
-`asm_component_list` on 83 components past 20 s, two `feature_fillet` of about 25 s each, and
-`edge_list {where:{ofFace}}` on a component of a 47-component assembly, `TIMEOUT` at 50 s and
-done at 108 s (`model_measure` gave the face's area and perimeter in 4 s). The server says so
-plainly and nothing is left half done; each costs a retry, and sessions now send one call at a
-time. Once the message's two times disagreed: "running for 3 s" against the 20 s waited.
-
-Proposed by the sessions: a read-only call waits for the one running instead of being
-dropped, or reads wait longer; the message reads the blocker's time right; the cost of
-`asm_mate_list` and of `edge_list` on a component of a large assembly said in their
-descriptions. Local. Not decided.
-Decided 2026-12-05 by the owner: (a) and (b) taken into the run of 2026-11-27, group 6: a `ReadOnly` tool's call waits up to 120 s for its turn, a write 20 s, the BUSY message reading the blocker's time right; (c) the two costs in the descriptions, on S151's step (`## Run 2026-11-27`).
-Met again 2026-12-08 to 12-12, in fourteen entries (findings 2026-12-08, "an assembly copied to
-a new folder", point 2; "a hung macro engine", point 3; "two subassemblies of a top assembly
-swapped", point 4; "a printed stand redesigned", point 1; "a vendor part replaced a
-placeholder", point 1; 2026-12-09, "four subassemblies placed", point 3; 2026-12-10, "a
-subassembly raised", point 3; 2026-12-11, "an edge break on a printed part", point 1; "a
-subassembly inserted into a large assembly", point 2; "two parts inserted and mated", point 2;
-"two placeholder parts", point 2; "a printed bracket revised", point 2; 2026-12-12, "two cuts
-added", points 1 and 4; "two new printed parts", points 2 and 4), build `20261130-090728`: (a)
-a read sent beside another call dropped `BUSY` after 20 s, once a restart-state `equation_list`
-not retried; with about 100 documents loaded every call takes 15 to 30 s, so any pair costs a
-retry. (c) The costly calls: `asm_mate_list` on 56 mates past its 50 s limit (completed at
-55-57 s, its result lost; a `vba_run` walk took seconds); `face_list` without a component on an
-assembly of ~106 components, 165.7 s; `face_list` with a wide `near` on an 18-body weldment
-part, over 2 minutes; `face_list` with a broad filter on a 440-face imported body, 30.5 s;
-`vertex_list` in an assembly of ~20 components, 30 to 60 s. Proposed by the sessions, beside
-(c): `vertex_list` takes a `component` filter; the descriptions say that a broad filter on a
-large body or assembly walks every face.
-Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", points 5 and 10), build
-`20261217-164952`, which has S238's fix: (a) eight calls in one message, a read dropped `BUSY`
-behind an `asm_interference` of 11 s; (c) `face_list` with no component on an assembly of 380
-components `TIMEOUT` twice, done at 99 and 102 s; `asm_mate_list` (1.4 s) and `face_list` with
-`near` (5.1 s) are no longer costly there.
-Met again 2026-12-12 to 12-16, in eleven entries (findings 2026-12-12, "a large assembly read
-for clearances", point 3; "a configuration of a profile part", point 4; "a printed part of 12
-features", point 5; 2026-12-13, "(3)", point 3; "(4)", point 1; "(5)", point 3; 2026-12-15, "a
-welded tube frame", point 2; 2026-12-16, "a sheet-metal console", point 21; "a read-only check
-of a finished drum", point 3; "fixes to sheet-metal parts", point 5; "a second read-only check",
-point 2), builds `20261130-090728` and `20261214-135811`, before S238's fix: (a) reads sent
-together dropped `BUSY`, four of five once. (c) `vertex_list {where:{ofFace}}` on 144 components
-never finished, one core busy past 600 s, the process killed; `edge_list {where:{ofFace}}` on
-one component's face past 87 s.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 22), builds
-up to `20261218-122110`: calls sent beside a slow one dropped `BUSY`, about 30 in all; several
-quick `asm_component_set` calls in one message ran in order, none dropped.
-(a) and (b) done 2026-12-20 in the run of 2026-11-27, group 6, split out as S278 (Waiting): a
-`ReadOnly` tool's call waits up to 120 s for its turn, a write 20 s, `sw_status` 20 s; the `BUSY`
-message names the calls that were ahead of it when the one running started after it was queued.
-The item stays Open for (c), the costs in the descriptions, on S151's step.
 
 ### S179 - Rebuild faults told late or vaguely: error 51, a lost reference by its name, for sketch fillets that no longer fit - OPEN 2026-12-05
 
@@ -5846,4 +5733,185 @@ Decided 2026-12-24 by the run, not the owner: names may swap or pass along a cha
 through temporary names, because the list is all or none and the end state is what is checked.
 Decided 2026-12-24 by the run, not the owner: a list's result carries each row's dimensions as a
 single rename's does, because the new D1@Name is what the next call takes.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of two entries of 2026-11-25 on build `20261124-174916`; none a fault, each a line
+a session needed. (a) "a new part from a face sketch", point 3: `sketch_convert` of a whole
+angled face, to dimension from its edges, makes the converted lines real geometry, so the
+sketch had 3 closed contours and a cut would have removed the face's outline; one more call,
+`sketch_construction_set`, made it 2. (b) "two plain plates with a hole cut each", point 2:
+`part_derive {kind:"mirror"}` makes a part of one `Mirror part` feature that stays linked to
+the source file (a change of the source reaches it); its checks name volume and box only.
+(c) The same entry, point 3: `ref_plane {kind:"offset", base: front, offsetMm: -92}` reports
+its dimension as `D1@<plane>: 92` with the plane at Z -92, the sign in the flip, so a later
+`dimension_set` of 92 reads as the same plane.
+
+Proposed: a clause each in the descriptions of `sketch_convert` (convert a face's edges as
+construction to dimension from them), `part_derive` (mirror: linked to the source) and
+`ref_plane` (a negative offset is stored as a flip with a positive value), or usage lines.
+Usage. Not decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 6: a clause each in the three descriptions, paid for by trimming (`## Run 2026-11-27`).
+(d) Sorted out of the entries of 2026-12-03 ("an assembly edited: components deleted",
+point 4; "a subassembly inserted into a large assembly", point 2), on build `20261130-090728`: no
+description says that `feature_delete` deletes an assembly component (its dry run lists the
+component's mates as dependents, `deleteChildren` removes them; it worked), and `face_list`
+`where.parallelTo` on planar faces returned nothing where `surface:"plane"` alone found both
+faces with normal ±z: `normal` is the filter for a planar face. Proposed: a clause each in
+the two descriptions, paid for by trimming. Usage. Not decided.
+Decided 2026-12-05 by the owner: (d) taken into the run of 2026-11-27, group 6, on S151's own step: a clause in `feature_delete`'s and in `face_list`'s descriptions (`## Run 2026-11-27`).
+
+(e) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 9; "a read-only check
+of a large assembly", point 17; "a second read-only check", point 10), build `20261214-135811`:
+`sheetmetal_edge_flange`'s length runs from the base's inner face (20 gives 21.2 on 1.2 sheet,
+23.8 gives 25), which its result does not say; a square-ended flange on a sloped edge dips t x
+sin(slope) under the base's lower edge. Proposed: a clause in its description, and the reference
+face in its result. Usage. Not decided.
+Met again 2026-12-19 ((d); findings 2026-12-19, "an unattended run of four days", point 24),
+builds up to `20261218-122110`: `face_list` with `parallelTo` beside `normal` gave 0 where
+`normal` alone gave 14 or 33, no warning.
+
+Done 2026-12-24 in the run of 2026-11-27, group 10, (a) to (e).
+Cause: the descriptions did not say it. Each was read against the code first: `sketch_convert` has no
+construction option; `ref_plane` sends a negative offset as the flip bit with the distance positive;
+`part_derive mirror` calls `MirrorPart2` with `breakLink` false by default; `TopoQuery` drops every
+face with no axis under `parallelTo`, with no warning.
+Fix, texts only: `sketch_convert` says to make the converted edges construction
+(`sketch_construction_set`) to dimension from them only; `part_derive` says both kinds follow the
+source unless `breakLink`; `ref_plane` `offsetMm` says a negative one is stored as a flip with a
+positive value; `feature_delete` says it deletes assembly components, their mates their dependents
+(`dryRun` and `deleteChildren` as already described); `face_list` `where` names `normal` for planar
+faces and `parallelTo` for an axis, which planes have none; `sheetmetal_edge_flange` `lengthMm` is
+from the base's inner face. `sketch_convert` also said "all edges of a face": a selected face gives
+its outline only (`docs/solidworks-api-notes.md`, *Convert entities* and *In-context parts*), so it
+reads "a face's outline".
+Not done: the reference face in the flange's result and the dip of a square-ended flange on a sloped
+edge ((e)), neither in the run's decision.
+Paid for by trimming: the shared `doc` text "default: the target document." reads "default: the
+target.", as the assembly tools' already did (34 strings in 20 files; "target document" stays in
+the server's instructions, rule 5); `part_derive`'s "(linked unless breakLink)" is in "Both follow
+the source unless breakLink"; `sketch_convert`'s "new segments, with their total length compared to
+the edges'" reads "new segments, their total length against the edges'".
+Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
+`docs/tools.md` regenerated. No live test: text only.
+Made stricter: none.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S177 - Calls sent while another runs are dropped `BUSY` after 20 s, read-only ones too - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 2),
+2026-12-02 ("a vendor STEP assembly imported, one part cut", point 5), 2026-12-03 ("a
+multibody part's broken feature", point 4; "a sloped printed cover part", point 1; "a printed
+sloped cover edited", point 3; "an edit to a part in an open assembly", point 1; "a STEP
+export of one part", point 2; "two mirrored printed brackets", points 3 and 5), on builds
+`20261127-085502` and `20261130-090728`. A call sent beside another, or queued by the client while one runs, waits
+20 s and is refused "BUSY: '<tool>' could not start within 20 s because '<tool>' (running for N
+s) is still in progress ... The request was dropped and will not run." Met with read-only
+calls (six or seven `sketch_info` in one turn, three `face_list`, `body_list` beside
+`equation_list`) and behind slow ones: `asm_mate_list` on 16 components 21 s,
+`asm_component_list` on 83 components past 20 s, two `feature_fillet` of about 25 s each, and
+`edge_list {where:{ofFace}}` on a component of a 47-component assembly, `TIMEOUT` at 50 s and
+done at 108 s (`model_measure` gave the face's area and perimeter in 4 s). The server says so
+plainly and nothing is left half done; each costs a retry, and sessions now send one call at a
+time. Once the message's two times disagreed: "running for 3 s" against the 20 s waited.
+
+Proposed by the sessions: a read-only call waits for the one running instead of being
+dropped, or reads wait longer; the message reads the blocker's time right; the cost of
+`asm_mate_list` and of `edge_list` on a component of a large assembly said in their
+descriptions. Local. Not decided.
+Decided 2026-12-05 by the owner: (a) and (b) taken into the run of 2026-11-27, group 6: a `ReadOnly` tool's call waits up to 120 s for its turn, a write 20 s, the BUSY message reading the blocker's time right; (c) the two costs in the descriptions, on S151's step (`## Run 2026-11-27`).
+Met again 2026-12-08 to 12-12, in fourteen entries (findings 2026-12-08, "an assembly copied to
+a new folder", point 2; "a hung macro engine", point 3; "two subassemblies of a top assembly
+swapped", point 4; "a printed stand redesigned", point 1; "a vendor part replaced a
+placeholder", point 1; 2026-12-09, "four subassemblies placed", point 3; 2026-12-10, "a
+subassembly raised", point 3; 2026-12-11, "an edge break on a printed part", point 1; "a
+subassembly inserted into a large assembly", point 2; "two parts inserted and mated", point 2;
+"two placeholder parts", point 2; "a printed bracket revised", point 2; 2026-12-12, "two cuts
+added", points 1 and 4; "two new printed parts", points 2 and 4), build `20261130-090728`: (a)
+a read sent beside another call dropped `BUSY` after 20 s, once a restart-state `equation_list`
+not retried; with about 100 documents loaded every call takes 15 to 30 s, so any pair costs a
+retry. (c) The costly calls: `asm_mate_list` on 56 mates past its 50 s limit (completed at
+55-57 s, its result lost; a `vba_run` walk took seconds); `face_list` without a component on an
+assembly of ~106 components, 165.7 s; `face_list` with a wide `near` on an 18-body weldment
+part, over 2 minutes; `face_list` with a broad filter on a 440-face imported body, 30.5 s;
+`vertex_list` in an assembly of ~20 components, 30 to 60 s. Proposed by the sessions, beside
+(c): `vertex_list` takes a `component` filter; the descriptions say that a broad filter on a
+large body or assembly walks every face.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", points 5 and 10), build
+`20261217-164952`, which has S238's fix: (a) eight calls in one message, a read dropped `BUSY`
+behind an `asm_interference` of 11 s; (c) `face_list` with no component on an assembly of 380
+components `TIMEOUT` twice, done at 99 and 102 s; `asm_mate_list` (1.4 s) and `face_list` with
+`near` (5.1 s) are no longer costly there.
+Met again 2026-12-12 to 12-16, in eleven entries (findings 2026-12-12, "a large assembly read
+for clearances", point 3; "a configuration of a profile part", point 4; "a printed part of 12
+features", point 5; 2026-12-13, "(3)", point 3; "(4)", point 1; "(5)", point 3; 2026-12-15, "a
+welded tube frame", point 2; 2026-12-16, "a sheet-metal console", point 21; "a read-only check
+of a finished drum", point 3; "fixes to sheet-metal parts", point 5; "a second read-only check",
+point 2), builds `20261130-090728` and `20261214-135811`, before S238's fix: (a) reads sent
+together dropped `BUSY`, four of five once. (c) `vertex_list {where:{ofFace}}` on 144 components
+never finished, one core busy past 600 s, the process killed; `edge_list {where:{ofFace}}` on
+one component's face past 87 s.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 22), builds
+up to `20261218-122110`: calls sent beside a slow one dropped `BUSY`, about 30 in all; several
+quick `asm_component_set` calls in one message ran in order, none dropped.
+(a) and (b) done 2026-12-20 in the run of 2026-11-27, group 6, split out as S278 (Waiting): a
+`ReadOnly` tool's call waits up to 120 s for its turn, a write 20 s, `sw_status` 20 s; the `BUSY`
+message names the calls that were ahead of it when the one running started after it was queued.
+The item stays Open for (c), the costs in the descriptions, on S151's step.
+
+(c) done 2026-12-24 in the run of 2026-11-27, group 10, the last point of the item.
+Cause: with no `component` (and no `near`, which skips far bodies) a query walks every body of
+every component. `face_list` was measured at 99 to 102 s on 380 components after S238's fix;
+`edge_list` and `vertex_list` walk the same way (`TopoQuery.Find`), by the code, `edge_list` not
+timed without a component since that fix.
+Fix, text only: the `where` of `face_list`, `edge_list` and `vertex_list` ends "Large assembly
+without component: can take minutes." No clause for `asm_mate_list` (1.4 s since S238).
+Paid for with S151's trim.
+Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
+`docs/tools.md` regenerated. No live test: text only.
+Made stricter: none.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S322 - S65 (r): `part_derive` did not say that a part can be mirrored in its own file - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+S65 (r), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
+(r) Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
+right one", point 1), the same build: `part_derive {kind:"mirror"}` writes a new file only.
+A part whose file an assembly already holds (its fixed base) had to keep its name and path,
+so the mirror was made in place in 3 calls: `part_derive {kind:"insert"}` of the other part,
+`feature_mirror {bodies}` about the Front plane, `body_delete` of the inserted body; each
+held (volumes, reflected vertices). What the route's results lack is S157. Proposed by the
+session: `part_derive mirror` with `into: <the target document>` doing those three, or a
+line in its description that the in-place route exists. Local. Not decided.
+Decided 2026-11-27 by the owner: (r) a line in `part_derive`'s description, no `into`.
+Cause: the description named `mirror` only as making a new file; the route in place was not said.
+The three calls are in the server as named (`part_derive insert`, `feature_mirror {bodies}`,
+`body_delete`).
+Fix, text only: "To make a part another's mirror in its own file: insert that one, feature_mirror
+{bodies}, body_delete the inserted body." Paid for with S151's trim.
+Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
+`docs/tools.md` regenerated. No live test: text only.
+Made stricter: none.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+S65 (v), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
+(v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
+segment", point 2), the same build: no tool edits an existing structural member's segments
+(`weldment_member` only creates). A member whose path line had been deleted (warning 51)
+took a line added to the same path sketch into its empty slot at the next rebuild, warning
+gone; reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked, while
+`.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438. Proposed: a member edit
+(segments added or removed), or a line in `weldment_member`'s description that a lost segment
+is refilled by a new line in its sketch. Local. Not decided.
+Decided 2026-12-05 by the owner: (v) a line in `weldment_member`'s description, no member edit.
+Cause: no tool edits a member, and the description did not say what SOLIDWORKS does with a new line
+in the path sketch (met once, at the next rebuild).
+Fix, text only: "A member can't be edited; a new line in its path sketch refills a lost segment."
+Paid for with S151's trim.
+Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
+`docs/tools.md` regenerated. No live test: text only.
+Made stricter: none.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

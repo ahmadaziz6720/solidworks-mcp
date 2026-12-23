@@ -42,7 +42,7 @@ public sealed class HardwareTools(SwSession session)
         [Description("ISO 7089 washers under the head and the nut.")] bool washer = false,
         [Description("An ISO 4032 nut on the far side (through holes).")] bool nut = false,
         [Description(FolderDesc)] string? folder = null,
-        [Description("Assembly (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Assembly (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.FastenAsync(new AsmFastenerRequest
         {

@@ -26,7 +26,7 @@ public sealed class TopDownTools(SwSession session)
         [Description("In context: extrusion depth, mm.")] double? depthMm = null,
         [Description("In context: extrude into the face.")] bool reverse = false,
         [Description("Folder for the file (default: the assembly's).")] string? folder = null,
-        [Description("Assembly (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Assembly (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.PartNewAsync(new AsmPartNewRequest
         {
@@ -38,7 +38,7 @@ public sealed class TopDownTools(SwSession session)
 [McpServerToolType, Toolset("bodies")]
 public sealed class DeriveTools(SwSession session)
 {
-    private const string DocDesc = "Part (handle, title or path); default: the target document.";
+    private const string DocDesc = "Part (handle, title or path); default: the target.";
 
     private readonly TopDownService _svc = new(session);
 
@@ -59,8 +59,9 @@ public sealed class DeriveTools(SwSession session)
             progress, "body_save");
 
     [McpServerTool(Name = "part_derive", Title = "Derived part", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("insert: another part's bodies into this one at its origin (linked unless breakLink). mirror: a new part mirrored " +
-                 "about a plane or flat face, saved (default: '_mirror' added, next to this part) and opened. Verified: insert grows " +
+    [Description("insert: another part's bodies into this one at its origin. mirror: a new part mirrored " +
+                 "about a plane or flat face, saved (default: '_mirror' added, next to this part) and opened. Both follow the source unless breakLink. To make a part another's mirror " +
+                 "in its own file: insert that one, feature_mirror {bodies}, body_delete the inserted body. Verified: insert grows " +
                  "the volume by the inserted part's; mirror keeps it and reflects the box.")]
     public Task<string> PartDerive(
         IProgress<ProgressNotificationValue> progress,

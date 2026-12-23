@@ -29,7 +29,7 @@ public sealed class ExportTools(SwSession session)
         [Description("STL custom: maximum chordal deviation in mm.")] double? stlDeviationMm = null,
         [Description("STL custom: angle tolerance in degrees (0-90).")] double? stlAngleDeg = null,
         [Description("Replace an existing file.")] bool overwrite = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.ExportAsync(new ExportRequest
         {
@@ -48,7 +48,7 @@ public sealed class ExportTools(SwSession session)
         [Description("Output folder (relative paths go under Documents\\solidworks-mcp); default <name>_release.")] string? folder = null,
         [Description("Replace existing files (backed up unless this server's, unchanged).")] bool overwrite = false,
         [Description("STEP application protocol: 203 | 214 | 242.")] int stepAp = 214,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_release.ExportAllAsync(new ExportAllRequest { Doc = doc, Formats = formats, Folder = folder, Overwrite = overwrite, StepAp = stepAp },
             cancellationToken), progress, "model_export_all");

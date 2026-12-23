@@ -30,7 +30,7 @@ public sealed class ViewTools(SwSession session)
         [Description("Cut a 3D section: a plane or planar face, e.g. {name:'front'} (removed after).")] EntityRef? section = null,
         [Description("Section: offset from the plane, mm.")] double sectionOffsetMm = 0,
         [Description("Section: keep the other side.")] bool sectionReverse = false,
-        [Description("Document (handle, title or path); default: the target document.")] string? doc = null,
+        [Description("Document (handle, title or path); default: the target.")] string? doc = null,
         CancellationToken cancellationToken = default)
     {
         var r = await _svc.ScreenshotAsync(doc, view, zoomToFit, displayMode, hidePlanes, hideSketches, maxSizePx, file, overwrite,
