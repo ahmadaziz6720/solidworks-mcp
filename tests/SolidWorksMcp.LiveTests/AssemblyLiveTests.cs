@@ -4444,6 +4444,13 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(Sorted(new[] { topPath, subPath, a.Path, vendor.Path }.Select(Copy)), Sorted(r.Files.Select(f => f.To)));
             Assert.Contains(r.Checks, c => c == "the 2 copied assembl(ies)/drawing(s) reference the copies only, but for the missing files");
 
+            // S176: with no prefix the copies have the names of the open originals, which SOLIDWORKS then gives as their references.
+            string plain = Path.Combine(dir, "plain");
+            var p2 = await new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = plain, IncludeDrawings = false });
+            Assert.Equal(Sorted(missing), Sorted(p2.MissingReferences ?? []));
+            Assert.Equal(Sorted(new[] { topPath, subPath, a.Path, vendor.Path }.Select(p => Path.Combine(plain, Path.GetFileName(p)))), Sorted(p2.Files.Select(f => f.To)));
+            Assert.Contains(p2.Checks, c => c == "the 2 copied assembl(ies)/drawing(s) reference the copies only, but for the missing files");
+
             // The copy, with the originals closed: its own parts from the pack, the same files missing.
             await Docs.CloseAsync(top, save: false, discard: true);
             var o = await new OpenService(S).OpenAsync(Copy(topPath), false, null);
@@ -4451,6 +4458,130 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(Sorted(missing), Sorted(o.MissingReferences ?? []));
             var stored = SolidWorksMcp.Core.Files.StoredReferences.Read(Copy(topPath))!.Select(p => p.ToUpperInvariant()).ToList();
             Assert.All(new[] { Copy(a.Path), Copy(subPath), Copy(vendor.Path), gone.Path }, p => Assert.Contains(p.ToUpperInvariant(), stored));
+        });
+    }
+
+    [Fact]
+    public async Task Pack_and_go_under_the_same_names_beside_the_open_originals_passes_and_plain_copies_do_not()
+    {
+        // S176: VERIFY_FAILED for right copies, as SOLIDWORKS gives the open original for a reference of its name.
+        List<PartFile> parts = [];
+        await InDocumentsAsync("packsame", parts, async dir =>
+        {
+            async Task<PartFile> Block(string name, double w) { var p = await BlockInAsync(dir, name, w); parts.Add(p); return p; }
+            PartFile a = await Block("ps_a", 40), origin = await Block("ps_base", 25), derived = await Block("ps_der", 5);
+            await new TopDownService(S).DeriveAsync(new PartDeriveRequest { Doc = derived.Doc, Kind = "insert", Path = origin.Path });
+            await Docs.SaveAsync(derived.Doc, "inPlace", null, false);
+            string top = await NewAssemblyAsync("ps_top");
+            await InsertAsync(top, a.Path, [0, 0, 0]);
+            await InsertAsync(top, derived.Path, [0, 50, 0]);
+            string topPath = await SaveAsmInAsync(dir, top, "ps_top");
+
+            string to = Path.Combine(dir, "packed");
+            var r = await new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = to, IncludeDrawings = false });
+            Assert.Equal(4, r.Files.Count);
+            Assert.Contains(r.Checks, c => c == "the 1 copied assembl(ies)/drawing(s) reference the copies only");
+            Assert.Contains(r.Checks, c => c == "the 1 copied part(s) built on another file reference the copies only");
+
+            // The check on files that are plain copies of the originals, as Pack and Go leaves them under the temp folder: caught,
+            // with a suffix and under the originals' names.
+            foreach (string suffix in new[] { " u6", "" })
+            {
+                string bad = Directory.CreateDirectory(Path.Combine(dir, "bad" + suffix)).FullName;
+                string Copied(string f) => Path.Combine(bad, Path.GetFileNameWithoutExtension(f) + suffix + Path.GetExtension(f));
+                string[] all = [topPath, a.Path, derived.Path, origin.Path];
+                foreach (string f in all) File.Copy(f, Copied(f));
+                var copies = all.Select(Copied).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                async Task<string[]> Strays(string f) => [.. SolidWorksMcp.Core.Files.StoredReferences.Strays(await TestHooks.DependenciesAsync(S, Copied(f)),
+                    SolidWorksMcp.Core.Files.StoredReferences.Read(Copied(f)), copies, new HashSet<string>()).Order(StringComparer.OrdinalIgnoreCase)];
+                Assert.Equal([a.Path, derived.Path], await Strays(topPath), StringComparer.OrdinalIgnoreCase);
+                Assert.Equal([origin.Path], await Strays(derived.Path), StringComparer.OrdinalIgnoreCase);
+            }
+
+            foreach (var h in new[] { top, derived.Doc, origin.Doc, a.Doc })
+                await Docs.CloseAsync(h, save: false, discard: true);
+            top = (await new OpenService(S).OpenAsync(r.Files.Single(f => f.To.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase)).To, false, null)).Document.Handle;
+            _asms.Add(top);
+            Assert.All(await ComponentFilesAsync(top), p => Assert.StartsWith(to, p, StringComparison.OrdinalIgnoreCase));
+        });
+    }
+
+    [Fact]
+    public async Task Pack_and_go_into_the_temp_folder_is_refused_before_it_writes_copies_of_the_originals_references()
+    {
+        // S176: there Pack and Go copies the files as they are, whatever the names: the copied assembly opened the original parts.
+        List<PartFile> parts = [];
+        await InDocumentsAsync("packtemp", parts, async dir =>
+        {
+            var a = await BlockInAsync(dir, "pt_a", 40);
+            parts.Add(a);
+            string top = await NewAssemblyAsync("pt_top");
+            await InsertAsync(top, a.Path, [0, 0, 0]);
+            await SaveAsmInAsync(dir, top, "pt_top");
+            string to = Path.Combine(_dir, "packed");
+            var refused = await Assert.ThrowsAsync<SwException>(() => new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = to, Suffix = " u6" }));
+            Assert.True(refused.Code == ErrorCodes.InvalidArgument, $"{refused.Code}: {refused.Message}");
+            Assert.Contains("under the Windows temp folder", refused.Message, StringComparison.Ordinal);
+            Assert.False(Directory.Exists(to) && Directory.EnumerateFiles(to).Any(), "nothing written");
+            // A part that references nothing is right there.
+            var one = await new PackService(S).PackAsync(new DocPackRequest { Doc = a.Doc, Folder = to, Suffix = " u6" });
+            Assert.True(File.Exists(Assert.Single(one.Files).To));
+        });
+    }
+
+    [Fact]
+    public async Task Pack_and_go_of_an_assembly_with_virtual_components_writes_no_file_for_them_and_takes_their_parts_along()
+    {
+        // S317: VERIFY_FAILED "did not write Copy of ...": a virtual component is inside its assembly's file.
+        List<PartFile> parts = [];
+        await InDocumentsAsync("packvirt", parts, async dir =>
+        {
+            async Task<PartFile> Block(string name, double w) { var p = await BlockInAsync(dir, name, w); parts.Add(p); return p; }
+            PartFile a = await Block("pw_a", 40), v = await Block("pw_v", 20), b = await Block("pw_b", 30);
+            string sub = await NewAssemblyAsync("pw_sub");
+            await InsertAsync(sub, b.Path, [0, 0, 0]);
+            string subPath = await SaveAsmInAsync(dir, sub, "pw_sub");
+            string top = await NewAssemblyAsync("pw_top");
+            await InsertAsync(top, a.Path, [0, 0, 0]);
+            string nv = (await InsertAsync(top, v.Path, [0, 30, 0])).Component.Name, ns = (await InsertAsync(top, subPath, [0, 50, 0])).Component.Name;
+            await TestHooks.MakeVirtualAsync(S, top, nv);
+            await TestHooks.MakeVirtualAsync(S, top, ns);
+            string topPath = await SaveAsmInAsync(dir, top, "pw_top");
+
+            async Task<string> Packed(string folder, string? suffix)
+            {
+                var r = await new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = Path.Combine(dir, folder), Suffix = suffix, IncludeDrawings = false });
+                Assert.Equal(new[] { a.Path, b.Path, topPath }.Select(p => Path.GetFileNameWithoutExtension(p).ToUpperInvariant() + suffix?.ToUpperInvariant()),
+                    r.Files.Select(f => Path.GetFileNameWithoutExtension(f.To).ToUpperInvariant()).Order(StringComparer.Ordinal));
+                Assert.Contains(r.Checks, c => c.StartsWith("3 file(s) written", StringComparison.Ordinal));
+                Assert.Contains(r.Checks, c => c.StartsWith("2 virtual component(s) are saved inside", StringComparison.Ordinal));
+                Assert.Null(r.MissingReferences);
+                return r.Files.Single(f => f.To.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase)).To;
+            }
+            string[] copies = [await Packed("plain", null), await Packed("suffixed", " u6")];
+
+            foreach (var h in new[] { top, sub, a.Doc, v.Doc, b.Doc })
+                await Docs.CloseAsync(h, save: false, discard: true);
+            foreach (string copy in copies)
+            {
+                top = (await new OpenService(S).OpenAsync(copy, false, null)).Document.Handle;
+                _asms.Add(top);
+                var files = (await ComponentFilesAsync(top)).Where(p => !p.Contains('^')).ToList();
+                Assert.Equal(2, files.Count); // a, and b inside the virtual subassembly
+                Assert.All(files, p => Assert.StartsWith(Path.GetDirectoryName(copy)!, p, StringComparison.OrdinalIgnoreCase));
+                await Docs.CloseAsync(top, save: false, discard: true);
+            }
+
+            // Opened again, the virtual part suppressed, so not loaded: neither missing nor left out.
+            top = (await new OpenService(S).OpenAsync(topPath, false, null)).Document.Handle;
+            _asms.Add(top);
+            string virt = (await Asm.ComponentListAsync(top, false, 100, 0)).Components.Single(c => c.Name.Contains("pw_v", StringComparison.OrdinalIgnoreCase)).Name;
+            await Set(new AsmComponentSetRequest { Doc = top, Component = virt, Suppressed = true });
+            await Docs.SaveAsync(top, "inPlace", null, false);
+            await Docs.CloseAsync(top, save: false, discard: true);
+            top = (await new OpenService(S).OpenAsync(topPath, false, null)).Document.Handle;
+            _asms.Add(top);
+            await Packed("again", " u6");
         });
     }
 

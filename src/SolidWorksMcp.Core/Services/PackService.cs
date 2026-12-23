@@ -3,6 +3,7 @@ using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
 using SolidWorksMcp.Core.Documents;
+using SolidWorksMcp.Core.Files;
 using SolidWorksMcp.Core.Model;
 
 namespace SolidWorksMcp.Core.Services;
@@ -134,10 +135,10 @@ public sealed class PackService(SwSession session)
         var listed = new HashSet<string>(from.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
         var needed = ComArgs.Strings((object?)ctx.App.GetDocumentDependencies2(src, true, true, false));
         var unlisted = Enumerable.Range(0, needed.Length / 2).Select(i => needed[2 * i + 1])
-            .Where(f => f.Length > 0 && !listed.Contains(Path.GetFullPath(f))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        // S212: a file already missing on disk cannot be copied and is no reason to refuse the rest. A virtual component ("x^asm")
-        // has no file of its own, so it is never called missing.
-        var gone = unlisted.Where(f => !f.Contains('^') && !File.Exists(f)).ToList();
+            .Where(f => f.Length > 0 && !StoredReferences.IsVirtual(f) && !listed.Contains(Path.GetFullPath(f))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // S212: a file already missing on disk cannot be copied and is no reason to refuse the rest. A virtual component has no
+        // file of its own: it goes with its assembly, never missing and never left out.
+        var gone = unlisted.Where(f => !File.Exists(f)).ToList();
         var left = unlisted.Except(gone).ToList();
         if (left.Count > 0)
             throw new SwException(ErrorCodes.InvalidArgument,
@@ -145,6 +146,19 @@ public sealed class PackService(SwSession session)
                 left.Any(f => f.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase))
                     ? "SOLIDWORKS skips files under the Windows temp folder: save the files somewhere else (e.g. Documents\\solidworks-mcp) first."
                     : "Check that they can be found (doc_open the top document), then retry.");
+        // S317: Pack and Go lists virtual components among its names and writes no file for them, as each is inside its assembly.
+        var within = from.Where(StoredReferences.IsVirtual).ToList();
+        if (within.Count > 0)
+        {
+            var own = Enumerable.Range(0, from.Length).Where(i => !StoredReferences.IsVirtual(from[i])).ToList();
+            (from, to) = ([.. own.Select(i => from[i])], [.. own.Select(i => to[i])]);
+        }
+        // S176 (VERIFIED on 2023 SP3): into the Windows temp folder Pack and Go copies the files as they are, without a word, so an
+        // assembly there opens the originals.
+        if (from.Length > 1 && to.Any(t => StoredReferences.Beneath(Path.GetFullPath(t), Path.GetFullPath(Path.GetTempPath()))))
+            throw SwException.InvalidArgument(
+                $"'{dir}' is under the Windows temp folder, where Pack and Go writes copies that still reference the original files. No file was written.",
+                "Give a 'folder' somewhere else, e.g. a relative one (it goes under Documents\\solidworks-mcp).");
         // Every target goes through the path policy; one that exists needs overwrite (and is backed up unless this server wrote it).
         var backups = new string?[to.Length];
         for (int i = 0; i < to.Length; i++)
@@ -163,23 +177,35 @@ public sealed class PackService(SwSession session)
         if (missing.Count > 0)
             throw new SwException(ErrorCodes.VerifyFailed, $"Pack and Go did not write {string.Join(", ", missing.Take(5).Select(Path.GetFileName))}.");
         checks.Add($"{to.Length} file(s) written to {dir}");
-        // The copies point at the copies: every reference of a copied assembly or drawing is one of the copies, or was missing before.
+        if (within.Count > 0)
+            checks.Add($"{within.Count} virtual component(s) are saved inside the copied assembly, with no file of their own" +
+                       (within.Any(f => f.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase)) ? "; what a virtual subassembly references was not checked" : ""));
+        // The copies point at the copies: every reference of a copy is one of the copies, or was missing before. What its own file
+        // stores decides where SOLIDWORKS names an original that is open under the copy's name (S176).
         var copies = new HashSet<string>(to.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
         var goneSet = new HashSet<string>(gone.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
         var stray = new List<string>();
-        int checkedFiles = 0;
-        foreach (var t in to.Where(t => t.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) || t.EndsWith(".slddrw", StringComparison.OrdinalIgnoreCase)))
+        int checkedFiles = 0, checkedParts = 0;
+        foreach (var t in to)
         {
-            var deps = ComArgs.Strings((object?)ctx.App.GetDocumentDependencies2(t, false, false, false));
-            for (int i = 1; i < deps.Length; i += 2)
-                if (Path.GetFullPath(deps[i]) is var dep && !copies.Contains(dep) && !goneSet.Contains(dep)) stray.Add($"{Path.GetFileName(t)} → {deps[i]}");
-            checkedFiles++;
+            bool part = !t.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) && !t.EndsWith(".slddrw", StringComparison.OrdinalIgnoreCase);
+            var stored = StoredReferences.Read(t);
+            if (part && stored is { Count: 0 }) continue; // built on no other file
+            var deps = ComArgs.Strings((object?)ctx.App.GetDocumentDependencies2(t, false, false, false)).Where((_, i) => i % 2 == 1).ToList();
+            if (part && deps.Count == 0) continue;
+            stray.AddRange(StoredReferences.Strays(deps, stored, copies, goneSet)
+                .Select(f => $"{Path.GetFileName(t)} → {f}{(stored is null ? " (as SOLIDWORKS reads it; the paths in the file itself could not be read)" : "")}"));
+            if (part) checkedParts++;
+            else checkedFiles++;
         }
         if (stray.Count > 0)
             throw new SwException(ErrorCodes.VerifyFailed,
                 $"Some copies still reference other files: {string.Join("; ", stray.Take(5))} (Pack and Go listed {string.Join(", ", from.Select(Path.GetFileName))}).",
-                "The copies were written; check the references before using them.");
-        if (checkedFiles > 0) checks.Add($"the {checkedFiles} copied assembl(ies)/drawing(s) reference the copies only{(gone.Count > 0 ? ", but for the missing files" : "")}");
+                $"The copies in '{dir}' are not usable: they open the files named after the arrows, so an edit through them would change those. " +
+                "Delete them, close the other documents, then doc_pack again with a prefix or suffix.");
+        string but = gone.Count > 0 ? ", but for the missing files" : "";
+        if (checkedFiles > 0) checks.Add($"the {checkedFiles} copied assembl(ies)/drawing(s) reference the copies only{but}");
+        if (checkedParts > 0) checks.Add($"the {checkedParts} copied part(s) built on another file reference the copies only{but}");
         if (gone.Count > 0)
             ctx.Warn($"{gone.Count} referenced file(s) were already missing on disk before the copy (see missingReferences): they are not in the pack, " +
                      "and the copies still reference them at their old paths.");

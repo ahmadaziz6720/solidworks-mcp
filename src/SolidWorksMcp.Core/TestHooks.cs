@@ -100,6 +100,11 @@ internal static class TestHooks
             return true;
         }, RunOptions.Write(doc));
 
+    /// <summary>The paths GetDocumentDependencies2 gives for a file, open or not, as doc_pack asks for a copy's.</summary>
+    public static Task<List<string>> DependenciesAsync(SwSession s, string file) =>
+        s.RunAsync("test_dependencies", ctx =>
+            ComArgs.Strings((object?)ctx.App.GetDocumentDependencies2(file, false, false, false)).Where((_, i) => i % 2 == 1).ToList());
+
     /// <summary>Makes a component, and every other instance of its file, virtual (IComponent2.MakeVirtual2).</summary>
     public static Task MakeVirtualAsync(SwSession s, string doc, string component) =>
         s.RunAsync("test_make_virtual", ctx =>

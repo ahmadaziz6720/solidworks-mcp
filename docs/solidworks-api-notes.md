@@ -48,8 +48,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   status 0, and the copies keep the old paths of the missing ones. A suppressed component of a moved project is given by its
   stored path, gone since the move; `GetDocumentDependencies2(path, true, true, false)` (searchflag) gives the file SOLIDWORKS
   finds, as Pack and Go lists it. Copies checked while the originals are open under the same names (no prefix or suffix) read as
-  referencing the originals, though their own files hold the copies' paths (S176). A virtual part is listed among the names
-  and written inside its assembly only: fewer statuses than names (S317).
+  referencing the originals, though their own files hold the copies' paths (S176): `StoredReferences.Strays` reads both, as a
+  file also holds its own old path and that of a part a virtual component was made from. **Into a folder under the Windows temp
+  folder it writes plain copies**, each status 0, that still reference the originals, whatever the names (VERIFIED 2026-12-24).
+  A virtual component is listed among the names and written inside its assembly only: fewer statuses than names (S317). A part on
+  disk inside a virtual subassembly is copied and repointed; `GetDocumentDependencies2` shows the original there while it is open.
 - **Which file a reference loads** (VERIFIED 2026-12-23 on 2023 SP3, S211). A loaded document of the reference's file name is
   taken first, whatever its folder; nothing reports it, but for an "internal id mismatch" when the two files are not copies of
   each other. A save of the assembly then stores the wrong path. With none loaded, the first there is of: the Referenced

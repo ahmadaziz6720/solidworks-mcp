@@ -123,6 +123,39 @@ public static class StoredReferences
         (folders ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Any(f => file.StartsWith(f.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// True for the path SOLIDWORKS gives a virtual component: "part^assembly" in a folder VC~~ of its temp folder. Such a component is
+    /// saved inside its assembly and has no file of its own, so Pack and Go lists it and writes none (S317).
+    /// </summary>
+    public static bool IsVirtual(string path) =>
+        Path.GetFileName(path).Contains('^') && (Path.GetDirectoryName(path) ?? "").Split('\\', '/').Contains("VC~~", StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The files a packed copy references that are neither copies nor <paramref name="gone"/> (missing before the pack), S176.
+    /// <paramref name="dependencies"/> is SOLIDWORKS' word, which names the open document for a reference of its file name: a file it
+    /// names is no stray when the copy's own file (<paramref name="stored"/>, <see cref="Read"/>) holds a copy of that name and not the
+    /// file named, and a copy it names hides one when the own file holds only another file of that name. The other stored paths prove
+    /// nothing: a file also keeps its own old path, and that of a part a virtual component was made from.
+    /// With <paramref name="stored"/> null SOLIDWORKS' word stands.
+    /// </summary>
+    public static List<string> Strays(IEnumerable<string> dependencies, IReadOnlyList<string>? stored, IReadOnlySet<string> copies, IReadOnlySet<string> gone)
+    {
+        var strays = new List<string>();
+        var held = stored?.Select(Path.GetFullPath).ToList() ?? [];
+        foreach (string file in dependencies.Where(d => d.Length > 0 && !IsVirtual(d)).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (gone.Contains(file)) continue;
+            var named = held.Where(h => Same(Path.GetFileName(h), Path.GetFileName(file))).ToList();
+            bool holds = named.Contains(file, StringComparer.OrdinalIgnoreCase);
+            if (copies.Contains(file))
+            {
+                if (!holds && !named.Any(copies.Contains) && named.Find(h => !gone.Contains(h)) is { } other) strays.Add(other);
+            }
+            else if (holds || !named.Any(copies.Contains)) strays.Add(file);
+        }
+        return strays;
+    }
+
     /// <summary>One loaded file that is not the one its assembly uses, with the components that show it.</summary>
     /// <param name="Loaded">The file the components show.</param>
     /// <param name="Right">The file the assembly loads with nothing else open.</param>

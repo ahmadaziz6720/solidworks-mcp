@@ -65,6 +65,44 @@ public class StoredReferencesTests
         Assert.False(StoredReferences.Beneath(@"D:\std\m3.sldprt", ""));
     }
 
+    private const string Bolt = @"C:\O\bolt.sldprt", BoltCopy = @"C:\P\bolt.sldprt", Renamed = @"C:\P\bolt u6.sldprt", Lost = @"C:\O\lost.sldprt",
+                         Virtual = @"C:\T\swx12\VC~~\top\Copy of bolt^top.SLDPRT";
+
+    // What SOLIDWORKS names | what the copy's own file holds (none: it cannot be read) | what is a stray (probed on 2023 SP3, 2026-12-24).
+    [Theory]
+    [InlineData(Bolt, BoltCopy, null)]                                                // S176: right copies, the original open under their name
+    [InlineData(@"c:\o\BOLT.sldprt", @"c:\p\BOLT.SLDPRT", null)]
+    [InlineData(Bolt, Bolt, Bolt)]                                                    // plain copies of the originals, names kept
+    [InlineData(Bolt, Bolt + "|" + BoltCopy, Bolt)]
+    [InlineData(Bolt, "", Bolt)]
+    [InlineData(Bolt, null, Bolt)]                                                    // an unreadable file: SOLIDWORKS' word stands
+    [InlineData(Bolt, Renamed, Bolt)]
+    [InlineData(Renamed, Renamed + "|" + Bolt, null)]                                 // the old path of a part a virtual one was made from
+    [InlineData(Renamed, null, null)]
+    [InlineData(BoltCopy, BoltCopy, null)]
+    [InlineData(BoltCopy, Bolt, Bolt)]                                                // an open copy hides what the file holds
+    [InlineData(BoltCopy, "", null)]
+    [InlineData(Lost + "|" + Renamed, Lost + "|" + Renamed, null)]                    // S212: missing before the pack
+    [InlineData(Virtual + "|" + Renamed, Bolt + "|" + Virtual + "|" + Renamed, null)] // S317
+    [InlineData(@"C:\O\a^b.sldprt", @"C:\O\a^b.sldprt", @"C:\O\a^b.sldprt")]          // a file with that sign in its name is no virtual one
+    [InlineData("", "", null)]
+    public void A_copy_that_references_an_original_is_told_from_one_whose_original_is_open(string named, string? stored, string? stray)
+    {
+        var copies = new HashSet<string>([BoltCopy, Renamed], StringComparer.OrdinalIgnoreCase);
+        var gone = new HashSet<string>([Lost], StringComparer.OrdinalIgnoreCase);
+        var strays = StoredReferences.Strays(named.Split('|'), stored?.Split('|', StringSplitOptions.RemoveEmptyEntries), copies, gone);
+        Assert.Equal(stray is null ? [] : [stray], strays);
+    }
+
+    [Fact]
+    public void Plain_copies_with_a_suffix_reference_every_original()
+    {
+        // The three files of 2026-12-20, byte for byte the originals: the copied assembly names and holds both original parts.
+        string[] originals = [@"C:\O\plate.SLDPRT", @"C:\O\shaft.SLDPRT"];
+        var copies = new HashSet<string>([@"C:\P\top u6.SLDASM", @"C:\P\plate u6.SLDPRT", @"C:\P\shaft u6.SLDPRT"], StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(originals, StoredReferences.Strays(originals, originals, copies, new HashSet<string>()));
+    }
+
     [Fact]
     public void Many_files_give_one_warning_that_names_a_few()
     {
