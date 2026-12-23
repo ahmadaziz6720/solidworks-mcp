@@ -764,6 +764,52 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(b.Extrude, (await M.InfoAsync(b.Doc, b.Extrude)).Name);
     }
 
+    [Fact]
+    public async Task Several_renames_go_in_one_call_and_two_names_swap()
+    {
+        // S149 (a): one rename a call; about 15 calls of a session went on names.
+        var b = await BlockAsync("fm_rename_many");
+        string fillet = await FilletAsync(b.Doc);
+        var p = new PropertiesService(S);
+        await p.EquationSetAsync(b.Doc, b.Depth, "20mm");
+        var r = await M.RenameManyAsync(b.Doc, [Ren(b.Sketch, "Outline"), Ren(b.Extrude, "Plate"), Ren(fillet, "Round")]);
+        Assert.Equal(new[] { (b.Sketch, "Outline"), (b.Extrude, "Plate"), (fillet, "Round") }, r.Renamed!.Select(x => (x.Previous, x.Name)));
+        Assert.Contains(r.Renamed![1].Dimensions!, x => x.Name.EndsWith("@Plate", StringComparison.Ordinal));
+        Assert.Null(r.Warnings);
+        Assert.Contains("@Plate", Assert.Single((await p.EquationListAsync(b.Doc)).Equations).Lhs);
+
+        // Each takes the other's name: the dimensions and the equation go with their feature, not with the name.
+        var swap = await M.RenameManyAsync(b.Doc, [Ren("Plate", "Round"), Ren("Round", "plate")]);
+        Assert.Equal(new[] { ("Plate", "Round"), ("Round", "plate") }, swap.Renamed!.Select(x => (x.Previous, x.Name)));
+        Assert.Null(swap.Warnings);
+        var equation = Assert.Single((await p.EquationListAsync(b.Doc)).Equations);
+        Assert.Contains("@Round", equation.Lhs);
+        Assert.Equal("Extrusion", (await M.InfoAsync(b.Doc, "Round")).Type); // the extrude, not the fillet
+        Assert.Equal(120000 - FilletDv, await VolumeAsync(b.Doc), V);
+    }
+
+    [Fact]
+    public async Task One_bad_entry_of_renames_refuses_them_all()
+    {
+        var b = await BlockAsync("fm_rename_many_bad");
+        async Task Refused(string code, string[] named, params FeatureRenameInput[] renames)
+        {
+            var ex = await Assert.ThrowsAsync<SwException>(() => M.RenameManyAsync(b.Doc, renames));
+            Assert.Equal(code, ex.Code);
+            Assert.All(named, n => Assert.Contains(n, ex.Message));
+            Assert.Equal(b.Sketch, (await M.InfoAsync(b.Doc, b.Sketch)).Name);
+            Assert.Equal(b.Extrude, (await M.InfoAsync(b.Doc, b.Extrude)).Name);
+        }
+        var first = Ren(b.Sketch, "Outline");
+        await Refused(ErrorCodes.EntityNotFound, ["Nope"], first, Ren("Nope", "X"));
+        await Refused(ErrorCodes.InvalidArgument, ["Front Plane"], first, Ren(b.Extrude, "Front Plane"));
+        await Refused(ErrorCodes.InvalidArgument, ["renames[1]", "@"], first, Ren(b.Extrude, "a@b"));
+        await Refused(ErrorCodes.InvalidArgument, [b.Extrude], first, Ren(b.Extrude, "X"), Ren(b.Extrude.ToLowerInvariant(), "Y"));
+        await Refused(ErrorCodes.InvalidArgument, ["same"], Ren(b.Sketch, "Same"), Ren(b.Extrude, "same"));
+    }
+
+    private static FeatureRenameInput Ren(string name, string to) => new() { Name = name, To = to };
+
     // ------------------------------------------------------------------ feature_rollback
 
     [Fact]

@@ -147,10 +147,20 @@ public sealed class FeatureSuppressResult : ToolResult
 
 public sealed class FeatureRenameResult : ToolResult
 {
+    public string? Previous { get; init; }
+    public string? Name { get; init; }
+    public string? Type { get; init; }
+    /// <summary>The feature's dimensions under the new name (D1@NewName).</summary>
+    public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
+    /// <summary>S149 (a): one row per entry of 'renames', instead of the four above.</summary>
+    public IReadOnlyList<FeatureRenamed>? Renamed { get; init; }
+}
+
+public sealed class FeatureRenamed
+{
     public required string Previous { get; init; }
     public required string Name { get; init; }
     public required string Type { get; init; }
-    /// <summary>The feature's dimensions under the new name (D1@NewName).</summary>
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
 }
 
@@ -1010,37 +1020,89 @@ public sealed partial class FeatureManagementService(SwSession session)
         return await session.RunAsync("feature_rename", ctx =>
         {
             var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
-            var f = Find(d, name, "feature");
-            string previous = f.Name;
-            if (!string.Equals(previous, target, StringComparison.Ordinal))
+            var row = Rename(ctx, d, [(Find(d, name, "feature"), target)])[0];
+            return new FeatureRenameResult { Doc = ctx.Title(d), Previous = row.Previous, Name = row.Name, Type = row.Type, Dimensions = row.Dimensions };
+        }, RunOptions.Write(doc), ct).ConfigureAwait(false);
+    }
+
+    /// <summary>S149 (a): several renames, all or none; features of the list may take each other's names.</summary>
+    public async Task<FeatureRenameResult> RenameManyAsync(string? doc, IReadOnlyList<FeatureRenameInput> renames, CancellationToken ct = default)
+    {
+        if (renames is null || renames.Count == 0) throw SwException.InvalidArgument("'renames' must contain at least one {name, to}.");
+        if (renames.Count > 100) throw SwException.InvalidArgument($"'renames' has {renames.Count} entries (at most 100 per call).");
+        var wanted = renames.Select((r, i) => (
+            Name: RequireName(r?.Name, $"renames[{i}].name"),
+            To: FeatureManagementLogic.ValidateNewName(r?.To, $"renames[{i}].to"))).ToList();
+        return await session.RunAsync("feature_rename", ctx =>
+        {
+            var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
+            var found = wanted.Select((w, i) => (Find(d, w.Name, $"renames[{i}].name"), w.To)).ToList();
+            return new FeatureRenameResult { Doc = ctx.Title(d), Renamed = Rename(ctx, d, found) };
+        }, RunOptions.Write(doc), ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Checks every rename before the first, then renames and reads the names back; one that is not kept undoes them all.</summary>
+    private static List<FeatureRenamed> Rename(SwContext ctx, IModelDoc2 d, List<(IFeature Feature, string To)> renames)
+    {
+        var list = renames.Select(r => (r.Feature, Previous: r.Feature.Name, r.To)).ToList();
+        var ignoreCase = StringComparer.OrdinalIgnoreCase;
+        var sources = new HashSet<string>(ignoreCase);
+        var targets = new HashSet<string>(ignoreCase);
+        foreach (var r in list)
+        {
+            if (!sources.Add(r.Previous)) throw SwException.InvalidArgument($"'renames' lists the feature '{r.Previous}' twice.", "Nothing was renamed.");
+            if (!targets.Add(r.To)) throw SwException.InvalidArgument($"'renames' gives the name '{r.To}' to two features.", "Nothing was renamed.");
+        }
+        var changed = list.Where(r => !string.Equals(r.Previous, r.To, StringComparison.Ordinal)).ToList();
+        bool exchange = false; // a new name another feature of the list still has: all go through a temporary one
+        foreach (var r in changed)
+        {
+            var holder = EntityResolver.FeatureByName(d, r.To);
+            if (holder is null || ignoreCase.Equals(holder.Name, r.Previous)) continue;
+            if (!sources.Contains(holder.Name))
+                throw SwException.InvalidArgument($"A feature named '{holder.Name}' already exists.",
+                    "Choose another name (feature names are unique, ignoring case). Nothing was renamed.");
+            exchange = true;
+        }
+
+        void Aside()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..8];
+            for (int i = 0; i < changed.Count; i++) changed[i].Feature.Name = $"rename-{tag}-{i}";
+        }
+        if (exchange) Aside();
+        foreach (var r in changed)
+        {
+            r.Feature.Name = r.To;
+            string now = r.Feature.Name;
+            if (string.Equals(now, r.To, StringComparison.Ordinal)) continue;
+            if (changed.Count > 1) Aside(); // the old names are free again before any goes back
+            foreach (var back in changed)
+                if (!string.Equals(back.Feature.Name, back.Previous, StringComparison.Ordinal)) back.Feature.Name = back.Previous;
+            throw new SwException(ErrorCodes.VerifyFailed,
+                $"SOLIDWORKS kept the name '{now}' instead of '{r.To}' (for '{r.Previous}'); no name is changed.",
+                "The name may be invalid or reserved; try another one.");
+        }
+
+        if (changed.Count > 0)
+        {
+            var map = changed.ToDictionary(r => r.Previous, r => r.To, StringComparer.Ordinal);
+            var entry = ctx.DocEntry;
+            if (entry.LastSketch is { } last && map.TryGetValue(last, out var newLast)) entry.LastSketch = newLast;
+            if (entry.ServerSketch is { } server && map.TryGetValue(server, out var newServer)) entry.ServerSketch = newServer;
+            ctx.NoUndoStep(); // S79 (b): a rename is no SOLIDWORKS undo step
+        }
+        return list.Select(r =>
+        {
+            var dims = FeatureVerifier.Dimensions(r.Feature);
+            return new FeatureRenamed
             {
-                var clash = EntityResolver.FeatureByName(d, target);
-                if (clash is not null && SafeId(clash) != SafeId(f))
-                    throw SwException.InvalidArgument($"A feature named '{clash.Name}' already exists.",
-                        "Choose another name (feature names are unique, ignoring case).");
-                f.Name = target;
-                string now = f.Name;
-                if (!string.Equals(now, target, StringComparison.Ordinal))
-                {
-                    if (!string.Equals(now, previous, StringComparison.Ordinal)) f.Name = previous;
-                    throw new SwException(ErrorCodes.VerifyFailed, $"SOLIDWORKS kept the name '{now}' instead of '{target}'; the name is unchanged.",
-                        "The name may be invalid or reserved; try another one.");
-                }
-                var entry = ctx.DocEntry;
-                if (entry.LastSketch == previous) entry.LastSketch = target;
-                if (entry.ServerSketch == previous) entry.ServerSketch = target;
-                ctx.NoUndoStep(); // S79 (b): a rename is no SOLIDWORKS undo step
-            }
-            var dims = FeatureVerifier.Dimensions(f);
-            return new FeatureRenameResult
-            {
-                Doc = ctx.Title(d),
-                Previous = previous,
-                Name = f.Name,
-                Type = f.GetTypeName2(),
+                Previous = r.Previous,
+                Name = r.Feature.Name,
+                Type = r.Feature.GetTypeName2(),
                 Dimensions = dims.Count == 0 ? null : dims,
             };
-        }, RunOptions.Write(doc), ct).ConfigureAwait(false);
+        }).ToList();
     }
 
     // ------------------------------------------------------------------ feature_rollback
@@ -2432,13 +2494,13 @@ internal static class FeatureManagementLogic
     }
 
     /// <summary>A usable feature name: trimmed, non-empty, without '@' (it separates dimension names) or quotes.</summary>
-    public static string ValidateNewName(string? name)
+    public static string ValidateNewName(string? name, string arg = "newName")
     {
         string n = (name ?? "").Trim();
-        if (n.Length == 0) throw SwException.InvalidArgument("'newName' must not be empty.");
-        if (n.Length > 200) throw SwException.InvalidArgument($"'newName' is {n.Length} characters long (at most 200).");
-        if (n.Contains('@')) throw SwException.InvalidArgument("'newName' must not contain '@': it separates the parts of dimension names like D1@Fillet1.");
-        if (n.Contains('"') || n.Any(char.IsControl)) throw SwException.InvalidArgument("'newName' must not contain quotes or control characters.");
+        if (n.Length == 0) throw SwException.InvalidArgument($"'{arg}' must not be empty.");
+        if (n.Length > 200) throw SwException.InvalidArgument($"'{arg}' is {n.Length} characters long (at most 200).");
+        if (n.Contains('@')) throw SwException.InvalidArgument($"'{arg}' must not contain '@': it separates the parts of dimension names like D1@Fillet1.");
+        if (n.Contains('"') || n.Any(char.IsControl)) throw SwException.InvalidArgument($"'{arg}' must not contain quotes or control characters.");
         return n;
     }
 

@@ -1663,8 +1663,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S157: committed (part_derive insert lists the bodies it added in newBodies, at most 20; a feature SOLIDWORKS names -1 or -2 is renamed Body-Delete<n> or Body-Move/Copy<n> in the verifier every feature tool goes through, before the bodies' names are read, mold_split's copy too, a caller's name still wins; absorbed folders not warned, still in removed; no tool description changed; Sonnet, 175k tokens, 10.5 min, 35 calls; a9223bd)
 - [x] S65 (m): committed with S316 in one commit (S320: the refusal of a view on another sheet names drw_sheet_setup {sheet}, checked live to make it current; the only such hint; no tool description changed; Sonnet, one subagent for the two, 114k tokens, 4 min, 19 calls; d0fe6b9)
 - [x] S316: committed with S65 (m) (the refusal of a flat-pattern view of a part that is not open says so and names doc_open; nothing is opened by the tool)
-- [x] S129: probed (SOLIDWORKS puts the arrow on the line through the parent view's centre, square to the edge, whatever the pick or the view's place, and no call moves it; so built: the result gives its place and its distance from the edge, and the overlap checks and free spots count view arrows, so one on another view is warned of; no tool description changed; default model, 221k tokens, 15.5 min, 44 calls)
-- [ ] S149 (a): committed
+- [x] S129: probed (SOLIDWORKS puts the arrow on the line through the parent view's centre, square to the edge, whatever the pick or the view's place, and no call moves it; so built: the result gives its place and its distance from the edge, and the overlap checks and free spots count view arrows, so one on another view is warned of; no tool description changed; default model, 221k tokens, 15.5 min, 44 calls; af1e16e)
+- [x] S149 (a): committed (S321: feature_rename takes renames, a list of {name, to}, at most 100, checked whole before the first change, all or none, names may swap through temporary ones; a row per rename in the result; paid for by trimming seven other descriptions, only feature_rollback's 'with every feature's rolled-back state' dropped; gap: the put-back when SOLIDWORKS refuses a name has no live test; docs/tools.md updated; Sonnet, 132k tokens, 7 min, 23 calls)
 - [ ] S151, S151 (d) and (e), S65 (v), S177 (c): committed
 - [ ] S65 (o): probed
 - [ ] S65 (r): committed
@@ -3440,6 +3440,8 @@ done the same day, split out as S277 (Waiting): `asm_component_list {name, uncon
 `leftDirtyForeign` names five and counts all. (c)'s other proposals (`asm_interference` with known
 pairs, `doc_close`'s list of files closed, a box by child path) not taken, left here. The item stays
 Open for (a), in group 10.
+(a) done 2026-12-24 in the run of 2026-11-27, group 10, split out as S321 (Waiting):
+`feature_rename` takes `renames`, all or none. The item stays Open for (c)'s other proposals above.
 
 ### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - OPEN 2026-11-27
 
@@ -5806,4 +5808,42 @@ lies on something, because SOLIDWORKS always draws it off the edge and a warning
 Decided 2026-12-24 by the run, not the owner: an arrow over its own parent is not warned of, because it is drawn in that view by design; the distance
 from the edge says it.
 Not done: the arrow next to its edge, left to a drag in SOLIDWORKS (that drag was not tried in the probe). The auxiliary view's label 7 mm under it was not looked at.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S321 - S149 (a): `feature_rename` took one rename a call - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+S149 (a), split out of S149 (which stays Open for (c)'s other proposals) in the run of 2026-11-27,
+group 10. Entry of 2026-11-25 ("a printed nozzle with a tilted slot"), point 5, build
+`20261124-174916`: about 15 calls of a session went on renaming sketches and features one per call.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27: `feature_rename` takes `renames`,
+all or none (`## Run 2026-11-27`).
+Cause: `FeatureManagementService.RenameAsync` and the tool took one `feature` / `newName`.
+Fix: `feature_rename {renames: [{name, to}]}` (at most 100) beside `feature` / `newName`, not both.
+Every entry is checked before the first name changes: an unknown name, a bad new name (named as
+`renames[i].to`), a feature listed twice, one new name given twice, or a name held by a feature
+outside the list refuses the whole call. Where a new name is one another feature of the list still
+has, all go through temporary names first, so two can swap. Each name is read back; one SOLIDWORKS
+does not keep puts every name back. The result is `renamed`, a row per entry with `previous`, `name`,
+`type` and `dimensions`; a single rename's result is as before. Sketch tracking and the one "no undo
+step" record (S79 (b)) as before. `docs/tools.md` regenerated.
+Paid for by trimming: `feature_rename`'s own description and parameter texts, then parameter texts of
+`feature_delete`, `feature_recognize`, `feature_rollback` (with its description), `dimension_set`,
+`dimension_tolerance_set`, `doc_rebuild` and `doc_undo`, nothing they say dropped but
+`feature_rollback`'s "with every feature's rolled-back state" after "Verified"; catalog 247.6 KB.
+Test before: `FeatureManagementLiveTests.Several_renames_go_in_one_call_and_two_names_swap` and
+`One_bad_entry_of_renames_refuses_them_all`, failed at the build: "error CS0246: The type or
+namespace name 'FeatureRenameInput' could not be found" (there was no way to ask for more than one).
+Tests after: the two (three renames, the equation on the depth going with its feature through them
+and through a swap, no warnings; five refusals with nothing renamed), and `FeatureManagementLiveTests`
+`Rename_reads_back_and_renames_the_dimensions`, `Rename_refuses_names_in_use_and_names_with_at`,
+`A_name_that_picks_up_a_deleted_feature_s_equations_warns`,
+`Rollback_before_the_only_extrude_renamed_rolls_it_back` and the `Undo_*` tests, all live;
+`ContractTests.Tool_catalog_follows_the_conventions`; unit tests 757/757; `--check-catalog` ok;
+`check_repo` ok.
+Not tried: a name SOLIDWORKS refuses after the checks (the put-back path has no live test).
+Made stricter: none.
+Decided 2026-12-24 by the run, not the owner: names may swap or pass along a chain in one call,
+through temporary names, because the list is all or none and the end state is what is checked.
+Decided 2026-12-24 by the run, not the owner: a list's result carries each row's dimensions as a
+single rename's does, because the new D1@Name is what the next call takes.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

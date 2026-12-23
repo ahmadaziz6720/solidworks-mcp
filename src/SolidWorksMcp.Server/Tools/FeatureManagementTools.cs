@@ -32,8 +32,8 @@ public sealed class FeatureManagementTools(SwSession session)
     public Task<string> FeatureDelete(
         IProgress<ProgressNotificationValue> progress,
         [Description("Feature names to delete.")] string[] features,
-        [Description("Also delete the features that depend on them.")] bool deleteChildren = false,
-        [Description("Also delete their absorbed sketches.")] bool deleteAbsorbed = false,
+        [Description("Their dependents too.")] bool deleteChildren = false,
+        [Description("Their absorbed sketches too.")] bool deleteAbsorbed = false,
         [Description("Only report what would be deleted.")] bool dryRun = false,
         [Description("Also delete the equations on their dimensions. Kept by default, they bind to a later feature of the same name.")] bool deleteEquations = false,
         [Description(DocArg)] string? doc = null,
@@ -59,28 +59,34 @@ public sealed class FeatureManagementTools(SwSession session)
     public Task<string> FeatureRecognize(
         IProgress<ProgressNotificationValue> progress,
         [Description("Kinds: extrude, revolve, holes, fillets, volume, ribs, sheetmetal (default: the first five).")] string[]? kinds = null,
-        [Description("Fix the new sketches (fully defined) instead of leaving them under defined.")] bool constrainSketches = false,
+        [Description("Fix the new sketches (fully defined).")] bool constrainSketches = false,
         [Description(DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(new RecognitionService(session).RecognizeAsync(doc, kinds, constrainSketches, cancellationToken), progress, "feature_recognize");
 
     [McpServerTool(Name = "feature_rename", Title = "Rename feature", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Renames a feature (names are unique). Verified by reading the name back; returns the previous name and the renamed " +
-                 "dimensions (D1@NewName).")]
+    [Description("Renames features (unique names), verified; returns old names and dimensions (D1@NewName).")]
     public async Task<string> FeatureRename(
-        [Description("Current feature name.")] string feature,
-        [Description("New name (no '@').")] string newName,
+        [Description("Current name.")] string? feature = null,
+        [Description("No '@'.")] string? newName = null,
+        [Description("Instead of those two; all or none, names may swap.")] FeatureRenameInput[]? renames = null,
         [Description(DocArg)] string? doc = null,
-        CancellationToken cancellationToken = default) =>
-        ResultJson.Serialize(await _svc.RenameAsync(doc, feature, newName, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        if (renames is not null && (feature is not null || newName is not null))
+            throw SwException.InvalidArgument("Pass feature and newName, or renames, not both.");
+        return ResultJson.Serialize(renames is null
+            ? await _svc.RenameAsync(doc, feature!, newName!, cancellationToken)
+            : await _svc.RenameManyAsync(doc, renames, cancellationToken));
+    }
 
     [McpServerTool(Name = "feature_rollback", Title = "Move rollback bar", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Moves the rollback bar after a feature (before it with before=true), or back to the end. Verified with every feature's " +
-                 "rolled-back state. Rolled-back features are inactive and new features are inserted at the bar: roll to 'end' when done.")]
+    [Description("Moves the rollback bar after a feature (before it with before=true), or back to the end. Verified. Rolled-back " +
+                 "features are inactive and new features are inserted at the bar: roll to 'end' when done.")]
     public Task<string> FeatureRollback(
         IProgress<ProgressNotificationValue> progress,
         [Description("Feature name, or 'end'.")] string to,
-        [Description("Put the bar before the feature instead of after it.")] bool before = false,
+        [Description("Before it, not after.")] bool before = false,
         [Description(DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.RollbackAsync(doc, to, before, cancellationToken), progress, "feature_rollback");
@@ -103,7 +109,7 @@ public sealed class FeatureManagementTools(SwSession session)
                  "and no feature fails, else all are restored. Returns previous and new values and the volume change.")]
     public Task<string> DimensionSet(
         IProgress<ProgressNotificationValue> progress,
-        [Description("Values to set, e.g. [{name:'D1@Boss-Extrude1', value:30}].")] DimensionValue[] values,
+        [Description("E.g. [{name:'D1@Boss-Extrude1', value:30}].")] DimensionValue[] values,
         [Description("this (the active configuration) | all")] string configs = "this",
         [Description(DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
@@ -115,7 +121,7 @@ public sealed class FeatureManagementTools(SwSession session)
                  "carry them into drawings. Verified: type, deviations and fit classes read back, else all restored; returns the limits.")]
     public Task<string> DimensionToleranceSet(
         IProgress<ProgressNotificationValue> progress,
-        [Description("Tolerances, e.g. [{name:'D1@Sketch1', type:'bilateral', upper:0.1, lower:-0.05}, {name:'D2@Sketch1', type:'fit', hole:'H7'}].")] ToleranceRequest[] tolerances,
+        [Description("E.g. [{name:'D1@Sketch1', type:'bilateral', upper:0.1, lower:-0.05}, {name:'D2@Sketch1', type:'fit', hole:'H7'}].")] ToleranceRequest[] tolerances,
         [Description(DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.DimensionToleranceSetAsync(doc, tolerances, cancellationToken), progress, "dimension_tolerance_set");
@@ -132,7 +138,7 @@ public sealed class DocumentStateTools(SwSession session)
                  "component's by its path), the duration and model state.")]
     public Task<string> DocRebuild(
         IProgress<ProgressNotificationValue> progress,
-        [Description("Rebuild every feature, not only the changed ones.")] bool force = false,
+        [Description("Every feature.")] bool force = false,
         [Description(FeatureManagementTools.DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.RebuildAsync(doc, force, cancellationToken), progress, "doc_rebuild");
@@ -144,7 +150,7 @@ public sealed class DocumentStateTools(SwSession session)
                  "removed, restored, (un)suppressed or reset, and the volume change.")]
     public Task<string> DocUndo(
         IProgress<ProgressNotificationValue> progress,
-        [Description("Number of undo steps (1-50).")] int steps = 1,
+        [Description("1-50.")] int steps = 1,
         [Description(FeatureManagementTools.DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.UndoAsync(doc, steps, cancellationToken), progress, "doc_undo");
