@@ -239,6 +239,21 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Model_info_says_that_no_material_is_set_beside_the_mass()
+    {
+        // S261: a new part's mass, at the document's default density, came with nothing saying no material is set.
+        var (doc, _) = await BlockAsync("info_nomaterial");
+        var bare = await new InspectService(S).ModelInfoAsync(doc);
+        string said = string.Join(" | ", bare.Warnings ?? []);
+        Assert.True(said.Contains("No material is set") && said.Contains("1000 kg/m³"), $"mass {bare.MassKg} kg; warnings: {said}");
+
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        var set = await new InspectService(S).ModelInfoAsync(doc);
+        Assert.Equal("AISI 1020", set.Material);
+        Assert.DoesNotContain(set.Warnings ?? [], w => w.Contains("material", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task Material_set_AISI_1020_gives_the_analytic_mass()
     {
         var (doc, _) = await BlockAsync("material");

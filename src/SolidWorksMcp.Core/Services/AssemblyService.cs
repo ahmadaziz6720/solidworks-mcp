@@ -1781,7 +1781,13 @@ public sealed partial class AssemblyService(SwSession session)
         var c = EntityResolver.Component(asm, q.Component!);
         string name = c.Name2;
         if (ParentOf(c) is IComponent2 parent)
+        {
+            // S213: with only flexible subassemblies above it, the child moves by itself, and only a mate moves it.
+            if (ReferenceEquals(MovingBody(c), c))
+                throw SwException.InvalidArgument($"'{name}' is inside subassembly '{parent.Name2}', solved as flexible; no tool moves a child of it by a distance or angle.",
+                    $"Place it with a mate in this assembly instead: asm_mate_add with {{component:'{name}', …}} (a child fixed in the subassembly's own file stays fixed).");
             throw SwException.InvalidArgument($"'{name}' is inside subassembly '{parent.Name2}', which moves as one.", $"Move '{parent.Name2}' instead.");
+        }
         if (c.GetSuppression2() == (int)swComponentSuppressionState_e.swComponentSuppressed)
             throw SwException.InvalidArgument($"'{name}' is suppressed.", $"Unsuppress it first: asm_component_set {{component:'{name}', suppressed:false}}.");
         if (c.IsFixed())

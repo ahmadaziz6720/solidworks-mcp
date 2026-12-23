@@ -3455,6 +3455,39 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Moving_a_child_of_a_flexible_subassembly_names_a_mate_and_a_mate_moves_it()
+    {
+        // S213: the refusal said the subassembly moves as one and to move it instead, which a flexible one does not.
+        var a = await CubeAsync("fxA");
+        var b = await CubeAsync("fxB");
+        var c = await CubeAsync("fxC");
+        string sub = await NewAssemblyAsync("fx_sub");
+        await InsertAsync(sub, a.Path, [0, 0, 0]);
+        await InsertAsync(sub, b.Path, [40, 0, 0], fixedState: false);
+        var saved = await Docs.SaveAsync(sub, "as", Path.Combine(_dir, $"fx_sub_{_tag}.sldasm"), overwrite: false);
+        string top = await NewAssemblyAsync("fx_top");
+        string ns = (await InsertAsync(top, saved.SavedTo!, [0, 0, 100], fixedState: true)).Component.Name;
+        string nc = (await InsertAsync(top, c.Path, [40, 30, 100], fixedState: true)).Component.Name;
+        string nb = $"{ns}/{b.Name}-1";
+        Task<AsmMoveResult> Move() => Asm.MoveAsync(new() { Doc = top, Component = nb, TranslateMm = [0, 10, 0] });
+
+        // Rigid: the subassembly is what moves.
+        var rigid = await Assert.ThrowsAsync<SwException>(Move);
+        Assert.Contains($"Move '{ns}' instead.", rigid.ToAgentText());
+
+        await Set(new() { Doc = top, Component = ns, Flexible = true });
+        var ex = await Assert.ThrowsAsync<SwException>(Move);
+        string said = ex.ToAgentText();
+        Assert.True(said.Contains("flexible") && said.Contains("asm_mate_add") && said.Contains($"component:'{nb}'")
+            && !said.Contains($"Move '{ns}'") && !said.Contains("moves as one"), said);
+
+        // The way named works: a mate in this assembly moves the child (y 0 to C's top plane, y 30).
+        await Mate(top, "coincident", Plane(nc, "top"), Plane(nb, "top"));
+        var row = (await Asm.ComponentListAsync(top, allLevels: true, 100, 0)).Components.Single(x => x.Name == nb);
+        AssertPoint([40, 30, 100], row.OriginMm);
+    }
+
+    [Fact]
     public async Task A_child_of_a_flexible_subassembly_reads_as_able_to_move()
     {
         // S77: a child floating in its subassembly's own file read fixed and fully constrained in every row, rigid or

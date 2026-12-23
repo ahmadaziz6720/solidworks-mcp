@@ -127,6 +127,7 @@ public sealed class InspectService(SwSession session)
                     {
                         mass = Units.R(mp2.Mass);
                         com = ComArgs.Doubles((object?)mp2.CenterOfMass) is { Length: 3 } c ? Units.Mm(c) : null;
+                        if (mp2.Volume > 0) material = CheckMaterial(ctx, part, material, mp2.Mass / mp2.Volume);
                     }
                 }
                 else
@@ -162,6 +163,30 @@ public sealed class InspectService(SwSession session)
                 TopLevelComponents = top,
             };
         }, RunOptions.Read(doc), ct);
+
+    /// <summary>
+    /// What the mass beside it stands on: a material SOLIDWORKS names and does not apply is none, with model_mass's
+    /// words (S30); none set on a solid body is said, with the density its mass has (S261). The material to report.
+    /// </summary>
+    private static string? CheckMaterial(SwContext ctx, IPartDoc part, string? material, double densityKgM3)
+    {
+        string cfg = ((IModelDoc2)part).ConfigurationManager?.ActiveConfiguration?.Name ?? "";
+        if (material is not null)
+        {
+            part.GetMaterialPropertyName2("", out var db);
+            if (PropertiesService.MaterialNotApplied(ctx, part, cfg, material, db, densityKgM3) is not { } notApplied) return material;
+            ctx.Warn($"{notApplied} material_set \"{material}\" with configuration '{cfg}' applies it again.");
+            return null;
+        }
+        var solids = part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false).ToList();
+        var bare = solids.Where(b => string.IsNullOrEmpty(b.GetMaterialPropertyName("", out _))).ToList();
+        if (bare.Count == 0) return null;
+        ctx.Warn(bare.Count == solids.Count
+            ? $"No material is set: the mass assumes a density of {Math.Round(densityKgM3, 3).ToString(System.Globalization.CultureInfo.InvariantCulture)} kg/m³ (material_set sets one)."
+            : $"No material is set on {string.Join(", ", bare.Take(5).Select(b => $"'{b.Name}'"))}{(bare.Count > 5 ? ", …" : "")}: " +
+              "the mass counts such a body at the document's default density (material_set sets one).");
+        return null;
+    }
 
     public Task<FeatureListResult> FeatureListAsync(string? doc, bool includeSystem, int limit, int offset, CancellationToken ct = default) =>
         session.RunAsync("feature_list", ctx =>

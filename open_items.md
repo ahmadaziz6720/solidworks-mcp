@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S316, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1657,9 +1657,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S226: committed (sketch_info gives freePoints, each point on no segment with what holds it, defined or not, and an arc's midMm, in a 3D sketch too; sketch_delete warns of a point it leaves, with the call that removes it, and names the dimensions that went; the shapes' own points told apart by type or relation; S319 filed, a 3D arc of 270 degrees drawn as 90, into this group, next; sketch_info's description changed, shorter, docs/tools.md updated; default model, 248k tokens, 24 min, 58 calls; 2178530)
 - [x] S319: committed ((a) real and reported ok: in a 3D sketch every centre-form arc over 180 degrees came out as 360 less its sweep, as CreateArc turns about start x end there; drawn as asked now, and each centre-form arc's sweep checked by its mid point and given, the wrong way round refused; (b) underDefined leaves out every point a shape brings; S225's new test fails 2 of 3 runs on the order of its names, to be fixed with S217; no tool description changed; default model, 215k tokens, 22 min, 43 calls; 9ae5e53)
 - [x] S217: committed (where the area or a position is off, the linear and circular patterns and the feature mirror look for each of the seed's own faces on the body at every copy; all whole: a check says they coincide with geometry already there, else both warnings as before; faces rather than the plan's volume per instance, as the item's own right mirror would not match by volume; a copy flush against a wall still warns; S225's names in tree order now, its test 4/4; no tool description changed; default model, 236k tokens, 21 min, 32 calls; 66312b8)
-- [x] S221: committed (reproduced at the finding's 1:1.169642 with a 120 x 90 x 60 block; at an explicit scale the grid stays where it lies free, else front, top and right move together, aligned, and the iso view goes to the nearest free place; a view with none is named with the scale and the spot that has room; with no scale the layout is as before; no tool description changed; default model, 210k tokens, 14 min, 32 calls)
-- [ ] S213: committed
-- [ ] S261: committed
+- [x] S221: committed (reproduced at the finding's 1:1.169642 with a 120 x 90 x 60 block; at an explicit scale the grid stays where it lies free, else front, top and right move together, aligned, and the iso view goes to the nearest free place; a view with none is named with the scale and the spot that has room; with no scale the layout is as before; no tool description changed; default model, 210k tokens, 14 min, 32 calls; 0798b4f)
+- [x] S213: committed with S261 in one commit (a flexible subassembly's child is refused with a mate in the parent as the way, checked live to move it; a rigid one's child as before; Sonnet, one subagent for the two, 106k tokens, 5.5 min, 27 calls)
+- [x] S261: committed with S213 (beside a part's mass model_info says that no material is set and the density assumed, or names the bodies without one; a material named and not applied reads as none, as in model_mass; no tool description changed)
 - [ ] S157: committed
 - [ ] S65 (m): committed
 - [ ] S316: committed
@@ -3872,20 +3872,6 @@ the appearance was not kept; the part's `MaterialPropertyValues` set after it re
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
 
-### S213 - `asm_component_move` refuses a child of a flexible subassembly, which no tool moves in the parent - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
-uses", point 4), build `20261130-090728`. A part grew; a child of a flexible subassembly with
-no axial mate stayed where it was in the top assembly while its neighbours followed.
-`asm_component_move` on it: refused "'…' is inside subassembly '…', which moves as one. Hint:
-Move '…' instead.", which a flexible subassembly does not. Left as found.
-
-Proposed by the session: moving a child of a flexible subassembly in its parent. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S224 - `asm_replace` takes no placement: a replacing part whose origin or axes differ costs three calls an instance - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-08 ("two printed parts from a written plan", point 3; "a
@@ -4091,17 +4077,6 @@ taken; stays Open.
 Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 25), builds
 up to `20261218-122110`: no way to dim a scene light, so an assembly lit for a render gives a
 washed-out shot.
-
-### S261 - `model_info` gives a mass with no material set and does not say so - OPEN 2026-12-18
-
-**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-16 ("a
-sheet-metal console", point 20), build `20261214-135811`: the mass at density 1000 with no
-warning beside it. Near S30 (closed).
-
-Proposed: `model_info` says that no material is set beside the mass. Local, small. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S295 - Suppressing a STEP import's whole subassembly may open SOLIDWORKS' modal "Save Modified Documents" - OPEN 2026-12-22
 
@@ -5704,4 +5679,54 @@ left and warned.
 Decided 2026-12-24 by the run, not the owner: the iso view leaves the grid first, because it aligns with no other view.
 Decided 2026-12-24 by the run, not the owner: a view with no free place is still made, at the scale asked for, and warned, not left out or made
 smaller unasked, because the caller asked for that view at that scale.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S213 - `asm_component_move` refuses a child of a flexible subassembly, which no tool moves in the parent - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
+uses", point 4), build `20261130-090728`. A part grew; a child of a flexible subassembly with
+no axial mate stayed where it was in the top assembly while its neighbours followed.
+`asm_component_move` on it: refused "'…' is inside subassembly '…', which moves as one. Hint:
+Move '…' instead.", which a flexible subassembly does not. Left as found.
+
+Proposed by the session: moving a child of a flexible subassembly in its parent. Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: every child of a subassembly was refused with the rigid one's words, whether the subassembly was solved as flexible or not.
+Fix: with only flexible subassemblies above it the refusal reads "'…' is inside subassembly '…', solved as flexible; no tool moves a child of
+it by a distance or angle. Hint: Place it with a mate in this assembly instead: asm_mate_add with {component:'…', …} (a child fixed in the
+subassembly's own file stays fixed)." A rigid subassembly's child keeps "Move '…' instead." Checked live: a mate in the parent with the nested
+component moves such a child (y 0 to 30 mm), so the way named works.
+Test before (live, new in `AssemblyLiveTests`): `Moving_a_child_of_a_flexible_subassembly_names_a_mate_and_a_mate_moves_it`: "'…' is inside
+subassembly '…', which moves as one. Hint: Move '…' instead.".
+Tests after: it, and the tests of a subassembly child's refusal and of `asm_component_move` on a floating part, 3/3 live; unit tests 756/756;
+`check_repo` ok. No tool description changed.
+Made stricter: nothing.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S261 - `model_info` gives a mass with no material set and does not say so - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-16 ("a
+sheet-metal console", point 20), build `20261214-135811`: the mass at density 1000 with no
+warning beside it. Near S30 (closed).
+
+Proposed: `model_info` says that no material is set beside the mass. Local, small. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Cause: `model_info` gave the mass of `CreateMassProperty2` and read the material by name only, so a mass at the document's default density
+came with nothing said.
+Fix: beside a part's mass, a solid body with no material is said: "No material is set: the mass assumes a density of 1000 kg/m³ (material_set
+sets one).", or, where some bodies have their own, the bodies without one by name. A material SOLIDWORKS names and does not apply (S30) is
+reported as none with `model_mass`'s warning. An assembly is unchanged: `model_info` gives it no mass.
+Test before (live, new in `PropertiesLiveTests`): `Model_info_says_that_no_material_is_set_beside_the_mass`: "mass 0,12 kg; warnings: " (none).
+Tests after: it, three other material tests of the class and `ConfigurationLiveTests`' named-but-not-applied test, 5/5 live; unit tests 756/756;
+`check_repo` ok. No tool description changed.
+Made stricter: `model_info` no longer names a material the configuration's mass does not have.
+Decided 2026-12-24 by the run, not the owner: the S30 case is treated in `model_info` as `model_mass` treats it, because the item asks for its
+words and a name beside another density is not true. `model_mass` has no words for a part with no material at all, so those are new.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
