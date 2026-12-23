@@ -399,6 +399,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   feature they came from, and `Draft1.GetFaceCount()` is 0, so check the faces of the bodies. 5° on the four sides
   of a 100 × 60 × 20 block about its bottom face: V = 125 680.9 mm³ (the analytic tapered block). A rollback rebuilds
   the part, which disconnects faces resolved before it: resolve again before retrying.
+- **Error codes across the rollback bar** (VERIFIED 2026-12-23). `EditRollback` returns true when a feature it passes fails to
+  build. A rolled-back feature keeps the `GetErrorCode2` of its last build, a plain rebuild with the bar above it included, so
+  codes read before and after a move tell a new failure from an old one. A forced rebuild with the bar back clears the code, as
+  does suppressing or deleting an earlier feature there. A cut that failed because a notch before it changed its sketch's
+  converted loop: the notch deleted with the bar back, the cut builds on the way forward; the notch suppressed there, it fails
+  again (51, the volume without it), through a plain rebuild too, until `ForceRebuild3`.
 - **Fillets overflow** (VERIFIED). A constant-radius fillet doesn't fail when the radius is larger than a neighbouring
   face: r50 and even r1000 on the top edge of a 100 × 20 × 60 block rebuild without an error (r1000 leaves 7 099 mm³
   of the block). Check the volume change, not the error code, to catch a runaway radius. A shell thicker than the

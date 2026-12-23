@@ -786,6 +786,8 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
         var end = await M.RollbackAsync(b.Doc, "end");
         Assert.Equal("end", end.Bar);
         Assert.Null(end.RolledBack);
+        Assert.Null(end.FeatureErrors);
+        Assert.Null(end.Warnings);
         Assert.Equal(120000 - FilletDv, end.Model!.VolumeMm3, V);
     }
 
@@ -835,6 +837,100 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(-500, r.VolumeDeltaMm3!.Value, 1e-3);
         Assert.Null((await M.InfoAsync(b.Doc, b.Extrude)).RolledBack);
         await M.RollbackAsync(b.Doc, "end");
+    }
+
+    private static EntityRef BlockTop => new() { At = [40, 20, 20], Type = "face" };
+
+    /// <summary>
+    /// A cut 5 deep of two circles (r4) in the block's top, its sketch holding the face's outline as construction lines: a
+    /// notch cut into the block before it gives that loop four regular segments more, and the cut fails with error 51 (S303 a).
+    /// </summary>
+    private async Task<string> CutOnTheTopsOutlineAsync(string doc)
+    {
+        var (sk, ed) = (new SketchService(S), new SketchEditService(S));
+        await sk.StartAsync(doc, BlockTop, false);
+        var c = await ed.ConvertAsync(doc, [BlockTop]);
+        await ed.ConstructionSetAsync(doc, c.Created!.Select(x => new EntityRef { Name = x.Name }).ToArray(), true);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [-30, 0], RadiusMm = 4 }, new SketchEntity { Kind = "circle", Center = [30, 0], RadiusMm = 4 }]);
+        var cut = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5, Cut = true });
+        Assert.Equal(-2 * Math.PI * 16 * 5, cut.Verified.VolumeDeltaMm3, V);
+        return cut.Feature.Name;
+    }
+
+    /// <summary>A 20 x 10 notch through the block's edge at z = -30, made at the rollback bar: -4000 mm³.</summary>
+    private async Task<string> NotchAsync(string doc)
+    {
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, BlockTop, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Corners = [[-10, 20], [10, 40]] }]);
+        var notch = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, End = "through_all", Cut = true });
+        Assert.Equal(-4000, notch.Verified.VolumeDeltaMm3, V);
+        return notch.Feature.Name;
+    }
+
+    /// <summary>
+    /// S312: the bar moved forward over a cut that fails now returned ok with no warning, the volume without that cut. A cut
+    /// that failed already before the bar moved is told as that, and one that is rolled back is not told.
+    /// </summary>
+    [Fact]
+    public async Task Rollback_to_the_end_names_a_feature_that_fails_on_the_way_forward()
+    {
+        var b = await BlockAsync("fm_rollback_fails");
+        string cut = await CutOnTheTopsOutlineAsync(b.Doc);
+        var back = await M.RollbackAsync(b.Doc, b.Extrude);
+        Assert.Contains("rollback bar", Assert.Single(back.Warnings!));
+        Assert.Null(back.FeatureErrors);
+        string notch = await NotchAsync(b.Doc);
+
+        var end = await M.RollbackAsync(b.Doc, "end");
+        Assert.Equal(116000, end.Model!.VolumeMm3, V); // without the cut
+        Assert.Equal(0, end.VolumeDeltaMm3!.Value, V);
+        Assert.Contains($"'{cut}' now has rebuild error 51", Assert.Single(end.Warnings ?? []));
+        var e = Assert.Single(end.FeatureErrors!);
+        Assert.Equal((cut, 51, (bool?)null), (e.Feature, e.Code, e.Warning));
+        Assert.Contains("gained 4 segments", e.Contour);
+
+        // Rolled back again, the cut keeps its error code but is in no figure of the result.
+        var again = await M.RollbackAsync(b.Doc, b.Extrude);
+        Assert.Contains("rollback bar", Assert.Single(again.Warnings!));
+        Assert.Null(again.FeatureErrors);
+
+        // It failed before the bar moved: told, not as new.
+        var known = await M.RollbackAsync(b.Doc, "end");
+        string w = Assert.Single(known.Warnings ?? []);
+        Assert.Contains("before this move", w);
+        Assert.Contains(cut, w);
+        Assert.Equal(cut, Assert.Single(known.FeatureErrors!).Feature);
+
+        // Its cause gone while it is rolled back: nothing to tell.
+        await M.RollbackAsync(b.Doc, notch);
+        await M.DeleteAsync(b.Doc, [notch]);
+        var sound = await M.RollbackAsync(b.Doc, "end");
+        Assert.Null(sound.Warnings);
+        Assert.Null(sound.FeatureErrors);
+        Assert.Equal(120000 - 2 * Math.PI * 16 * 5, sound.Model!.VolumeMm3, V);
+    }
+
+    [Fact]
+    public async Task Rollback_to_a_later_feature_names_one_that_fails_on_the_way_there()
+    {
+        var b = await BlockAsync("fm_rollback_fails_mid");
+        string cut = await CutOnTheTopsOutlineAsync(b.Doc);
+        string fillet = await FilletAsync(b.Doc);
+        await M.RollbackAsync(b.Doc, b.Extrude);
+        await NotchAsync(b.Doc);
+
+        var mid = await M.RollbackAsync(b.Doc, cut);
+        Assert.Equal(new[] { fillet }, mid.RolledBack!);
+        Assert.Contains(mid.Warnings!, w => w.Contains($"'{cut}' now has rebuild error 51"));
+        Assert.DoesNotContain(mid.Warnings!, w => w.Contains("before this move"));
+        Assert.Equal(cut, Assert.Single(mid.FeatureErrors!).Feature);
+
+        // On to the end: the fillet builds, and the cut above the bar failed before this move.
+        var end = await M.RollbackAsync(b.Doc, "end");
+        Assert.Equal(-FilletDv, end.VolumeDeltaMm3!.Value, V);
+        Assert.Contains("before this move", Assert.Single(end.Warnings ?? []));
+        Assert.Equal(cut, Assert.Single(end.FeatureErrors!).Feature);
     }
 
     [Fact]

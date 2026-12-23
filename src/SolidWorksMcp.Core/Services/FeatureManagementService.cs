@@ -162,6 +162,11 @@ public sealed class FeatureRollbackResult : ToolResult
     public IReadOnlyList<string>? RolledBack { get; init; }
     public double? VolumeDeltaMm3 { get; init; }
     public ModelState? Model { get; init; }
+    /// <summary>
+    /// S312: every active feature with a rebuild error or warning after the move, those from before it included (the warnings
+    /// tell which are new); a rolled-back one is left out, as it is in no volume given here.
+    /// </summary>
+    public IReadOnlyList<FeatureError>? FeatureErrors { get; init; }
 }
 
 public sealed class DimensionListResult : ToolResult
@@ -1054,6 +1059,7 @@ public sealed partial class FeatureManagementService(SwSession session)
             var history = History(d);
             int first = toEnd ? history.Count : origin ? 0 : FirstRolledBack(history, f!, before);
             var snapBefore = Snapshot.Take(d);
+            var errorsBefore = ErrorMap(d); // a rolled-back feature's code is that of its last build
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
 
@@ -1077,6 +1083,7 @@ public sealed partial class FeatureManagementService(SwSession session)
             if (rolled.Count > 0)
                 ctx.Warn($"{rolled.Count} feature(s) below the rollback bar are inactive, and new features are inserted at the bar. " +
                          "Call feature_rollback {to:'end'} when done.");
+            var faults = WarnActiveFaults(ctx, d, errorsBefore);
             var after = Snapshot.Take(d);
             ctx.NoUndoStep(); // the rollback bar moved: EditUndo2 would take back the step before it
             return new FeatureRollbackResult
@@ -1086,8 +1093,22 @@ public sealed partial class FeatureManagementService(SwSession session)
                 RolledBack = rolled.Count == 0 ? null : rolled,
                 VolumeDeltaMm3 = Units.Mm3(after.Volume - snapBefore.Volume),
                 Model = after.ToState(),
+                FeatureErrors = faults.Count > 0 ? faults : null,
             };
         }, RunOptions.Write(doc) with { Timeout = LongTimeout }, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// S312: the active features with a rebuild error or warning after the bar moved. A new one is warned of by itself
+    /// (<see cref="WarnNewErrors"/>), those that read the same before the move in one line that says so.
+    /// </summary>
+    private static List<FeatureError> WarnActiveFaults(SwContext ctx, IModelDoc2 d, Dictionary<int, ErrorState> before)
+    {
+        var fresh = WarnNewErrors(ctx, d, before).Select(e => e.Feature).ToHashSet(StringComparer.Ordinal);
+        var faults = OwnErrors(d).Where(e => EntityResolver.FeatureByName(d, e.Feature) is not { } f || !IsRolledBack(f)).ToList();
+        var old = faults.Where(e => !fresh.Contains(e.Feature)).Select(e => e.Feature).ToList();
+        if (old.Count > 0) ctx.Warn($"{old.Count} feature(s) had the same rebuild error or warning before this move (featureErrors): {Quote(old, 8)}.");
+        return faults;
     }
 
     /// <summary>The model history: features after the origin in tree order, without system folders.</summary>

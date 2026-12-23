@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311 to S315.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S313 to S315.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1634,7 +1634,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 9: full live tests and release (build: `20261223-223934`, tag build-20261223-223934 at 54d5a60, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `claude.json.bak-before-20261223-223934`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 26 items of the group in Waiting name the build; published from a detached worktree, as `findings.md` holds other sessions' entries; release subagent Sonnet, 94k tokens, 2 min, 15 calls): live tests on 542abe3 started 2026-12-23 07:39 by `run-1127\group9-launch.ps1` through `Win32_Process.Create`, pid 15600, 2.7 GB free once SOLIDWORKS was started again, the 25 classes of group 8's list with the ones group 9 changed first, output `group9.out.txt` with an `EXIT` line, build `group9.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP9-1127 START`; watched by the plugin's `watch.py`; **stopped 09:29 on the owner's word** (they had to go), 6 of 25 classes done on 542abe3: Assembly 157/159 (`An_assembly_adopted_...` and `A_step_assembly_s_parts_...`, S158's, both to be run again alone), AssemblyStructure 8/8 as counted (its run says 9/9), TopDown 15/15, FeatureManagement 49/49, Properties 33/34 (the custom-material test, failed in group 8 too), SketchEdit 111/111; to go on: `run-1127\group9b-launch.ps1` started the same way (started 2026-12-23 21:13 on 928237b, no `src` or `tests` change since 542abe3, after a restart of the machine, pid 2784, 2.9 GB free, limit 180 min, watched), the 19 classes left from BodySheetMetal, output `group9b.out.txt`, `GROUP9B-1127` in the summary; then the reruns alone (those two, Export's AP242 test if it hangs, M0's 36-document test with `-MaxSwGB 14`), then the release; **Live tests done on 928237b** (`src` and `tests` as 542abe3), `EXIT 0` 2026-12-23 22:31, 1 h 18 min for the 19: BodySheetMetal 68/68, Configuration 17/17, Reference 58/58, M0 all but two (a guard stop, then one by one), Export 26/26 (the AP242 import did not hang), PartFeature 62/62, AdvancedFeature 30/30, Modelling 13/13, Hardware 3/3, SurfaceShape 8/8, Weldment 18/18, FaceEdit 6/6, Molding 4/4, Drawing 72/72, Recognition 1/1, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns alone (`group9b-rerun.ps1`): the adoption flake passed; M0's free-memory test, which had not reached the SOLIDWORKS just started, passed; `A_step_assembly_s_parts_...` failed again on Double2 alone (S158: SOLIDWORKS' own, on a fresh start), then passed on the second run in one SOLIDWORKS; M0's 36-document test stopped twice by the guard for free memory (251 to 334 MB left, SOLIDWORKS at 6.5 GB, 3.5 GB free before), so not run whole in this group: the same test with 16 documents, in a detached worktree, passed 1/1
 - [x] Group 9: scenario test, on build `20261223-223934` (session id: bf764c10-d302-4c26-ab12-d38e639be4ec; launcher `check9.ps1` in `run-1127` (`-Resume` to resume), output `check9.out.txt`, pid in `check9.pid`; 2.9 GB free, SOLIDWORKS pid 5164 started from its exe, check started 2026-12-23 22:42, pid 15424, `EXIT 0` 22:59, 280 calls, 11 errors; S92's state met in it, so S227, S242 and S216 untested: SOLIDWORKS restarted (no document open), pid 7376, and the same session resumed 23:00 by `check9b.ps1` for those, S215 and S304 with equations, S302's error case and what sets S92 off, pid 5820, output `check9b.out.txt`, `EXIT 0` 23:04; 369 calls in all, 14 errors, entry 035c724; 22 held, closed; S303 in part, S230, S214 and S309 not reached, in Waiting; S92's trigger not found; S312 to S315 new, into group 10; release page updated; sort subagent default model), its entry committed and sorted
 - Added 2026-12-23 by the sort of group 9's check: of the 26 items on build `20261223-223934`, 22 held and are closed (S297, S180, S302, S215, S304, S305, S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in part and stays in Waiting (a flat pattern that does not build was not made); S230 and S214 (`vba_run` off in the test's project) and S309 (its question did not come up) were not reached and stay in Waiting, each proof moved to the first session that meets its case; so group 9 is done. Four new items go into group 10, before S264 (decided by the run, not the owner): S312 (`feature_rollback` to the end says nothing of a feature that fails, reported `ok`) as its first step, because a result reported `ok` while wrong comes first; S313 (a drawing's view load reads `foreign`), S306's kind; S314 (`sketch_finish` of a profile left open, its hint and a wrong "doc_undo"); S315 (four small wordings, one maybe a wrong edge id). S92, S5 and S158 get a line. The next step is S312
-- [ ] S312: committed
+- [x] S312: committed (featureErrors lists the active features with a fault after every move of the bar, a new one warned of by name, one that read the same before told as that; no forced rebuild after the move; gap: a cause suppressed with the bar back leaves the feature failing until doc_rebuild force, not said; no tool description changed; default model, 164k tokens, 11 min, 33 calls)
 - [ ] S313: committed
 - [ ] S314: committed
 - [ ] S315: committed
@@ -4282,19 +4282,6 @@ by an undo, and read back. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it needs its own diagnosis and both cases are told, if
 weakly: the next plan.
 
-### S312 - `feature_rollback {to:"end"}` reports `ok` with no warning while a feature below the bar fails on the way forward - OPEN 2026-12-23
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 3. A notch was cut with the bar
-rolled back before a through cut; `feature_rollback {to:"end"}` then returned `volumeDeltaMm3: 0` and no warning, while the through
-cut had failed on the way forward (error 51). The volume it gave was the part's without that cut. `model_review` named the feature right (S303 (a)).
-Read in the code: `RollbackAsync` (`FeatureManagementService.cs`) checks only which features read rolled back, never their errors. Bears on S302
-and S303. Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, as its first step, default model, because it is a result reported `ok` while
-wrong, which the run's order puts first: the result names the features that fail, by the reading `featureErrors` uses (S302), for a move of
-the bar to a later feature as well as to the end.
-Test to start from: a block with a through cut on a loop converted from its face, the bar put before the cut, a notch cut into that face, then
-`feature_rollback {to:"end"}` (fails now: `ok`, no warning, the cut in error 51).
-
 ### S313 - A part file the server wrote reads `foreign` when a drawing's view loads it, and `doc_close` refuses it - OPEN 2026-12-23
 
 Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 2. A part file the server wrote in that session, not open,
@@ -5276,3 +5263,39 @@ Checked 2026-12-23 by the run's check (the scenario test of build `20261223-2239
 Sketch), by this item's rule for one.
 Decided 2026-12-23 by the run, not the owner: the proof moved to the first session that meets that question, because the check could not bring it on; its live
 tests hold it meanwhile.
+
+### S312 - `feature_rollback {to:"end"}` reports `ok` with no warning while a feature below the bar fails on the way forward - BUILT 2026-12-23, proof: the scenario test of the group 10 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 3. A notch was cut with the bar
+rolled back before a through cut; `feature_rollback {to:"end"}` then returned `volumeDeltaMm3: 0` and no warning, while the through
+cut had failed on the way forward (error 51). The volume it gave was the part's without that cut. `model_review` named the feature right (S303 (a)).
+Read in the code: `RollbackAsync` (`FeatureManagementService.cs`) checks only which features read rolled back, never their errors. Bears on S302
+and S303. Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 10, as its first step, default model, because it is a result reported `ok` while
+wrong, which the run's order puts first: the result names the features that fail, by the reading `featureErrors` uses (S302), for a move of
+the bar to a later feature as well as to the end.
+Test to start from: a block with a through cut on a loop converted from its face, the bar put before the cut, a notch cut into that face, then
+`feature_rollback {to:"end"}` (fails now: `ok`, no warning, the cut in error 51).
+
+Cause, probed 2026-12-23: `EditRollback` returns true whatever fails to build on the way, and nothing read the errors after it. A
+rolled-back feature keeps the error code of its last build, so the codes before and after the move tell a new failure from an old one.
+Fix: after every move of the bar, to the end, to a later feature or back, `featureErrors` lists the active features with an error or
+warning, by S302's reading (`contour` with them, S303 (c)). One that is new since the move is warned of: "'Cut-Extrude1' now has
+rebuild error 51 (swSketchErrorExtRefFail)."; those that read the same before it, in one line: "1 feature(s) had the same rebuild
+error or warning before this move (featureErrors): ...". A feature still rolled back is not listed, though it keeps its code.
+Test before (live, new): `FeatureManagementLiveTests.Rollback_to_the_end_names_a_feature_that_fails_on_the_way_forward`: "dv 0,
+warnings: , cut's error 51".
+Tests after: it, now also with the bar moved back and forward again (told as failed before) and the notch deleted with the bar back
+(nothing told, the volume with the cut), and `Rollback_to_a_later_feature_names_one_that_fails_on_the_way_there` (new, written after
+the fix); every live test that moves the bar by `feature_rollback`, 12/12 (`FeatureManagementLiveTests` 8, `SketchEditLiveTests` 2,
+`M0LiveTests` 2); unit tests 733/733; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB, no description changed).
+`docs/solidworks-api-notes.md` gains the error codes across the bar.
+Made stricter: the rollback test over a sound fillet now asserts no `featureErrors` and no warning at the end.
+Known gaps: a feature that failed, its cause then suppressed with the bar back, still fails on the way forward and is told as new, as
+the suppression cleared its code; the fault is real (the volume lacks the cut) and `doc_rebuild {force:true}` builds it. The result
+does not name that way out.
+Decided 2026-12-23 by the run, not the owner: `featureErrors` lists the active features' faults from before the move too, as S302's
+does, and the warnings say which are new, because the volume given lacks those as well and a fault called new must be one.
+Decided 2026-12-23 by the run, not the owner: no forced rebuild after the move, because it would rebuild the whole part at every
+move of the bar for a rare case.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
