@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1648,8 +1648,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S315: committed ((d) was a wrong id, one persistent reference for all four edges of another component, which resolves to nothing: such an edge gets no id now, the part's own keep theirs; (a) the hint follows the contour, (b) the saved name without the type, (c) equal references once with a count, an unsaved assembly by its title; gap: sketch_info, feature_info and model_review still give an unsaved assembly as empty; no tool description changed; Sonnet, 206k tokens, 11.5 min, 57 calls; 7e9ad02)
 - [x] S264: committed (the over-defining refusal and sketch_info's new underDefined, at most 20, name the under-defined segments, then the points on none of those; the refusal names model geometry by sketch_info's own function and ids; a part of S226 (a) done with it, noted there; no tool description changed; default model, 159k tokens, 7.7 min, 25 calls; 2adab6e)
 - [x] S212: committed (a file missing on disk before the copy, at any level, is named in missingReferences and a warning and no longer refuses the pack; one that is there and left out is refused as before; the dependencies are searched for as Pack and Go does, so a suppressed part of a moved project is found; the entry's own call, with no prefix, still ends in S176, so S176 and S317 come next; doc_pack's description changed, docs/tools.md updated; default model, 176k tokens, 12.5 min, 30 calls; c6bc2ba)
-- [x] S176 and S317: committed (the check after the copy reads each copy's own file beside SOLIDWORKS' answer, which names an open original of the same name; the true refusal of 2026-12-20 was a pack into the Windows temp folder, where Pack and Go repoints nothing: refused now before a file is written; the hint of a true failure says the copies are not usable; virtual components are no files of the pack; copied parts built on another file checked too; gap: a file of before 2015 under the same names; no tool description changed; default model, 219k tokens, 19 min, 39 calls)
-- [ ] S218: committed
+- [x] S176 and S317: committed (the check after the copy reads each copy's own file beside SOLIDWORKS' answer, which names an open original of the same name; the true refusal of 2026-12-20 was a pack into the Windows temp folder, where Pack and Go repoints nothing: refused now before a file is written; the hint of a true failure says the copies are not usable; virtual components are no files of the pack; copied parts built on another file checked too; gap: a file of before 2015 under the same names; no tool description changed; default model, 219k tokens, 19 min, 39 calls; e85a3c8)
+- [x] S218: committed (reproduced: SOLIDWORKS adds nothing when the part has a reference made in the context of an assembly named as the new, unsaved assembly's title; the part goes in under a temporary title, put back after, a verified line says so; gap: a part refused for another reason is tried twice; S318 filed, an assembly titled as the part itself, the next plan's; no tool description changed; default model, 207k tokens, 13 min, 47 calls)
 - [ ] S225: committed
 - [ ] S226: committed
 - [ ] S217: committed
@@ -3902,22 +3902,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S218 - `asm_insert` into a new assembly not yet saved fails, the hint blaming the file - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
-1), build `20261130-090728`. `asm_insert` of a saved part (not open) into an assembly just made
-by `doc_new` and never saved: "FEATURE_FAILED: asm_insert: SOLIDWORKS did not insert
-'….SLDPRT'. Hint: Check that the file opens in SOLIDWORKS (doc_open) and is not this assembly's
-parent." After `doc_save {mode:"as"}` of the assembly the same call and 17 more worked; into a
-second unsaved assembly an assembly already open went at once. Which of the two (the unsaved
-assembly, the file not yet loaded) is the cause was not probed. One call lost.
-
-Proposed by the session: a probe of which; then the hint names a save of the new assembly
-first, or the server loads the file or saves the assembly itself. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-08 ("a small machined bracket (six features) and its A3
@@ -4236,6 +4220,15 @@ Decided 2026-12-24 by the run, not the owner: taken into group 10, with S65 (m),
 `DrawingService*.cs`: the refusal says that the part is not open and names `doc_open` as the way; nothing is opened by the tool itself.
 Test to start from: a sheet-metal part saved and closed, `drw_view_add {kind:"flat_pattern"}` of its file in a new drawing (fails now: the hint names no
 opening); the same after `doc_open` works.
+
+### S318 - `asm_insert` into an unsaved assembly titled as the part's own file name fails and leaves the part open - OPEN 2026-12-24
+
+Found by S218's step, on 2023 SP3. An assembly made by `doc_new` and not saved, its title the file name of the part without the extension:
+`asm_insert` of that part is refused, "VERIFY_FAILED: Could not bring '<title>' back to the front", and the part's document stays open. Met
+once, not probed further. No result `ok` while wrong. Local. Not decided.
+Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan, because it is a rare name clash with a
+way round (another title, or a save first).
+Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
 ## Waiting
 
@@ -5520,4 +5513,42 @@ with its virtual part suppressed and packed; the rest as under S176.
 Made stricter: nothing.
 Known gap: with the originals open nothing reads what a virtual subassembly's copy references, so the check line says "what a
 virtual subassembly references was not checked".
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S218 - `asm_insert` into a new assembly not yet saved fails, the hint blaming the file - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
+1), build `20261130-090728`. `asm_insert` of a saved part (not open) into an assembly just made
+by `doc_new` and never saved: "FEATURE_FAILED: asm_insert: SOLIDWORKS did not insert
+'….SLDPRT'. Hint: Check that the file opens in SOLIDWORKS (doc_open) and is not this assembly's
+parent." After `doc_save {mode:"as"}` of the assembly the same call and 17 more worked; into a
+second unsaved assembly an assembly already open went at once. Which of the two (the unsaved
+assembly, the file not yet loaded) is the cause was not probed. One call lost.
+
+Proposed by the session: a probe of which; then the hint names a save of the new assembly
+first, or the server loads the file or saves the assembly itself. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-24 on 2023 SP3, the finding's build and the current code: neither of the two. The part's sketch was made in the
+context of an assembly, and the new assembly had that assembly's name as its title: `AddComponent5` then gives null, every time,
+the part open or closed, first call after `doc_new` or not. It takes the same part when the new assembly has any other title (one
+letter more or less, other capitals), and when it is saved under the very name, in another folder: so the `doc_save` helped. It
+also takes there a part with no such reference, a subassembly that holds the part (so the finding's second assembly went), and
+the part through `asm_replace`. The context's own file may be gone, or never have been saved.
+Fix: when SOLIDWORKS gives nothing and the assembly is unsaved, `asm_insert` adds the part once more with another title set for
+that call, then puts the title back; a `verified` line says so and why. No save is needed.
+Test before (live, new), `TopDownLiveTests.A_part_made_in_context_goes_into_a_new_unsaved_assembly_titled_as_that_context`:
+"asm_insert: SOLIDWORKS did not insert '...td_same_cover_06d69c.sldprt'."
+Tests after: it 1/1 (the part twice, the title read back, a plain part with no second try, the assembly saved under the name
+in another folder and listed); ten more that insert parts, a subassembly and a STEP, or make parts in context, 10/10; the finding's
+own call held on the fix; unit tests 751/751; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool description
+changed. `docs/solidworks-api-notes.md` (*Insert*) has the rule.
+Made stricter: nothing.
+Known gap: a part SOLIDWORKS refuses for another reason in an unsaved assembly is now tried twice before the same error.
+Seen on the way, not this item, not fixed, filed as S318: an unsaved assembly titled as the part's own file name without the extension refuses
+the insert, "VERIFY_FAILED: Could not bring '<title>' back to the front", and leaves the part's document open.
+Decided 2026-12-24 by the run, not the owner: the insert works, rather than a hint to save first, because it costs one more
+SOLIDWORKS call and no call of the session, and the title is read back unchanged.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

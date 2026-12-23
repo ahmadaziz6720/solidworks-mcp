@@ -470,6 +470,7 @@ public sealed partial class AssemblyService(SwSession session)
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
         int before = asm.GetComponentCount(true);
         IComponent2? added;
+        string? retitled = null;
         if (file.Step)
         {
             added = InsertStep(ctx, asm, file.Full, origin, prefs);
@@ -481,8 +482,11 @@ public sealed partial class AssemblyService(SwSession session)
             try
             {
                 // AddComponent5 puts the component's bounding-box center at (x, y, z) (VERIFIED); the exact placement follows.
-                added = asm.AddComponent5(file.Full, (int)swAddComponentConfigOptions_e.swAddComponentConfigOptions_CurrentSelectedConfig,
+                IComponent2? Add() => asm.AddComponent5(file.Full, (int)swAddComponentConfigOptions_e.swAddComponentConfigOptions_CurrentSelectedConfig,
                     "", false, config ?? "", origin.X, origin.Y, origin.Z);
+                added = Add();
+                if (added is null && DocumentRegistry.SafePath(d).Length == 0 && asm.GetComponentCount(true) == before)
+                    added = AddRetitled(ctx, d, Add, out retitled);
             }
             finally
             {
@@ -503,6 +507,9 @@ public sealed partial class AssemblyService(SwSession session)
             if (after != before + 1)
                 throw new SwException(ErrorCodes.VerifyFailed, $"the component count went from {before} to {after}, not {before + 1}.");
             checks.Add($"component count {before} → {after}");
+            if (retitled is not null)
+                checks.Add($"SOLIDWORKS refuses a part made in the context of an assembly named '{retitled}' while this one is unsaved under that title: " +
+                           "added under a temporary title, the title then put back");
             if (file.Step) StepChecks(ctx, c, file.Full, checks);
 
             string? got = Safe<string?>(() => c.ReferencedConfiguration, null);
@@ -2803,6 +2810,26 @@ public sealed partial class AssemblyService(SwSession session)
                 LoadFlags.Hint(errors, ctx.Session.Revision));
         Reactivate(ctx, asmDoc);
         return doc;
+    }
+
+    /// <summary>
+    /// S218: AddComponent5 gives null for a part with a reference made in the context of an assembly of this unsaved one's title, from
+    /// any folder (VERIFIED 2026-12-24 on 2023 SP3; a saved one of that name takes it). The part goes in with another title set for the
+    /// call. <paramref name="title"/>: the assembly's, when that took it; null when the title was not the reason.
+    /// </summary>
+    private static IComponent2? AddRetitled(SwContext ctx, IModelDoc2 d, Func<IComponent2?> add, out string? title)
+    {
+        title = null;
+        string own = d.GetTitle();
+        if (!d.SetTitle2($"{own} {Guid.NewGuid():N}")) return null;
+        IComponent2? added;
+        try { added = add(); }
+        finally
+        {
+            if (!d.SetTitle2(own)) ctx.Warn($"The assembly's title was changed to '{d.GetTitle()}' to insert the part, and SOLIDWORKS did not take '{own}' back.");
+        }
+        if (added is not null) title = own;
+        return added;
     }
 
     private static void CloseLoaded(SwContext ctx, IModelDoc2 asmDoc, IModelDoc2? opened)

@@ -118,6 +118,38 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_part_made_in_context_goes_into_a_new_unsaved_assembly_titled_as_that_context()
+    {
+        // S218: AddComponent5 gives nothing for it, and the hint blamed the file.
+        var box = await BoxAsync("td_same_box");
+        string old = await AssemblyAsync("td_same", box.Path);
+        var cover = await Td.PartNewAsync(new AsmPartNewRequest { Doc = old, Name = $"td_same_cover_{_tag}", Face = new EntityRef { Type = "face", At = [10, 10, 5] }, DepthMm = 3 });
+        await Docs.SaveAsync(cover.Path, "inPlace", null, false);
+        await Docs.CloseAsync(old, save: false, discard: true);
+        await Docs.CloseAsync(cover.Path, save: false, discard: true);
+
+        string title = $"td_same_{_tag}";
+        var a = await Docs.NewAsync("assembly", "mmgs", null, title);
+        _asms.Add(a.Document.Handle);
+        for (int n = 1; n <= 2; n++) // the second with the part loaded by the first
+        {
+            var r = await Asm.InsertAsync(new AsmInsertRequest { Doc = a.Document.Handle, Path = cover.Path, OriginMm = [0, 0, 50 * (n - 1)] });
+            Assert.Equal(n, r.ComponentCount);
+            Assert.Equal(50 * (n - 1), r.Component.OriginMm![2], 3);
+            Assert.Contains(r.Verified, v => v.Contains($"in the context of an assembly named '{title}'"));
+        }
+        Assert.Equal(title, (await Docs.ListAsync()).Documents.Single(d => d.Handle == a.Document.Handle).Title);
+
+        // Another part needs no second try, and the assembly saves under the name.
+        var plain = await Asm.InsertAsync(new AsmInsertRequest { Doc = a.Document.Handle, Path = box.Path, OriginMm = [0, 0, 100] });
+        Assert.DoesNotContain(plain.Verified, v => v.Contains("in the context of"));
+        Directory.CreateDirectory(Path.Combine(_dir, "new"));
+        string to = Path.Combine(_dir, "new", title + ".sldasm");
+        await Docs.SaveAsync(a.Document.Handle, "as", to, false);
+        Assert.Equal(3, (await Asm.ComponentListAsync(a.Document.Handle, false, 100, 0)).Components.Count);
+    }
+
+    [Fact]
     public async Task An_in_context_cover_is_the_faces_outline_extruded_and_follows_the_face_when_the_box_grows()
     {
         var box = await BoxAsync("td_box");

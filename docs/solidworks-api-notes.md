@@ -746,6 +746,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     origin placed at y = −17.5. Correct it with `Component2.Transform2` (a `MathTransform` built from a 16-element array:
     rotation 0..8, translation 9..11, scale 12).
   - **The first component is fixed automatically.**
+  - **Null for a part made in the context of an assembly of the same name** (VERIFIED 2026-12-24, 2023 SP3): the assembly
+    is unsaved and its title is that context's file name without the extension (case counts), in any folder, the part open
+    or not. Taken: the assembly saved under that name, or under another title for the call (`SetTitle2`, then back); a
+    subassembly that holds the part; `ReplaceComponents2`.
   - VERIFIED again from C# (2026-10-22): a 40 x 10 x 20 part whose box center is (20, 5, -10) mm, inserted at
     (100, 200, 300) mm, got the translation (80, 195, 310) mm; `Transform2.ArrayData` = rotation 0..8, translation
     9..11 (m), scale 12.
