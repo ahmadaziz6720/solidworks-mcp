@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S316, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S158, S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S316, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1658,9 +1658,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S319: committed ((a) real and reported ok: in a 3D sketch every centre-form arc over 180 degrees came out as 360 less its sweep, as CreateArc turns about start x end there; drawn as asked now, and each centre-form arc's sweep checked by its mid point and given, the wrong way round refused; (b) underDefined leaves out every point a shape brings; S225's new test fails 2 of 3 runs on the order of its names, to be fixed with S217; no tool description changed; default model, 215k tokens, 22 min, 43 calls; 9ae5e53)
 - [x] S217: committed (where the area or a position is off, the linear and circular patterns and the feature mirror look for each of the seed's own faces on the body at every copy; all whole: a check says they coincide with geometry already there, else both warnings as before; faces rather than the plan's volume per instance, as the item's own right mirror would not match by volume; a copy flush against a wall still warns; S225's names in tree order now, its test 4/4; no tool description changed; default model, 236k tokens, 21 min, 32 calls; 66312b8)
 - [x] S221: committed (reproduced at the finding's 1:1.169642 with a 120 x 90 x 60 block; at an explicit scale the grid stays where it lies free, else front, top and right move together, aligned, and the iso view goes to the nearest free place; a view with none is named with the scale and the spot that has room; with no scale the layout is as before; no tool description changed; default model, 210k tokens, 14 min, 32 calls; 0798b4f)
-- [x] S213: committed with S261 in one commit (a flexible subassembly's child is refused with a mate in the parent as the way, checked live to move it; a rigid one's child as before; Sonnet, one subagent for the two, 106k tokens, 5.5 min, 27 calls)
+- [x] S213: committed with S261 in one commit (a flexible subassembly's child is refused with a mate in the parent as the way, checked live to move it; a rigid one's child as before; Sonnet, one subagent for the two, 106k tokens, 5.5 min, 27 calls; a835042)
 - [x] S261: committed with S213 (beside a part's mass model_info says that no material is set and the density assumed, or names the bodies without one; a material named and not applied reads as none, as in model_mass; no tool description changed)
-- [ ] S157: committed
+- [x] S157: committed (part_derive insert lists the bodies it added in newBodies, at most 20; a feature SOLIDWORKS names -1 or -2 is renamed Body-Delete<n> or Body-Move/Copy<n> in the verifier every feature tool goes through, before the bodies' names are read, mold_split's copy too, a caller's name still wins; absorbed folders not warned, still in removed; no tool description changed; Sonnet, 175k tokens, 10.5 min, 35 calls)
 - [ ] S65 (m): committed
 - [ ] S316: committed
 - [ ] S129: probed
@@ -3500,33 +3500,6 @@ face in its result. Usage. Not decided.
 Met again 2026-12-19 ((d); findings 2026-12-19, "an unattended run of four days", point 24),
 builds up to `20261218-122110`: `face_list` with `parallelTo` beside `normal` gave 0 where
 `normal` alone gave 14 or 33, no warning.
-
-### S157 - Results met on the in-place mirror route: an insert names no body, a body delete is named `-1`, a mirror part's delete warns of its folders - OPEN 2026-11-27
-
-Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
-right one"), points 2 to 4, on build `20261124-174916`; the route is S65 (r). (a)
-`part_derive {kind:"insert"}` names the new feature but gives no body id, and
-`feature_mirror {bodies:[<that feature's name>]}` was refused `ENTITY_NOT_FOUND: No body
-named '<feature>'`, the body being `<feature>-<other feature>`: one call lost each time until
-`body_list` was read. (b) `body_delete` names its `DeleteBody` feature `-1`, seen twice;
-`feature_rename` of `-1` worked. (c) `feature_delete` of a `MirrorStock` feature (Mirror
-Part) warned ten times "SOLIDWORKS also removed 'Surface Bodies1' (absorbed by ...), which
-was not planned" for the folders that feature carries (`Solid Bodies1`, `Planes1`, their
-`___EndTag___` entries); nothing wrong was removed. None reported `ok` while wrong.
-
-Proposed by the session: (a) the insert's result lists the new bodies' ids, as
-`feature_mirror` and `body_delete` do; (b) a readable default name ("Body-Delete1") or a
-`name` input; (c) those folder types left out of the "not planned" list. Local, small. Not
-decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: (a) the insert lists its bodies' ids, (b) a `-1` delete feature renamed to a readable default, no new option, (c) a Mirror Part's folders left out of the "not planned" list (`## Run 2026-11-27`).
-Met again 2026-12-08 ((b); findings 2026-12-08, "a multibody drum part lengthened", point 1; "a
-one-lane printed part whose lane is an outward shell", point 3), build `20261130-090728`,
-before group 5's build: `body_delete {mode:"keep_only"}` named its feature `-1`, and `body_move
-{copies}` named its two `MoveCopyBody` features `-1` and `-2`, a second tool of the kind;
-`feature_rename` worked.
-Met again 2026-12-17 and 12-18 ((b); findings 2026-12-17, "a printed bracket driven", point 3;
-2026-12-18, "a frame's revision", point 4), build `20261217-164952`: `body_delete` named its
-feature `-1` again.
 
 ### S158 - A live test's preference check finds Double2 (STL deviation) changed by a test that sets no preference - OPEN 2026-11-27
 
@@ -5729,4 +5702,50 @@ Tests after: it, three other material tests of the class and `ConfigurationLiveT
 Made stricter: `model_info` no longer names a material the configuration's mass does not have.
 Decided 2026-12-24 by the run, not the owner: the S30 case is treated in `model_info` as `model_mass` treats it, because the item asks for its
 words and a name beside another density is not true. `model_mass` has no words for a part with no material at all, so those are new.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S157 - Results met on the in-place mirror route: an insert names no body, a body delete is named `-1`, a mirror part's delete warns of its folders - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
+right one"), points 2 to 4, on build `20261124-174916`; the route is S65 (r). (a)
+`part_derive {kind:"insert"}` names the new feature but gives no body id, and
+`feature_mirror {bodies:[<that feature's name>]}` was refused `ENTITY_NOT_FOUND: No body
+named '<feature>'`, the body being `<feature>-<other feature>`: one call lost each time until
+`body_list` was read. (b) `body_delete` names its `DeleteBody` feature `-1`, seen twice;
+`feature_rename` of `-1` worked. (c) `feature_delete` of a `MirrorStock` feature (Mirror
+Part) warned ten times "SOLIDWORKS also removed 'Surface Bodies1' (absorbed by ...), which
+was not planned" for the folders that feature carries (`Solid Bodies1`, `Planes1`, their
+`___EndTag___` entries); nothing wrong was removed. None reported `ok` while wrong.
+
+Proposed by the session: (a) the insert's result lists the new bodies' ids, as
+`feature_mirror` and `body_delete` do; (b) a readable default name ("Body-Delete1") or a
+`name` input; (c) those folder types left out of the "not planned" list. Local, small. Not
+decided.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: (a) the insert lists its bodies' ids, (b) a `-1` delete feature renamed to a readable default, no new option, (c) a Mirror Part's folders left out of the "not planned" list (`## Run 2026-11-27`).
+Met again 2026-12-08 ((b); findings 2026-12-08, "a multibody drum part lengthened", point 1; "a
+one-lane printed part whose lane is an outward shell", point 3), build `20261130-090728`,
+before group 5's build: `body_delete {mode:"keep_only"}` named its feature `-1`, and `body_move
+{copies}` named its two `MoveCopyBody` features `-1` and `-2`, a second tool of the kind;
+`feature_rename` worked.
+Met again 2026-12-17 and 12-18 ((b); findings 2026-12-17, "a printed bracket driven", point 3;
+2026-12-18, "a frame's revision", point 4), build `20261217-164952`: `body_delete` named its
+feature `-1` again.
+
+Cause: (a) the insert's result held only the body count; (b) SOLIDWORKS names a `DeleteBody` or `MoveCopyBody` feature made through the
+API `-1`, `-2`, and the server left the name; (c) `feature_delete` expected an absorbed sub-feature of a requested feature only with
+`deleteAbsorbed`, so a Mirror Part's own folders were warned of.
+Fix: (a) `part_derive {kind:"insert"}` lists the bodies it added in `newBodies` (ids, names, volumes), at most 20; (b) the verifier, which
+every feature tool goes through, renames a feature named `-<n>` to `Body-Delete<n>` or `Body-Move/Copy<n>` with the first free number,
+before the bodies' names are read; `mold_split`'s copy of the part, which does not go through it, is renamed too; (c) an absorbed
+`…Folder` feature goes without a warning, still listed in `removed`.
+Test before (live): `An_insert_lists_its_bodies_ids` (new, `TopDownLiveTests`): "Assert.Single() Failure: The collection was empty";
+`Body_move_and_body_delete_name_their_features_readably` (new, `BodySheetMetalLiveTests`): "Expected: "Body-Move/Copy1" Actual: "-1"";
+`Deleting_a_mirrored_part_s_feature_warns_of_none_of_its_folders` (new): "SOLIDWORKS also removed 'Surface Bodies1' (absorbed …".
+Tests after: the three 3/3 live; the body move, delete, combine and split tests, the insert, mirror and Pack and Go ones, the drafted
+mold split and the feature delete tests of `FeatureManagementLiveTests` pass; unit tests 756/756; `check_repo` and `--check-catalog` ok.
+No tool description changed.
+Decided 2026-12-24 by the run, not the owner: the rename sits in the verifier and takes every `-<n>` name, not only the two tools seen,
+because a tool met later is then named too; a name the caller asked for is given after it.
+Decided 2026-12-24 by the run, not the owner: the Mirror Part's `Axes`, `Sketches` and `Point` folders are left out with the three the item
+names (all seen in the test), and so is any absorbed folder, because a folder is no work of its own that a delete could lose.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

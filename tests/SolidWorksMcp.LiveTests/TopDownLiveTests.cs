@@ -291,6 +291,33 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => Td.DeriveAsync(new PartDeriveRequest { Doc = host, Kind = "insert" }))).Code);
     }
 
+    [Fact]
+    public async Task An_insert_lists_its_bodies_ids()
+    {
+        string source = await NewPartAsync("td_ins_src");
+        await Block(source, [[0, -10], [40, 10]], 10);
+        string path = await SaveAsync(source, "td_ins_src");
+        string host = await NewPartAsync("td_ins_host");
+        await Block(host, [[-30, -5], [-20, 5]], 5);
+        var ins = await Td.DeriveAsync(new PartDeriveRequest { Doc = host, Kind = "insert", Path = path });
+        var added = Assert.Single(ins.NewBodies ?? []);
+        Assert.Equal(8000, added.VolumeMm3!.Value, 1e-3);
+        var listed = (await new MeasureService(S).BodyListAsync(host)).Bodies;
+        Assert.Contains(listed, b => b.Id == added.Id && b.Name == added.Name);
+    }
+
+    [Fact]
+    public async Task Deleting_a_mirrored_part_s_feature_warns_of_none_of_its_folders()
+    {
+        string doc = await NewPartAsync("td_fold");
+        await Block(doc, [[0, -10], [40, 10]], 10);
+        await SaveAsync(doc, "td_fold");
+        var m = await Td.DeriveAsync(new PartDeriveRequest { Doc = doc, Kind = "mirror", Plane = new EntityRef { Name = "right" } });
+        Track(m.NewDoc!);
+        var r = await new FeatureManagementService(S).DeleteAsync(m.NewDoc, [m.Feature]);
+        Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("was not planned"));
+    }
+
     // ------------------------------------------------------------------ external references (S185)
 
     /// <summary>A saved 40 × 20 plate, 10 high, with a sketch of one point, 'Sketch2', at [12, 5] on the top plane.</summary>

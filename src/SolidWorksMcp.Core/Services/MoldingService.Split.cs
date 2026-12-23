@@ -162,6 +162,7 @@ public sealed partial class MoldingService
             if (f is not null) FeatureVerifier.Rollback(ctx, d, snap);
             throw new SwException(ErrorCodes.FeatureFailed, "SOLIDWORKS made no copy of the part's body in place.");
         }
+        FeatureVerifier.NameDefaults(d, [f]); // before the copy's name is read: it follows the feature's
         string copyName = now.Select(BodyKit.SafeName).FirstOrDefault(n => !names.Contains(n))
                           ?? throw new SwException(ErrorCodes.VerifyFailed, "The copy of the part's body has no name of its own.");
         return (f.Name, copyName, overlap);

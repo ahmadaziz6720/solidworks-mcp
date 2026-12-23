@@ -198,6 +198,23 @@ public class BodySheetMetalLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(CubeMm3, await VolumeAsync(doc), V);
     }
 
+    [Fact]
+    public async Task Body_move_and_body_delete_name_their_features_readably()
+    {
+        // SOLIDWORKS names these features "-1", "-2".
+        string doc = await CubesAsync("body_names");
+        var move = new BodyMoveRequest { Doc = doc, Bodies = [At(-20, 20, 0)], TranslateMm = [50, 0, 0], Copies = 1 };
+        var first = await Bs.MoveAsync(move);
+        var second = await Bs.MoveAsync(move with { TranslateMm = [0, 60, 0] });
+        var deleted = await Bs.DeleteAsync(doc, [At(70, 20, 0)], "delete", false);
+        Assert.Equal(["Body-Move/Copy1", "Body-Move/Copy2", "Body-Delete1"], new[] { first.Feature.Name, second.Feature.Name, deleted.Feature.Name });
+        // The bodies are read after the rename, and the name selects the feature.
+        var listed = (await new MeasureService(S).BodyListAsync(doc)).Bodies;
+        Assert.All(second.Bodies!, b => Assert.Contains(listed, l => l.Name == b.Name && l.Id == b.Id));
+        var info = await new FeatureManagementService(S).DeleteAsync(doc, ["Body-Delete1"]);
+        Assert.Contains(info.Removed, x => x.Name == "Body-Delete1");
+    }
+
     // ================================================================== body_delete
 
     [Fact]

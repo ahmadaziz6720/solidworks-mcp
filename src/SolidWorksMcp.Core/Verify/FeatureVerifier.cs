@@ -74,6 +74,9 @@ internal static class FeatureVerifier
                 $"{spec.Tool}: SOLIDWORKS created no feature{(apiResult is null ? " (the API returned nothing)" : "")}.",
                 Hint(spec));
 
+        // Before anything reads names: the bodies are called after the feature.
+        if (NameDefaults(doc, created)) after = Snapshot.Take(doc);
+
         var main = created.FirstOrDefault(f => spec.Types.Contains(f.GetTypeName2()));
         if (main is null)
             Fail(ctx, doc, before, created, keepOnFailure, ErrorCodes.FeatureFailed,
@@ -120,6 +123,29 @@ internal static class FeatureVerifier
                     $"{spec.Tool}: '{main.Name}' doesn't match the request: {string.Join("; ", problems)}.", Hint(spec));
         }
         return new FeatureOutcome(main, created, before, after, checks, spec.Volume);
+    }
+
+    /// <summary>
+    /// SOLIDWORKS names some features it makes through the API "-1", "-2" (a body delete, a body move/copy): each is renamed
+    /// to what its own UI calls it, with the first free number. A name the caller asked for is given after this, so it wins.
+    /// True when one was renamed.
+    /// </summary>
+    public static bool NameDefaults(IModelDoc2 doc, IReadOnlyList<IFeature> created)
+    {
+        var unnamed = created.Where(f => System.Text.RegularExpressions.Regex.IsMatch(f.Name ?? "", "^-[0-9]+$")).ToList();
+        if (unnamed.Count == 0) return false;
+        var taken = Snapshot.Take(doc).Features.Values.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in unnamed)
+        {
+            string type = f.GetTypeName2();
+            string stem = type.Contains("Delete", StringComparison.Ordinal) ? "Body-Delete"
+                : type.Contains("MoveCopy", StringComparison.Ordinal) ? "Body-Move/Copy" : type;
+            int n = 1;
+            while (taken.Contains(stem + n)) n++;
+            f.Name = stem + n;
+            taken.Add(f.Name);
+        }
+        return true;
     }
 
     /// <summary>Rolls back (unless <paramref name="keep"/>) and throws <paramref name="code"/>.</summary>

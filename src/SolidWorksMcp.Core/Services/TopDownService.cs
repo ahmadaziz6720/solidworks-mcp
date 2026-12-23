@@ -91,6 +91,8 @@ public sealed class PartDeriveResult : ToolResult
     public string? Path { get; init; }
     public double VolumeMm3 { get; init; }
     public int Bodies { get; init; }
+    /// <summary>insert: the bodies it added (the ids work as {id}).</summary>
+    public IReadOnlyList<BodyRow>? NewBodies { get; init; }
     public required IReadOnlyList<string> Checks { get; init; }
 }
 
@@ -392,6 +394,7 @@ public sealed class TopDownService(SwSession session)
         if (string.Equals(src, DocumentRegistry.SafePath(d), StringComparison.OrdinalIgnoreCase)) throw SwException.InvalidArgument("A part can't be inserted into itself.");
         double vSrc = FileVolume(ctx, new DocumentRegistry.OpenIndex(ctx.App.Documents()), src, swDocumentTypes_e.swDocPART, out _);
         var (v0, n0) = Volume(part);
+        var bodiesBefore = BodyKit.AllGeoms(ctx, part, d);
         int options = (int)(swInsertPartOptions_e.swInsertPartImportSolids | swInsertPartOptions_e.swInsertPartImportSurfaces | swInsertPartOptions_e.swInsertPartImportMaterial)
                       | (q.BreakLink ? (int)swInsertPartOptions_e.swInsertPartBreakLink : 0);
         using var prefs = ctx.SystemPrefs();
@@ -405,9 +408,11 @@ public sealed class TopDownService(SwSession session)
             UndoFeature(d, feat);
             throw new SwException(ErrorCodes.VerifyFailed, $"The volume went from {Math.Round(Units.Mm3(v0), 3)} to {Math.Round(Units.Mm3(v1), 3)} mm³, not by the inserted part's {Math.Round(Units.Mm3(vSrc), 3)} mm³; removed again.");
         }
+        var added = BodyKit.NewOrChanged(bodiesBefore, BodyKit.AllGeoms(ctx, part, d)).Take(20).Select(BodyKit.Row).ToList();
         return new PartDeriveResult
         {
             Doc = ctx.Title(d), Kind = "insert", Feature = feat.Name, Path = src, VolumeMm3 = Math.Round(Units.Mm3(v1), 3), Bodies = n1,
+            NewBodies = added,
             Checks =
             [
                 $"the volume grew by the inserted part's {Math.Round(Units.Mm3(vSrc), 3)} mm³ ({n1 - n0} bod(ies) added)",

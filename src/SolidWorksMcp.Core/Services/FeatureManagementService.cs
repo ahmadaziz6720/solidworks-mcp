@@ -619,8 +619,10 @@ public sealed partial class FeatureManagementService(SwSession session)
                     why = absorbed ? $"absorbed by {o.Name}" : "also removed";
                     // A child's absorbed sketches go with the child whatever deleteAbsorbed says: listed with their why, not
                     // warned. A requested feature that was to keep its sketches and lost one is still warned about.
-                    // A body's cut list item goes with the body.
-                    bool expected = (absorbed && (deleteAbsorbed || !requested.Contains(o.Id))) || known[id].Type == "CutListFolder";
+                    // A body's cut list item goes with the body; a feature's own folders (a Mirror Part's bodies, planes and
+                    // their end tags: RefPlaneFtrFolder, FtrFolder …) go with the feature.
+                    bool folder = known[id].Type.EndsWith("Folder", StringComparison.Ordinal);
+                    bool expected = (absorbed && (deleteAbsorbed || folder || !requested.Contains(o.Id))) || known[id].Type == "CutListFolder";
                     if (!expected) ctx.Warn($"SOLIDWORKS also removed '{known[id].Name}' ({why}), which was not planned.");
                 }
                 removed.Add(new RemovedFeature { Name = known[id].Name, Type = known[id].Type, Why = why });
