@@ -24,6 +24,12 @@ public static class DialogRules
     public static readonly DialogRule DiscardSketchYes = new("^SOLIDWORKS$", "^$", "Yes", "discard-sketch-changes prompt (discarded)");
 
     /// <summary>
+    /// The Repair Sketch window SOLIDWORKS puts up when it keeps a used sketch open on exit (S314). Modeless, so no call waits
+    /// on it and the watchdog is not given it: sketch_finish closes it itself. VERIFIED on 2023 SP3.
+    /// </summary>
+    public static readonly DialogRule RepairSketch = new("^Repair Sketch$", null, "cancel", "Repair Sketch window (closed)");
+
+    /// <summary>
     /// "Make Dimension Driven?" (a new sketch dimension would over-define the sketch; shown while system option 100
     /// "prompt to set driven state" is on): cancel, so the dimension is not added. sketch_dimension_add then reports
     /// the refusal. Title unverified live.

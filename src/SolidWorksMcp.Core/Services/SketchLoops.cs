@@ -68,6 +68,20 @@ internal static class SketchLoops
         return closed == 1 ? $"closes but crosses or touches itself{code}" : $"has {closed} closed loops, but one crosses or touches itself or another{code}";
     }
 
+    /// <summary>
+    /// S314: where a profile is open, the ends no other segment meets: "; loose ends: Line2 at [20, -15], Line4 at [-20, -15]"
+    /// (sketch mm), six at most. Empty when every end meets one.
+    /// </summary>
+    public static string LooseEnds(IReadOnlyList<LoopSegment> segments)
+    {
+        const int max = 6;
+        static string Mm(double m) => (Math.Round(m * 1000, 6) + 0.0).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var ends = segments.SelectMany(s => new[] { (s.Name, P: s.Start), (s.Name, P: s.End) }).ToList();
+        var loose = ends.Where((e, i) => !ends.Where((_, j) => j != i).Any(o => Math.Abs(o.P.X - e.P.X) < Tol && Math.Abs(o.P.Y - e.P.Y) < Tol)).ToList();
+        return loose.Count == 0 ? ""
+            : $"; loose ends: {string.Join(", ", loose.Take(max).Select(e => $"{e.Name} at [{Mm(e.P.X)}, {Mm(e.P.Y)}]"))}{(loose.Count > max ? ", …" : "")}";
+    }
+
     /// <summary>"8 segments (Line34, Line36, Line38, …)".</summary>
     public static string Count(IReadOnlyList<string> gained) =>
         $"{gained.Count} segments ({string.Join(", ", gained.Take(8))}{(gained.Count > 8 ? ", …" : "")})";

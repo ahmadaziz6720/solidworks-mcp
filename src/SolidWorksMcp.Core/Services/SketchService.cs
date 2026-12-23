@@ -292,18 +292,15 @@ public sealed class SketchService(SwSession session)
             // features that use the sketch read as rolled back.
             var over = entry.SketchEditedOver is { } o && string.Equals(o.Sketch, name, StringComparison.OrdinalIgnoreCase)
                 ? entry.SketchEditedOver : null;
-            entry.SketchEditedOver = null;
             var opened = entry.SketchOpened is { } op && string.Equals(op.Sketch, name, StringComparison.OrdinalIgnoreCase)
                 ? entry.SketchOpened : null;
-            entry.SketchOpened = null;
             if (discard) return Discard(ctx, d, entry, name, opened, over, errorsBefore);
             using (var prefs = ctx.SystemPrefs())
             {
                 prefs.Toggle(Prefs.SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
                 if (is3D) d.SketchManager.Insert3DSketch(true);
                 else d.SketchManager.InsertSketch(true);
-                if (d.SketchManager.ActiveSketch is not null)
-                    throw new SwException(ErrorCodes.SketchState, $"Sketch '{name}' did not close.", "Check dialog_list; a dialog may be open.");
+                if (d.SketchManager.ActiveSketch is not null) throw NotClosed(ctx, sketch, name);
                 FeatureManagementService.RebuildIfNeeded(d);
             }
             FeatureManagementService.WarnNewErrors(ctx, d, errorsBefore);
@@ -312,7 +309,7 @@ public sealed class SketchService(SwSession session)
             if (changed && after!.Bodies != over!.Value.Bodies)
                 ctx.Warn(FormattableString.Invariant(
                     $"Closing '{name}' rebuilt the features that use it: the part went from {over.Value.Bodies} to {after.Bodies} bodies (volumeDeltaMm3, model)."));
-            entry.ServerSketch = null;
+            Closed(entry);
             entry.LastSketch = name;
             var feat = EntityResolver.FeatureByName(d, name);
             // S195: SOLIDWORKS drops a sketch left with nothing drawn when it closes; the name then names no feature.
@@ -335,6 +332,67 @@ public sealed class SketchService(SwSession session)
                 Model = changed ? after!.ToState() : null,
             };
         }, RunOptions.Write(doc) with { DialogRules = discard ? [DialogRules.DiscardSketchYes] : null }, ct);
+
+    /// <summary>
+    /// The open sketch has closed: what was kept of its opening goes with it. Not before (S314): a refused sketch_finish leaves
+    /// it open, and the next one still checks against what sketch_edit found.
+    /// </summary>
+    private static void Closed(DocumentRegistry.Entry entry)
+    {
+        entry.ServerSketch = null;
+        entry.SketchEditedOver = null;
+        entry.SketchOpened = null;
+    }
+
+    /// <summary>
+    /// S314: why SOLIDWORKS kept the sketch open. It does so when the profile no longer suits a feature that uses it (a boss's
+    /// or a revolve's open, a boss's mixed, crossed or empty, a cut's or a sweep's in two open contours), and puts up its Repair
+    /// Sketch window (modeless, no captions; none for an empty sketch), which is closed here. A cut and a sweep close on one
+    /// open contour, a thin wall on two, so SOLIDWORKS is asked first and the reason read after (VERIFIED on 2023 SP3).
+    /// </summary>
+    private static SwException NotClosed(SwContext ctx, ISketch sketch, string name)
+    {
+        bool left = !CloseRepairWindow(ctx);
+        string? why = null;
+        try
+        {
+            var users = ((IFeature)sketch).ChildFeatures();
+            // A cut last: it takes one open contour, so beside a boss it is not what keeps the sketch open.
+            var user = users.Where(SketchContourState.NeedsClosed).OrderBy(u => u.GetTypeName2() == "ICE").FirstOrDefault();
+            var state = SketchContourState.Read(sketch);
+            string? contour = state is null ? null : SketchLoops.Describe(state.Closed, state.Open, state.Problem);
+            string ends = state is { Open: > 0 } ? SketchLoops.LooseEnds(SketchContourState.ProfileSegments(sketch)) : "";
+            if (user is not null)
+                why = $"'{user.Name}' uses it and needs a closed profile, and " +
+                      (contour is null ? "nothing drawn in it makes one" : $"its profile {contour}{ends}");
+            else if (users.Count > 0 && contour is not null)
+                why = $"'{users[0].Name}' uses it, and its profile {contour}{ends}";
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* that it did not close is told */ }
+        const string dialog = "Check dialog_list; a dialog may be open.";
+        return why is null
+            ? new SwException(ErrorCodes.SketchState, $"Sketch '{name}' did not close.", dialog)
+            : new SwException(ErrorCodes.SketchState, $"Sketch '{name}' did not close: {why}.",
+                "Close the profile (draw what is missing; delete, or make construction, what is left over or crosses) and call sketch_finish " +
+                "again, or drop the changes since the sketch was opened with sketch_finish {discard:true}." + (left ? " " + dialog : ""));
+    }
+
+    /// <summary>
+    /// Closes the Repair Sketch window this call brought up, waiting up to 1 s for it to go (measured: 22 to 35 ms); one that
+    /// was open before is the user's. False while a dialog this call brought up is left.
+    /// </summary>
+    private static bool CloseRepairWindow(SwContext ctx)
+    {
+        if (ctx.Session.ProcessId is not int pid) return true;
+        var mine = Dialogs.Named(Dialogs.List(pid).Where(w => !ctx.Op.IsPreExisting(w.Handle)));
+        foreach (var w in mine.Where(DialogRules.RepairSketch.Matches))
+        {
+            try { Dialogs.Press(w, DialogRules.RepairSketch.Button); }
+            catch (SwException) { continue; /* left open, and told */ }
+            for (int i = 0; i < 50 && Dialogs.IsOpen(w.Handle); i++) Thread.Sleep(20);
+        }
+        return !mine.Any(w => Dialogs.IsOpen(w.Handle));
+    }
 
     /// <summary>swCommands_e.swCommands_Skg_Cancel (the swcommands interop is not referenced).</summary>
     private const int SkgCancel = 2027;
@@ -362,7 +420,7 @@ public sealed class SketchService(SwSession session)
         if (d.SketchManager.ActiveSketch is not null)
             throw new SwException(ErrorCodes.SketchState, $"Sketch '{name}' did not close: its changes were not discarded.",
                 "Check dialog_list; SOLIDWORKS' discard prompt may be open.");
-        entry.ServerSketch = null;
+        Closed(entry);
         // No undo step is left, and none before it: nothing is the server's to undo, and doc_undo says the stack ends at the
         // discard (S267), the stamp it leaves the server's (a write's, AfterWrite).
         entry.ServerWrites = 0;

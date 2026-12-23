@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S314 to S316.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S315, S316.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1637,8 +1637,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 9: scenario test, on build `20261223-223934` (session id: bf764c10-d302-4c26-ab12-d38e639be4ec; launcher `check9.ps1` in `run-1127` (`-Resume` to resume), output `check9.out.txt`, pid in `check9.pid`; 2.9 GB free, SOLIDWORKS pid 5164 started from its exe, check started 2026-12-23 22:42, pid 15424, `EXIT 0` 22:59, 280 calls, 11 errors; S92's state met in it, so S227, S242 and S216 untested: SOLIDWORKS restarted (no document open), pid 7376, and the same session resumed 23:00 by `check9b.ps1` for those, S215 and S304 with equations, S302's error case and what sets S92 off, pid 5820, output `check9b.out.txt`, `EXIT 0` 23:04; 369 calls in all, 14 errors, entry 035c724; 22 held, closed; S303 in part, S230, S214 and S309 not reached, in Waiting; S92's trigger not found; S312 to S315 new, into group 10; release page updated; sort subagent default model), its entry committed and sorted
 - Added 2026-12-23 by the sort of group 9's check: of the 26 items on build `20261223-223934`, 22 held and are closed (S297, S180, S302, S215, S304, S305, S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in part and stays in Waiting (a flat pattern that does not build was not made); S230 and S214 (`vba_run` off in the test's project) and S309 (its question did not come up) were not reached and stay in Waiting, each proof moved to the first session that meets its case; so group 9 is done. Four new items go into group 10, before S264 (decided by the run, not the owner): S312 (`feature_rollback` to the end says nothing of a feature that fails, reported `ok`) as its first step, because a result reported `ok` while wrong comes first; S313 (a drawing's view load reads `foreign`), S306's kind; S314 (`sketch_finish` of a profile left open, its hint and a wrong "doc_undo"); S315 (four small wordings, one maybe a wrong edge id). S92, S5 and S158 get a line. The next step is S312
 - [x] S312: committed (featureErrors lists the active features with a fault after every move of the bar, a new one warned of by name, one that read the same before told as that; no forced rebuild after the move; gap: a cause suppressed with the bar back leaves the feature failing until doc_rebuild force, not said; no tool description changed; default model, 164k tokens, 11 min, 33 calls; e1f0720)
-- [x] S313: committed (drw_views_standard, the only drawing tool that loads a model, records what its first view loads; a part or assembly an owned drawing shows is owned when the server wrote its file and it is unchanged since, any other stays foreign with loadedBy; what a drawing's write leaves unsaved in such a model is the server's; the user's side tested; S316 filed, the flat-pattern view of a part not open, into this group with S65 (m); no tool description changed; default model, 255k tokens, 28.5 min, 56 calls)
-- [ ] S314: committed
+- [x] S313: committed (drw_views_standard, the only drawing tool that loads a model, records what its first view loads; a part or assembly an owned drawing shows is owned when the server wrote its file and it is unchanged since, any other stays foreign with loadedBy; what a drawing's write leaves unsaved in such a model is the server's; the user's side tested; S316 filed, the flat-pattern view of a part not open, into this group with S65 (m); no tool description changed; default model, 255k tokens, 28.5 min, 56 calls; 7809a3b)
+- [x] S314: committed (the refusal names the feature, the open contour, its loose ends with points and the two ways out; SOLIDWORKS' Repair Sketch window is closed by the call; how the sketch was opened is kept until it has closed, so the discard and volumeDeltaMm3 after a refusal are right; 17 cases probed; gap: the tools that close the open sketch themselves still say only "did not close"; no tool description changed; default model, 234k tokens, 15 min, 46 calls)
 - [ ] S315: committed
 - [ ] S264: committed
 - [ ] S212: committed
@@ -4285,22 +4285,6 @@ by an undo, and read back. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it needs its own diagnosis and both cases are told, if
 weakly: the next plan.
 
-### S314 - `sketch_finish` of a used sketch whose profile was left open names only a dialog, and a discard after it blames `doc_undo` - OPEN 2026-12-23
-
-Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 4. On a sketch a feature uses, one line of its
-profile deleted, `sketch_finish` made SOLIDWORKS show its Repair Sketch window (no buttons, "No problems found") and keep the sketch open, twice;
-the server said `SKETCH_STATE` "did not close. Hint: Check dialog_list", nothing of the feature needing a closed profile. `dialog_respond
-{button:"cancel"}` closed the window. `sketch_finish {discard:true}` then warned "'Sketch5' was re-opened by doc_undo", where `sketch_edit` had
-opened it. Not reported `ok`; the way out is not named.
-Read in the code (`SketchService.cs`): `sketch_finish` forgets how the sketch was opened before it knows that it closed, so after a refused one the
-discard takes it for one `doc_undo` opened, and does not check it against what it held. Bears on S303 (its open profile, not made for this
-reason) and S309 (the window answered by its rule). Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, third, after S313, default model, because the hint sends the caller to a dialog that says
-nothing: the refusal says that the feature needs a closed profile, names the feature and the open contour, and gives the two ways, closing the profile or
-`{discard:true}`; whether SOLIDWORKS' window can be kept from coming, or is closed by the server, the step probes. How the sketch was opened is kept until it has closed.
-Test to start from: `sketch_edit` of a boss's sketch, one line deleted, `sketch_finish` (fails now: only "Check dialog_list"), then `sketch_finish
-{discard:true}` (fails now: "re-opened by doc_undo").
-
 ### S315 - Small wordings: `dimension_set`'s hint after a named contour fault, `asm_structure`'s `checks`, `asm_part_new`'s references, four edges all "edge E2" - OPEN 2026-12-23
 
 Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, points 5 and 8. (a) `dimension_set` refused with the
@@ -5343,4 +5327,47 @@ Decided 2026-12-24 by the run, not the owner: the claim covers a drawing `doc_op
 route and the user's by the other.
 Decided 2026-12-24 by the run, not the owner: the closed part's flat-pattern view is left as it is, because it is no question of whose a
 document is; proposed as an item of its own.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S314 - `sketch_finish` of a used sketch whose profile was left open names only a dialog, and a discard after it blames `doc_undo` - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 4. On a sketch a feature uses, one line of its
+profile deleted, `sketch_finish` made SOLIDWORKS show its Repair Sketch window (no buttons, "No problems found") and keep the sketch open, twice;
+the server said `SKETCH_STATE` "did not close. Hint: Check dialog_list", nothing of the feature needing a closed profile. `dialog_respond
+{button:"cancel"}` closed the window. `sketch_finish {discard:true}` then warned "'Sketch5' was re-opened by doc_undo", where `sketch_edit` had
+opened it. Not reported `ok`; the way out is not named.
+Read in the code (`SketchService.cs`): `sketch_finish` forgets how the sketch was opened before it knows that it closed, so after a refused one the
+discard takes it for one `doc_undo` opened, and does not check it against what it held. Bears on S303 (its open profile, not made for this
+reason) and S309 (the window answered by its rule). Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 10, third, after S313, default model, because the hint sends the caller to a dialog that says
+nothing: the refusal says that the feature needs a closed profile, names the feature and the open contour, and gives the two ways, closing the profile or
+`{discard:true}`; whether SOLIDWORKS' window can be kept from coming, or is closed by the server, the step probes. How the sketch was opened is kept until it has closed.
+Test to start from: `sketch_edit` of a boss's sketch, one line deleted, `sketch_finish` (fails now: only "Check dialog_list"), then `sketch_finish
+{discard:true}` (fails now: "re-opened by doc_undo").
+
+Probed 2026-12-24 on 2023 SP3, 17 cases. SOLIDWORKS refuses the exit for a boss (suppressed too) or a revolve whose
+profile is open, a boss's open beside a closed contour, crossed or emptied, a cut's or a sweep's with two open contours, a base flange's with an open one beside a closed one. It closes a cut, a
+sweep and a base flange with one open contour and a thin wall with one or two, and the feature then takes it or fails with its error (told as before). The Repair
+Sketch window comes up inside the call, is modeless and says "No problems found"; an emptied sketch gets none. It closes on IDCANCEL in 22 to 35 ms, the sketch as it was.
+Cause: `sketch_finish` gave one message for every sketch that stayed open, and dropped what `sketch_edit` had kept (how the sketch was opened, the model
+before it) before it closed the sketch: the discard then read "doc_undo", and a later `sketch_finish` that closed gave no `volumeDeltaMm3`.
+Fix: both are dropped once the sketch has closed. A refused one says "Sketch 'Sketch1' did not close: 'Boss-Extrude1' uses it and needs a closed
+profile, and its profile does not close: 1 open contour; loose ends: Line2 at [-20, -15], Line4 at [20, -15].", the points in sketch mm, six at most, with the
+two ways in the hint; also for an open contour beside closed ones, a crossed outline and an emptied sketch. A feature other than an extrude or a revolve is
+named without "needs a closed profile". The Repair Sketch window the call brought up is closed by it; "Check dialog_list" is said only where another dialog is left or no reason was found.
+Tests before (live, new, `SketchEditLiveTests`): `Finishing_a_used_profile_left_open_names_the_feature_and_a_discard_after_it_goes_back`:
+"SKETCH_STATE: Sketch 'Sketch1' did not close. Hint: Check dialog_list; a dialog may be open.", the window left;
+`Finishing_a_used_profile_closed_again_after_a_refusal_gives_the_change_against_the_model_before`: "sketch_finish gave no volumeDeltaMm3 after a refused one".
+Written with the fix: `Finishing_a_used_sketch_says_what_keeps_it_open_and_leaves_a_cut_its_open_line` (mixed, emptied, a revolve; a cut's open line still closes).
+Tests after: these 3/3; live tests of `sketch_finish`, its discard, `sketch_edit` and the contour reading, not all that call them, 15/15 (`SketchEditLiveTests` 14,
+`WeldmentLiveTests` 1); unit tests 734/734 (1 new, `SketchLoopsTests`); `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok (165 tools,
+247.7 KB). No tool description changed. `docs/solidworks-api-notes.md` gains when SOLIDWORKS keeps a used sketch open.
+Made stricter: none.
+Known gaps: read in the code, not run: the tools that close the open sketch themselves (`feature_extrude` and the others that take it as their profile) still say only "did not
+close" and leave the window; it is known by its English title; one feature that needs the profile is named, not each, a boss before a cut
+(that order by reading only: no sketch with both was made).
+Decided 2026-12-24 by the run, not the owner: SOLIDWORKS is asked first and the window closed after, not kept from coming by a check before, because
+what it takes depends on the feature (a cut takes one open line) and a check would refuse sketches it closes.
+Decided 2026-12-24 by the run, not the owner: the loose ends are named with their points, because "1 open contour" does not say where, and a gap too
+small to see shows in them.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

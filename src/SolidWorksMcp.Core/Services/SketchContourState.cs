@@ -41,12 +41,17 @@ internal sealed record SketchContourState(int Closed, int Open, string? Problem,
         return new(closed, contours.Count - closed, problem, SketchLoops.Gained(LoopSegments(s)));
     }
 
-    private static List<LoopSegment> LoopSegments(ISketch s)
+    private static List<LoopSegment> LoopSegments(ISketch s) =>
+        WithEnds(s.Segments().Where(x => x.SkRelations().Any(r => r.GetRelationType() == (int)swConstraintType_e.swConstraintType_OFFSETEDGE)));
+
+    /// <summary>S314: the segments that make the profile (no construction) and have two ends.</summary>
+    public static List<LoopSegment> ProfileSegments(ISketch s) => WithEnds(s.Segments().Where(x => !x.ConstructionGeometry));
+
+    private static List<LoopSegment> WithEnds(IEnumerable<ISketchSegment> segments)
     {
         var list = new List<LoopSegment>();
-        foreach (var x in s.Segments())
+        foreach (var x in segments)
         {
-            if (!x.SkRelations().Any(r => r.GetRelationType() == (int)swConstraintType_e.swConstraintType_OFFSETEDGE)) continue;
             var ends = SketchRelations.Ends(x).Where(e => e.Which != "centre").Select(e => (e.P.X, e.P.Y)).ToList();
             var id = ComArgs.Ints((object?)x.GetID());
             if (ends.Count == 2 && id.Length == 2) list.Add(new(x.GetName(), x.GetType(), id[1], x.ConstructionGeometry, ends[0], ends[1]));

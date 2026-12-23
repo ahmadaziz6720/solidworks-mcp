@@ -58,6 +58,23 @@ public class SketchLoopsTests
         Assert.Empty(SketchLoops.Gained([.. Notched()[..4], Seg(Line, 30, false, (0, 0), (10, 0)), Seg(Arc, 6, false, (10, 0), (0, 0))]));
     }
 
+    [Fact]
+    public void The_ends_no_other_segment_meets_are_named_with_their_points()
+    {
+        // S314: a 40 x 30 rectangle without its bottom line, in meters.
+        LoopSegment[] open = [Seg(Line, 2, false, (0.02, -0.015), (0.02, 0.015)), Seg(Line, 3, false, (0.02, 0.015), (-0.02, 0.015)),
+            Seg(Line, 4, false, (-0.02, 0.015), (-0.02, -0.015))];
+        Assert.Equal("; loose ends: Line2 at [20, -15], Line4 at [-20, -15]", SketchLoops.LooseEnds(open));
+        Assert.Equal("", SketchLoops.LooseEnds([.. open, Seg(Line, 5, false, (-0.02, -0.015), (0.02, -0.015))]));
+        // Drawn 0.02 mm short: the gap shows in the points.
+        Assert.Equal("; loose ends: Line2 at [20, -15], Line5 at [19.98, -15]",
+            SketchLoops.LooseEnds([.. open, Seg(Line, 5, false, (-0.02, -0.015), (0.01998, -0.015))]));
+        // A circle, whose ends are one point, has none; more than six are cut short.
+        Assert.Equal("", SketchLoops.LooseEnds([Seg(Arc, 1, false, (0.01, 0), (0.01, 0))]));
+        Assert.EndsWith("Line3 at [31, 0], …", SketchLoops.LooseEnds([.. Enumerable.Range(1, 4).Select(i => Seg(Line, i, false, (i * 0.01, 0), (i * 0.01 + 0.001, 0)))]));
+        Assert.Equal("", SketchLoops.LooseEnds([]));
+    }
+
     [Theory]
     [InlineData(1, 0, null, "closes")]
     [InlineData(3, 0, null, "closes (3 loops)")]

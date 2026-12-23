@@ -367,6 +367,14 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   `ISketchContour.IsClosed` still reads true. A sketch whose feature uses selected contours reads those only, and
   `IExtrudeFeatureData2.GetContoursCount()` counts them without `AccessSelections`. An extrude on a sketch that fails the
   check gets error 51 (`swSketchErrorExtRefFail`), no reference lost, the sketch itself free of errors.
+- **A used sketch SOLIDWORKS will not close** (VERIFIED 2026-12-24, 2023 SP3, S314). `InsertSketch(true)` returns after about
+  0.15 s with `ActiveSketch` still set, and a "Repair Sketch" window (`#32770`, modeless, the main window enabled, no captions,
+  "No problems found") is up, when the profile no longer suits a feature that uses the sketch: a boss (suppressed too) or a revolve
+  with one open contour, a boss with an open one beside a closed one or an outline that crosses itself; a cut or a sweep with two
+  open contours; a base flange with an open one beside a closed one. An emptied sketch stays open with no window. It does close, and the
+  feature then takes the profile or fails: a cut, a sweep or a base flange with one open contour, a thin wall with one or two.
+  `WM_COMMAND` IDCANCEL closes the window in 22 to 35 ms, the sketch still open and unchanged. In the open sketch
+  `CheckFeatureUse` and the features' definitions read as in a finished one.
 - **A converted loop follows the face's outline.** A notch cut in the face afterwards adds segments to the loop, regular
   ones even where the loop is construction, each with its `OFFSETEDGE` relation. The converted loop's segments have
   consecutive numbers (`ISketchSegment.GetID`, the second int, counted per type), added ones come two apart; both survive

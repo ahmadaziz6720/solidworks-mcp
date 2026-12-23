@@ -2542,6 +2542,92 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Finishing_a_used_profile_left_open_names_the_feature_and_a_discard_after_it_goes_back()
+    {
+        // S314: on a sketch a boss uses, one line of its profile deleted, SOLIDWORKS puts up its Repair Sketch window and keeps
+        // the sketch open; sketch_finish said only "Check dialog_list", and the discard after it "re-opened by doc_undo".
+        var (doc, sketch, added) = await SketchAsync("s314_discard", "top", Rect(40, 30));
+        string boss = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 })).Feature.Name;
+        await Ed.EditAsync(doc, sketch);
+        await Ed.DeleteAsync(doc, [Seg(Sides(added, 0)[0])]);
+        for (int i = 0; i < 2; i++) // the second one says the same
+        {
+            var ex = await Fails(ErrorCodes.SketchState, () => Sk.FinishAsync(doc));
+            string left = string.Join("; ", S.ListDialogs().Select(w => w.Describe()));
+            Assert.True(ex.Message.Contains($"'{boss}'", StringComparison.Ordinal), $"{ex.ToAgentText()} || windows left: {left}");
+            Assert.Contains("closed profile", ex.Message);
+            Assert.Contains("1 open contour; loose ends: ", ex.Message);
+            Assert.Contains("[20, -15]", ex.Message);
+            Assert.Contains("[-20, -15]", ex.Message);
+            Assert.Contains("discard:true", ex.Hint);
+            Assert.DoesNotContain("dialog_list", ex.ToAgentText());
+            Assert.Equal("", left);
+            Assert.True((await Ed.InfoAsync(doc, null)).Open);
+        }
+
+        var fin = await Sk.FinishAsync(doc, discard: true);
+        Assert.True(fin.Discarded);
+        Assert.Equal(4, fin.Segments);
+        Assert.True(fin.Warnings is null, string.Join(" | ", fin.Warnings ?? []));
+        Assert.Equal(12_000, (await new MeasureService(S).BodyListAsync(doc)).Bodies.Single().VolumeMm3!.Value, 1e-2);
+    }
+
+    [Fact]
+    public async Task Finishing_a_used_profile_closed_again_after_a_refusal_gives_the_change_against_the_model_before()
+    {
+        // S314: the refused sketch_finish also forgot the model sketch_edit had read, so the next one gave no change.
+        var (doc, sketch, added) = await SketchAsync("s314_close", "top", Rect(40, 30));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        await Ed.EditAsync(doc, sketch);
+        var right = await SegmentAsync(doc, Sides(added, 0)[1]);
+        double x = right.StartMm![0];
+        await Ed.DeleteAsync(doc, [Seg(right.Name)]);
+        await Fails(ErrorCodes.SketchState, () => Sk.FinishAsync(doc));
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "polyline", Points = [[x, -15], [x + 10, 0], [x, 15]] }]);
+        var fin = await Sk.FinishAsync(doc);
+        Assert.True(fin.VolumeDeltaMm3 is not null, "sketch_finish gave no volumeDeltaMm3 after a refused one");
+        Assert.Equal(1_500, fin.VolumeDeltaMm3!.Value, 1e-2); // a 30 x 10 triangle, 10 high
+    }
+
+    [Fact]
+    public async Task Finishing_a_used_sketch_says_what_keeps_it_open_and_leaves_a_cut_its_open_line()
+    {
+        // S314: what else SOLIDWORKS keeps a used sketch open for, and what it does not.
+        async Task<string> RefusedAsync(string doc)
+        {
+            var ex = await Fails(ErrorCodes.SketchState, () => Sk.FinishAsync(doc));
+            Assert.Empty(S.ListDialogs());
+            Assert.True((await Sk.FinishAsync(doc, discard: true)).Discarded);
+            return ex.Message;
+        }
+        var (doc, sketch, added) = await SketchAsync("s314_boss", "top", Rect(40, 30));
+        string boss = (await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 })).Feature.Name;
+        await Ed.EditAsync(doc, sketch);
+        await Sk.AddAsync(doc, [Line([60, 0], [60, 20])]);
+        string mixed = await RefusedAsync(doc);
+        Assert.Contains($"'{boss}' uses it and needs a closed profile, and its profile does not close: 1 open contour beside 1 closed (MixedContours); loose ends: ", mixed);
+        Assert.Contains("[60, 20]", mixed);
+        await Ed.EditAsync(doc, sketch);
+        await Ed.DeleteAsync(doc, Sides(added, 0).Select(Seg).ToArray());
+        Assert.Contains($"'{boss}' uses it and needs a closed profile, and nothing drawn in it makes one", await RefusedAsync(doc));
+
+        // A cut takes one open line: the sketch closes, as before.
+        var cutSketch = await Sk.StartAsync(doc, new EntityRef { At = [0, 10, 0], Type = "face" }, false);
+        var hole = await Sk.AddAsync(doc, [Rect(10, 10)]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5, Cut = true });
+        await Ed.EditAsync(doc, cutSketch.Sketch);
+        await Ed.DeleteAsync(doc, [Seg(Sides(hole, 0)[0])]);
+        Assert.Equal(3, (await Sk.FinishAsync(doc)).Segments);
+
+        var (rev, profile, ring) = await SketchAsync("s314_revolve", "front",
+            new SketchEntity { Kind = "rectangle", Corners = [[10, 0], [20, 20]] }, Centerline([0, 0], [0, 30]));
+        string revolve = (await new PartFeatureService(S).RevolveAsync(new RevolveRequest { Doc = rev })).Feature.Name;
+        await Ed.EditAsync(rev, profile);
+        await Ed.DeleteAsync(rev, [Seg(Sides(ring, 0)[1])]);
+        Assert.Contains($"'{revolve}' uses it and needs a closed profile, and its profile does not close: 1 open contour; loose ends: ", await RefusedAsync(rev));
+    }
+
+    [Fact]
     public async Task Undo_after_a_discard_says_the_undo_stack_ends_there_and_the_discard_is_the_servers()
     {
         // S267: doc_undo after sketch_finish {discard} in a part the server made was NOT_OWNED, "since it was opened or last
