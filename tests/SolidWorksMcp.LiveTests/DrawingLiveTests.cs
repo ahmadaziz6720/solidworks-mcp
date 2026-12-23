@@ -1404,6 +1404,45 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
             $"no hint: aux [{string.Join(", ", aux2.View.BoundsMm!)}], front [{string.Join(", ", big.BoundsMm!)}]; warnings: {said}");
     }
 
+    /// <summary>
+    /// S129: SOLIDWORKS puts an auxiliary view's arrow on the line through its parent's centre, not at the edge, and gives
+    /// no call to move it: here about 40 mm off the edge at 24.23° of a 1:2 plan, on the view above. The result said
+    /// "no overlaps"; now it says how far the arrow is from the edge and warns of the view it lies on, and so does a move
+    /// of that view onto it.
+    /// </summary>
+    [Fact]
+    public async Task An_auxiliary_s_arrow_on_another_view_is_warned()
+    {
+        string part = await NewPartAsync("drw_aux_arrow");
+        await Sk.StartAsync(part, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(part, [new SketchEntity { Kind = "polyline", Closed = true, Points = [[-100, -60], [100, -60], [100, 0], [0, 45], [-100, 45]] }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = part, DepthMm = 20 });
+        var saved = await Docs.SaveAsync(part, "as", Path.Combine(_dir, "drw_aux_arrow.sldprt"), false);
+        string drw = await DrawingAsync("drw_aux_arrow");
+        var front = (await Drw.ViewsStandardAsync(saved.SavedTo, ["front"], "1:2", drw)).Views.Single();
+        var m = front.ModelBoxMm!;
+        double[] mid = [m[0] + 75, m[3] - 11.25]; // the edge's middle on the sheet
+        // The view above, across the place the arrow goes to.
+        var above = (await Drw.ProjectedAsync(front.Name, "up", drw)).View;
+        double cx = (above.BoundsMm![0] + above.BoundsMm[2]) / 2;
+        await Drw.ViewEditAsync(new DrwViewEditRequest { Doc = drw, Kind = "move", View = above.Name, AtMm = [cx, mid[1] + 47] });
+
+        var aux = await Drw.ViewAddAsync(new DrwViewAddRequest { Doc = drw, Kind = "auxiliary", Parent = front.Name, Label = "K", Edge = new EntityRef { Type = "edge", At = [50, 22.5, 20] } });
+        string seen = $"checks: {string.Join(" | ", aux.Checks ?? [])}; warnings: {string.Join(" | ", aux.Warnings ?? [])}";
+        Assert.True((aux.Warnings ?? []).Any(w => w.Contains($"view arrow 'K' of '{front.Name}'", StringComparison.Ordinal) && w.Contains($"overlaps view '{above.Name}'", StringComparison.Ordinal)),
+            $"no warning of the arrow on '{above.Name}': {seen}");
+        Assert.DoesNotContain(aux.Checks ?? [], c => c.StartsWith("no overlaps", StringComparison.Ordinal));
+        string place = Assert.Single(aux.Checks!, c => c.StartsWith("its arrow 'K'", StringComparison.Ordinal));
+        double off = double.Parse(System.Text.RegularExpressions.Regex.Match(place, @"([\d.]+) mm from ").Groups[1].Value, CultureInfo.InvariantCulture);
+        Assert.InRange(off, 30, 50);
+
+        // The view moved off the arrow lies free; moved back onto it, it is warned of.
+        var away = await Drw.ViewEditAsync(new DrwViewEditRequest { Doc = drw, Kind = "move", View = above.Name, AtMm = [cx, mid[1] + 70] });
+        Assert.DoesNotContain(away.Warnings ?? [], w => w.Contains("view arrow", StringComparison.Ordinal));
+        var back = await Drw.ViewEditAsync(new DrwViewEditRequest { Doc = drw, Kind = "move", View = above.Name, AtMm = [cx, mid[1] + 47] });
+        Assert.Contains(back.Warnings ?? [], w => w.Contains($"'{above.Name}' overlaps view arrow 'K' of '{front.Name}'", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Break_shortens_a_long_bar_and_broken_out_cuts_a_window()
     {

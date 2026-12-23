@@ -333,6 +333,15 @@ public sealed partial class DrawingService
                 PlaceAlongAlignment(ctx, sheet, hit, nv, (nx, ny), checks);
                 info = ViewInfo(ctx, nv, false);
             }
+            // S129: SOLIDWORKS puts the arrow on the line through the parent's centre, wherever the edge was picked and the view
+            // goes, and no call moves it (IView.MoveViewArrow changes nothing): said with its distance from the edge.
+            if (ViewArrow(nv) is Placed arrow && (object?)nv.GetProjectionArrow() is IProjectionArrow pa && ComArgs.Doubles((object?)pa.GetCoordinates()) is { Length: >= 6 } c)
+            {
+                double tx = Units.Mm(c[3]), ty = Units.Mm(c[4]);
+                double off = new SheetLine(tx, ty, tx, ty).DistanceTo(new SheetLine(Units.Mm(g.P0.X), Units.Mm(g.P0.Y), Units.Mm(g.P1.X), Units.Mm(g.P1.Y)));
+                checks.Add(FormattableString.Invariant($"its arrow '{arrow.Name}' points at [{tx:0.#}, {ty:0.#}] mm, {off:0.#} mm from {r.Label}: ") +
+                           "SOLIDWORKS places it, and only a drag in SOLIDWORKS moves it");
+            }
             OverlapCheck(ctx, sheet, [nv], checks);
             return new DrwViewResult { Doc = ctx.Title(d), View = info with { Parent = hit.Name, Model = FileOnly(info.Model) }, Label = label, Checks = checks };
         }

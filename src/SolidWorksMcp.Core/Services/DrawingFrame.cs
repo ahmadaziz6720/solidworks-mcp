@@ -139,6 +139,22 @@ internal sealed record SheetFrame(SheetRect Sheet, SheetRect? Border, IReadOnlyL
         return boxes;
     }
 
+    /// <summary>
+    /// The box of a view arrow and its letter (S129), from IProjectionArrow.GetCoordinates (sheet m): the line's two ends at
+    /// 0..2 and 3..5, the letter's point at 21..23, the middle of its left side; the letter stands upright and is taken as
+    /// wide as it is high (0.77 to 1.23 × in SOLIDWORKS 2023's default font). Null when it gives no ends.
+    /// </summary>
+    public static SheetRect? ViewArrowBox(double[] coordinates, double heightMm, string label)
+    {
+        if (coordinates.Length < 6 || !coordinates.All(double.IsFinite)) return null;
+        var line = new SheetLine(coordinates[0] * 1000, coordinates[1] * 1000, coordinates[3] * 1000, coordinates[4] * 1000).Box;
+        int chars = label.Trim().Length;
+        if (coordinates.Length < 24 || chars == 0 || !(heightMm > 0)) return line;
+        double x = coordinates[21] * 1000, y = coordinates[22] * 1000;
+        return new SheetRect(Math.Min(line.X0, x), Math.Min(line.Y0, y - heightMm / 2),
+            Math.Max(line.X1, x + chars * heightMm), Math.Max(line.Y1, y + heightMm / 2));
+    }
+
     private static SheetRect? InnermostBorder(IReadOnlyList<SheetLine> lines, double w, double h)
     {
         // Axis-aligned rectangles the lines close, at least half the sheet each way; the innermost is the border.

@@ -1025,6 +1025,11 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   presses OK. Its outline is centred on the point given (2023 SP3), and `IView.Position` set to a point along the
   alignment moves it there; its size is known only once made, so the server places it, then moves it to the first free
   spot along the alignment on that side (S128).
+- **View arrow** (VERIFIED 2026-12-24, 2023 SP3, S129). `IView.GetProjectionArrow` of the auxiliary view → `IProjectionArrow`,
+  drawn in its `GetView` (the parent); `GetCoordinates` (sheet m): tail 0..2, tip 3..5, the letter's point 21..23, the middle of
+  its left side. SOLIDWORKS puts it on the line through the parent's centre, square to the edge, wherever the edge was picked
+  and the new view goes. It is no annotation, and nothing moves it: `IView.MoveViewArrow` (in the interop, not in the help)
+  changes nothing and gives no error, also with the arrow selected (`SelectByID2` type `VIEWARROW`).
 - **Broken view** (VERIFIED). `IView.InsertBreak3(orientation, p1, p2, style, intensity, true)` with the positions relative to
   `IView.Position` (sheet m) **only draws the break lines**; `IDrawingDoc.BreakView()` on the selected view applies them.
   `GetOutline` keeps the unbroken outline afterwards; `IView.IsBroken()` and `IBreakLine.GetPosition(0/1)` read the break

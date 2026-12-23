@@ -2260,17 +2260,25 @@ public sealed partial class DrawingService(SwSession session)
                 // The tables on the sheet (S106): a view drawn under one is hidden by it.
                 clashes.AddRange(placed.Where(o => o.Kind == "table" && o.Box.Overlaps(n.R!.Value))
                     .Select(o => $"'{n.Name}' overlaps table '{o.Name}' {SheetFrame.Fmt(o.Box)}"));
+                // A view arrow drawn in another view (S129), which no call moves: the view goes elsewhere.
+                clashes.AddRange(placed.Where(o => o.Kind == "view_arrow" && !string.Equals(o.View, n.Name, StringComparison.OrdinalIgnoreCase) && o.Box.Overlaps(n.R!.Value))
+                    .Select(o => $"'{n.Name}' overlaps view arrow '{o.Name}' of '{o.View}' {SheetFrame.Fmt(o.Box)}"));
                 // The format's border and title block (S14); without a frame, the sheet's edge.
                 if (frame is not null) clashes.AddRange(frame.Clashes(n.R!.Value).Select(c => $"'{n.Name}' {SheetFrame.Fmt(n.R!.Value)} {c}"));
                 else if (paper is SheetRect p && !n.R!.Value.Inside(p, 0.5)) clashes.Add($"'{n.Name}' extends past the sheet");
             }
             // The views' own annotations (a section's label, its dimensions) against the frame and the other views' (S14):
             // they move with the view, and a label is the easiest thing to land on another view's annotation. A new section's
-            // cut line letters, drawn in its parent, count as its own (S136).
+            // cut line letters and a new auxiliary's arrow, drawn in the parent, count as its own (S136, S129); the arrow can lie
+            // on a view that is not its parent, so it is checked against those too.
             bool Mine(Placed x) => names.Contains(x.View) || (x.Of is not null && names.Contains(x.Of));
             foreach (var mine in placed.Where(Mine))
             {
-                var found = LandsOn(frame, placed.Where(o => !Mine(o)), mine.Box);
+                var others = placed.Where(o => !Mine(o));
+                if (mine.Kind == "view_arrow")
+                    others = others.Concat(all.Where(v => !names.Contains(v.Name) && !string.Equals(v.Name, mine.View, StringComparison.OrdinalIgnoreCase))
+                        .Select(v => new Placed(v.Name, "view", v.Name, v.R!.Value, null)));
+                var found = LandsOn(frame, others, mine.Box);
                 if (found.Count > 0) clashes.Add($"{mine.Kind.Replace('_', ' ')} '{mine.Name}' of '{mine.View}' {SheetFrame.Fmt(mine.Box)} {string.Join("; ", found)}");
             }
             if (clashes.Count == 0)

@@ -161,6 +161,23 @@ public class SheetFrameTests
         Assert.Empty(SheetFrame.CutLetterBoxes([], 6.35, "A"));
     }
 
+    /// <summary>
+    /// S129, as read live on 2023 SP3: an auxiliary view's arrow from [245.49, 245.97] to [240.57, 235.02], its letter's point
+    /// at [238.71, 242.44], 3.5 mm high: the box covers both; the line alone without a letter, none without its ends.
+    /// </summary>
+    [Fact]
+    public void A_view_arrow_s_box_covers_its_line_and_its_letter()
+    {
+        double[] c = new double[24];
+        (c[0], c[1], c[3], c[4], c[21], c[22]) = (0.24549, 0.24597, 0.24057, 0.23502, 0.23871, 0.24244);
+        Assert.Equal(new SheetRect(238.71, 235.02, 245.49, 245.97), SheetFrame.ViewArrowBox(c, 3.5, "A")!.Value, new RectComparer());
+        Assert.Equal(new SheetRect(238.71, 235.02, 238.71 + 10.5, 245.97), SheetFrame.ViewArrowBox(c, 3.5, "AAA")!.Value, new RectComparer());
+        Assert.Equal(new SheetRect(240.57, 235.02, 245.49, 245.97), SheetFrame.ViewArrowBox(c, 3.5, " ")!.Value, new RectComparer());
+        Assert.Null(SheetFrame.ViewArrowBox([], 3.5, "A"));
+        c[3] = double.NaN;
+        Assert.Null(SheetFrame.ViewArrowBox(c, 3.5, "A"));
+    }
+
     private sealed class RectComparer : IEqualityComparer<SheetRect>
     {
         public bool Equals(SheetRect a, SheetRect b) => a.ToArray().Zip(b.ToArray()).All(p => Math.Abs(p.First - p.Second) < 1e-6);

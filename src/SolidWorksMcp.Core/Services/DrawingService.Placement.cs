@@ -15,8 +15,8 @@ namespace SolidWorksMcp.Core.Services;
 public sealed partial class DrawingService
 {
     /// <summary>
-    /// One annotation's box on the sheet (mm), and what it is; <paramref name="Of"/>, for a cut line's letter, the section
-    /// view it names (S136: it is drawn in, and moves with, <paramref name="View"/>, the parent).
+    /// One annotation's box on the sheet (mm), and what it is; <paramref name="Of"/>, for a cut line's letter or a view
+    /// arrow, the view it names (S136, S129: it is drawn in, and moves with, <paramref name="View"/>, the parent).
     /// </summary>
     private sealed record Placed(string Name, string Kind, string View, SheetRect Box, double? Value, string? Of = null);
 
@@ -91,8 +91,26 @@ public sealed partial class DrawingService
     }
 
     /// <summary>
+    /// The arrow that shows where a view looks from, with its letter (S129), as an annotation of the view it is drawn in,
+    /// the parent. SOLIDWORKS lists it among no view's annotations and puts it on the line through the parent's centre,
+    /// which can be another view's place. Null for a view without one, or with it hidden.
+    /// </summary>
+    private static Placed? ViewArrow(IView of)
+    {
+        try
+        {
+            if ((object?)of.GetProjectionArrow() is not IProjectionArrow a || !a.Visible || (object?)a.GetView() is not IView parent) return null;
+            string label = Safe(() => a.GetLabel(), "") ?? "";
+            double h = Safe(() => (object?)a.GetTextFormat() is ITextFormat tf ? Units.Mm(tf.CharHeight) : 0, 0);
+            return SheetFrame.ViewArrowBox(ComArgs.Doubles((object?)a.GetCoordinates()), h, label) is SheetRect r
+                ? new Placed(label, "view_arrow", parent.GetName2() ?? "", r, null, of.GetName2()) : null;
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; /* not read: the arrow is not counted */ }
+    }
+
+    /// <summary>
     /// The boxes of the notes, labels, dimensions and tables on the current sheet, its own and its views', not the format's,
-    /// and of the letters of its cut lines (S136).
+    /// of the letters of its cut lines (S136) and of its view arrows (S129).
     /// </summary>
     private static List<Placed> PlacedOnSheet(SwContext ctx, IDrawingDoc drw)
     {
@@ -105,7 +123,11 @@ public sealed partial class DrawingService
                 if (an.Item.Format == true || an.Item.Kind is not ("note" or "view_label" or "dimension" or "hole_callout" or "balloon" or "table")) continue;
                 if (BoxOf(an.A) is SheetRect r) list.Add(new Placed(an.Item.Name, an.Item.Kind, an.Item.View, r, an.Item.Value));
             }
-            foreach (var h in scope) list.AddRange(CutLetters(h));
+            foreach (var h in scope)
+            {
+                list.AddRange(CutLetters(h));
+                if (ViewArrow(h.View) is Placed arrow) list.Add(arrow);
+            }
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* informational only */ }
         return list;
@@ -126,7 +148,7 @@ public sealed partial class DrawingService
     /// <summary>
     /// Where a new view may go on a sheet (mm): the sheet inside its 5 mm edge and the format's border, and what is taken
     /// there: the views' outlines (but <paramref name="except"/>), the format's blocks (the title block, S90) and the
-    /// tables (S128; read on the current sheet, as the overlap check reads them).
+    /// tables and view arrows (S128, S129; read on the current sheet, as the overlap check reads them).
     /// </summary>
     private static (SheetRect Area, List<SheetRect> Occupied) FreeSpace(SwContext ctx, ISheet sheet, string? except = null, bool tables = true)
     {
@@ -140,7 +162,7 @@ public sealed partial class DrawingService
             if (frame.Border is SheetRect border) area = new SheetRect(Math.Max(area.X0, border.X0), Math.Max(area.Y0, border.Y0), Math.Min(area.X1, border.X1), Math.Min(area.Y1, border.Y1));
         }
         if (tables && string.Equals(drw.DrwCurrentSheet()?.GetName(), sheet.GetName(), StringComparison.OrdinalIgnoreCase))
-            occupied.AddRange(PlacedOnSheet(ctx, drw).Where(p => p.Kind == "table").Select(p => p.Box));
+            occupied.AddRange(PlacedOnSheet(ctx, drw).Where(p => p.Kind is "table" or "view_arrow").Select(p => p.Box));
         return (area, occupied);
     }
 

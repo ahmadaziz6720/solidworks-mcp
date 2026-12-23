@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S158, S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S151, S158, S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1661,9 +1661,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S213: committed with S261 in one commit (a flexible subassembly's child is refused with a mate in the parent as the way, checked live to move it; a rigid one's child as before; Sonnet, one subagent for the two, 106k tokens, 5.5 min, 27 calls; a835042)
 - [x] S261: committed with S213 (beside a part's mass model_info says that no material is set and the density assumed, or names the bodies without one; a material named and not applied reads as none, as in model_mass; no tool description changed)
 - [x] S157: committed (part_derive insert lists the bodies it added in newBodies, at most 20; a feature SOLIDWORKS names -1 or -2 is renamed Body-Delete<n> or Body-Move/Copy<n> in the verifier every feature tool goes through, before the bodies' names are read, mold_split's copy too, a caller's name still wins; absorbed folders not warned, still in removed; no tool description changed; Sonnet, 175k tokens, 10.5 min, 35 calls; a9223bd)
-- [x] S65 (m): committed with S316 in one commit (S320: the refusal of a view on another sheet names drw_sheet_setup {sheet}, checked live to make it current; the only such hint; no tool description changed; Sonnet, one subagent for the two, 114k tokens, 4 min, 19 calls)
+- [x] S65 (m): committed with S316 in one commit (S320: the refusal of a view on another sheet names drw_sheet_setup {sheet}, checked live to make it current; the only such hint; no tool description changed; Sonnet, one subagent for the two, 114k tokens, 4 min, 19 calls; d0fe6b9)
 - [x] S316: committed with S65 (m) (the refusal of a flat-pattern view of a part that is not open says so and names doc_open; nothing is opened by the tool)
-- [ ] S129: probed
+- [x] S129: probed (SOLIDWORKS puts the arrow on the line through the parent view's centre, square to the edge, whatever the pick or the view's place, and no call moves it; so built: the result gives its place and its distance from the edge, and the overlap checks and free spots count view arrows, so one on another view is warned of; no tool description changed; default model, 221k tokens, 15.5 min, 44 calls)
 - [ ] S149 (a): committed
 - [ ] S151, S151 (d) and (e), S65 (v), S177 (c): committed
 - [ ] S65 (o): probed
@@ -3366,24 +3366,6 @@ Decided 2026-12-20 by the run, not the owner: S109 parked again, taken up when m
 something new to try (an add-in, the relation walk), and S231's wording is the way out (save
 from SOLIDWORKS' window, restart it), because the probe found no cause and the records show
 that the lost instance cannot be reached again from the server.
-
-### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - OPEN 2026-11-22
-
-Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-194424`), point
-8. The auxiliary view of S1's proof (point 5 (b)), square to a straight floor edge at 24.23°
-in a 1:2 plan: its arrow and letter were drawn at about [178, 101], inside the section
-view's area, about 90 mm from that edge in the plan; the view's label sat at y ≈ 35, 7 mm
-under the view. Nothing in the result said so. In the SOLIDWORKS UI the arrow comes up next
-to the selected edge. May be SOLIDWORKS' own placement rather than the server's.
-
-Proposed: a probe first: where the API puts the arrow for the edge the call picks, whether
-the pick point decides it, and whether the arrow can be moved next to the edge, or its
-position read and warned of when it lies on another view. Local, in the drawing code. Not
-decided.
-Decided 2026-11-22 by the run, not the owner: left out of the run, by the run's rule "a new
-point needing the owner (a choice, a large change), a new Open item, not in this run",
-because it needs a probe first and may be SOLIDWORKS' own: for the next plan.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first (an extra the owner chose) (`## Run 2026-11-27`).
 
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
@@ -5775,4 +5757,53 @@ Tests after: that test (refused, the part still not open, the same call after `d
 `Sheets_are_added_made_current_and_chosen_by_name` and `A_part_the_server_saved_is_the_server_s_when_a_drawing_s_view_loads_it`, 5 of 5
 live; unit tests 756/756; `check_repo` ok.
 Made stricter: none; only the refusal's words changed.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-194424`), point
+8. The auxiliary view of S1's proof (point 5 (b)), square to a straight floor edge at 24.23°
+in a 1:2 plan: its arrow and letter were drawn at about [178, 101], inside the section
+view's area, about 90 mm from that edge in the plan; the view's label sat at y ≈ 35, 7 mm
+under the view. Nothing in the result said so. In the SOLIDWORKS UI the arrow comes up next
+to the selected edge. May be SOLIDWORKS' own placement rather than the server's.
+
+Proposed: a probe first: where the API puts the arrow for the edge the call picks, whether
+the pick point decides it, and whether the arrow can be moved next to the edge, or its
+position read and warned of when it lies on another view. Local, in the drawing code. Not
+decided.
+Decided 2026-11-22 by the run, not the owner: left out of the run, by the run's rule "a new
+point needing the owner (a choice, a large change), a new Open item, not in this run",
+because it needs a probe first and may be SOLIDWORKS' own: for the next plan.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first (an extra the owner chose) (`## Run 2026-11-27`).
+
+Probed 2026-12-24, 2023 SP3: SOLIDWORKS' own place, readable, not movable. A 200 x 105 mm plan with an edge at 24.23°, its front view at 1:2;
+then one with a slanted edge on each side.
+- Where: `IView.GetProjectionArrow` of the auxiliary view gives an `IProjectionArrow`; its `GetCoordinates` (sheet m) holds the tail, the tip
+  and the letter's point, the same as on the exported sheet. The arrow lies on the line through the parent view's centre, square to the edge,
+  not at the edge: its tip about 38 mm off the edge at 24.23°. On the four-sided plan two arrows were clear of the part and two had their tip
+  inside it.
+- The pick does not decide it: the edge picked at 10, 50 and 90 % of its length, by a sheet pick or by the entity with a pick point, gave the same
+  arrow. Nor does the view's place: the same with the view on either side of the parent. It moves with the parent.
+- No call moves it. `IProjectionArrow` has no setter for its place, is no annotation and is in no view's list. `IView.MoveViewArrow` (in the
+  interop, not in the API help) changes nothing and gives no error: on the parent or the auxiliary view, by letter or by view name, as an offset
+  or a position, with the arrow selected (`SelectByID2`, type `VIEWARROW`) or not, and after a rebuild.
+Cause: the place is SOLIDWORKS' own; and the overlap check after a view (`OverlapCheck`) did not know the arrow, so it said "no overlaps" with the arrow
+on another view.
+Fix: `PlacedOnSheet` counts each visible view arrow with its letter (`ViewArrow`, `SheetFrame.ViewArrowBox`) as an annotation of the parent that names its
+view, as S136's cut line letters. An auxiliary's result says where its arrow points and how far that is from the edge, and that only a drag in
+SOLIDWORKS moves it. An arrow on a view other than its parent, on an annotation, a table or the frame is warned of, and so is a view made on or
+moved onto an arrow. A free spot looked for by the server is clear of the arrows. No tool description changed.
+Test before: live `DrawingLiveTests.An_auxiliary_s_arrow_on_another_view_is_warned` (the edge at 24.23° in a 1:2 plan, a projected view where the arrow
+goes), failed: "no warning of the arrow on 'Drawing View2': checks: ... no overlaps with other views or their annotations, inside the border, clear of
+the title block; warnings: " (none).
+Tests after: that test (warned; the view moved off the arrow is not, moved back it is), with 14 other `DrawingLiveTests` that make an auxiliary, a
+section, a detail, a projected or a standard view, add a table or a note, or move or delete a view, 15 of 15 live; unit tests 757/757, with the new
+`SheetFrameTests.A_view_arrow_s_box_covers_its_line_and_its_letter`; `check_repo` ok.
+Made stricter: a view arrow counts in every overlap and placement check, and in the free spots.
+Decided 2026-12-24 by the run, not the owner: the arrow's place and distance are in the checks of every auxiliary view, and a warning comes only when it
+lies on something, because SOLIDWORKS always draws it off the edge and a warning each time would be noise.
+Decided 2026-12-24 by the run, not the owner: an arrow over its own parent is not warned of, because it is drawn in that view by design; the distance
+from the edge says it.
+Not done: the arrow next to its edge, left to a drag in SOLIDWORKS (that drag was not tried in the probe). The auxiliary view's label 7 mm under it was not looked at.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
