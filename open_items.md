@@ -1603,8 +1603,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S299: committed with S300 and S301 in one commit (they share files; of faces equally near a plane the parallel one is named, with its normal distance, the distance unchanged; the same preference on a component's path, where no test fails without it; Sonnet, one subagent for the three, 198k tokens, 14.5 min, 53 calls; 542abe3)
 - [x] S300: committed with S299 (inWarning counts the mates whose error is marked a warning, beside inError, which keeps its meaning; a whole component of a lock mate gives no pickMm; no tool description changed)
 - [x] S301: committed with S299 (the user is asked to rebuild only a foreign assembly, in asm_component_list and in asm_interference's warning too; unit test)
-- [ ] Group 9: full live tests and release (build: ): live tests on 542abe3 started 2026-12-23 07:39 by `run-1127\group9-launch.ps1` through `Win32_Process.Create`, pid 15600, 2.7 GB free once SOLIDWORKS was started again, the 25 classes of group 8's list with the ones group 9 changed first, output `group9.out.txt` with an `EXIT` line, build `group9.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP9-1127 START`; watched by the plugin's `watch.py`; **stopped 09:29 on the owner's word** (they had to go), 6 of 25 classes done on 542abe3: Assembly 157/159 (`An_assembly_adopted_...` and `A_step_assembly_s_parts_...`, S158's, both to be run again alone), AssemblyStructure 8/8 as counted (its run says 9/9), TopDown 15/15, FeatureManagement 49/49, Properties 33/34 (the custom-material test, failed in group 8 too), SketchEdit 111/111; to go on: `run-1127\group9b-launch.ps1` started the same way (started 2026-12-23 21:13 on 928237b, no `src` or `tests` change since 542abe3, after a restart of the machine, pid 2784, 2.9 GB free, limit 180 min, watched), the 19 classes left from BodySheetMetal, output `group9b.out.txt`, `GROUP9B-1127` in the summary; then the reruns alone (those two, Export's AP242 test if it hangs, M0's 36-document test with `-MaxSwGB 14`), then the release; **Live tests done on 928237b** (`src` and `tests` as 542abe3), `EXIT 0` 2026-12-23 22:31, 1 h 18 min for the 19: BodySheetMetal 68/68, Configuration 17/17, Reference 58/58, M0 all but two (a guard stop, then one by one), Export 26/26 (the AP242 import did not hang), PartFeature 62/62, AdvancedFeature 30/30, Modelling 13/13, Hardware 3/3, SurfaceShape 8/8, Weldment 18/18, FaceEdit 6/6, Molding 4/4, Drawing 72/72, Recognition 1/1, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns alone (`group9b-rerun.ps1`): the adoption flake passed; M0's free-memory test, which had not reached the SOLIDWORKS just started, passed; `A_step_assembly_s_parts_...` failed again on Double2 alone (S158: SOLIDWORKS' own, on a fresh start), then passed on the second run in one SOLIDWORKS; M0's 36-document test stopped twice by the guard for free memory (251 to 334 MB left, SOLIDWORKS at 6.5 GB, 3.5 GB free before), so not run whole in this group: the same test with 16 documents, in a detached worktree, passed 1/1; next: the release
-- [ ] Group 9: scenario test (session id: ), its entry committed and sorted
+- [x] Group 9: full live tests and release (build: `20261223-223934`, tag build-20261223-223934 at 54d5a60, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `claude.json.bak-before-20261223-223934`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 26 items of the group in Waiting name the build; published from a detached worktree, as `findings.md` holds other sessions' entries; release subagent Sonnet, 94k tokens, 2 min, 15 calls): live tests on 542abe3 started 2026-12-23 07:39 by `run-1127\group9-launch.ps1` through `Win32_Process.Create`, pid 15600, 2.7 GB free once SOLIDWORKS was started again, the 25 classes of group 8's list with the ones group 9 changed first, output `group9.out.txt` with an `EXIT` line, build `group9.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP9-1127 START`; watched by the plugin's `watch.py`; **stopped 09:29 on the owner's word** (they had to go), 6 of 25 classes done on 542abe3: Assembly 157/159 (`An_assembly_adopted_...` and `A_step_assembly_s_parts_...`, S158's, both to be run again alone), AssemblyStructure 8/8 as counted (its run says 9/9), TopDown 15/15, FeatureManagement 49/49, Properties 33/34 (the custom-material test, failed in group 8 too), SketchEdit 111/111; to go on: `run-1127\group9b-launch.ps1` started the same way (started 2026-12-23 21:13 on 928237b, no `src` or `tests` change since 542abe3, after a restart of the machine, pid 2784, 2.9 GB free, limit 180 min, watched), the 19 classes left from BodySheetMetal, output `group9b.out.txt`, `GROUP9B-1127` in the summary; then the reruns alone (those two, Export's AP242 test if it hangs, M0's 36-document test with `-MaxSwGB 14`), then the release; **Live tests done on 928237b** (`src` and `tests` as 542abe3), `EXIT 0` 2026-12-23 22:31, 1 h 18 min for the 19: BodySheetMetal 68/68, Configuration 17/17, Reference 58/58, M0 all but two (a guard stop, then one by one), Export 26/26 (the AP242 import did not hang), PartFeature 62/62, AdvancedFeature 30/30, Modelling 13/13, Hardware 3/3, SurfaceShape 8/8, Weldment 18/18, FaceEdit 6/6, Molding 4/4, Drawing 72/72, Recognition 1/1, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns alone (`group9b-rerun.ps1`): the adoption flake passed; M0's free-memory test, which had not reached the SOLIDWORKS just started, passed; `A_step_assembly_s_parts_...` failed again on Double2 alone (S158: SOLIDWORKS' own, on a fresh start), then passed on the second run in one SOLIDWORKS; M0's 36-document test stopped twice by the guard for free memory (251 to 334 MB left, SOLIDWORKS at 6.5 GB, 3.5 GB free before), so not run whole in this group: the same test with 16 documents, in a detached worktree, passed 1/1
+- [ ] Group 9: scenario test, on build `20261223-223934` (session id: bf764c10-d302-4c26-ab12-d38e639be4ec; launcher `check9.ps1` in `run-1127` (`-Resume` to resume), output `check9.out.txt`, pid in `check9.pid`; 2.9 GB free, SOLIDWORKS pid 5164 started from its exe, check started 2026-12-23 22:42, pid 15424, watched; S230 and S214 out of its reach, no `vba_run` in that project), its entry committed and sorted
 - [ ] S264: committed
 - [ ] S212: committed
 - [ ] S218: committed
@@ -4884,7 +4884,7 @@ S284's metre state, because that state is a SOLIDWORKS process's, not made on de
 check could not bring the item's own case on (as S194's proof was moved); `MetreTextTests` and
 `WeldmentSpecTests` hold it meanwhile.
 
-### S297 - `doc_open` of a STEP cuts decimals off the part's sizes where the system's decimal separator is a comma, reported `ok` - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+### S297 - `doc_open` of a STEP cuts decimals off the part's sizes where the system's decimal separator is a comma, reported `ok` - BUILT 2026-12-22, proof: the scenario test of build 20261223-223934
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 17. A STEP that `model_export` wrote holds a
 hole's cylinder as `2.749999999999999112`; `doc_open` brings it in at radius 2: wall area
@@ -4939,9 +4939,9 @@ Decided 2026-12-22 by the run, not the owner: another schema (AP242) keeps the o
 import can hang and was not tried through 3D Interconnect.
 Decided 2026-12-22 by the run, not the owner: the warning is given on every such import where the separator is not a point, whole
 numbers or not, because the file's numbers are not compared with what came in.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S180 - `model_review` reads `needs_rebuild` right after a forced rebuild that returned no errors - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+### S180 - `model_review` reads `needs_rebuild` right after a forced rebuild that returned no errors - BUILT 2026-12-22, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-11-29 ("two leftovers of a mirrored end tab", point 2),
 build `20261127-085502`, and 2026-12-02 ("a printed part edited", point 2), build `20261130-090728`. `model_review`
@@ -5011,9 +5011,9 @@ Decided 2026-12-22 by the run, not the owner: a base that is no component is nam
 document, which the call did not name and may be the user's.
 Decided 2026-12-22 by the run, not the owner: the flexible subassembly's false wait is fixed here, because the new warning reads
 the same list and would have named it.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S302 - S179 (b) and (d): a rebuild's problems told as "feature_list shows features with errors"; a warning inside a subassembly listed as an error of the subassembly - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+### S302 - S179 (b) and (d): a rebuild's problems told as "feature_list shows features with errors"; a warning inside a subassembly listed as an error of the subassembly - BUILT 2026-12-22, proof: the scenario test of build 20261223-223934
 
 S179 (b) and (d), split out of S179 (which stays Open for (a), (c), (e) and (f)) in the run of 2026-11-27, group 9. Sorted out
 of the entries of 2026-11-27 ("a tilted plate given an arc slot", point 2) and 2026-12-03 ("an existing hand-made part edited",
@@ -5052,9 +5052,9 @@ Decided 2026-12-22 by the run, not the owner: a part that is a direct component 
 component costs the same second call.
 Decided 2026-12-22 by the run, not the owner: `featureErrors` on the two value setters only (`equation_set`, `dimension_set`),
 because the generic line was `equation_set`'s alone and the other writes already name what they broke.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S303 - S179 (a), (c) and (f): a sketch gone open under a clean `model_review`, a crossed outline read as a lost reference, a flat pattern that does not build unsaid - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+### S303 - S179 (a), (c) and (f): a sketch gone open under a clean `model_review`, a crossed outline read as a lost reference, a flat pattern that does not build unsaid - BUILT 2026-12-22, proof: the scenario test of build 20261223-223934
 
 S179 (a), (c) and (f), split out of S179 (which stays Open for (e)) in the run of 2026-11-27, group 9. Sorted out of the entries of
 2026-11-27 ("a tilted plate given an arc slot", point 1), build `20261127-085502`, 2026-12-03 ("a sloped printed cover part", point 2),
@@ -5111,9 +5111,9 @@ Decided 2026-12-22 by the run, not the owner: `sketch_contour` looks at extrudes
 selected contour, and only while the feature reads no error, because every other use may be open by design and a failed one tells it.
 Decided 2026-12-22 by the run, not the owner: the folded part's flat pattern gives an info, not a warning, and is not
 flattened to look, because every folded part would warn and a flattening changes the part.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S215 - `feature_delete` leaves absorbed sketches and their equations that its dry run listed as going, and a failed verify leaves the features deleted - BUILT 2026-12-22, proof: the scenario test of the group 9 build
+### S215 - `feature_delete` leaves absorbed sketches and their equations that its dry run listed as going, and a failed verify leaves the features deleted - BUILT 2026-12-22, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 2; "a
 printed disc part edited", point 2; "a body taken out of a multi-body printed part", point 1),
@@ -5186,9 +5186,9 @@ Decided 2026-12-22 by the run, not the owner: `keptEquations` only with `deleteE
 warning already list what stays.
 Decided 2026-12-22 by the run, not the owner: the undo is used with equations in the part too, because within the call it
 held each time (7 of 7 with the dimensions read after it, in 4 an equation set too); the crash of S304 came only in a later call.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S304 - `doc_undo` after a `feature_delete` of dimensions that equations drive crashes SOLIDWORKS - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S304 - `doc_undo` after a `feature_delete` of dimensions that equations drive crashes SOLIDWORKS - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Met in S215's probes, 2023 SP3, 7 of 7: a boss and a cut, the dimensions of their sketches driven by equations, deleted with
 `deleteAbsorbed`, `deleteEquations` or not; the `doc_undo` after it ended SOLIDWORKS ("Lost the connection to
@@ -5229,9 +5229,9 @@ Decided 2026-12-23 by the run, not the owner: the cause removed, with no refusal
 result, because the undo then brings everything back and the refusal would take away a step that works.
 Decided 2026-12-23 by the run, not the owner: one release before the delete, not one at each place that reads a dimension, because it
 also covers what an earlier call left and is the smaller change.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S305 - S187 (a) and (b): the parts a STEP import made read `foreign`, so `doc_save` left them unwritten and an edit needed `allowEdit`; a save could write over a user's file at their path - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S305 - S187 (a) and (b): the parts a STEP import made read `foreign`, so `doc_save` left them unwritten and an edit needed `allowEdit`; a save could write over a user's file at their path - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 S187 (a) and (b), split out of S187 (its (c) to (f) apart) in the run of 2026-11-27, group 9. Sorted out of the entries of
 2026-12-01 ("a vendor STEP assembly imported, one nested part swapped", point 5) and 2026-12-02 ("a vendor STEP assembly imported, one
@@ -5279,9 +5279,9 @@ Decided 2026-12-23 by the run, not the owner: a save that would go over a file i
 SOLIDWORKS writes them all in the one save.
 Decided 2026-12-23 by the run, not the owner: `asm_insert` of an assembly STEP is refused, not let in with a warning as `doc_open` does, because it never
 worked, and every part at the origin is no assembly to go on with.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S306 - S187 (f): a part file `doc_save` wrote as a copy read `foreign` once an assembly loaded it, and a document adopted by `allowEdit` could not be closed without saving - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S306 - S187 (f): a part file `doc_save` wrote as a copy read `foreign` once an assembly loaded it, and a document adopted by `allowEdit` could not be closed without saving - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 S187 (f), split out of S187 (its (c) to (e) apart) in the run of 2026-11-27, group 9. Sorted out of the entry of 2026-12-20 (the
 scenario test of group 5, build `20261220-020103`), point 3; bears on S62 (d) (closed) and S230. A part file written by `doc_save {mode:"copy"}`,
@@ -5323,9 +5323,9 @@ away what the user has in front of them; `allowEdit` covers the edit, not that.
 Decided 2026-12-23 by the run, not the owner: the discard is refused when no copy can be written, because the stamp does not tell every edit by hand.
 Decided 2026-12-23 by the run, not the owner: the file's state on disk is asked of S62 (d)'s claim as well, because a file put over the server's own is
 the user's in both cases.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S187 - Saving what an import or a rebuild left: no save with references or of every dirty document, a close that says nothing of saving - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
 swapped", point 5), 2026-12-02 ("a vendor STEP assembly imported, one part cut", points 3 and
@@ -5397,9 +5397,9 @@ Decided 2026-12-23 by the run, not the owner: a part that is owned only by S62 (
 too, because the server did not open that document itself and the file may be the user's; `doc_open` or a `doc_save` of it by name lets it in.
 Decided 2026-12-23 by the run, not the owner: a save that fails does not stop the others, because each writes its own file and stopping leaves
 more unsaved; the call fails only when nothing was saved.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S307 - `overwrite:true` and `asm_insert` of a STEP go over a file the server wrote that the user changed since, with no backup - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S307 - `overwrite:true` and `asm_insert` of a STEP go over a file the server wrote that the user changed since, with no backup - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Left by S305 and S306. A file this server wrote in the session is overwritten by `overwrite:true` with no backup, and `asm_insert` of a
 part's STEP writes over a `<step>.SLDPRT` it wrote, whether or not someone changed or replaced the file since: the user's work in it is lost
@@ -5429,9 +5429,9 @@ dimension had been changed; where SOLIDWORKS does write one during a save of the
 Made stricter: a file the server wrote and someone changed since is backed up, and refused as a STEP's part.
 Known gaps: the mark is size and write time, so a change that keeps both is not seen; a file another program changes while a save of the
 server's runs is taken as the server's.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S211 - A component loaded from a same-named document of another folder, and no result says so - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S211 - A component loaded from a same-named document of another folder, and no result says so - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
 3; "a hung macro engine carried over", point 2; "a second assembly copied to a new folder",
@@ -5499,9 +5499,9 @@ per pair of documents (S241).
 Made stricter: a component that shows another folder's file of the same name is a warning in all three.
 Known gaps: `asm_replace` by a subassembly and `doc_open` of a drawing give no word (`model_review` of the assembly does); neither does an
 assembly already open when `doc_open` is called; once saved so, the wrong path is the stored one, and is not named.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S250 - Reads that SOLIDWORKS makes by a change are refused on a read-only document: `config_activate`, `sheetmetal_flatten` - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 10; "a read-only check of
 a large assembly", point 3; "a second read-only check", point 1) and 2026-12-16 ("library
@@ -5557,9 +5557,9 @@ answer an editable part gives, and it names the pattern and its error.
 Decided 2026-12-23 by the run, not the owner: `bendLines` comes only where the call folds the part back, because on a part left flat `sketch_info` reads them.
 Decided 2026-12-23 by the run, not the owner: a rebuild of a read-only document (`doc_rebuild`) still closes with "its unsaved changes were discarded",
 because a rebuild can change the model, which a switch of the view does not.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S137 - `doc_close` of a part an open drawing uses is `VERIFY_FAILED` with a hint of a dialog, not of the drawing - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S137 - `doc_close` of a part an open drawing uses is `VERIFY_FAILED` with a hint of a dialog, not of the drawing - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
 12. `doc_close {discard:true}` on an owned part whose drawing was still open:
@@ -5609,9 +5609,9 @@ probed or has a test.
 Decided 2026-12-23 by the run, not the owner: the close is refused before the save too, with `save:true`, because the call cannot close and one that
 fails should change nothing; `doc_save` saves it.
 Decided 2026-12-23 by the run, not the owner: `INVALID_ARGUMENT`, not `VERIFY_FAILED`, because nothing was tried.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S138 - `doc_activate {allowEdit:true}` on a document opened read-only does not say that `allowEdit` did not apply - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S138 - `doc_activate {allowEdit:true}` on a document opened read-only does not say that `allowEdit` did not apply - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-11-24 (the scenario test of build `20261124-174916`), point
 13; bears on S98 (closed: a read-only document's way back to editing is `doc_close` and
@@ -5638,9 +5638,9 @@ the user's "which this server does not change anyway", else "it stays owned (ado
 Tests before (live, new, `AssemblyLiveTests`): `Activate_with_allowEdit_on_a_read_only_document_says_it_does_not_apply` and
 `Open_readOnly_of_a_part_an_assembly_loaded_says_it_was_not_applied_and_whose_it_is`, both failing with no warning at all.
 Tests after: as S137's.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S230 - A `vba_run` that closed its own target returned `ENTITY_STALE`, its lines lost, and documents the server's own call had loaded could not be closed - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S230 - A `vba_run` that closed its own target returned `ENTITY_STALE`, its lines lost, and documents the server's own call had loaded could not be closed - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-12-09 ("four subassemblies placed", point 2), build
 `20261130-090728`; bears on S187 (the access of documents the server did not open in this
@@ -5709,9 +5709,9 @@ the user's), because the server's call did both, and it gives no right the serve
 Decided 2026-12-23 by the run, not the owner: `doc_close` names what is left open and does not close it unasked, because the call named one document.
 Decided 2026-12-23 by the run, not the owner: a loaded document's unsaved changes are copied to the backup folder before a discard, as an adopted
 one's are (S306), because some edits by hand do not move the update stamp.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S214 - `vba_run` leaves SOLIDWORKS in states later calls do not report: a macro engine hung for every later run and server, a feature left rolled back - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S214 - `vba_run` leaves SOLIDWORKS in states later calls do not report: a macro engine hung for every later run and server, a feature left rolled back - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-08 ("a second assembly copied to a new folder", point 1;
 "a hung macro engine carried over", point 1; "three printed multi-body and single-body parts",
@@ -5798,9 +5798,9 @@ Decided 2026-12-23 by the run, not the owner: no warning for a `swconst` or `swc
 the warning would be false; the macro's own check decides, so a SOLIDWORKS where they do read empty is told all the same.
 Decided 2026-12-23 by the run, not the owner: a broken document's way out is first to close it without saving and open it again, then the restart, because that
 held live and costs less.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S309 - `dialog_respond` can press another button than the one asked for on a dialog whose buttons share a control id: "Cancel" acted as "Save all" - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S309 - `dialog_respond` can press another button than the one asked for on a dialog whose buttons share a control id: "Cancel" acted as "Save all" - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Seen once 2026-12-23 in S214's probes, 2023 SP3: a SOLIDWORKS task dialog, "Save all / Don't Save / Cancel", answered "Cancel" through `Dialogs.Press`,
 went on to Save As as if "Save all" had been pressed. Read in the code: `Press` finds the button by its caption, then posts `WM_COMMAND` to the
@@ -5840,9 +5840,9 @@ Decided 2026-12-23 by the run, not the owner: `WM_COMMAND` kept for a button wit
 VBA error box and the add-ins' dialogs were not tried with it and hold as they are.
 Decided 2026-12-23 by the run, not the owner: "ok"/"cancel" is refused too where a button of another caption has that id, because the result then never names
 another button than the one asked for, and the refusal gives the caption to use.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S227 - `equation_set` refuses rows that hold apart or in another order, its hint blaming the expression or S92's state - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S227 - `equation_set` refuses rows that hold apart or in another order, its hint blaming the expression or S92's state - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-09 ("a bolt hole moved by a new global", point 1) and
 2026-12-10 ("(night): a printed part's holes and a cut resized", point 1), build
@@ -5890,9 +5890,9 @@ Known gaps: in an assembly the rows are not tried, and the message says so. A ro
 Decided 2026-12-23 by the run, not the owner: a batch whose rows all held one by one is still refused and put back, because the step names the rows and keeps the
 call all or none; letting it through would be a small change.
 Decided 2026-12-23 by the run, not the owner: no try in an assembly, because nothing there checks that the components came back to where they were.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S242 - `equation_set` refuses `sqrt` and a decimal with `deg` with a hint on syntax, and warns for the form it needs - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S242 - `equation_set` refuses `sqrt` and a decimal with `deg` with a hint on syntax, and warns for the form it needs - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-12 ("a printed part of 12 features with arcs", points 1 and
 2) and 2026-12-13 ("a printed part's twelve features", point 1), build `20261130-090728`. A
@@ -5924,9 +5924,9 @@ Tests after: these 4/4; the other live tests that call `equation_set` (`Properti
 `--check-catalog` ok (165 tools, 247.6 KB).
 Not known: whether the decimal is refused on a system with a decimal point too; this one has a comma. The hint comes only after a refusal, so it is not wrong there.
 Decided 2026-12-23 by the run, not the owner: rad taken in with deg, because it fails the same way and one of its forms was told as S92's state.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S216 - `equation_set`'s bare-number warning fires on counts and factors, once per row - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entries of 2026-12-08 ("a multibody drum part lengthened", point 4; "a
 one-lane printed part widened", point 4; "a printed drum's hub rebuilt", point 4; "a body taken
@@ -5960,9 +5960,9 @@ decimal (`25.5`) is, and so is a whole number on a global that was a length befo
 Known gap: a bare number that multiplies, meant as a length (`60 * "k"`), is not told, as before.
 Decided 2026-12-23 by the run, not the owner: a number added to or compared with a known length warns inside a function too (`abs("W" - 5)`), and so does a bare angle in
 a document in radians, because both are read as something else than meant.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S310 - S185 (a) and (c): a sketch in context of another component reads `fully` with nothing of what it hangs on, and a delete is blind to it - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S310 - S185 (a) and (c): a sketch in context of another component reads `fully` with nothing of what it hangs on, and a delete is blind to it - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 S185 (a) and (c), split out of S185 (which stays Open for (b) and (d)) in the run of 2026-11-27, group 9. Sorted out of the entries of
 2026-12-03 ("an assembly with in-context virtual parts re-mated", point 2; "an assembly's lost mate remade", points 1 and 3), build
@@ -6011,9 +6011,9 @@ Decided 2026-12-23 by the run, not the owner: `dangling` for SOLIDWORKS' 4 too o
 Decided 2026-12-23 by the run, not the owner: a reference broken on purpose is an info in `model_review`, not a warning, because the user
 asked SOLIDWORKS to cut it and the model is sound; one out of context only because its assembly is closed is no issue, only counted.
 Decided 2026-12-23 by the run, not the owner: a locked or broken reference is not named by a delete, because it follows nothing.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S241 - `doc_open` takes 5 to 6 s for a small file while many documents are loaded - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-12-17 ("scenario test of S238"), point 4, build
 `20261217-164952`. With about 184 documents loaded, `doc_open` of a small part or a two-part
@@ -6062,9 +6062,9 @@ Decided 2026-12-23 by the run, not the owner: the update stamps S187's save plan
 they are, because they are no path reads, took 0.14 s of 10.6 s for 61 documents saved, and tell the user's changes from the server's.
 Decided 2026-12-23 by the run, not the owner: what `LoaderFiles` read is dropped after each step, not kept between calls, because a component
 added or replaced since would otherwise change whose a document is.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S298 - `asm_structure {kind:"form", saveTo}` wrote every unsaved part inside to its file, the user's too, unsaid, and `moved` gave names not usable from the top - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S298 - `asm_structure {kind:"form", saveTo}` wrote every unsaved part inside to its file, the user's too, unsaid, and `moved` gave names not usable from the top - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 18 and 21 (b).
 (a) `asm_structure {kind:"form", saveTo}` seems to have written the moved part's own file too: the
@@ -6111,9 +6111,9 @@ tried. A failure after the file was written still has no test (S244).
 Decided 2026-12-23 by the run, not the owner: the server's own unsaved parts are not saved either, only named, because the call was asked for the
 subassembly's file; `doc_save {references:true}` saves them.
 Decided 2026-12-23 by the run, not the owner: what stays unsaved is a line in `checks`, not a warning, because a rebuild marks every part and nothing is lost.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S299 - `model_measure` of a plane against a body names a side face, not the parallel one, when both are equally near - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S299 - `model_measure` of a plane against a body names a side face, not the parallel one, when both are equally near - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 19. A plane 10 mm off a block's end face and parallel to it: the end face and the side
 faces that meet it at its edges are equally near, and `nearestFace` is a side face, `parallel:
@@ -6136,9 +6136,9 @@ Tests after: the two new 2/2; `ReferenceLiveTests`' six other body measures 6/6;
 tests 733/733; `check_repo` ok. No tool description changed.
 Decided 2026-12-23 by the run, not the owner: the component path names the parallel face too, though its test did not fail, because it is the
 same tie and which face came first there is chance.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S300 - `asm_mate_list`: `inError` leaves out rows marked as a warning, and a lock mate's `pickMm` is [0, 0, 0] - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S300 - `asm_mate_list`: `inError` leaves out rows marked as a warning, and a lock mate's `pickMm` is [0, 0, 0] - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, points 20 and 21 (a).
 (a) `inError: 1` above two rows with `error: 51` "mate not satisfied", one of them also `warning:
@@ -6165,9 +6165,9 @@ Tests after: the two new 2/2; the live tests of the lock mate, of a mate's origi
 unit tests 733/733; `check_repo` ok. No tool description changed (`inError` means what it did).
 Decided 2026-12-23 by the run, not the owner: a count of their own, not counted into `inError`, because `inError` then keeps its meaning and
 the result still says of every row with an error, at no description bytes.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
 
-### S301 - The stale subassembly warning says "the user's: ask them to rebuild it" of an assembly the server owns - BUILT 2026-12-23, proof: the scenario test of the group 9 build
+### S301 - The stale subassembly warning says "the user's: ask them to rebuild it" of an assembly the server owns - BUILT 2026-12-23, proof: the scenario test of build 20261223-223934
 
 Sorted out of the entry of 2026-12-22 ("scenario test of group 8"), build `20261222-182557`, point 21 (c). `asm_component_list`'s warning before a rebuild says "doc_rebuild '<assembly>'
 (the user's: ask them to rebuild it, Ctrl+Q)" of an assembly that is `owned`: it reads as a claim,
@@ -6187,4 +6187,4 @@ list again\"", the string carrying the clause.
 Tests after: unit tests 733/733; the live tests of interference after a part grew and of a gone component's mates (its listing before the
 rebuild) pass; `check_repo` ok. No tool description changed.
 Changed in two unit tests: they pass who may change the assembly.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
