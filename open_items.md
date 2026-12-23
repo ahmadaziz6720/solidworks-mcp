@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S317.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1211,6 +1211,12 @@ the run stands* is the order.
   - **S212** (default model), added 2026-12-18: `doc_pack` goes on when a reference was
     already missing before the copy, named in its result; no new option. Test: an assembly
     with one part's file renamed away (fails now: refused).
+  - **S176 and S317** (default model), added 2026-12-24 by the run after S212's step: the check after
+    the copy (`PackService.cs`) reads each copy's own file (`StoredReferences.Read`), not the document
+    loaded under its name, and expects no file for a virtual part. S212's own call ends in S176's
+    false `VERIFY_FAILED` without it. The case of 2026-12-20 (copies identical to the originals with
+    a `suffix`) is probed: its refusal was true, and its hint has to say that the copies are not usable. Test: each
+    item's.
   - **S218** (default model), added 2026-12-18: a probe first: the unsaved assembly or the
     file not loaded; then the insert works, or the hint names `doc_save {mode:"as"}`. Test:
     `asm_insert` of a closed part into an assembly just made (fails now: the hint blames the
@@ -1640,8 +1646,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S313: committed (drw_views_standard, the only drawing tool that loads a model, records what its first view loads; a part or assembly an owned drawing shows is owned when the server wrote its file and it is unchanged since, any other stays foreign with loadedBy; what a drawing's write leaves unsaved in such a model is the server's; the user's side tested; S316 filed, the flat-pattern view of a part not open, into this group with S65 (m); no tool description changed; default model, 255k tokens, 28.5 min, 56 calls; 7809a3b)
 - [x] S314: committed (the refusal names the feature, the open contour, its loose ends with points and the two ways out; SOLIDWORKS' Repair Sketch window is closed by the call; how the sketch was opened is kept until it has closed, so the discard and volumeDeltaMm3 after a refusal are right; 17 cases probed; gap: the tools that close the open sketch themselves still say only "did not close"; no tool description changed; default model, 234k tokens, 15 min, 46 calls; f020f8f)
 - [x] S315: committed ((d) was a wrong id, one persistent reference for all four edges of another component, which resolves to nothing: such an edge gets no id now, the part's own keep theirs; (a) the hint follows the contour, (b) the saved name without the type, (c) equal references once with a count, an unsaved assembly by its title; gap: sketch_info, feature_info and model_review still give an unsaved assembly as empty; no tool description changed; Sonnet, 206k tokens, 11.5 min, 57 calls; 7e9ad02)
-- [x] S264: committed (the over-defining refusal and sketch_info's new underDefined, at most 20, name the under-defined segments, then the points on none of those; the refusal names model geometry by sketch_info's own function and ids; a part of S226 (a) done with it, noted there; no tool description changed; default model, 159k tokens, 7.7 min, 25 calls)
-- [ ] S212: committed
+- [x] S264: committed (the over-defining refusal and sketch_info's new underDefined, at most 20, name the under-defined segments, then the points on none of those; the refusal names model geometry by sketch_info's own function and ids; a part of S226 (a) done with it, noted there; no tool description changed; default model, 159k tokens, 7.7 min, 25 calls; 2adab6e)
+- [x] S212: committed (a file missing on disk before the copy, at any level, is named in missingReferences and a warning and no longer refuses the pack; one that is there and left out is refused as before; the dependencies are searched for as Pack and Go does, so a suppressed part of a moved project is found; the entry's own call, with no prefix, still ends in S176, so S176 and S317 come next; doc_pack's description changed, docs/tools.md updated; default model, 176k tokens, 12.5 min, 30 calls)
+- [ ] S176 and S317: committed
 - [ ] S218: committed
 - [ ] S225: committed
 - [ ] S226: committed
@@ -3664,6 +3671,13 @@ word that both components were loaded from the original folder (`asm_component_l
 edit through it would have changed the originals. The hint "The copies were written; check the
 references before using them" does not say the copies are unusable. Bears on S18 (closed, its
 (1)) too. Not in the run of 2026-11-27.
+A lead, 2026-12-24 (S212's probe, on 2023 SP3): packed with no prefix or suffix while the originals are open,
+`GetDocumentDependencies2` of a copied assembly gives the open originals' paths, as a loaded document of the same name is
+taken first (S211), while the copy's own file holds the copies' paths (`StoredReferences.Read`): the first case above, a
+false `VERIFY_FAILED`. The second, with a `suffix` and copies identical to the originals, is another cause, not looked into.
+Decided 2026-12-24 by the run, not the owner: taken into group 10 after S212, with S317, one step, default model, because
+S212's own call (no prefix, the originals open) ends in this item's false failure, and its cause is now known: the check
+reads what each copy's file holds; a refusal that is true stays, its hint saying that the copies are not usable.
 
 ### S177 - Calls sent while another runs are dropped `BUSY` after 20 s, read-only ones too - OPEN 2026-12-05
 
@@ -3888,26 +3902,6 @@ bodies) and keeps a material's transparency (0.65) unless told. (f) the colour o
 the appearance was not kept; the part's `MaterialPropertyValues` set after it recolours it and
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
-
-### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
-uses", point 1), build `20261130-090728`; bears on S176 (`doc_pack` `VERIFY_FAILED` for right
-copies) and S65 (h) (no repoint of references). `doc_pack {flatten:false,
-includeDrawings:false}` on an assembly whose one vendor part references a file already missing
-on disk (`doc_open` reported it in `missingReferences`): refused `INVALID_ARGUMENT` "Pack and
-Go would leave out <a vendor library part>, so the copies would still reference them", with no
-way to tell the tool the reference was missing before. Workaround: the 24 files copied by the
-shell, every document closed, one `vba_run` of `GetDocumentDependencies2` and
-`ReplaceReferencedDocument` over the copies (33 references repointed, each `True`), checked by
-the loaded paths after `doc_open` of the copy. `doc_pack` on the assembly opened read-only was
-refused, as its description says (a close and a reopen).
-
-Proposed by the session: an option to leave a reference already missing as it is, named in the
-result. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
 
 ### S213 - `asm_component_move` refuses a child of a flexible subassembly, which no tool moves in the parent - OPEN 2026-12-12
 
@@ -4277,6 +4271,17 @@ Decided 2026-12-24 by the run, not the owner: taken into group 10, with S65 (m),
 `DrawingService*.cs`: the refusal says that the part is not open and names `doc_open` as the way; nothing is opened by the tool itself.
 Test to start from: a sheet-metal part saved and closed, `drw_view_add {kind:"flat_pattern"}` of its file in a new drawing (fails now: the hint names no
 opening); the same after `doc_open` works.
+
+### S317 - `doc_pack` of an assembly with a virtual part fails after it wrote the copies - OPEN 2026-12-24
+
+Found by S212's probe. An assembly of a part and a virtual part, saved, packed to a new folder: `VERIFY_FAILED` "Pack and Go did
+not write Copy of <part>^<assembly>.SLDPRT", the assembly and its other part copied. Pack and Go lists the virtual part's file
+under SOLIDWORKS' temp folder among its names, but gives a status for the two others only: the part is inside the copied
+assembly and gets no file. The server's check expects one for every name. No result `ok` while wrong. Bears on S176. Local.
+Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan with S176, because
+both are the check after the copy and S212's step takes only the check before it.
+Decided 2026-12-24 by the run, not the owner, later that day: taken into group 10 with S176, one step, as that check is changed anyway.
+Test to start from: that assembly, made virtual by `MakeVirtual2`, in Documents (fails now: `VERIFY_FAILED`).
 
 ## Waiting
 
@@ -5420,4 +5425,52 @@ Made stricter: nothing.
 Decided 2026-12-24 by the run, not the owner: `sketch_info` names the under-defined segments too, not only the points when
 no segment is, because a caller who reads `under` asks the same question in both cases and a list of points alone would
 read as all there is; at most 20, so that a sketch not yet dimensioned does not grow its result much.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
+uses", point 1), build `20261130-090728`; bears on S176 (`doc_pack` `VERIFY_FAILED` for right
+copies) and S65 (h) (no repoint of references). `doc_pack {flatten:false,
+includeDrawings:false}` on an assembly whose one vendor part references a file already missing
+on disk (`doc_open` reported it in `missingReferences`): refused `INVALID_ARGUMENT` "Pack and
+Go would leave out <a vendor library part>, so the copies would still reference them", with no
+way to tell the tool the reference was missing before. Workaround: the 24 files copied by the
+shell, every document closed, one `vba_run` of `GetDocumentDependencies2` and
+`ReplaceReferencedDocument` over the copies (33 references repointed, each `True`), checked by
+the loaded paths after `doc_open` of the copy. `doc_pack` on the assembly opened read-only was
+refused, as its description says (a close and a reopen).
+
+Proposed by the session: an option to leave a reference already missing as it is, named in the
+result. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-24 on 2023 SP3, an assembly missing a part, a part of its subassembly and the base one of its parts is derived
+from: SOLIDWORKS' own Pack and Go lists and copies the rest (every status 0); the copies reference the copies, and the missing
+files at their old paths. Only the server's comparison of the list with the dependencies refused.
+Cause: that comparison took every file Pack and Go did not list as left out, whether it was there or not.
+Fix: a file not listed and not on disk no longer refuses the copy: `missingReferences` lists it by its path, at any level, a
+warning says it is not in the pack and is still referenced at its old path, and the check line reads "reference the copies
+only, but for the missing files". A file that is there and not listed is refused as before, before anything is written, and
+the message no longer names the missing ones beside it. The dependencies are now searched for as Pack and Go does (searchflag),
+since a suppressed component of a moved project gives its stored path, gone since the move, while the file stands beside
+the assembly: it was refused too, and would else have been called missing.
+Tests before (live, all new in `AssemblyLiveTests`):
+`Pack_and_go_goes_on_past_references_already_missing_at_any_level_and_names_them`: "Pack and Go would leave out pm_gone_...,
+pm_deep_..., pm_base_..., so the copies would still reference them.";
+`Pack_and_go_of_a_moved_project_takes_a_suppressed_part_found_beside_the_assembly_and_calls_nothing_missing`: "Pack and Go would
+leave out pv_b_...". `Pack_and_go_still_refuses_a_file_that_is_there_beside_one_already_missing` is the other side's guard; its
+final form was not run on the old code.
+Tests after: these three 3/3, the first also opening the copy with the originals closed (the same three missing, its own
+parts from the pack); the two older Pack and Go tests 2/2; unit tests 734/734; the catalog's contract test 1/1; `check_repo`
+ok; `--check-catalog` ok (165 tools, 247.7 KB). `doc_pack`'s description changed, paid for in itself, `docs/tools.md` updated.
+Made stricter: nothing.
+Known gap: without a `prefix` or `suffix`, as in the entry's own call, the copies keep the names of the open originals, and
+the pack then ends in S176's `VERIFY_FAILED` after it wrote the copies, missing files or not. The tests that copy use a prefix.
+S176 is Open, not in this run.
+Decided 2026-12-24 by the run, not the owner: the missing files both in `missingReferences`, `doc_open`'s name for them, and in
+a warning, because the list alone does not say that the copies still point there. A virtual component's file is never called
+missing, as it lives in its assembly. S176 not touched, as its item is out of the run; a lead is written into it.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

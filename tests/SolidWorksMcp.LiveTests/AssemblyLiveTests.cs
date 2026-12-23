@@ -4367,6 +4367,148 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.True(r.ErrorCount >= 1, state);
     }
 
+    /// <summary>
+    /// Runs <paramref name="run"/> with a folder under Documents\solidworks-mcp (Pack and Go leaves out files under the Windows temp
+    /// folder), then closes the assemblies and the <paramref name="parts"/> and deletes the folder.
+    /// </summary>
+    private async Task InDocumentsAsync(string name, List<PartFile> parts, Func<string, Task> run)
+    {
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "solidworks-mcp", $"swmcp_{name}_{_tag}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            await run(dir);
+        }
+        finally
+        {
+            foreach (var h in Enumerable.Reverse(_asms).Concat(parts.Select(p => p.Doc)))
+            {
+                try { await Docs.CloseAsync(h, save: false, discard: true); }
+                catch (SwException) { /* closed already */ }
+            }
+            try { Directory.Delete(dir, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* best effort */ }
+        }
+    }
+
+    /// <summary>A block of 20 × 10 mm and <paramref name="w"/> mm wide, saved in <paramref name="dir"/>.</summary>
+    private async Task<PartFile> BlockInAsync(string dir, string name, double w)
+    {
+        string p = await NewPartAsync(name);
+        await Sk.StartAsync(p, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(p, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = w, HeightMm = 20 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = p, DepthMm = 10 });
+        string path = (await Docs.SaveAsync(p, "as", Path.Combine(dir, $"{name}_{_tag}.sldprt"), false)).SavedTo!;
+        return new PartFile(p, path, Path.GetFileNameWithoutExtension(path));
+    }
+
+    private async Task<string> SaveAsmInAsync(string dir, string asm, string name) =>
+        (await Docs.SaveAsync(asm, "as", Path.Combine(dir, $"{name}_{_tag}.sldasm"), false)).SavedTo!;
+
+    [Fact]
+    public async Task Pack_and_go_goes_on_past_references_already_missing_at_any_level_and_names_them()
+    {
+        // S212: refused as "would leave out <the missing file>", with no way on. Missing here: a part of the assembly, a part of
+        // its subassembly, and the base a part of it is derived from.
+        List<PartFile> parts = [];
+        await InDocumentsAsync("packmiss", parts, async dir =>
+        {
+            async Task<PartFile> Block(string name, double w) { var p = await BlockInAsync(dir, name, w); parts.Add(p); return p; }
+            PartFile a = await Block("pm_a", 40), gone = await Block("pm_gone", 20), deep = await Block("pm_deep", 30),
+                     origin = await Block("pm_base", 25), vendor = await Block("pm_vendor", 5);
+            await new TopDownService(S).DeriveAsync(new PartDeriveRequest { Doc = vendor.Doc, Kind = "insert", Path = origin.Path });
+            await Docs.SaveAsync(vendor.Doc, "inPlace", null, false);
+            string sub = await NewAssemblyAsync("pm_sub");
+            await InsertAsync(sub, a.Path, [0, 0, 0]);
+            await InsertAsync(sub, deep.Path, [0, 10, 0]);
+            string subPath = await SaveAsmInAsync(dir, sub, "pm_sub");
+            string top = await NewAssemblyAsync("pm_top");
+            await InsertAsync(top, a.Path, [0, 0, 0]);
+            await InsertAsync(top, gone.Path, [0, 10, 0]);
+            await InsertAsync(top, subPath, [0, 50, 0]);
+            await InsertAsync(top, vendor.Path, [0, 90, 0]);
+            string topPath = await SaveAsmInAsync(dir, top, "pm_top");
+            foreach (var h in new[] { top, sub, vendor.Doc, origin.Doc, deep.Doc, gone.Doc, a.Doc })
+                await Docs.CloseAsync(h, save: false, discard: true);
+            string[] missing = [gone.Path, deep.Path, origin.Path];
+            foreach (var f in missing) File.Move(f, f + ".away");
+
+            top = (await new OpenService(S).OpenAsync(topPath, false, null)).Document.Handle;
+            _asms.Add(top);
+            string to = Path.Combine(dir, "packed");
+            var r = await new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = to, Prefix = "P_", IncludeDrawings = false });
+            static string[] Sorted(IEnumerable<string> paths) => [.. paths.Select(p => Path.GetFullPath(p).ToUpperInvariant()).Order(StringComparer.Ordinal)];
+            Assert.Equal(Sorted(missing), Sorted(r.MissingReferences ?? []));
+            Assert.Contains(r.Warnings!, w => w.StartsWith("3 referenced file(s) were already missing", StringComparison.Ordinal));
+            string Copy(string path) => Path.Combine(to, "P_" + Path.GetFileName(path));
+            Assert.Equal(Sorted(new[] { topPath, subPath, a.Path, vendor.Path }.Select(Copy)), Sorted(r.Files.Select(f => f.To)));
+            Assert.Contains(r.Checks, c => c == "the 2 copied assembl(ies)/drawing(s) reference the copies only, but for the missing files");
+
+            // The copy, with the originals closed: its own parts from the pack, the same files missing.
+            await Docs.CloseAsync(top, save: false, discard: true);
+            var o = await new OpenService(S).OpenAsync(Copy(topPath), false, null);
+            _asms.Add(o.Document.Handle);
+            Assert.Equal(Sorted(missing), Sorted(o.MissingReferences ?? []));
+            var stored = SolidWorksMcp.Core.Files.StoredReferences.Read(Copy(topPath))!.Select(p => p.ToUpperInvariant()).ToList();
+            Assert.All(new[] { Copy(a.Path), Copy(subPath), Copy(vendor.Path), gone.Path }, p => Assert.Contains(p.ToUpperInvariant(), stored));
+        });
+    }
+
+    [Fact]
+    public async Task Pack_and_go_still_refuses_a_file_that_is_there_beside_one_already_missing()
+    {
+        // S212's other side: of an assembly under %TEMP%, Pack and Go lists neither part; the one that is there is the reason to
+        // refuse, the missing one is not.
+        var there = await CubeAsync("pk_there");
+        var gone = await CubeAsync("pk_gone");
+        string top = await NewAssemblyAsync("pk_left");
+        await InsertAsync(top, there.Path, [0, 0, 0]);
+        await InsertAsync(top, gone.Path, [0, 50, 0]);
+        string topPath = await SaveAsmInAsync(_dir, top, "pk_left");
+        await Docs.CloseAsync(top, save: false, discard: true);
+        await Docs.CloseAsync(gone.Doc, save: false, discard: true);
+        File.Move(gone.Path, gone.Path + ".away");
+
+        top = (await new OpenService(S).OpenAsync(topPath, false, null)).Document.Handle;
+        _asms.Add(top);
+        string to = Path.Combine(_dir, "packed");
+        var refused = await Assert.ThrowsAsync<SwException>(() => new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = to }));
+        Assert.True(refused.Code == ErrorCodes.InvalidArgument, $"{refused.Code}: {refused.Message}");
+        Assert.Contains($"would leave out {Path.GetFileName(there.Path)}, so", refused.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(Directory.Exists(to) && Directory.EnumerateFiles(to).Any(), "nothing written");
+    }
+
+    [Fact]
+    public async Task Pack_and_go_of_a_moved_project_takes_a_suppressed_part_found_beside_the_assembly_and_calls_nothing_missing()
+    {
+        // S212: a suppressed component is not loaded, so the assembly gives its stored path, gone since the move; Pack and Go
+        // finds the file beside the assembly as SOLIDWORKS does. It was refused as left out, and is not a missing file either.
+        List<PartFile> parts = [];
+        await InDocumentsAsync("packmove", parts, async dir =>
+        {
+            string before = Path.Combine(dir, "before"), after = Path.Combine(dir, "after");
+            Directory.CreateDirectory(before);
+            PartFile a = await BlockInAsync(before, "pv_a", 40), b = await BlockInAsync(before, "pv_b", 20);
+            parts.AddRange([a, b]);
+            string top = await NewAssemblyAsync("pv_top");
+            await InsertAsync(top, a.Path, [0, 0, 0]);
+            string nb = (await InsertAsync(top, b.Path, [0, 10, 0])).Component.Name;
+            await Set(new AsmComponentSetRequest { Doc = top, Component = nb, Suppressed = true });
+            string topPath = await SaveAsmInAsync(before, top, "pv_top");
+            foreach (var h in new[] { top, a.Doc, b.Doc })
+                await Docs.CloseAsync(h, save: false, discard: true);
+            Directory.Move(before, after);
+
+            top = (await new OpenService(S).OpenAsync(Path.Combine(after, Path.GetFileName(topPath)), false, null)).Document.Handle;
+            _asms.Add(top);
+            var r = await new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = Path.Combine(dir, "packed"), Prefix = "P_", IncludeDrawings = false });
+            Assert.Null(r.MissingReferences);
+            Assert.Equal(3, r.Files.Count);
+            Assert.Contains(r.Files, f => string.Equals(f.From, Path.Combine(after, Path.GetFileName(b.Path)), StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(r.Checks, c => c == "the 1 copied assembl(ies)/drawing(s) reference the copies only");
+        });
+    }
+
     [Fact]
     public async Task Pack_and_go_is_refused_for_files_in_the_temp_folder_that_it_would_leave_out()
     {

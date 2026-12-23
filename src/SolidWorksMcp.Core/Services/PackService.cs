@@ -36,13 +36,15 @@ public sealed class DocPackResult : ToolResult
     public required IReadOnlyList<PackedFile> Files { get; init; }
     /// <summary>True when drawings were asked for and Pack and Go found none: it looks only next to the models, under their names.</summary>
     public bool? NoDrawingsFound { get; init; }
+    /// <summary>The referenced files that were missing on disk before the copy, at any level (S212): not in the pack, the copies reference them as before.</summary>
+    public IReadOnlyList<string>? MissingReferences { get; init; }
     public required IReadOnlyList<string> Checks { get; init; }
 }
 
 /// <summary>
 /// doc_pack: Pack and Go (IModelDocExtension.GetPackAndGo, the target folder, prefix or suffix, then SavePackAndGo). Tier B:
 /// every copy exists, the copies of assemblies and drawings reference the copies only (ISldWorks.GetDocumentDependencies2,
-/// where the files were last saved), and the open document keeps its own path.
+/// where the files were last saved) but for files already missing on disk, and the open document keeps its own path.
 /// </summary>
 public sealed class PackService(SwSession session)
 {
@@ -127,10 +129,16 @@ public sealed class PackService(SwSession session)
             ctx.Warn("Pack and Go found no drawing to copy: it looks only next to each model, under the model's name. A drawing kept " +
                      "elsewhere is not in the pack (open it and doc_pack it instead).");
         // Pack and Go leaves out some references without a word (VERIFIED: files under the Windows temp folder): compare its
-        // list with the file's own dependencies before anything is written.
+        // list with the file's own dependencies before anything is written. Searched for, as Pack and Go does: the stored path
+        // of a suppressed component of a moved project is gone while the file stands beside the assembly.
         var listed = new HashSet<string>(from.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
-        var needed = ComArgs.Strings((object?)ctx.App.GetDocumentDependencies2(src, true, false, false));
-        var left = Enumerable.Range(0, needed.Length / 2).Select(i => needed[2 * i + 1]).Where(f => f.Length > 0 && !listed.Contains(Path.GetFullPath(f))).ToList();
+        var needed = ComArgs.Strings((object?)ctx.App.GetDocumentDependencies2(src, true, true, false));
+        var unlisted = Enumerable.Range(0, needed.Length / 2).Select(i => needed[2 * i + 1])
+            .Where(f => f.Length > 0 && !listed.Contains(Path.GetFullPath(f))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // S212: a file already missing on disk cannot be copied and is no reason to refuse the rest. A virtual component ("x^asm")
+        // has no file of its own, so it is never called missing.
+        var gone = unlisted.Where(f => !f.Contains('^') && !File.Exists(f)).ToList();
+        var left = unlisted.Except(gone).ToList();
         if (left.Count > 0)
             throw new SwException(ErrorCodes.InvalidArgument,
                 $"Pack and Go would leave out {string.Join(", ", left.Take(5).Select(Path.GetFileName))}{(left.Count > 5 ? ", …" : "")}, so the copies would still reference them.",
@@ -155,22 +163,26 @@ public sealed class PackService(SwSession session)
         if (missing.Count > 0)
             throw new SwException(ErrorCodes.VerifyFailed, $"Pack and Go did not write {string.Join(", ", missing.Take(5).Select(Path.GetFileName))}.");
         checks.Add($"{to.Length} file(s) written to {dir}");
-        // The copies point at the copies: every reference of a copied assembly or drawing is one of the copies.
+        // The copies point at the copies: every reference of a copied assembly or drawing is one of the copies, or was missing before.
         var copies = new HashSet<string>(to.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
+        var goneSet = new HashSet<string>(gone.Select(Path.GetFullPath), StringComparer.OrdinalIgnoreCase);
         var stray = new List<string>();
         int checkedFiles = 0;
         foreach (var t in to.Where(t => t.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) || t.EndsWith(".slddrw", StringComparison.OrdinalIgnoreCase)))
         {
             var deps = ComArgs.Strings((object?)ctx.App.GetDocumentDependencies2(t, false, false, false));
             for (int i = 1; i < deps.Length; i += 2)
-                if (!copies.Contains(Path.GetFullPath(deps[i]))) stray.Add($"{Path.GetFileName(t)} → {deps[i]}");
+                if (Path.GetFullPath(deps[i]) is var dep && !copies.Contains(dep) && !goneSet.Contains(dep)) stray.Add($"{Path.GetFileName(t)} → {deps[i]}");
             checkedFiles++;
         }
         if (stray.Count > 0)
             throw new SwException(ErrorCodes.VerifyFailed,
                 $"Some copies still reference other files: {string.Join("; ", stray.Take(5))} (Pack and Go listed {string.Join(", ", from.Select(Path.GetFileName))}).",
                 "The copies were written; check the references before using them.");
-        if (checkedFiles > 0) checks.Add($"the {checkedFiles} copied assembl(ies)/drawing(s) reference the copies only");
+        if (checkedFiles > 0) checks.Add($"the {checkedFiles} copied assembl(ies)/drawing(s) reference the copies only{(gone.Count > 0 ? ", but for the missing files" : "")}");
+        if (gone.Count > 0)
+            ctx.Warn($"{gone.Count} referenced file(s) were already missing on disk before the copy (see missingReferences): they are not in the pack, " +
+                     "and the copies still reference them at their old paths.");
         if (!string.Equals(DocumentRegistry.SafePath(d), src, StringComparison.OrdinalIgnoreCase))
             ctx.Warn($"'{ctx.Title(d)}' is now '{DocumentRegistry.SafePath(d)}' (it was '{src}').");
         else checks.Add("the open document still has its own file");
@@ -183,6 +195,7 @@ public sealed class PackService(SwSession session)
                 From = f, To = to[i], SizeBytes = new FileInfo(to[i]).Length, BackupPath = backups[i],
             }).ToList(),
             NoDrawingsFound = noDrawings ? true : null,
+            MissingReferences = gone.Count > 0 ? gone : null,
             Checks = checks,
         };
     }

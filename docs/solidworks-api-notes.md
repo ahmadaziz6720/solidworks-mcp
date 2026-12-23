@@ -44,6 +44,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   same files under Documents listed both parts). `ISldWorks.GetDocumentDependencies2(path, true, false, false)` (pairs of
   name and full path as last saved) shows what the file needs, so compare before saving; on the copies it confirms they
   reference each other. `ISldWorks.CopyDocument` would rename references too, but needs every document closed.
+  References missing on disk are no obstacle (VERIFIED 2026-12-24 on 2023 SP3, S212): Pack and Go lists and copies the rest, each
+  status 0, and the copies keep the old paths of the missing ones. A suppressed component of a moved project is given by its
+  stored path, gone since the move; `GetDocumentDependencies2(path, true, true, false)` (searchflag) gives the file SOLIDWORKS
+  finds, as Pack and Go lists it. Copies checked while the originals are open under the same names (no prefix or suffix) read as
+  referencing the originals, though their own files hold the copies' paths (S176). A virtual part is listed among the names
+  and written inside its assembly only: fewer statuses than names (S317).
 - **Which file a reference loads** (VERIFIED 2026-12-23 on 2023 SP3, S211). A loaded document of the reference's file name is
   taken first, whatever its folder; nothing reports it, but for an "internal id mismatch" when the two files are not copies of
   each other. A save of the assembly then stores the wrong path. With none loaded, the first there is of: the Referenced

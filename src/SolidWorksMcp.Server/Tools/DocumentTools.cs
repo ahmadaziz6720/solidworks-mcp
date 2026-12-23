@@ -63,9 +63,9 @@ public sealed class DocumentTools(SwSession session)
 
     [McpServerTool(Name = "doc_pack", Title = "Pack and Go", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
     [Description("Pack and Go: copies a saved part, assembly or drawing with every file it references (and the models' drawings) into one " +
-                 "folder. The open document stays as it is. Verified: every copy is written and references the copies only. A document " +
-                 "open read-only is refused (its copies would reference the originals). Drawings are found only next to each model under " +
-                 "its name.")]
+                 "folder. The open document stays as it is. Verified: every copy is written and references only copies, or files " +
+                 "already missing (missingReferences). A document open read-only is refused. Drawings are found only next to each " +
+                 "model under its name.")]
     public Task<string> DocPack(
         IProgress<ProgressNotificationValue> progress,
         [Description("Target folder (relative paths go under Documents\\solidworks-mcp); default <name>_pack.")] string? folder = null,
