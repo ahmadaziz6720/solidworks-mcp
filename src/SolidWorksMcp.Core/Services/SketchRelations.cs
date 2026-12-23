@@ -484,6 +484,55 @@ internal static class SketchRelations
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return ([], 0); /* informational */ }
     }
 
+    // ------------------------------------------------------------------ points on no segment
+
+    /// <summary>
+    /// A sketch point on no segment: its key, its place (sketch m; model m in a 3D sketch), that place as text ("[40, 0]")
+    /// and what holds it: a dimension by its name ("D1@Sketch1"), any other relation as sketch_info's list has it.
+    /// </summary>
+    internal sealed record FreePoint(string Key, Vec3 At, string Place, IReadOnlyList<string> HeldBy);
+
+    /// <summary>
+    /// S226: the sketch's points on no segment, fully defined or not: a drawn point, a hole's position, and what is left of
+    /// a virtual sharp when a segment it was made from goes. Verified (2023): such a point is of type User
+    /// (ISketchPoint.Type) and no segment's end or centre; a spline's fit points, an ellipse's axis ends, a text's place and
+    /// a 3D arc's inner point have types of their own. A virtual sharp is of type VirtualSharp, or User after a chamfer,
+    /// with an intersection relation on its two segments; a segment deleted, the relation goes, the point stays, of type
+    /// User, and keeps its dimensions. A centre rectangle's centre is of type User too, coincident to its diagonals: a point
+    /// a coincident, midpoint or intersection relation puts on a segment of this sketch is left out.
+    /// </summary>
+    public static List<FreePoint> FreePoints(ISketch s, Func<object, string?>? modelId = null)
+    {
+        var list = new List<FreePoint>();
+        try
+        {
+            string sk = NameOf(s);
+            bool is3D = s.Is3D();
+            Dictionary<string, List<string>>? owners = null; // read only for a sketch that has such a point
+            foreach (var p in s.Points())
+            {
+                if (p.Type != (int)swSketchPointType_e.swSketchPointType_User) continue;
+                string key = PointKey(p);
+                if ((owners ??= Owners(s.Segments())).ContainsKey(key)) continue;
+                var held = new List<string>();
+                bool onSegment = false;
+                foreach (var r in p.SkRelations())
+                {
+                    var rel = Read(r, sk);
+                    onSegment = rel.Type is (int)swConstraintType_e.swConstraintType_COINCIDENT or (int)swConstraintType_e.swConstraintType_ATMIDDLE
+                                    or (int)swConstraintType_e.swConstraintType_ATINTERSECT
+                                && rel.Keys.Any(k => k.StartsWith("s:", StringComparison.Ordinal));
+                    if (onSegment) break;
+                    IdSource(r, sk, out _, out string? dim);
+                    held.Add(dim ?? Describe(rel, (k, o) => EntityLabel(k, o, owners, is3D, modelId)));
+                }
+                if (!onSegment) list.Add(new FreePoint(key, new Vec3(p.X, p.Y, p.Z), $"[{Fmt(p, is3D)}]", held));
+            }
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* informational */ }
+        return list;
+    }
+
     // ------------------------------------------------------------------ an over-defining dimension
 
     /// <summary>

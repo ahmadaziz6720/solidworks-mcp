@@ -271,6 +271,15 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     sketch, the point] and [the origin's point, the point]. `Line2` and `Line3` are hidden reference curves of the
     sketch, not in `GetSketchSegments`, nor the type-10 point in `GetSketchPoints2`. Both lists, and the names and ids
     in them, read the same with the sketch open and closed. `ISketchRelation` has no id of its own.
+  - **A sketch point on no segment** (VERIFIED 2026-12-24, 2023, S226): `ISketchPoint.Type` (`swSketchPointType_e`) is 0
+    for a segment's end or centre (a text's place too), 1 for a drawn point, a hole's position and a centre rectangle's
+    centre (coincident to both diagonals), 2 for a spline's inner fit point, 9 for an ellipse's axis end, -1 for a 3D
+    arc's inner point. A dimensioned corner that is filleted leaves a virtual sharp: type 4, `intersection` on its two
+    segments; a chamfer's has the relation too, but is of type 1. One of the segments deleted, the relation goes and the
+    point stays, of type 1, with its dimensions; those deleted, it stays still, and the sketch reads under for it. Its
+    `GetID` stays the same through all of it.
+  - **A 3D sketch's arc** runs counter-clockwise about its `GetNormalVector` from its start, whatever `GetRotationDir`
+    reads (VERIFIED 2026-12-24, 2023: three arcs, of direction 1 and -1).
   - **One relation, or one dimension, deleted alone** (VERIFIED 2026-12-11, 2023, S184 (b)):
     `ISketchRelationManager.DeleteRelation` (it takes the coclass `SketchRelation`) of a line end's coincident to a model
     edge in the open sketch removes that relation only; the line's vertical and its start's coincident to the origin

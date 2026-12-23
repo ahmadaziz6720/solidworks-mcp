@@ -28,7 +28,7 @@ public sealed class SketchEditTools(SwSession session)
 
     [McpServerTool(Name = "sketch_info", Title = "Sketch info", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Reads a sketch: segments (name, kind, construction, geometry in sketch mm: line start/end, " +
-                 "arc center/radius/start/end, length), points, relations (id, type, entities), external references, constrained status (under/fully/over), contours " +
+                 "arc center/radius/start/end/mid, length), free points, relations (id, type, entities), external references, status (under/fully/over), contours " +
                  "(closed/open loops, regions), frame and dimensions (D1@Sketch1 with values).")]
     public async Task<string> SketchInfo(
         [Description("Sketch name, e.g. Sketch1; default: the open sketch.")] string? sketch = null,

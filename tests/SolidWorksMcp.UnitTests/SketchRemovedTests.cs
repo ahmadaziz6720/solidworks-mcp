@@ -21,6 +21,22 @@ public class SketchRemovedTests
     }
 
     [Fact]
+    public void Points_left_on_no_segment_are_named_with_what_holds_them_and_the_call_that_removes_them() // S226
+    {
+        Assert.Null(SketchRemoved.Left([]));
+        Assert.Null(SketchRemoved.Loose([]));
+        Assert.Null(SketchRemoved.Dimensions([]));
+        string one = SketchRemoved.Left([("[40, 0]", ["D1@Sketch1", "D2@Sketch1"])])!;
+        Assert.StartsWith("sketch_delete left a sketch point on no segment: [40, 0] (held by D1@Sketch1; D2@Sketch1).", one);
+        Assert.EndsWith("sketch_delete {at:[40, 0], type:\"sketch_point\"}.", one);
+        string two = SketchRemoved.Left([("[40, 0]", []), ("[5, 5]", ["D1@Sketch1"])])!;
+        Assert.StartsWith("sketch_delete left 2 sketch points on no segment: [40, 0] (nothing holds it); [5, 5] (held by D1@Sketch1).", two);
+        Assert.EndsWith("(sketch_info lists them as freePoints).", two);
+        Assert.Equal("left on no segment: sketch point [40, 0] (nothing holds it)", SketchRemoved.Loose([("[40, 0]", [])]));
+        Assert.Equal("dimension(s) gone too: D1@Sketch1 = 4 mm; D2@Sketch1 = 5 mm", SketchRemoved.Dimensions(["D1@Sketch1 = 4 mm", "D2@Sketch1 = 5 mm"]));
+    }
+
+    [Fact]
     public void Nothing_unasked_is_no_warning_and_nothing_tied_is_left_out()
     {
         Assert.Null(SketchRemoved.Warning([], ["equal: Arc1, Arc2"], ["D1@Sketch1 = 24 mm"]));

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224, S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318, S319.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1227,6 +1227,9 @@ the run stands* is the order.
   - **S226** (default model), added 2026-12-18: `sketch_info` lists free sketch points and an
     arc's mid point; `sketch_delete` names the points it leaves and the dimensions that went.
     Test: the finding's virtual sharp (fails now: `under`, nothing named).
+  - **S319** (default model), added 2026-12-24 by the run from S226's step: a centre-form arc over 180°
+    in a 3D sketch is drawn as asked or said; `underDefined` leaves out a 3D arc's own inner point.
+    Test: the item's two.
   - **S217** (default model), added 2026-12-18: a pattern's or mirror's area line says that
     copies coincide with geometry already there where the volume per instance matches the
     seed's, not that they overlap. Test: the finding's two-lane case (fails now: "instances
@@ -1650,8 +1653,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S212: committed (a file missing on disk before the copy, at any level, is named in missingReferences and a warning and no longer refuses the pack; one that is there and left out is refused as before; the dependencies are searched for as Pack and Go does, so a suppressed part of a moved project is found; the entry's own call, with no prefix, still ends in S176, so S176 and S317 come next; doc_pack's description changed, docs/tools.md updated; default model, 176k tokens, 12.5 min, 30 calls; c6bc2ba)
 - [x] S176 and S317: committed (the check after the copy reads each copy's own file beside SOLIDWORKS' answer, which names an open original of the same name; the true refusal of 2026-12-20 was a pack into the Windows temp folder, where Pack and Go repoints nothing: refused now before a file is written; the hint of a true failure says the copies are not usable; virtual components are no files of the pack; copied parts built on another file checked too; gap: a file of before 2015 under the same names; no tool description changed; default model, 219k tokens, 19 min, 39 calls; e85a3c8)
 - [x] S218: committed (reproduced: SOLIDWORKS adds nothing when the part has a reference made in the context of an assembly named as the new, unsaved assembly's title; the part goes in under a temporary title, put back after, a verified line says so; gap: a part refused for another reason is tried twice; S318 filed, an assembly titled as the part itself, the next plan's; no tool description changed; default model, 207k tokens, 13 min, 47 calls; 79e1892)
-- [x] S225: committed (a feature that must add material and leaves fewer solid bodies warns which bodies it joined, by their names before it, and which is there now, in the result every feature tool shares; the chain through a face did not reproduce in ten layouts, so the test's tube reaches both bodies; no tool description changed; Sonnet, 128k tokens, 8 min, 32 calls)
-- [ ] S226: committed
+- [x] S225: committed (a feature that must add material and leaves fewer solid bodies warns which bodies it joined, by their names before it, and which is there now, in the result every feature tool shares; the chain through a face did not reproduce in ten layouts, so the test's tube reaches both bodies; no tool description changed; Sonnet, 128k tokens, 8 min, 32 calls; 406f4bd)
+- [x] S226: committed (sketch_info gives freePoints, each point on no segment with what holds it, defined or not, and an arc's midMm, in a 3D sketch too; sketch_delete warns of a point it leaves, with the call that removes it, and names the dimensions that went; the shapes' own points told apart by type or relation; S319 filed, a 3D arc of 270 degrees drawn as 90, into this group, next; sketch_info's description changed, shorter, docs/tools.md updated; default model, 248k tokens, 24 min, 58 calls)
+- [ ] S319: committed
 - [ ] S217: committed
 - [ ] S221: committed
 - [ ] S213: committed
@@ -3938,27 +3942,6 @@ and 2026-12-16 ("library finishes", point 9; "a sheet-metal console", point 18),
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
 
-### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-09 ("two printed parts of a fixed pair re-mounted", point
-1) and 2026-12-11 ("a symmetric printed part", points 3 and 9, part), build `20261130-090728`;
-S205 (Waiting) lists relations, not points. (a) In a fully defined sketch a dimension had been
-placed to the virtual sharp of a line and an arc; `sketch_delete` of that line and two arcs,
-then the dimension deleted, left the sharp's point as a free sketch point. The sketch read
-`under` from then on, and `sketch_info` lists segments only, so nothing named the point; found
-by `vba_run` (`GetSketchPoints2`), removed by `sketch_delete {at, type:"sketch_point"}`. Cost 4
-calls. (b) `sketch_info` gives an arc its start, end and centre only, no mid point or sweep, so
-whether a slot's end arc bulged out or in could not be told; the slot was redrawn, which turned
-out not to be needed.
-
-Proposed by the sessions: `sketch_info` lists free points and an arc's mid point;
-`sketch_delete` names the points it leaves orphaned. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-S264 (Waiting) did a part of (a) 2026-12-24: while a sketch reads `under`, `sketch_info`'s `underDefined` names a point on no
-segment by its place ("point [5, 10]"), read by `SketchRelations.Under`; a virtual sharp's point was not tried.
-
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
 Sorted out of the entries of 2026-12-10 ("(later): a part's cuts rebuilt", point 2, part;
@@ -4212,6 +4195,16 @@ once, not probed further. No result `ok` while wrong. Local. Not decided.
 Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan, because it is a rare name clash with a
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
+
+### S319 - `sketch_add` of a centre-form arc of 270° in a 3D sketch draws 90°, and `underDefined` names a 3D arc's own inner point - OPEN 2026-12-24
+
+Found by S226's step, on 2023 SP3, not probed further. (a) In a 3D sketch `sketch_add` of an arc by centre, radius 5, from 0 to 270°, drew the
+other way round, a 90° arc (length 7.854), and threw no error; whether its result warned was not read. **Reported `ok` while wrong**, if it did
+not. (b) S264's `underDefined` lists a 3D arc's own inner point as a free point on no segment, where S226's `freePoints` leaves it out by its type.
+Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 10 after S226, default model, because (a) may be a result reported `ok` while wrong
+and (b) is this group's own: the arc is drawn as asked, or the call refuses or warns with the angle drawn; (b) leaves out the points the shapes own.
+Test to start from: that arc, its length 23.562 and its mid point (fails now: 7.854); a 3D sketch of one arc, its `underDefined` (fails now: a point).
 
 ## Waiting
 
@@ -5571,4 +5564,51 @@ Decided 2026-12-24 by the run, not the owner: a warning, with no new result fiel
 read where the sessions looked for nothing.
 Decided 2026-12-24 by the run, not the owner: the test's tube reaches both bodies itself, because the chain through a face did not
 reproduce and the names are what the item asks for either way.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entries of 2026-12-09 ("two printed parts of a fixed pair re-mounted", point
+1) and 2026-12-11 ("a symmetric printed part", points 3 and 9, part), build `20261130-090728`;
+S205 (Waiting) lists relations, not points. (a) In a fully defined sketch a dimension had been
+placed to the virtual sharp of a line and an arc; `sketch_delete` of that line and two arcs,
+then the dimension deleted, left the sharp's point as a free sketch point. The sketch read
+`under` from then on, and `sketch_info` lists segments only, so nothing named the point; found
+by `vba_run` (`GetSketchPoints2`), removed by `sketch_delete {at, type:"sketch_point"}`. Cost 4
+calls. (b) `sketch_info` gives an arc its start, end and centre only, no mid point or sweep, so
+whether a slot's end arc bulged out or in could not be told; the slot was redrawn, which turned
+out not to be needed.
+
+Proposed by the sessions: `sketch_info` lists free points and an arc's mid point;
+`sketch_delete` names the points it leaves orphaned. Local. Not decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+S264 (Waiting) did a part of (a) 2026-12-24: while a sketch reads `under`, `sketch_info`'s `underDefined` names a point on no
+segment by its place ("point [5, 10]"), read by `SketchRelations.Under`; a virtual sharp's point was not tried.
+
+Cause: SOLIDWORKS keeps the point of a virtual sharp when a segment it was made from is deleted: the point turns from type
+`VirtualSharp` to `User` (`ISketchPoint.Type`), loses its `intersection` relation and keeps its dimensions, and with those
+deleted too it stays, held by nothing, so the sketch reads `under`. `sketch_info` counted it in `points` and `sketch_delete`
+compared segments only. In a sketch that stays fully defined (two dimensions on the sharp) `underDefined` does not name it.
+Fix: `sketch_info` gives `freePoints`, open or closed, defined or not: each point on no segment with its place and what holds it
+(a dimension's name, a relation); and `midMm` for an arc, in a 3D sketch too. `sketch_delete` of segments warns of each point it
+left on no segment, with what holds it and the call that removes it, and names the dimensions that went with the segments or
+points in its checks; of a relation or a dimension, a check names the point it left with nothing to hold it or on no segment.
+Probe: of the points no segment ends on, only those of type `User` with no coincident, midpoint or intersection relation to a
+segment of the sketch are free. A centre rectangle's centre, a live sharp (a fillet's, a chamfer's), an ellipse's axis ends, a
+spline's inner points, a text's place and a 3D arc's inner point are the shapes' own and not listed.
+Test before (live, new, in `SketchEditLiveTests`), `Delete_names_the_virtual_sharp_it_leaves_and_the_dimensions_that_went` (a
+dimension on a line and arc's corner, filleted, the line and both arcs deleted, then the dimension): "Assert.Single() Failure: The
+collection was empty" (no warning).
+Tests after: it and three more new ones (a fully defined sketch and a centre rectangle deleted; the shapes' own points not listed;
+the mid point of a slot's ends, of a 270 degree arc and of two 3D arcs) with the class's other `Delete_*` and `Info_*` 12/12;
+S264's two, centre rectangles, 3D, fillet, trim, extend, mirror, convert and a lost model edge 20/20; patterns, a hundred lines,
+a weldment's profile and two parts in context 6/6; unit tests 752/752; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7
+KB). `sketch_info`'s description changed, shorter; `docs/tools.md` regenerated.
+Made stricter: nothing.
+Decided 2026-12-24 by the run, not the owner: a hole's position is listed in `freePoints`, because its sketch holds nothing else
+and no tool gave the places; it brings no warning, as only a delete that leaves a point warns.
+Decided 2026-12-24 by the run, not the owner: the mid point only in `sketch_info`, not in the `created` and `changed` lists of
+the editing tools, because the question was asked of a sketch read back and those lists would grow with every arc.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

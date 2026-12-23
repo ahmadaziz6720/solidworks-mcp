@@ -32,6 +32,30 @@ internal static class SketchRemoved
         unasked.Count == 0 ? null
             : $"sketch_delete also removed what was not named in the call: {List(unasked)}. What it sized or held may now be under-defined: sketch_info shows what is left.";
 
-    private static string List(IReadOnlyList<string> items) =>
-        string.Join("; ", items.Take(ListMax)) + (items.Count > ListMax ? $"; and {items.Count - ListMax} more" : "");
+    /// <summary>
+    /// S226: the warning for a sketch_delete of segments that left points on no segment, such as the virtual sharp of a
+    /// deleted line, or null. Each is its place and what holds it ("[40, 0]", ["D1@Sketch1"]).
+    /// </summary>
+    public static string? Left(IReadOnlyList<(string Place, IReadOnlyList<string> HeldBy)> points)
+    {
+        if (points.Count == 0) return null;
+        bool one = points.Count == 1;
+        return $"sketch_delete left {(one ? "a sketch point" : $"{points.Count} sketch points")} on no segment: {List(points.Select(Point).ToList())}. " +
+               $"The sketch can read under-defined for {(one ? "it" : "them")}. If not wanted: sketch_delete {{at:{points[0].Place}, type:\"sketch_point\"}}" +
+               (one ? "." : ", and so on (sketch_info lists them as freePoints).");
+    }
+
+    /// <summary>S226: the check line for a delete of relations or dimensions that left points free, or null.</summary>
+    public static string? Loose(IReadOnlyList<(string Place, IReadOnlyList<string> HeldBy)> points) =>
+        points.Count == 0 ? null : $"left on no segment: sketch point {List(points.Select(Point).ToList())}";
+
+    /// <summary>S226: the check line naming the dimensions that went with the deleted segments or points, or null.</summary>
+    public static string? Dimensions(IReadOnlyList<string> dimensions) =>
+        dimensions.Count == 0 ? null : $"dimension(s) gone too: {List(dimensions, 20)}";
+
+    private static string Point((string Place, IReadOnlyList<string> HeldBy) p) =>
+        $"{p.Place} ({(p.HeldBy.Count == 0 ? "nothing holds it" : $"held by {List(p.HeldBy)}")})";
+
+    private static string List(IReadOnlyList<string> items, int max = ListMax) =>
+        string.Join("; ", items.Take(max)) + (items.Count > max ? $"; and {items.Count - max} more" : "");
 }

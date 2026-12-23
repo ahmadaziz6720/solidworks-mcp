@@ -160,6 +160,61 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Info_lists_the_points_on_no_segment_and_none_that_a_shape_brings()
+    {
+        // S226: a centre rectangle's centre, an ellipse's axis ends, a spline's inner points and a text's place are points on
+        // no segment's end or centre too, and are the shapes' own.
+        var (doc, sketch, _) = await SketchAsync("s226_info", "front", Rect(40, 20),
+            new SketchEntity { Kind = "ellipse", Center = [0, 50], MajorRadiusMm = 12, MinorRadiusMm = 6 },
+            new SketchEntity { Kind = "spline", Points = [[60, 40], [70, 50], [80, 45], [90, 60]] },
+            new SketchEntity { Kind = "polygon", Center = [60, 0], Sides = 6, CircumradiusMm = 10 },
+            new SketchEntity { Kind = "text", At = [0, 80], HeightMm = 5, Text = "AB" });
+        Assert.Null((await Ed.InfoAsync(doc, null)).FreePoints);
+        await Sk.AddAsync(doc, [Point([-50, 5])]);
+        string dim = (await Ed.DimensionAddAsync(doc, [new EntityRef { Name = "origin" }, At(-50, 5)], "horizontal")).Dimension.Name;
+        async Task CheckAsync(string? name)
+        {
+            var info = await Ed.InfoAsync(doc, name);
+            var p = Assert.Single(info.FreePoints!);
+            Near([-50, 5], p.AtMm);
+            Assert.Equal([dim], p.HeldBy!);
+            Assert.Null(info.FreePointCount);
+        }
+        await CheckAsync(null);
+        await Sk.FinishAsync(doc);
+        await CheckAsync(sketch);
+    }
+
+    [Fact]
+    public async Task Info_gives_an_arc_its_mid_point_so_a_slots_ends_read_as_bulging_out()
+    {
+        // S226: start, end and centre are the same for the half circle that bulges out and the one that bulges in.
+        var (doc, _, added) = await SketchAsync("s226_mid", "front",
+            new SketchEntity { Kind = "slot", From = [100, 0], To = [120, 0], WidthMm = 8 },
+            new SketchEntity { Kind = "arc", Center = [0, 0], RadiusMm = 10, StartDeg = 0, EndDeg = 270 },
+            new SketchEntity { Kind = "arc", Start = [40, 0], Mid = [50, -10], End = [60, 0] }, Circle([0, 50], 5));
+        var info = await Ed.InfoAsync(doc, null);
+        double[] Mid(string name) => Assert.Single(info.Segments, s => s.Name == name).MidMm!;
+        var ends = added.Entities[0].Segments.Where(n => info.Segments.Single(s => s.Name == n).Kind == "arc").Select(Mid).OrderBy(m => m[0]).ToList();
+        Assert.Equal(2, ends.Count);
+        Near([96, 0], ends[0]);
+        Near([124, 0], ends[1]);
+        Near([10 * Math.Cos(135 * Math.PI / 180), 10 * Math.Sin(135 * Math.PI / 180)], Mid(Name(added, 1)));
+        Near([50, -10], Mid(Name(added, 2)));
+        Assert.All(info.Segments.Where(s => s.Kind != "arc"), s => Assert.Null(s.MidMm));
+
+        string doc3 = await NewPartAsync("s226_mid3d");
+        await Sk.StartAsync(doc3, null, true);
+        double c = 10 * Math.Sqrt(2); // half circles of radius 10√2 about [10, 0, 10], one through each side
+        await Sk.AddAsync(doc3, [new SketchEntity { Kind = "arc", Start = [0, 0, 0], Mid = [10, c, 10], End = [20, 0, 20] },
+            new SketchEntity { Kind = "arc", Start = [50, 0, 0], Mid = [60, -10, 0], End = [70, 0, 0] }]);
+        var three = await Ed.InfoAsync(doc3, null);
+        Near([10, c, 10], three.Segments[0].MidMm);
+        Near([60, -10, 0], three.Segments[1].MidMm);
+        Assert.Null(three.FreePoints); // a 3D arc's own inner point is not one
+    }
+
+    [Fact]
     public async Task Info_gives_a_texts_position_height_and_angle_where_it_was_added()
     {
         // On the Top plane, where sketch [x, y] is model [x, 0, -y]: a position in model coordinates would read otherwise.
@@ -2334,6 +2389,82 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         var (doc2, _, added2) = await SketchAsync("s86_delete_named", "front", Line([0, 0], [50, 0]), Line([0, 10], [50, 10]));
         var plain = await Ed.DeleteAsync(doc2, [Seg(Name(added2, 0)), Seg(Name(added2, 1))]);
         Assert.Null(plain.Warnings);
+    }
+
+    [Fact]
+    public async Task Delete_names_the_virtual_sharp_it_leaves_and_the_dimensions_that_went()
+    {
+        // S226: a line and an arc meet at [40, 0], a horizontal dimension on that corner, then a fillet: the dimension stays on
+        // the virtual sharp. The line and both arcs deleted, then the dimension: the sharp's point stayed on no segment, the
+        // sketch read under from then on and nothing named the point.
+        var (doc, _, added) = await SketchAsync("s226_delete", "front", Line([0, 0], [40, 0]),
+            new SketchEntity { Kind = "arc", Center = [60, 0], RadiusMm = 20, StartDeg = 90, EndDeg = 180 }, Circle([0, 50], 5));
+        string line = Name(added, 0), arc = Name(added, 1), circle = Name(added, 2);
+        var origin = new EntityRef { Name = "origin" };
+        await Ed.RelationAddAsync(doc, "fix", [Seg(circle)]);
+        string sharp = (await Ed.DimensionAddAsync(doc, [origin, At(40, 0)], "horizontal")).Dimension.Name;
+        var f = await Ed.FilletAsync(doc, null, [40, 0], 4);
+        string fillet = Assert.Single(f.Created!, x => x.Kind == "arc").Name;
+        string radius = Assert.Single((await Ed.InfoAsync(doc, null)).Dimensions!, x => Math.Abs(x.Value - 4) < L).Name;
+
+        var r = await Ed.DeleteAsync(doc, [Seg(line), Seg(arc), Seg(fillet)]);
+        string w = Assert.Single(r.Warnings ?? []);
+        Assert.Contains($"left a sketch point on no segment: [40, 0] (held by {sharp})", w);
+        Assert.Contains("sketch_delete {at:[40, 0], type:\"sketch_point\"}", w);
+        Assert.Contains(r.Checks!, c => c.StartsWith($"dimension(s) gone too: {radius} = 4 mm", StringComparison.Ordinal));
+        var held = await Ed.InfoAsync(doc, null);
+        var p = Assert.Single(held.FreePoints!);
+        Near([40, 0], p.AtMm);
+        Assert.Equal([sharp], p.HeldBy!);
+
+        var d = await Ed.DeleteAsync(doc, [Seg(sharp)]);
+        Assert.Contains("left on no segment: sketch point [40, 0] (nothing holds it)", d.Checks!);
+        Assert.Null(d.Warnings);
+        var loose = await Ed.InfoAsync(doc, null);
+        Assert.Equal("under", loose.Constrained);
+        Assert.Null(Assert.Single(loose.FreePoints!).HeldBy);
+
+        // The call the warning gives removes it, and says nothing more of points.
+        var gone = await Ed.DeleteAsync(doc, [new EntityRef { Type = "sketch_point", At = [40, 0] }]);
+        Assert.Null(gone.Warnings);
+        var end = await Ed.InfoAsync(doc, null);
+        Assert.Equal("fully", end.Constrained);
+        Assert.Null(end.FreePoints);
+    }
+
+    [Fact]
+    public async Task Delete_names_a_point_it_leaves_in_a_fully_defined_sketch_and_a_live_sharp_is_not_one()
+    {
+        // S226: the sharp of two lines set by two dimensions: fully defined before and after its lines are gone.
+        var (doc, _, added) = await SketchAsync("s226_fully", "front",
+            new SketchEntity { Kind = "polyline", Points = [[10, 10], [40, 10], [40, 30]] });
+        string[] l = [.. added.Entities[0].Segments];
+        var origin = new EntityRef { Name = "origin" };
+        string h = (await Ed.DimensionAddAsync(doc, [origin, At(40, 10)], "horizontal")).Dimension.Name;
+        string v = (await Ed.DimensionAddAsync(doc, [origin, At(40, 10)], "vertical")).Dimension.Name;
+        string fillet = Assert.Single((await Ed.FilletAsync(doc, null, [40, 10], 5)).Created!, x => x.Kind == "arc").Name;
+        Assert.Null((await Ed.InfoAsync(doc, null)).FreePoints); // on both its lines
+
+        // One of its two lines gone, the sharp stays with its dimensions.
+        var r = await Ed.DeleteAsync(doc, [Seg(l[1])]);
+        Assert.Contains($"[40, 10] (held by {h}; {v})", Assert.Single(r.Warnings!));
+        Assert.Null((await Ed.DeleteAsync(doc, [Seg(l[0]), Seg(fillet)])).Warnings); // said once
+        var info = await Ed.InfoAsync(doc, null);
+        Assert.Equal("fully", info.Constrained);
+        Assert.Null(info.UnderDefined);
+        Assert.Equal([h, v], Assert.Single(info.FreePoints!).HeldBy!);
+
+        // The point deleted takes its dimensions with it, named.
+        var gone = await Ed.DeleteAsync(doc, [new EntityRef { Type = "sketch_point", At = [40, 10] }]);
+        Assert.Contains(gone.Checks!, c => c.StartsWith("dimension(s) gone too: ", StringComparison.Ordinal) &&
+            c.Contains($"{h} = 40 mm", StringComparison.Ordinal) && c.Contains($"{v} = 10 mm", StringComparison.Ordinal));
+        Assert.Null((await Ed.InfoAsync(doc, null)).Dimensions);
+
+        // A centre rectangle's centre is its diagonals' own while they are there, and stays when all six lines go.
+        var rect = (await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [80, 60], WidthMm = 20, HeightMm = 10 }])).Entities[0];
+        Assert.Null((await Ed.InfoAsync(doc, null)).FreePoints);
+        var all = await Ed.DeleteAsync(doc, rect.Segments.Select(Seg).ToList());
+        Assert.Contains("left a sketch point on no segment: [80, 60] (nothing holds it)", Assert.Single(all.Warnings ?? []));
     }
 
     [Fact]

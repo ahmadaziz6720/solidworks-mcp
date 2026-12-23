@@ -21,6 +21,8 @@ public sealed class SketchSegmentInfo
     public double[]? StartMm { get; init; }
     public double[]? EndMm { get; init; }
     public double[]? CenterMm { get; init; }
+    /// <summary>sketch_info, an arc: the point halfway along it (S226), which tells the way it bulges.</summary>
+    public double[]? MidMm { get; init; }
     public double? RadiusMm { get; init; }
     public double? MajorRadiusMm { get; init; }
     public double? MinorRadiusMm { get; init; }
@@ -57,6 +59,15 @@ public sealed class SketchRelationInfo
     public bool? Dangling { get; init; }
 }
 
+/// <summary>sketch_info: a sketch point on no segment (S226).</summary>
+public sealed class SketchFreePoint
+{
+    /// <summary>[x, y] sketch mm ([x, y, z] in a 3D sketch), as sketch_delete {at, type:"sketch_point"} takes it.</summary>
+    public required double[] AtMm { get; init; }
+    /// <summary>What holds it: a dimension's name, or a relation ("coincident: edge E3, point [x, y]"); nothing: left out.</summary>
+    public IReadOnlyList<string>? HeldBy { get; init; }
+}
+
 /// <summary>sketch_edit: the re-opened sketch.</summary>
 public sealed class SketchReopenResult : ToolResult
 {
@@ -81,6 +92,13 @@ public sealed class SketchInfoResult : ToolResult
     public int SegmentCount { get; init; }
     public bool? Truncated { get; init; }
     public int Points { get; init; }
+    /// <summary>
+    /// S226: the points on no segment (at most 300), defined or not: a drawn point, a hole's position, a virtual sharp whose
+    /// segment is gone. Not one that lies on a segment (a centre rectangle's centre, a live virtual sharp).
+    /// </summary>
+    public IReadOnlyList<SketchFreePoint>? FreePoints { get; init; }
+    /// <summary>Set when there are more than <see cref="FreePoints"/> lists.</summary>
+    public int? FreePointCount { get; init; }
     public int Relations { get; init; }
     public IReadOnlyDictionary<string, int>? RelationTypes { get; init; }
     /// <summary>S184 (a): each relation with what it holds, in SOLIDWORKS' order (at most 300; <see cref="Relations"/> counts all).</summary>
@@ -331,7 +349,11 @@ public sealed class SketchEditService(SwSession session)
             var feat = (IFeature)s;
             bool is3D = s.Is3D();
             var segs = s.Segments();
-            var list = segs.Take(InfoMax).Select(x => Info(x.GetName(), Read(x), is3D)).ToList();
+            var list = segs.Take(InfoMax).Select(x =>
+            {
+                var g = Read(x);
+                return Info(x.GetName(), g, is3D, mid: ArcMid(x, g, is3D));
+            }).ToList();
             var types = new SortedDictionary<string, int>(StringComparer.Ordinal);
             try
             {
@@ -345,7 +367,9 @@ public sealed class SketchEditService(SwSession session)
             catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { /* relation listing is informational */ }
             var dims = FeatureVerifier.Dimensions(feat);
             var dangling = SketchRelations.Dangling(s);
-            var (rels, refCurves) = SketchRelations.List(s, ModelIds(ctx, d), InfoMax);
+            var modelIds = ModelIds(ctx, d);
+            var (rels, refCurves) = SketchRelations.List(s, modelIds, InfoMax);
+            var free = SketchRelations.FreePoints(s, modelIds);
             var (under, underCount) = SketchRelations.UnderDefined(s, segs);
             return new SketchInfoResult
             {
@@ -358,6 +382,11 @@ public sealed class SketchEditService(SwSession session)
                 SegmentCount = segs.Count,
                 Truncated = segs.Count > list.Count ? true : null,
                 Points = s.Points().Count,
+                FreePoints = free.Count == 0 ? null : free.Take(InfoMax).Select(p => new SketchFreePoint
+                {
+                    AtMm = Pt(p.At, is3D), HeldBy = p.HeldBy.Count == 0 ? null : p.HeldBy,
+                }).ToList(),
+                FreePointCount = free.Count > InfoMax ? free.Count : null,
                 Relations = RelationCount(s),
                 RelationTypes = types.Count == 0 ? null : types,
                 RelationList = rels.Count == 0 ? null : rels.Select(r => new SketchRelationInfo
@@ -2305,6 +2334,7 @@ public sealed class SketchEditService(SwSession session)
             var relsBefore = SketchRelations.All(sketch);
             var dimsBefore = FeatureVerifier.Dimensions((IFeature)sketch);
             var owners = SketchRelations.Owners(sketch.Segments());
+            var freeBefore = SketchRelations.FreePoints(sketch).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
             d.ClearSelection2(true);
             SelectAll(d, refs, 0);
             d.EditDelete();
@@ -2324,11 +2354,16 @@ public sealed class SketchEditService(SwSession session)
             var checks = new List<string> { names.Count > 0 ? $"{names.Count} segment(s) gone" : $"{before.Points - after.Points} point(s) gone" };
             if (after.Relations < before.Relations) checks.Add($"relations {before.Relations} → {after.Relations}");
             var unasked = diff.Removed.Where(n => !names.Contains(n)).ToList();
+            var dimsAfter = FeatureVerifier.Dimensions((IFeature)sketch).Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
+            var lostDims = dimsBefore.Where(x => !dimsAfter.Contains(x.Name))
+                .Select(x => $"{x.Name} = {Num(x.Value)} {x.Unit}").ToList();
+            if (unasked.Count == 0 && SketchRemoved.Dimensions(lostDims) is { } went) checks.Add(went);
+            // S226: a point the segments held (a virtual sharp, a point on one of them) stays, on no segment now.
+            if (SketchRemoved.Left(SketchRelations.FreePoints(sketch).Where(p => !freeBefore.Contains(p.Key))
+                    .Select(p => (p.Place, p.HeldBy)).ToList()) is { } loose)
+                ctx.Warn(loose);
             if (unasked.Count > 0)
             {
-                var dimsAfter = FeatureVerifier.Dimensions((IFeature)sketch).Select(x => x.Name).ToHashSet(StringComparer.Ordinal);
-                var lostDims = dimsBefore.Where(x => !dimsAfter.Contains(x.Name))
-                    .Select(x => $"{x.Name} = {Num(x.Value)} {x.Unit}").ToList();
                 var lostRels = SketchRelations.Touching(relsBefore, owners, unasked.ToHashSet(StringComparer.Ordinal));
                 if (SketchRemoved.Warning(unasked.Select(n => Describe(n, before.Segs[n])).ToList(), lostRels, lostDims) is { } w)
                     ctx.Warn(w);
@@ -2388,6 +2423,7 @@ public sealed class SketchEditService(SwSession session)
         }
 
         var before = SkState.Take(sketch);
+        var freeBefore = SketchRelations.FreePoints(sketch).ToDictionary(p => p.Key, p => p.HeldBy.Count, StringComparer.Ordinal);
         var rm = (ISketchRelationManager)sketch.RelationManager;
         foreach (var r in rels)
         {
@@ -2420,6 +2456,11 @@ public sealed class SketchEditService(SwSession session)
         var otherRels = listed.Where(x => !namedRels.Contains(x) && !idsAfter.Contains(x.Id)).Select(x => $"relation {Text(x)}");
         var otherDims = dimsBefore.Where(x => !namedDims.Contains(x.Name) && !dimsAfter.Contains(x.Name)).Select(x => $"dimension {DimText(x)}");
         var others = otherRels.Concat(otherDims).Concat(diff.Removed.Select(x => $"segment {x}")).ToList();
+        // S226: a point on no segment that lost the last thing that held it, or that the relation had put on a segment.
+        if (SketchRemoved.Loose(SketchRelations.FreePoints(sketch)
+                .Where(p => !freeBefore.TryGetValue(p.Key, out int held) || (held > 0 && p.HeldBy.Count == 0))
+                .Select(p => (p.Place, p.HeldBy)).ToList()) is { } loose)
+            checks.Add(loose);
         if (SketchRemoved.Others(others) is { } w) ctx.Warn(w);
         else checks.Add($"the other {listed.Count - namedRels.Count} relation(s) and {dimsBefore.Count(x => !namedDims.Contains(x.Name))} dimension(s) kept");
         return Change(ctx, d, sketch, "delete", before, after, diff, checks,
@@ -2713,7 +2754,7 @@ public sealed class SketchEditService(SwSession session)
 
     private static List<T>? NullIfEmpty<T>(List<T> list) => list.Count == 0 ? null : list;
 
-    private static SketchSegmentInfo Info(string name, Geo g, bool is3D, double? lengthBefore = null) => new()
+    private static SketchSegmentInfo Info(string name, Geo g, bool is3D, double? lengthBefore = null, Vec3? mid = null) => new()
     {
         Name = name,
         Kind = g.Kind,
@@ -2721,6 +2762,7 @@ public sealed class SketchEditService(SwSession session)
         StartMm = g.HasEnds ? Pt(g.Start, is3D) : null,
         EndMm = g.HasEnds ? Pt(g.End, is3D) : null,
         CenterMm = g.Kind is "arc" or "circle" or "ellipse" ? Pt(g.Center, is3D) : null,
+        MidMm = mid is Vec3 m ? Pt(m, is3D) : null,
         RadiusMm = g.Kind is "arc" or "circle" ? Units.Mm(g.Radius) : null,
         MajorRadiusMm = g.Kind == "ellipse" ? Units.Mm(g.Major) : null,
         MinorRadiusMm = g.Kind == "ellipse" ? Units.Mm(g.Minor) : null,
@@ -3156,6 +3198,29 @@ public sealed class SketchEditService(SwSession session)
     {
         var g = new Geo("arc", start, end, center, start.DistanceTo(center), 0, false, true, dir);
         return Ang(start - center) + dir * Sweep(g) / 2;
+    }
+
+    /// <summary>
+    /// S226: the point halfway along an arc, null for any other segment or an arc that can't be read. In a 3D sketch the arc
+    /// runs from its start counter-clockwise about its normal vector, whatever its rotation direction reads (verified on
+    /// 2023 for three arcs, of direction 1 and -1), over its length divided by its radius.
+    /// </summary>
+    private static Vec3? ArcMid(ISketchSegment s, Geo g, bool is3D)
+    {
+        if (g.Kind != "arc" || g.Radius <= 0) return null;
+        if (!is3D)
+        {
+            double a = ArcMidAngle(g.Start, g.End, g.Center, g.Dir);
+            return g.Center + new Vec3(Math.Cos(a), Math.Sin(a), 0) * g.Radius;
+        }
+        try
+        {
+            if (s is not ISketchArc arc || ComArgs.Doubles((object?)arc.GetNormalVector()) is not { Length: >= 3 } n) return null;
+            var v = g.Start - g.Center;
+            double half = g.Length / g.Radius / 2;
+            return g.Center + v * Math.Cos(half) + new Vec3(n[0], n[1], n[2]).Cross(v) * Math.Sin(half);
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; /* informational */ }
     }
 
     private static bool OnArc(Geo g, Vec3 p)
