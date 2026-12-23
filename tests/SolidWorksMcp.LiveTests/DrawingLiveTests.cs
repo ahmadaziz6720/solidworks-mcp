@@ -1293,6 +1293,40 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_view_on_another_sheet_is_refused_naming_the_call_that_makes_its_sheet_current()
+    {
+        // S65 (m): the hint said "switch sheets in SOLIDWORKS", which no caller can do.
+        var (_, path) = await BlockAsync("drw_s65m");
+        string drw = await DrawingAsync("drw_s65m");
+        var front = (await Drw.ViewsStandardAsync(path, ["front"], null, drw)).Views.Single();
+        string first = (await Drw.InfoAsync(drw)).Sheets.Single().Name;
+        await Drw.SheetAddAsync(new DrwSheetAddRequest { Doc = drw }); // the new sheet is current
+        var refused = await Fails(ErrorCodes.InvalidArgument, () => Drw.AnnotationListAsync(front.Name, null, drw));
+        Assert.Contains($"drw_sheet_setup {{sheet:\"{first}\"}}", refused.Hint);
+        await Drw.SheetSetupAsync(new DrwSheetRequest { Doc = drw, Sheet = first });
+        await Drw.AnnotationListAsync(front.Name, null, drw);
+        Assert.True((await Drw.InfoAsync(drw)).Sheets.Single(s => s.Name == first).Current);
+    }
+
+    [Fact]
+    public async Task A_flat_pattern_view_of_a_part_that_is_not_open_is_refused_naming_doc_open()
+    {
+        // S316: SOLIDWORKS makes no flat-pattern view of a part that is not open, and the hint named sheet metal and the save.
+        string file = await ClosedPartAsync("drw_s316", "flat_pattern");
+        string drw = await DrawingAsync("drw_s316");
+        try
+        {
+            var refused = await Fails(ErrorCodes.FeatureFailed, () => FlatOfAsync(drw, file));
+            Assert.Contains("not open", refused.Message);
+            Assert.Contains("doc_open", refused.Hint);
+            Assert.Null(await OpenAtAsync(file)); // nothing was opened for the caller
+            await new OpenService(S).OpenAsync(file, false, null);
+            await FlatOfAsync(drw, file);
+        }
+        finally { await CloseWithModelsAsync(drw, file); }
+    }
+
+    [Fact]
     public async Task Flat_pattern_view_draws_the_blank_of_a_bent_sheet()
     {
         // An 80 x 40 x 2 sheet (K 0.5) bent 90° along x = 20: its blank stays 80 x 40.

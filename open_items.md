@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S158, S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S316, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S158, S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1660,9 +1660,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S221: committed (reproduced at the finding's 1:1.169642 with a 120 x 90 x 60 block; at an explicit scale the grid stays where it lies free, else front, top and right move together, aligned, and the iso view goes to the nearest free place; a view with none is named with the scale and the spot that has room; with no scale the layout is as before; no tool description changed; default model, 210k tokens, 14 min, 32 calls; 0798b4f)
 - [x] S213: committed with S261 in one commit (a flexible subassembly's child is refused with a mate in the parent as the way, checked live to move it; a rigid one's child as before; Sonnet, one subagent for the two, 106k tokens, 5.5 min, 27 calls; a835042)
 - [x] S261: committed with S213 (beside a part's mass model_info says that no material is set and the density assumed, or names the bodies without one; a material named and not applied reads as none, as in model_mass; no tool description changed)
-- [x] S157: committed (part_derive insert lists the bodies it added in newBodies, at most 20; a feature SOLIDWORKS names -1 or -2 is renamed Body-Delete<n> or Body-Move/Copy<n> in the verifier every feature tool goes through, before the bodies' names are read, mold_split's copy too, a caller's name still wins; absorbed folders not warned, still in removed; no tool description changed; Sonnet, 175k tokens, 10.5 min, 35 calls)
-- [ ] S65 (m): committed
-- [ ] S316: committed
+- [x] S157: committed (part_derive insert lists the bodies it added in newBodies, at most 20; a feature SOLIDWORKS names -1 or -2 is renamed Body-Delete<n> or Body-Move/Copy<n> in the verifier every feature tool goes through, before the bodies' names are read, mold_split's copy too, a caller's name still wins; absorbed folders not warned, still in removed; no tool description changed; Sonnet, 175k tokens, 10.5 min, 35 calls; a9223bd)
+- [x] S65 (m): committed with S316 in one commit (S320: the refusal of a view on another sheet names drw_sheet_setup {sheet}, checked live to make it current; the only such hint; no tool description changed; Sonnet, one subagent for the two, 114k tokens, 4 min, 19 calls)
+- [x] S316: committed with S65 (m) (the refusal of a flat-pattern view of a part that is not open says so and names doc_open; nothing is opened by the tool)
 - [ ] S129: probed
 - [ ] S149 (a): committed
 - [ ] S151, S151 (d) and (e), S65 (v), S177 (c): committed
@@ -2644,12 +2644,7 @@ from a design doc", point 1), build `20261124-174916`: two slots by `{from, to, 
 came back as 2 lines and 2 arcs each with no relation; each took 4 `tangent`, 1 `equal` and
 1 `horizontal` before its centres and width defined it, 20 steps a sketch, 19 to 33 s, on two
 plates. Held once added.
-(m) Sorted out of the entry of 2026-11-24 ("a multi-body envelope part from a vendor
-drawing", point 5), on build `20261124-174916`: no tool makes another drawing sheet current.
-`drw_annotation_list {view}` on a view of another sheet was refused "View ... is on sheet
-'Sheet1', not on the current sheet 'Sheet2'. Hint: ... switch sheets in SOLIDWORKS."; worked
-round with `vba_run` (`ActivateSheet`), one call. Proposed by the session: a `sheet`
-argument on the drawing tools, or `drw_sheet_setup {activate}`. Local. Not decided.
+(m) done in the run of 2026-11-27, group 10, split out as S320 (Waiting).
 (n) done in the run of 2026-11-27, group 4, split out as S202 (Waiting).
 (o) Sorted out of the same entry, point 4: `asm_mate_add {type:"distance"}` takes only a gap
 above 0, so a plane offset driven by a variable now at 0 is made `coincident` and must be
@@ -4089,16 +4084,6 @@ rebuild (over-defined, no solution) and the call refused and put back, as in an 
 by an undo, and read back. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it needs its own diagnosis and both cases are told, if
 weakly: the next plan.
-
-### S316 - `drw_view_add` `flat_pattern` of a saved part that is not open fails, and its hint does not say the part must be open - OPEN 2026-12-24
-
-Found by S313's step. `drw_view_add {kind:"flat_pattern"}` of a sheet-metal part file that is saved and not open is refused, "SOLIDWORKS created no
-flat-pattern view", its hint naming sheet metal and the save. `CreateFlatPatternViewFromModelView3` returns null for a part that is not open and loads
-nothing (`docs/solidworks-api-notes.md`); one another view of the drawing loaded, or `doc_open`, will do. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 10, with S65 (m), Sonnet, because both are a drawing tool's hint in
-`DrawingService*.cs`: the refusal says that the part is not open and names `doc_open` as the way; nothing is opened by the tool itself.
-Test to start from: a sheet-metal part saved and closed, `drw_view_add {kind:"flat_pattern"}` of its file in a new drawing (fails now: the hint names no
-opening); the same after `doc_open` works.
 
 ### S318 - `asm_insert` into an unsaved assembly titled as the part's own file name fails and leaves the part open - OPEN 2026-12-24
 
@@ -5748,4 +5733,46 @@ Decided 2026-12-24 by the run, not the owner: the rename sits in the verifier an
 because a tool met later is then named too; a name the caller asked for is given after it.
 Decided 2026-12-24 by the run, not the owner: the Mirror Part's `Axes`, `Sketches` and `Point` folders are left out with the three the item
 names (all seen in the test), and so is any absorbed folder, because a folder is no work of its own that a delete could lose.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S320 - A drawing tool's refusal of a view on another sheet names no call that makes that sheet current - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Split out of S65 (m), sorted from the entry of 2026-11-24 ("a multi-body envelope part from a vendor drawing", point 5), on build
+`20261124-174916`: `drw_annotation_list {view}` on a view of another sheet was refused "View ... is on sheet 'Sheet1', not on the current
+sheet 'Sheet2'. Hint: ... switch sheets in SOLIDWORKS."; worked round with `vba_run` (`ActivateSheet`), one call. Local.
+Decided 2026-11-27 by the owner: taken into the run of 2026-11-27 in its cheapest form, the hint naming `drw_sheet_setup {sheet}`, which
+makes a sheet current since `200e7a1` (`## Run 2026-11-27`).
+
+Cause: the hint of `FindView` (`DrawingService.cs`), met by a call with read access, was written before `drw_sheet_setup {sheet}`.
+Fix: the hint is "Make its sheet current with drw_sheet_setup {sheet:"<that sheet>"}, then call again.". It is the only hint of the
+drawing services that sent the caller to switch sheets. A writing tool still switches the sheet itself. No tool description changed.
+Test before: live `DrawingLiveTests.A_view_on_another_sheet_is_refused_naming_the_call_that_makes_its_sheet_current`, failed:
+"Assert.Contains() Failure: Sub-string not found, String: "Work on the current sheet, or switch sheets in SOL"..., Not found:
+"drw_sheet_setup {sheet:"Sheet1"}"".
+Tests after: that test (refused; `drw_sheet_setup {sheet:"Sheet1"}` makes it current; the refused call then works), 5 of 5 live with
+S316's; unit tests 756/756; `check_repo` ok.
+Made stricter: none; only the hint changed.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S316 - `drw_view_add` `flat_pattern` of a saved part that is not open fails, and its hint does not say the part must be open - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Found by S313's step. `drw_view_add {kind:"flat_pattern"}` of a sheet-metal part file that is saved and not open is refused, "SOLIDWORKS created no
+flat-pattern view", its hint naming sheet metal and the save. `CreateFlatPatternViewFromModelView3` returns null for a part that is not open and loads
+nothing (`docs/solidworks-api-notes.md`); one another view of the drawing loaded, or `doc_open`, will do. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 10, with S65 (m), Sonnet, because both are a drawing tool's hint in
+`DrawingService*.cs`: the refusal says that the part is not open and names `doc_open` as the way; nothing is opened by the tool itself.
+Test to start from: a sheet-metal part saved and closed, `drw_view_add {kind:"flat_pattern"}` of its file in a new drawing (fails now: the hint names no
+opening); the same after `doc_open` works.
+
+Cause: `FlatPatternView` (`DrawingService.Production.cs`) answered every null of `CreateFlatPatternViewFromModelView3` with one hint,
+naming sheet metal and the save, though `ResolveModel` had already read that no open document holds the file.
+Fix: for a part that is not open the refusal (`FEATURE_FAILED`) says "the part is not open", its hint "Open it with doc_open, then call
+again (it must be sheet metal)."; an open part's refusal is as before. Nothing is opened by the tool. No tool description changed.
+Test before: live `DrawingLiveTests.A_flat_pattern_view_of_a_part_that_is_not_open_is_refused_naming_doc_open`, failed: "Assert.Contains()
+Failure: Sub-string not found, String: "SOLIDWORKS created no flat-pattern view of 'drw_s3"..., Not found: "not open"".
+Tests after: that test (refused, the part still not open, the same call after `doc_open` makes the view) with
+`A_view_on_another_sheet_is_refused_naming_the_call_that_makes_its_sheet_current`, `Flat_pattern_view_draws_the_blank_of_a_bent_sheet`,
+`Sheets_are_added_made_current_and_chosen_by_name` and `A_part_the_server_saved_is_the_server_s_when_a_drawing_s_view_loads_it`, 5 of 5
+live; unit tests 756/756; `check_repo` ok.
+Made stricter: none; only the refusal's words changed.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

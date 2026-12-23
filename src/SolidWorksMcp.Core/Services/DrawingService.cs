@@ -2031,7 +2031,7 @@ public sealed partial class DrawingService(SwSession session)
         {
             if (ctx.Access != DocAccess.Write || !drw.ActivateSheet(hit.Sheet))
                 throw new SwException(ErrorCodes.InvalidArgument, $"View '{hit.Name}' is on sheet '{hit.Sheet}', not on the current sheet '{cur.GetName()}'.",
-                    "Work on the current sheet, or switch sheets in SOLIDWORKS.");
+                    $"Make its sheet current with drw_sheet_setup {{sheet:\"{hit.Sheet}\"}}, then call again.");
             ctx.Warn($"Switched to sheet '{hit.Sheet}' (it holds '{hit.Name}').");
         }
         return hit;

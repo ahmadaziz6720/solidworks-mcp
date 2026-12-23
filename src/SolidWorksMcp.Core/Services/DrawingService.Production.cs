@@ -235,8 +235,13 @@ public sealed partial class DrawingService
         var (x0, y0) = at ?? (usable.Cx, usable.Cy);
         d.ClearSelection2(true);
         var v = (object?)drw.CreateFlatPatternViewFromModelView3(path, "", Units.M(x0), Units.M(y0), 0, !q.BendLines, false) as IView
-                ?? throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS created no flat-pattern view of '{Path.GetFileName(path)}'.",
-                    "The part must be sheet metal (sheetmetal_base_flange) and saved; fold it first if it is flattened.");
+                // S316: of a part that is not open SOLIDWORKS makes none, and loads nothing.
+                ?? throw (modelDoc is null
+                    ? new SwException(ErrorCodes.FeatureFailed,
+                        $"SOLIDWORKS created no flat-pattern view of '{Path.GetFileName(path)}': the part is not open.",
+                        "Open it with doc_open, then call again (it must be sheet metal).")
+                    : new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS created no flat-pattern view of '{Path.GetFileName(path)}'.",
+                        "The part must be sheet metal (sheetmetal_base_flange) and saved; fold it first if it is flattened."));
         var checks = new List<string>();
         try
         {
