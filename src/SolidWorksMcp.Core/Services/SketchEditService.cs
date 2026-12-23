@@ -365,12 +365,15 @@ public sealed class SketchEditService(SwSession session)
             };
         }, RunOptions.Read(doc), ct);
 
-    /// <summary>S184 (a): model geometry a relation holds by the id edge_list / face_list give it, for the tools that take {id}.</summary>
+    /// <summary>
+    /// S184 (a): model geometry a relation holds by the id edge_list / face_list give it, for the tools that take {id}. Null
+    /// for what is not <paramref name="d"/>'s own, such as another component's edge in a part made in context (S315).
+    /// </summary>
     private static Func<object, string?> ModelIds(SwContext ctx, IModelDoc2 d) => o =>
     {
         try
         {
-            return o switch
+            return !IsOf(ctx, d, o) ? null : o switch
             {
                 IEdge e => ctx.Entities.IdFor(d, e, EntityResolver.Prefix(EntityKind.Edge), EntityResolver.KindName(EntityKind.Edge),
                     Topology.CurveKind(e.Curve()), Topology.Describe(e).Mid),
@@ -383,6 +386,18 @@ public sealed class SketchEditService(SwSession session)
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
     };
+
+    /// <summary>
+    /// Whether <paramref name="o"/>'s persistent reference leads back to it in <paramref name="d"/>. VERIFIED on 2023 SP3:
+    /// for the four edges of another component that a part made in context converted, GetPersistReference3 of the part
+    /// gave one reference for all four, which resolves to nothing.
+    /// </summary>
+    private static bool IsOf(SwContext ctx, IModelDoc2 d, object o)
+    {
+        if (ComArgs.Bytes((object?)d.Extension.GetPersistReference3(o)) is not { } persist) return false;
+        object? back = (object?)d.Extension.GetObjectByPersistReference3(persist, out int status);
+        return status == 0 && back is not null && ctx.App.IsSame(back, o) == (int)swObjectEquality.swObjectSame;
+    }
 
     // ========================================================================================= sketch_dimension_add
 

@@ -79,10 +79,11 @@ public sealed partial class AssemblyService
                 int subId = newSub.GetID();
                 try
                 {
-                    var given = Form(ctx, asm, newSub, comps, checks);
+                    var given = Form(ctx, asm, newSub, comps);
                     if (path is not null) SaveFormed(ctx, newSub, path, checks);
                     // After the save, which names the subassembly anew, and with it a virtual component inside.
                     sub = newSub.Name2;
+                    checks.Insert(0, $"{given.Count} component(s) moved into {sub}");
                     moved = Find(ctx, given, newSub.AsmChildren(), "in the subassembly", $"move into '{sub}'", checks);
                     after = CheckQuantities(d, before, checks);
                 }
@@ -166,9 +167,8 @@ public sealed partial class AssemblyService
     /// Moves the components into the new subassembly and checks that each is in it; returns what they were, to find them by
     /// (<see cref="Find"/>).
     /// </summary>
-    private static List<(string Name, AsmMath.Placed At)> Form(SwContext ctx, IAssemblyDoc asm, IComponent2 newSub, List<IComponent2> comps, List<string> checks)
+    private static List<(string Name, AsmMath.Placed At)> Form(SwContext ctx, IAssemblyDoc asm, IComponent2 newSub, List<IComponent2> comps)
     {
-        string sub = newSub.Name2;
         var given = comps.Select(c => (Name: c.Name2, At: PlacedOf(c))).ToList();
         // The source array's flavour matters to some members (typed arrays worked where object[] didn't): try each.
         var tried = new List<string>();
@@ -191,7 +191,6 @@ public sealed partial class AssemblyService
                 "Components that share mates with ones staying behind may need those mates first.");
         }
         MatchMoved(given, newSub.AsmChildren().Select(PlacedOf).ToList(), "in the subassembly");
-        checks.Add($"{given.Count} component(s) moved into {sub} ({tried[^1].Split(':')[0]})");
         return given;
     }
 

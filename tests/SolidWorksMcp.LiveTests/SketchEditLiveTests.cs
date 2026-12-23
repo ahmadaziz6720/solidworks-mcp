@@ -2868,6 +2868,7 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains("swSketchErrorExtRefFail", ex.Message);
         Assert.True(ex.Message.Contains(Crosses), "dimension_set: " + ex.Message);
         Assert.Contains("no relation of it has lost its reference", ex.Message);
+        Assert.True(ex.Hint!.Contains("outline closed", StringComparison.Ordinal), "hint: " + ex.Hint); // S315 (a): it spoke of a fillet
 
         var props = new PropertiesService(S);
         var set = await props.EquationSetAsync(doc, wall, "95");

@@ -230,6 +230,7 @@ public class AssemblyStructureLiveTests(LiveFixture fx) : LiveTest(fx)
             TestContext.Current.SendDiagnosticMessage(said);
             var written = files.Where(f => !was[f].SequenceEqual(Bytes(f))).Select(Path.GetFileName).ToList();
             Assert.True(written.Count == 0, $"written: {string.Join(", ", written)}; {said}");
+            Assert.Contains($"3 component(s) moved into {r.Subassembly}", r.Checks); // S315 (b): the name before the save
             foreach (string f in files)
             {
                 Assert.True((await LoadedAsync(f)).Dirty, $"{f} reads saved");

@@ -77,6 +77,47 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         (await Asm.ComponentListAsync(asm, false, 100, 0)).Components.Single(c => c.Name == component).Box!;
 
     [Fact]
+    public async Task An_in_context_part_in_an_unsaved_assembly_names_it_once_and_gives_no_id_for_another_part_s_edge()
+    {
+        // S315 (c), (d): four equal lines with no assembly name, and "edge E1" for four edges of another part, an id that
+        // resolved to nothing.
+        string doc = await NewPartAsync("td_u_box");
+        await Block(doc, [[-20, -10], [20, 10]], 10);
+        string path = await SaveAsync(doc, "td_u_box");
+        var a = await Docs.NewAsync("assembly", "mmgs", null, $"td_u_asm_{_tag}");
+        _asms.Add(a.Document.Handle);
+        var box = await Asm.InsertAsync(new AsmInsertRequest { Doc = a.Document.Handle, Path = path, OriginMm = [0, 0, 0], Fixed = true });
+        var r = await Td.PartNewAsync(new AsmPartNewRequest
+        {
+            Doc = a.Document.Handle, Name = $"td_u_cover_{_tag}", Folder = _dir, Face = new EntityRef { Type = "face", At = [5, 10, 3] }, DepthMm = 3,
+        });
+        Assert.Equal([$"Sketch1 → {r.Doc}: 4 × Edge of {box.Component.Name} (in context)"], r.ExternalReferences!);
+
+        var ed = new SketchEditService(S);
+        var info = await ed.InfoAsync(r.Path, "Sketch1");
+        Assert.Equal(4, info.RelationList!.Count);
+        Assert.All(info.RelationList, x => Assert.Equal("a model edge", x.Entities[0]));
+
+        // The part's own edges keep theirs: each id is the edge_list edge that the relation's line lies on.
+        await Sk.StartAsync(doc, new EntityRef { Type = "face", At = [5, 10, 3] }, false);
+        await ed.ConvertAsync(doc, [.. new double[][] { [0, 10, 10], [0, 10, -10], [20, 10, 0], [-20, 10, 0] }.Select(at => new EntityRef { Type = "edge", At = at })]);
+        var own = await ed.InfoAsync(doc, null);
+        var edges = (await new InspectService(S).EdgeListAsync(doc, null, 100, 0, false)).Edges;
+        var ids = new List<string>();
+        foreach (var rel in own.RelationList!)
+        {
+            Assert.StartsWith("edge E", rel.Entities[0]);
+            var edge = edges.Single(e => e.Id == rel.Entities[0]["edge ".Length..]);
+            var line = own.Segments.Single(x => x.Name == rel.Entities[1]);
+            double[] mid = [.. Enumerable.Range(0, 3).Select(i => own.Frame!.OriginMm[i] +
+                (line.StartMm![0] + line.EndMm![0]) / 2 * own.Frame.XAxis[i] + (line.StartMm[1] + line.EndMm[1]) / 2 * own.Frame.YAxis[i])];
+            for (int i = 0; i < 3; i++) Assert.Equal(mid[i], edge.MidMm![i], 3);
+            ids.Add(edge.Id);
+        }
+        Assert.Equal(4, ids.Distinct().Count());
+    }
+
+    [Fact]
     public async Task An_in_context_cover_is_the_faces_outline_extruded_and_follows_the_face_when_the_box_grows()
     {
         var box = await BoxAsync("td_box");

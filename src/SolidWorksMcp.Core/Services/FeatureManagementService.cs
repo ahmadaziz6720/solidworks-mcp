@@ -1323,7 +1323,9 @@ public sealed partial class FeatureManagementService(SwSession session)
                     throw new SwException(ErrorCodes.VerifyFailed, $"After the rebuild {got}. {restored}",
                         "Something else drives the dimension (an equation, a configuration or a relation); check dimension_list and feature_info.");
                 throw new SwException(ErrorCodes.RebuildError, $"The new value(s) break features: {errs}. {restored}",
-                    "Use values that fit the geometry (e.g. a fillet radius smaller than the faces it joins).");
+                    broken.Any(e => e.Contour is not null)
+                        ? "Use values that keep that sketch's outline closed and not crossing itself; sketch_info shows its contours."
+                        : "Use values that fit the geometry (e.g. a fillet radius smaller than the faces it joins).");
             }
             foreach (var e in newErrors) ctx.Warn($"'{e.Feature}' now has rebuild warning {e.Code} ({e.Error}).");
             WarnShrunkSketches(ctx, d, sketchLines);

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S315, S316.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S316.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1638,8 +1638,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-23 by the sort of group 9's check: of the 26 items on build `20261223-223934`, 22 held and are closed (S297, S180, S302, S215, S304, S305, S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in part and stays in Waiting (a flat pattern that does not build was not made); S230 and S214 (`vba_run` off in the test's project) and S309 (its question did not come up) were not reached and stay in Waiting, each proof moved to the first session that meets its case; so group 9 is done. Four new items go into group 10, before S264 (decided by the run, not the owner): S312 (`feature_rollback` to the end says nothing of a feature that fails, reported `ok`) as its first step, because a result reported `ok` while wrong comes first; S313 (a drawing's view load reads `foreign`), S306's kind; S314 (`sketch_finish` of a profile left open, its hint and a wrong "doc_undo"); S315 (four small wordings, one maybe a wrong edge id). S92, S5 and S158 get a line. The next step is S312
 - [x] S312: committed (featureErrors lists the active features with a fault after every move of the bar, a new one warned of by name, one that read the same before told as that; no forced rebuild after the move; gap: a cause suppressed with the bar back leaves the feature failing until doc_rebuild force, not said; no tool description changed; default model, 164k tokens, 11 min, 33 calls; e1f0720)
 - [x] S313: committed (drw_views_standard, the only drawing tool that loads a model, records what its first view loads; a part or assembly an owned drawing shows is owned when the server wrote its file and it is unchanged since, any other stays foreign with loadedBy; what a drawing's write leaves unsaved in such a model is the server's; the user's side tested; S316 filed, the flat-pattern view of a part not open, into this group with S65 (m); no tool description changed; default model, 255k tokens, 28.5 min, 56 calls; 7809a3b)
-- [x] S314: committed (the refusal names the feature, the open contour, its loose ends with points and the two ways out; SOLIDWORKS' Repair Sketch window is closed by the call; how the sketch was opened is kept until it has closed, so the discard and volumeDeltaMm3 after a refusal are right; 17 cases probed; gap: the tools that close the open sketch themselves still say only "did not close"; no tool description changed; default model, 234k tokens, 15 min, 46 calls)
-- [ ] S315: committed
+- [x] S314: committed (the refusal names the feature, the open contour, its loose ends with points and the two ways out; SOLIDWORKS' Repair Sketch window is closed by the call; how the sketch was opened is kept until it has closed, so the discard and volumeDeltaMm3 after a refusal are right; 17 cases probed; gap: the tools that close the open sketch themselves still say only "did not close"; no tool description changed; default model, 234k tokens, 15 min, 46 calls; f020f8f)
+- [x] S315: committed ((d) was a wrong id, one persistent reference for all four edges of another component, which resolves to nothing: such an edge gets no id now, the part's own keep theirs; (a) the hint follows the contour, (b) the saved name without the type, (c) equal references once with a count, an unsaved assembly by its title; gap: sketch_info, feature_info and model_review still give an unsaved assembly as empty; no tool description changed; Sonnet, 206k tokens, 11.5 min, 57 calls)
 - [ ] S264: committed
 - [ ] S212: committed
 - [ ] S218: committed
@@ -4285,22 +4285,6 @@ by an undo, and read back. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it needs its own diagnosis and both cases are told, if
 weakly: the next plan.
 
-### S315 - Small wordings: `dimension_set`'s hint after a named contour fault, `asm_structure`'s `checks`, `asm_part_new`'s references, four edges all "edge E2" - OPEN 2026-12-23
-
-Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, points 5 and 8. (a) `dimension_set` refused with the
-sketch's contour fault named (S303 (c)) and the generic hint "e.g. a fillet radius smaller than the faces it joins". (b) `asm_structure {form, saveTo}`'s
-`checks` read "2 component(s) moved into Assem7^<assembly>-1 (Component2[])": the virtual name from before the save, where `subassembly` and `moved` give
-the saved one, and the name of a type inside the server. (c) `asm_part_new` in an unsaved assembly listed `externalReferences` as four equal lines
-"Sketch1 → : Edge of <component> (in context)", the assembly's name empty; `sketch_info` gives them once with `count` 4 (S310). (d) `sketch_info`'s
-`relationList` named all four on-edge relations "edge E2" for four edges. (a) to (c) are cosmetic, their results right; (d) may be a wrong id, which a
-caller would pass on. Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, fourth, after S314, Sonnet, because they are small and a build is made anyway: (d) is
-probed first, whether the four relations are to one edge or the id is wrong, and each edge then gets its own `edge_list` id, or none where it has none;
-(a) a hint on the contour where one is named; (b) the saved name, without the type; (c) equal references once with a count, an unsaved assembly named by its title.
-S264, after it, uses the ids of (d).
-Test to start from: S303 (c)'s crossed outline; a form with `saveTo`; `asm_part_new` with an outline on four edges in an unsaved assembly, its
-`externalReferences` and `sketch_info`'s `relationList` read (fails now: the generic hint; the virtual name; four equal lines with no name; "edge E2" four times).
-
 ### S316 - `drw_view_add` `flat_pattern` of a saved part that is not open fails, and its hint does not say the part must be open - OPEN 2026-12-24
 
 Found by S313's step. `drw_view_add {kind:"flat_pattern"}` of a sheet-metal part file that is saved and not open is refused, "SOLIDWORKS created no
@@ -5370,4 +5354,44 @@ Decided 2026-12-24 by the run, not the owner: SOLIDWORKS is asked first and the 
 what it takes depends on the feature (a cut takes one open line) and a check would refuse sketches it closes.
 Decided 2026-12-24 by the run, not the owner: the loose ends are named with their points, because "1 open contour" does not say where, and a gap too
 small to see shows in them.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S315 - Small wordings: `dimension_set`'s hint after a named contour fault, `asm_structure`'s `checks`, `asm_part_new`'s references, four edges all "edge E2" - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, points 5 and 8. (a) `dimension_set` refused with the
+sketch's contour fault named (S303 (c)) and the generic hint "e.g. a fillet radius smaller than the faces it joins". (b) `asm_structure {form, saveTo}`'s
+`checks` read "2 component(s) moved into Assem7^<assembly>-1 (Component2[])": the virtual name from before the save, where `subassembly` and `moved` give
+the saved one, and the name of a type inside the server. (c) `asm_part_new` in an unsaved assembly listed `externalReferences` as four equal lines
+"Sketch1 → : Edge of <component> (in context)", the assembly's name empty; `sketch_info` gives them once with `count` 4 (S310). (d) `sketch_info`'s
+`relationList` named all four on-edge relations "edge E2" for four edges. (a) to (c) are cosmetic, their results right; (d) may be a wrong id, which a
+caller would pass on. Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 10, fourth, after S314, Sonnet, because they are small and a build is made anyway: (d) is
+probed first, whether the four relations are to one edge or the id is wrong, and each edge then gets its own `edge_list` id, or none where it has none;
+(a) a hint on the contour where one is named; (b) the saved name, without the type; (c) equal references once with a count, an unsaved assembly named by its title.
+S264, after it, uses the ids of (d).
+Test to start from: S303 (c)'s crossed outline; a form with `saveTo`; `asm_part_new` with an outline on four edges in an unsaved assembly, its
+`externalReferences` and `sketch_info`'s `relationList` read (fails now: the generic hint; the virtual name; four equal lines with no name; "edge E2" four times).
+
+Probed 2026-12-24 on 2023 SP3, (d): a wrong id. A part made in context holds the edges of the other component in its
+"useedge" relations; `GetPersistReference3` of the part gave one reference for all four, so all four got one id, and
+`model_measure` of it answered ENTITY_STALE: it named no edge at all.
+Fix: (d) `sketch_info` (and the relation texts of `sketch_delete`) give an id only where the persistent reference of the
+document leads back to that very entity; another component's edge reads "a model edge", as the part has no id for it (its
+`externalReferences` name the component). (a) with a contour named among the faults, `dimension_set`'s hint is on the
+sketch's outline. (b) `checks` gives the subassembly's name read after the save, without the type. (c) `asm_part_new`
+lists equal references once ("4 × Edge of box-1"), and an assembly with no file by its title.
+Tests before (live): `TopDownLiveTests.An_in_context_part_in_an_unsaved_assembly_names_it_once_and_gives_no_id_for_another_part_s_edge`
+(new): "Actual: "Sketch1 → : Edge of td_u_box_00e740-1 (in context)"", and with (c) fixed alone, "Expected: "a model
+edge" Actual: "edge E1"" four times; `SketchEditLiveTests.A_profile_that_crosses_itself_is_told_apart_from_a_lost_reference`:
+"hint: Use values that fit the geometry (e.g. a fillet radius smaller than the faces it joins)."; `AssemblyStructureLiveTests.
+A_form_saved_to_a_file_leaves_the_files_of_its_parts_as_they_were`: "Not found: "3 component(s) moved into st_sub_85f403-1"".
+Tests after: these three 3/3, the first also reading the part's own converted edges, four ids, each the `edge_list` edge its
+line lies on; `An_in_context_cover_...` and `Two_components_form_a_subassembly_...` 2/2; five of `SketchEditLiveTests` on
+relations and `TopDownLiveTests`' sketch on another component's point 6/6; the other form tests and one in-context test of
+`TopDownLiveTests` 8/8; unit tests 734/734; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool
+description changed.
+Made stricter: a relation's model entity that is not the document's own gets no id.
+Known gap: `sketch_info`, `feature_info` and `model_review` still give an unsaved assembly as `assembly: ""`.
+Decided 2026-12-24 by the run, not the owner: no id at all for another component's edge, not the other document's id,
+because an id is taken in the document the caller works in.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

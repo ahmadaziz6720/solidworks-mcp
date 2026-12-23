@@ -214,9 +214,10 @@ public sealed class TopDownService(SwSession session)
                 "The face must be flat; a face of a lightweight component needs resolving first.");
         }
         checks.Add($"volume {Math.Round(Units.Mm3(volume), 3)} mm³ = the face's {Math.Round(Units.Mm2(area), 3)} mm² × {q.DepthMm} mm");
-        var refs = ExternalReferences(part!);
-        if (refs.Count == 0) ctx.Warn("The new part lists no external references; it may not follow the face.");
-        else checks.Add($"{refs.Count} in-context reference(s) to the assembly: it follows the face");
+        var rows = Services.ExternalReferences.Of(part!);
+        var refs = ReferenceLines(rows, d.GetTitle());
+        if (rows.Count == 0) ctx.Warn("The new part lists no external references; it may not follow the face.");
+        else checks.Add($"{rows.Count} in-context reference(s) to the assembly: it follows the face");
         if (UnitSystem(part!) != UnitSystem(d)) SetUnitSystem(part!, UnitSystem(d));
         int e = 0, w = 0;
         if (!part!.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref e, ref w) || !File.Exists(path))
@@ -242,13 +243,16 @@ public sealed class TopDownService(SwSession session)
         _ => $"error {status}",
     };
 
-    /// <summary>The document's external references as "feature → file: entity (status)".</summary>
-    private static List<string> ExternalReferences(IModelDoc2 d)
-    {
-        return Services.ExternalReferences.Of(d).Select(r =>
-            $"{r.Feature} → {Path.GetFileName(r.Context)}: {r.Entity}{(r.Component is null ? "" : $" of {r.Component}")} " +
-            $"({ExternalReferenceText.StatusName(r.Status).Replace('_', ' ')})").ToList();
-    }
+    /// <summary>
+    /// The new part's external references as "feature → file: entity (status)", equal ones once ("4 × entity"). SOLIDWORKS
+    /// names no file for an assembly that has none yet: <paramref name="assembly"/>, its title.
+    /// </summary>
+    private static List<string> ReferenceLines(IReadOnlyList<Services.ExternalReferences.Row> rows, string assembly) =>
+        rows.Select(r => (r.Feature, Context: r.Context.Length > 0 ? Path.GetFileName(r.Context) : assembly,
+                Entity: $"{r.Entity}{(r.Component is null ? "" : $" of {r.Component}")} ({ExternalReferenceText.StatusName(r.Status).Replace('_', ' ')})"))
+            .GroupBy(r => r)
+            .Select(g => $"{g.Key.Feature} → {g.Key.Context}: {(g.Count() > 1 ? $"{g.Count()} × " : "")}{g.Key.Entity}")
+            .ToList();
 
     // ================================================================== body_save
 
