@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S313 to S315.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S314 to S316.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1246,6 +1246,8 @@ the run stands* is the order.
     `drw_sheet_setup {sheet}` as the way to make it current (the hint in
     `DrawingService.cs` says "switch sheets in SOLIDWORKS"). Test: `drw_annotation_list
     {view}` on a view of Sheet1 with Sheet2 current (fails now: the hint names no tool).
+  - **S316** (Sonnet), added 2026-12-24 from S313's step, one subagent with S65 (m): the refusal of
+    a flat-pattern view of a part that is not open names `doc_open`. Test: the item's.
   - **S129**, a probe (default model): where the API puts an auxiliary view's arrow for the
     edge the call picks, whether the pick point decides it, and whether it can be moved
     next to the edge or its place read and warned of when it lies on another view. Test: an
@@ -1634,8 +1636,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 9: full live tests and release (build: `20261223-223934`, tag build-20261223-223934 at 54d5a60, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, read back against `claude.json.bak-before-20261223-223934`), `CATALOG: 165 tools, tools/list 247.7 KB`, `CATALOG: ok`, release page with no files and "Scenario test: not run yet"; the 26 items of the group in Waiting name the build; published from a detached worktree, as `findings.md` holds other sessions' entries; release subagent Sonnet, 94k tokens, 2 min, 15 calls): live tests on 542abe3 started 2026-12-23 07:39 by `run-1127\group9-launch.ps1` through `Win32_Process.Create`, pid 15600, 2.7 GB free once SOLIDWORKS was started again, the 25 classes of group 8's list with the ones group 9 changed first, output `group9.out.txt` with an `EXIT` line, build `group9.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP9-1127 START`; watched by the plugin's `watch.py`; **stopped 09:29 on the owner's word** (they had to go), 6 of 25 classes done on 542abe3: Assembly 157/159 (`An_assembly_adopted_...` and `A_step_assembly_s_parts_...`, S158's, both to be run again alone), AssemblyStructure 8/8 as counted (its run says 9/9), TopDown 15/15, FeatureManagement 49/49, Properties 33/34 (the custom-material test, failed in group 8 too), SketchEdit 111/111; to go on: `run-1127\group9b-launch.ps1` started the same way (started 2026-12-23 21:13 on 928237b, no `src` or `tests` change since 542abe3, after a restart of the machine, pid 2784, 2.9 GB free, limit 180 min, watched), the 19 classes left from BodySheetMetal, output `group9b.out.txt`, `GROUP9B-1127` in the summary; then the reruns alone (those two, Export's AP242 test if it hangs, M0's 36-document test with `-MaxSwGB 14`), then the release; **Live tests done on 928237b** (`src` and `tests` as 542abe3), `EXIT 0` 2026-12-23 22:31, 1 h 18 min for the 19: BodySheetMetal 68/68, Configuration 17/17, Reference 58/58, M0 all but two (a guard stop, then one by one), Export 26/26 (the AP242 import did not hang), PartFeature 62/62, AdvancedFeature 30/30, Modelling 13/13, Hardware 3/3, SurfaceShape 8/8, Weldment 18/18, FaceEdit 6/6, Molding 4/4, Drawing 72/72, Recognition 1/1, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; reruns alone (`group9b-rerun.ps1`): the adoption flake passed; M0's free-memory test, which had not reached the SOLIDWORKS just started, passed; `A_step_assembly_s_parts_...` failed again on Double2 alone (S158: SOLIDWORKS' own, on a fresh start), then passed on the second run in one SOLIDWORKS; M0's 36-document test stopped twice by the guard for free memory (251 to 334 MB left, SOLIDWORKS at 6.5 GB, 3.5 GB free before), so not run whole in this group: the same test with 16 documents, in a detached worktree, passed 1/1
 - [x] Group 9: scenario test, on build `20261223-223934` (session id: bf764c10-d302-4c26-ab12-d38e639be4ec; launcher `check9.ps1` in `run-1127` (`-Resume` to resume), output `check9.out.txt`, pid in `check9.pid`; 2.9 GB free, SOLIDWORKS pid 5164 started from its exe, check started 2026-12-23 22:42, pid 15424, `EXIT 0` 22:59, 280 calls, 11 errors; S92's state met in it, so S227, S242 and S216 untested: SOLIDWORKS restarted (no document open), pid 7376, and the same session resumed 23:00 by `check9b.ps1` for those, S215 and S304 with equations, S302's error case and what sets S92 off, pid 5820, output `check9b.out.txt`, `EXIT 0` 23:04; 369 calls in all, 14 errors, entry 035c724; 22 held, closed; S303 in part, S230, S214 and S309 not reached, in Waiting; S92's trigger not found; S312 to S315 new, into group 10; release page updated; sort subagent default model), its entry committed and sorted
 - Added 2026-12-23 by the sort of group 9's check: of the 26 items on build `20261223-223934`, 22 held and are closed (S297, S180, S302, S215, S304, S305, S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in part and stays in Waiting (a flat pattern that does not build was not made); S230 and S214 (`vba_run` off in the test's project) and S309 (its question did not come up) were not reached and stay in Waiting, each proof moved to the first session that meets its case; so group 9 is done. Four new items go into group 10, before S264 (decided by the run, not the owner): S312 (`feature_rollback` to the end says nothing of a feature that fails, reported `ok`) as its first step, because a result reported `ok` while wrong comes first; S313 (a drawing's view load reads `foreign`), S306's kind; S314 (`sketch_finish` of a profile left open, its hint and a wrong "doc_undo"); S315 (four small wordings, one maybe a wrong edge id). S92, S5 and S158 get a line. The next step is S312
-- [x] S312: committed (featureErrors lists the active features with a fault after every move of the bar, a new one warned of by name, one that read the same before told as that; no forced rebuild after the move; gap: a cause suppressed with the bar back leaves the feature failing until doc_rebuild force, not said; no tool description changed; default model, 164k tokens, 11 min, 33 calls)
-- [ ] S313: committed
+- [x] S312: committed (featureErrors lists the active features with a fault after every move of the bar, a new one warned of by name, one that read the same before told as that; no forced rebuild after the move; gap: a cause suppressed with the bar back leaves the feature failing until doc_rebuild force, not said; no tool description changed; default model, 164k tokens, 11 min, 33 calls; e1f0720)
+- [x] S313: committed (drw_views_standard, the only drawing tool that loads a model, records what its first view loads; a part or assembly an owned drawing shows is owned when the server wrote its file and it is unchanged since, any other stays foreign with loadedBy; what a drawing's write leaves unsaved in such a model is the server's; the user's side tested; S316 filed, the flat-pattern view of a part not open, into this group with S65 (m); no tool description changed; default model, 255k tokens, 28.5 min, 56 calls)
 - [ ] S314: committed
 - [ ] S315: committed
 - [ ] S264: committed
@@ -1649,6 +1651,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [ ] S261: committed
 - [ ] S157: committed
 - [ ] S65 (m): committed
+- [ ] S316: committed
 - [ ] S129: probed
 - [ ] S149 (a): committed
 - [ ] S151, S151 (d) and (e), S65 (v), S177 (c): committed
@@ -4282,21 +4285,6 @@ by an undo, and read back. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it needs its own diagnosis and both cases are told, if
 weakly: the next plan.
 
-### S313 - A part file the server wrote reads `foreign` when a drawing's view loads it, and `doc_close` refuses it - OPEN 2026-12-23
-
-Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 2. A part file the server wrote in that session, not open,
-was loaded by `drw_views_standard` into the server's own new drawing. It read `foreign`: `doc_open` "already open in SOLIDWORKS (the user's
-document)", `doc_close` `NOT_OWNED`, so S137's refusal that names the drawing was not reached. The part stayed open after the drawing closed (the
-`doc_open` had given it a window) and closed only after `doc_activate {allowEdit:true}`, which made a backup. With the part opened first all of it was right.
-Read in the code: no drawing tool records what its view loads (`DocumentRegistry.LoadedByCall`), as `doc_open`, `asm_insert`, `asm_replace`,
-`asm_component_set` and `config_activate` do. Bears on S306 (an assembly's load), S137 (closed both) and S230 (Waiting). Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, second, after S312, default model, because it is S306's kind: the server's own
-file called the user's. What a drawing's view loads is recorded as an assembly's load is: a file the server wrote is its own, another's is
-marked as loaded by the drawing and closes by S230's rule. Every tool that makes a view that loads a model belongs to it (`drw_view_add` too), to be
-checked by the step.
-Test to start from: a part saved by the server and closed, `drw_views_standard` of its file in a new drawing, then `doc_open` and `doc_close` of
-the part (fails now: `foreign`, `NOT_OWNED`; expected: `owned`, and S137's refusal naming the drawing).
-
 ### S314 - `sketch_finish` of a used sketch whose profile was left open names only a dialog, and a discard after it blames `doc_undo` - OPEN 2026-12-23
 
 Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 4. On a sketch a feature uses, one line of its
@@ -4328,6 +4316,16 @@ probed first, whether the four relations are to one edge or the id is wrong, and
 S264, after it, uses the ids of (d).
 Test to start from: S303 (c)'s crossed outline; a form with `saveTo`; `asm_part_new` with an outline on four edges in an unsaved assembly, its
 `externalReferences` and `sketch_info`'s `relationList` read (fails now: the generic hint; the virtual name; four equal lines with no name; "edge E2" four times).
+
+### S316 - `drw_view_add` `flat_pattern` of a saved part that is not open fails, and its hint does not say the part must be open - OPEN 2026-12-24
+
+Found by S313's step. `drw_view_add {kind:"flat_pattern"}` of a sheet-metal part file that is saved and not open is refused, "SOLIDWORKS created no
+flat-pattern view", its hint naming sheet metal and the save. `CreateFlatPatternViewFromModelView3` returns null for a part that is not open and loads
+nothing (`docs/solidworks-api-notes.md`); one another view of the drawing loaded, or `doc_open`, will do. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 10, with S65 (m), Sonnet, because both are a drawing tool's hint in
+`DrawingService*.cs`: the refusal says that the part is not open and names `doc_open` as the way; nothing is opened by the tool itself.
+Test to start from: a sheet-metal part saved and closed, `drw_view_add {kind:"flat_pattern"}` of its file in a new drawing (fails now: the hint names no
+opening); the same after `doc_open` works.
 
 ## Waiting
 
@@ -5298,4 +5296,51 @@ Decided 2026-12-23 by the run, not the owner: `featureErrors` lists the active f
 does, and the warnings say which are new, because the volume given lacks those as well and a fault called new must be one.
 Decided 2026-12-23 by the run, not the owner: no forced rebuild after the move, because it would rebuild the whole part at every
 move of the bar for a rare case.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S313 - A part file the server wrote reads `foreign` when a drawing's view loads it, and `doc_close` refuses it - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 2. A part file the server wrote in that session, not open,
+was loaded by `drw_views_standard` into the server's own new drawing. It read `foreign`: `doc_open` "already open in SOLIDWORKS (the user's
+document)", `doc_close` `NOT_OWNED`, so S137's refusal that names the drawing was not reached. The part stayed open after the drawing closed (the
+`doc_open` had given it a window) and closed only after `doc_activate {allowEdit:true}`, which made a backup. With the part opened first all of it was right.
+Read in the code: no drawing tool records what its view loads (`DocumentRegistry.LoadedByCall`), as `doc_open`, `asm_insert`, `asm_replace`,
+`asm_component_set` and `config_activate` do. Bears on S306 (an assembly's load), S137 (closed both) and S230 (Waiting). Local.
+Decided 2026-12-23 by the run, not the owner: taken into group 10, second, after S312, default model, because it is S306's kind: the server's own
+file called the user's. What a drawing's view loads is recorded as an assembly's load is: a file the server wrote is its own, another's is
+marked as loaded by the drawing and closes by S230's rule. Every tool that makes a view that loads a model belongs to it (`drw_view_add` too), to be
+checked by the step.
+Test to start from: a part saved by the server and closed, `drw_views_standard` of its file in a new drawing, then `doc_open` and `doc_close` of
+the part (fails now: `foreign`, `NOT_OWNED`; expected: `owned`, and S137's refusal naming the drawing).
+
+Cause: as read in the code, and one more: S62 (d)'s claim of the server's own file (S306) looked for an owned assembly that holds the
+part, never for a drawing that shows it. So the part read `foreign` also when `doc_open` of a drawing loaded it.
+Checked 2026-12-23 on 2023 SP3, which drawing tools load a model: `drw_views_standard` only. `drw_view_add` `flat_pattern` of a part
+not open fails (below) and loads nothing; `auxiliary`, the projected, section and detail views stand on a view whose model is loaded.
+Fix: `drw_views_standard` records what its first view loads, the model and what is under it, as `doc_open` and `asm_insert` do. A
+document with no window that a view of an owned drawing shows, itself or under a shown assembly, is the server's when the server owned or wrote its
+file and the file is as it left it; so also after `doc_open` of a drawing. Any other is `foreign`, `loadedBy` the drawing, and closes by
+S230's rule. The parts of an assembly that has a window are not claimed through the drawing: its opening loaded them. What a write on a
+drawing leaves unsaved in a loaded or adopted model is the server's, as for an assembly (S306): a flat-pattern view marks its part changed, and
+`doc_close` refused that part as holding changes "this server did not make".
+Tests before (live, new, `DrawingLiveTests`): `A_part_the_server_saved_is_the_server_s_when_a_drawing_s_view_loads_it`: "foreign: ... was
+already open in SOLIDWORKS (the user's document, D3)"; `An_assembly_a_drawing_s_view_loads_brings_in_each_part_as_its_file_says`: "foreign foreign"
+for "owned owned"; `A_user_s_part_a_drawing_s_view_loads_stays_the_user_s_and_is_the_server_s_to_close` (a copy with no record, one put over the
+server's file, one with a flat-pattern view after): `loadedBy` null. The user's side, `A_part_the_user_had_open_is_the_user_s_after_a_drawing_s_view_shows_it`
+(the server's file and not), passed before, as a guard. Written with the fix, not run before it:
+`A_part_of_an_assembly_the_user_has_open_is_the_user_s_though_a_drawing_shows_the_assembly` and `What_a_failed_view_loaded_is_as_its_file_says`.
+Tests after: these 10/10 cases; the live tests that make a view, tell whose a document is, load, save, pack or close one, 32/32
+(`AssemblyLiveTests` 17, `DrawingLiveTests` 9, `TopDownLiveTests` 5, `M0LiveTests` 1), one of them on its third run (S158's Double2, its known
+two values on a fresh SOLIDWORKS, twice); unit tests 733/733; `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB, no
+description changed). `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
+Changed on purpose: `Closing_a_drawing_names_what_solidworks_closed_with_it` (S27) expected `foreign` for a part the server had written; it now
+expects `owned` for it, and `foreign` with `loadedBy` for another file put over it.
+Known gaps: `drw_view_add` `flat_pattern` of a saved part that is not open fails, "SOLIDWORKS created no flat-pattern view", its hint naming
+sheet metal and the save, not that the part must be open (`doc_open`, or another view of it, first): another fault, not fixed here. A
+model whose view was deleted, or whose call failed, stays loaded until the drawing closes: `doc_close` of it is then `VERIFY_FAILED` "still open after
+CloseDoc", the drawing not named. In an adopted drawing the server's own file still reads `foreign`, as in an adopted assembly.
+Decided 2026-12-24 by the run, not the owner: the claim covers a drawing `doc_open` opened too, because the same file must not be the server's by one
+route and the user's by the other.
+Decided 2026-12-24 by the run, not the owner: the closed part's flat-pattern view is left as it is, because it is no question of whose a
+document is; proposed as an item of its own.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

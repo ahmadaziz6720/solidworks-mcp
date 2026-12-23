@@ -34,7 +34,7 @@ internal sealed class SwContext
     private bool _selfCleanAtBind; // the document's stamp matched the server's record before the call (S57; reads too, S81)
     private List<(DocumentRegistry.Entry Entry, int Stamp)>? _othersCleanAtBind; // other documents likewise (S57, S81)
     private bool? _onlyOursAtBind; // a document not the server's own: no unsaved change of anyone else's at the start (S306)
-    private List<DocumentRegistry.Entry>? _othersOnlyOursAtBind; // the parts of an assembly a write is on, likewise (S306)
+    private List<DocumentRegistry.Entry>? _othersOnlyOursAtBind; // the models under an assembly or drawing a write is on, likewise (S306, S313)
     private bool? _noUndoStep; // writes: set by NoUndoStep
     private (bool Dirty, int Stamp, bool Held, bool MayEdit)? _flagAtBind; // reads: the save flag at the start (S251)
 
@@ -133,7 +133,7 @@ internal sealed class SwContext
                     ReadOnlyWayBack);
             CheckUserCommand();
             if (entry.Class != DocClass.Owned) _onlyOursAtBind = entry.OnlyServersChanges();
-            if (doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
+            if (doc.GetType() is (int)swDocumentTypes_e.swDocASSEMBLY or (int)swDocumentTypes_e.swDocDRAWING) // S313: a flat-pattern view marks its part changed
                 _othersOnlyOursAtBind = Documents.Entries.Where(e => !ReferenceEquals(e, entry) && e.Class != DocClass.Owned &&
                     (e.LoadedByServer || e.Class == DocClass.Adopted) && e.OnlyServersChanges()).ToList();
             // S57: read before the re-activation below, which can bring in changes the server made through another document.
@@ -330,7 +330,7 @@ internal sealed class SwContext
     }
 
     /// <summary>
-    /// S306: what this call left unsaved in a user's document, the bound one or a part of the bound assembly, is the server's
+    /// S306: what this call left unsaved in a user's document, the bound one or a model under the bound assembly or drawing, is the server's
     /// alone when nothing of anyone else's was unsaved in it before the call.
     /// </summary>
     private void SeeOnlyOurs()

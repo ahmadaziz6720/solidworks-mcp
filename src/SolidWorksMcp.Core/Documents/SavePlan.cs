@@ -36,7 +36,7 @@ public static class SavePlan
         : !hasFile ? "never saved, so it has no file: doc_save mode 'as' with a path"
         : named ? null
         : access != "owned" ? "adopted, the user's: doc_save with its doc saves it"
-        : onlyOpened ? "loaded with an assembly, from a file this server never wrote: doc_save with its doc saves it"
+        : onlyOpened ? "loaded with an assembly or drawing, from a file this server never wrote: doc_save with its doc saves it"
         : null;
 
     /// <summary>

@@ -97,11 +97,11 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         /// </summary>
         public bool Imported { get; set; }
         /// <summary>
-        /// S187: the server's by S62 (d) alone: an assembly loaded it, from a file the server once opened and never wrote, so what
+        /// S187: the server's by S62 (d) alone: an assembly or drawing loaded it, from a file the server once opened and never wrote, so what
         /// is in the file may be the user's. doc_save {all} leaves it out until the server opens or saves it by name.
         /// </summary>
         public bool OnlyOpened { get; set; }
-        /// <summary>S306: a call of this server's loaded it as a reference (asm_insert, doc_open of an assembly).</summary>
+        /// <summary>S306: a call of this server's loaded it as a reference (asm_insert, doc_open of an assembly, a drawing's view: S313).</summary>
         public bool LoadedByServer { get; set; }
         /// <summary>S306: it had no window until this server brought it to the front, or loaded it in one (S230).</summary>
         public bool WindowByServer { get; set; }
@@ -266,7 +266,7 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         var e = new Entry { Doc = doc, Handle = handle, Title = SafeTitle(doc), Path = path, Class = DocClass.Foreign, How = "seen" };
         // S62 (d), decided by the owner: a part an assembly of this server's loaded, from a file this server owned, is the
         // server's again, not "the user's document". S306: so is a file it only wrote (doc_save copy), and neither is once the
-        // file was changed or replaced since.
+        // file was changed or replaced since. S313: so is one a view of a drawing of the server's loaded.
         if (OwnedLoaderOf(doc, e.Path, loaders) is Entry loader)
         {
             e.Class = DocClass.Owned;
@@ -345,8 +345,8 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     }
 
     /// <summary>
-    /// The owned assembly that holds <paramref name="doc"/> as a component, when its file is one this server owned or wrote,
-    /// unchanged since (S306), and it has no window of its own (only loaded as a reference: a document the user opened is visible). Else null.
+    /// The owned assembly that holds <paramref name="doc"/> as a component, or the owned drawing that shows it (S313), when its file is
+    /// one this server owned or wrote, unchanged since (S306), and it has no window of its own (only loaded as a reference: a document the user opened is visible). Else null.
     /// </summary>
     private Entry? OwnedLoaderOf(IModelDoc2 doc, string path, LoaderFiles loaders)
     {
@@ -359,7 +359,8 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
                 if (a.Class != DocClass.Owned || ReferenceEquals(a.Doc, doc)) continue;
                 var (byFile, whole) = loaders.Of(a.Doc);
                 // S305: the component's own document, as the user's import of the same file has the same path.
-                if (byFile.TryGetValue(path, out var held) && held.Any(c => (object?)c.GetModelDoc2() is not IModelDoc2 m || ReferenceEquals(m, doc)))
+                if (byFile.TryGetValue(path, out var held) &&
+                    held.Any(h => (h is IComponent2 c ? (object?)c.GetModelDoc2() : h) is not IModelDoc2 m || ReferenceEquals(m, doc)))
                     return a;
                 if (!whole) return null;
             }
@@ -369,28 +370,41 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
     }
 
     /// <summary>
-    /// S241: an assembly's components (all levels) by file, each path read once for every document tracked in one go: read for
+    /// S241: an assembly's components (all levels), or the models of a drawing's views (S313), by file, each path read once for every document tracked in one go: read for
     /// each of them, the 60 parts of an assembly opened again cost 1 800 COM reads. Not kept longer: a change to the assembly
     /// would not show.
     /// </summary>
     private sealed class LoaderFiles
     {
-        private readonly Dictionary<object, (Dictionary<string, List<IComponent2>> ByFile, bool Whole)> _read = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<object, (Dictionary<string, List<object>> ByFile, bool Whole)> _read = new(ReferenceEqualityComparer.Instance);
 
-        /// <summary>Empty for a part or drawing; Whole is false when a component could not be read: those before it are there.</summary>
-        public (Dictionary<string, List<IComponent2>> ByFile, bool Whole) Of(IModelDoc2 doc)
+        /// <summary>
+        /// Each file's components (IComponent2) or documents (IModelDoc2). Empty for a part; Whole is false when a component or
+        /// a view could not be read: those before it are there.
+        /// </summary>
+        public (Dictionary<string, List<object>> ByFile, bool Whole) Of(IModelDoc2 doc)
         {
             if (_read.TryGetValue(doc, out var known)) return known;
-            var byFile = new Dictionary<string, List<IComponent2>>(StringComparer.OrdinalIgnoreCase);
+            var byFile = new Dictionary<string, List<object>>(StringComparer.OrdinalIgnoreCase);
+            void Add(string path, object held)
+            {
+                if (byFile.TryGetValue(path, out var same)) same.Add(held);
+                else byFile[path] = [held];
+            }
             bool whole = true;
             try
             {
-                if (doc.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
-                    foreach (var c in ((IAssemblyDoc)doc).Components(false))
+                int type = doc.GetType();
+                if (type == (int)swDocumentTypes_e.swDocASSEMBLY)
+                    foreach (var c in ((IAssemblyDoc)doc).Components(false)) Add(ComponentPath(c), c);
+                else if (type == (int)swDocumentTypes_e.swDocDRAWING)
+                    foreach (var m in ((IDrawingDoc)doc).DrwViewsBySheet().SelectMany(s => s).Select(v => (object?)v.ReferencedDocument).OfType<IModelDoc2>()
+                                 .Distinct(ReferenceEqualityComparer.Instance).Cast<IModelDoc2>())
                     {
-                        string path = ComponentPath(c);
-                        if (byFile.TryGetValue(path, out var same)) same.Add(c);
-                        else byFile[path] = [c];
+                        Add(SafePath(m), m);
+                        // An assembly in a window was opened by name, with its parts: they are not this drawing's loading.
+                        if (m.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY && !m.Visible)
+                            foreach (var c in ((IAssemblyDoc)m).Components(false)) Add(ComponentPath(c), c);
                     }
             }
             catch (COMException) { whole = false; }

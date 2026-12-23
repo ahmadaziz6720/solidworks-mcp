@@ -293,7 +293,7 @@ call. They come back in `warnings[]`.
   level: parts first, then assemblies from the innermost, drawings last, and one read of the save flags at the end
   (`stillDirty`), not a loop. A forced rebuild marks the user's and the read-only parts too, so only owned documents are written.
   Left out, by reason (`skipped`): foreign, opened read-only, never saved, adopted, and a part that is owned only because an
-  assembly loaded it from a file the server once opened and never wrote; `doc_save` with `doc` still saves the last two. A save that
+  assembly or drawing loaded it from a file the server once opened and never wrote; `doc_save` with `doc` still saves the last two. A save that
   fails is named (`failedDocuments`) and the rest go on. A virtual part is written with its assembly and not listed. The rules
   are in `SavePlan`.
 - **Close.** It closes by identity: it refuses when two open documents share the title, and it reports any other
@@ -311,7 +311,8 @@ call. They come back in `warnings[]`.
   closed at shutdown.
 - **A switch of the view on a read-only document (S250)** sets the save flag, and may in the parts under it. Those that were
   clean before it, or whose flag was named already, are named as the call's (`dirtyOnlyFrom`), and `doc_close` closes the
-  document with no word of changes lost. The parts a configuration loads are recorded as loaded by the server (S306).
+  document with no word of changes lost. The parts a configuration loads are recorded as loaded by the server (S306);
+  so is the model `drw_views_standard` loads, with what is under it (S313).
 - **A save flag set by no change.** SOLIDWORKS marks an assembly changed when its interference check ends, and opens an
   assembly with a component file missing as changed. The flag is never cleared (only a save clears it, and a wrong clear
   would lose an edit): a read call that sets it with the update stamp unchanged, and `doc_open`'s opening, are named as
@@ -325,7 +326,7 @@ call. They come back in `warnings[]`.
 - **Closed and opened again outside the server.** A handle whose document object is disconnected while a document with
   its path (or, unsaved, its title) is open is found again by that, `doc_activate` and a `doc` handle included, and keeps
   its handle (S193). The rest of its entry is rebuilt as for a document first seen: the user's opening is foreign, unless
-  it is a part with no window that an owned assembly loaded from a file the server owned, or wrote (`doc_save` copy, a pack,
+  it is a part with no window that an owned assembly, or a view of an owned drawing (S313), loaded from a file the server owned, or wrote (`doc_save` copy, a pack,
   S306), its size and write time on disk still what the server left; `doc_activate`, or a write refused `NOT_OWNED`,
   says what it was (the refusal each time, S282: "closed and opened again outside this server", not "did not create or open").
 - **Closed, or closed and opened again, by a `vba_run` (S230).** The run's own echo lines and result stand; `docClosed` and a

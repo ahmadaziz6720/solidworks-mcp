@@ -225,10 +225,19 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
         var (drw, _) = await ViewsAsync("drw_close", ["front"]);
         string drwFile = (await Docs.SaveAsync(drw, "as", Path.Combine(_dir, "drw_close.slddrw"), false)).SavedTo!;
         await Docs.CloseAsync(drw, save: false, discard: false);
-        await Docs.CloseAsync(Path.Combine(_dir, "drw_close.sldprt"), save: false, discard: true);
+        string partFile = Path.Combine(_dir, "drw_close.sldprt"), other = Path.Combine(_dir, "other.sldprt");
+        await TestHooks.SaveCopyRawAsync(S, partFile, other);
+        await Docs.CloseAsync(partFile, save: false, discard: true);
+        var own = await new OpenService(S).OpenAsync(drwFile, false, null);
+        _drawings.Add(own.Document.Handle);
+        Assert.Equal("owned", (await OpenAtAsync(partFile))!.Access);
+        await Docs.CloseAsync(own.Document.Handle, save: false, discard: true);
+        Assert.Null(await OpenAtAsync(partFile));
+        File.Copy(other, partFile, overwrite: true);
         var opened = await new OpenService(S).OpenAsync(drwFile, false, null);
         _drawings.Add(opened.Document.Handle);
-        // S27: the part it loaded showed as a foreign document of its own; it now names the drawing that loaded it.
+        // S27: the part it loaded showed as a foreign document of its own; it now names the drawing that loaded it. Someone else's
+        // file, put over the one the server wrote: the server's own would be owned (S313).
         var part = Assert.Single((await Docs.ListAsync()).Documents, x => x.Type == "part" && x.Title.StartsWith("drw_close", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("foreign", part.Access);
         Assert.Equal(opened.Document.Handle, part.LoadedBy);
@@ -244,6 +253,214 @@ public class DrawingLiveTests(LiveFixture fx) : LiveTest(fx)
             var names = w["SOLIDWORKS also closed: ".Length..].TrimEnd('.').Split(", ");
             Assert.All(names, n => Assert.False(string.IsNullOrWhiteSpace(n), $"a blank name in \"{w}\""));
         }
+    }
+
+    // ------------------------------------------------------------------ whose a model is that a view loaded (S313)
+
+    /// <summary>
+    /// A saved and closed part: the block, or with <paramref name="kind"/> flat_pattern an 80 x 40 x 2 sheet with one bend.
+    /// With <paramref name="users"/> its file is a copy the server has no record of.
+    /// </summary>
+    private async Task<string> ClosedPartAsync(string name, string kind = "views", bool users = false)
+    {
+        string doc, path;
+        if (kind == "flat_pattern")
+        {
+            doc = await NewPartAsync(name);
+            await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 80, HeightMm = 40 }]);
+            await Sk.FinishAsync(doc);
+            var sm = new SheetMetalService(S);
+            await sm.BaseFlangeAsync(new BaseFlangeRequest { Doc = doc, ThicknessMm = 2, BendRadiusMm = 2 });
+            await sm.BendAsync(new SketchedBendRequest { Doc = doc, FromMm = [20, 0, -20], ToMm = [20, 0, 20] });
+            path = (await Docs.SaveAsync(doc, "as", Path.Combine(_dir, name + ".sldprt"), false)).SavedTo!;
+        }
+        else (doc, path) = await BlockAsync(name);
+        if (users)
+        {
+            path = Path.Combine(_dir, name + "_users.sldprt");
+            await TestHooks.SaveCopyRawAsync(S, doc, path);
+        }
+        await Docs.CloseAsync(doc, save: false, discard: true);
+        Assert.Null(await OpenAtAsync(path));
+        return path;
+    }
+
+    private async Task<DocInfo?> OpenAtAsync(string path) =>
+        (await Docs.ListAsync()).Documents.SingleOrDefault(d => string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A front view of the file, which loads it when it is not open.</summary>
+    private Task FrontOfAsync(string drw, string path) => Drw.ViewsStandardAsync(path, ["front"], null, drw);
+
+    private Task FlatOfAsync(string drw, string path) =>
+        Drw.ViewAddAsync(new DrwViewAddRequest { Doc = drw, Kind = "flat_pattern", Model = path, Scale = "1:1" });
+
+    /// <summary>Closes the drawing, then the files still open (through the raw API: whoever's they are).</summary>
+    private async Task CloseWithModelsAsync(string drw, params string[] files)
+    {
+        try { await Docs.CloseAsync(drw, save: false, discard: true); }
+        catch (SwException) { /* closed by the test */ }
+        foreach (string f in files)
+            if (await OpenAtAsync(f) is { } d) await TestHooks.CloseRawAsync(S, d.Title);
+    }
+
+    [Fact]
+    public async Task A_part_the_server_saved_is_the_server_s_when_a_drawing_s_view_loads_it()
+    {
+        // S313: doc_open of it said "already open in SOLIDWORKS (the user's document)", foreign, and doc_close was NOT_OWNED, so
+        // S137's refusal that names the drawing was not reached.
+        string file = await ClosedPartAsync("drw_s313o");
+        string drw = await DrawingAsync("drw_s313o");
+        try
+        {
+            await FrontOfAsync(drw, file);
+            var part = await new OpenService(S).OpenAsync(file, false, null);
+            Assert.True(part.Document.Access == "owned", $"{part.Document.Access}: {part.Message}");
+            var held = await Fails(ErrorCodes.InvalidArgument, () => Docs.CloseAsync(part.Document.Handle, save: false, discard: true));
+            Assert.Contains("the drawing '", held.Message);
+            Assert.Contains($"({drw}) uses it", held.Message);
+            await Docs.CloseAsync(drw, save: false, discard: true);
+            await Docs.CloseAsync(part.Document.Handle, save: false, discard: true);
+            Assert.Null(await OpenAtAsync(file));
+        }
+        finally { await CloseWithModelsAsync(drw, file); }
+    }
+
+    [Theory]
+    [InlineData("views")]
+    [InlineData("flat_pattern")]
+    [InlineData("replaced")]
+    public async Task A_user_s_part_a_drawing_s_view_loads_stays_the_user_s_and_is_the_server_s_to_close(string how)
+    {
+        // S313, the other side: never owned; named as loaded by the drawing, closed by S230's rule.
+        string kind = how == "flat_pattern" ? how : "views";
+        string file = await ClosedPartAsync("drw_s313u", kind, users: true);
+        if (how == "replaced") // the user's file put over one the server wrote
+        {
+            string own = await ClosedPartAsync("drw_s313r");
+            File.Copy(file, own, overwrite: true);
+            file = own;
+        }
+        var was = (new FileInfo(file).Length, File.GetLastWriteTimeUtc(file));
+        string drw = await DrawingAsync("drw_s313u");
+        try
+        {
+            await FrontOfAsync(drw, file);
+            var loaded = (await OpenAtAsync(file))!;
+            Assert.Equal(("foreign", drw), (loaded.Access, loaded.LoadedBy));
+            var part = (await new OpenService(S).OpenAsync(file, false, null)).Document;
+            Assert.Equal("foreign", part.Access);
+            await Fails(ErrorCodes.NotOwned, () => Docs.SaveAsync(part.Handle, "inPlace", null, false));
+            var held = await Fails(ErrorCodes.InvalidArgument, () => Docs.CloseAsync(part.Handle, save: false, discard: true));
+            Assert.Contains($"({drw}) uses it", held.Message);
+            // Later calls of the server's on the drawing: what they leave in the part is the server's.
+            if (how == "flat_pattern") await FlatOfAsync(drw, file);
+            else await Drw.DimensionsAutoAsync(null, drw);
+            Assert.Equal(how == "flat_pattern", (await OpenAtAsync(file))!.Dirty); // a flat-pattern view marks its part changed
+            var closed = await Docs.CloseAsync(drw, save: false, discard: true);
+            Assert.Contains(closed.Warnings ?? [], w => w.Contains($"({part.Handle})") && w.Contains("still open"));
+            var dropped = await Docs.CloseAsync(part.Handle, save: false, discard: true);
+            Assert.Equal(how == "flat_pattern", dropped.BackupPath is not null);
+            Assert.Null(await OpenAtAsync(file));
+            Assert.Equal(was, (new FileInfo(file).Length, File.GetLastWriteTimeUtc(file)));
+        }
+        finally { await CloseWithModelsAsync(drw, file); }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_part_the_user_had_open_is_the_user_s_after_a_drawing_s_view_shows_it(bool servers)
+    {
+        // The server's own file or not: opened by the user, it is in front of them.
+        string file = await ClosedPartAsync("drw_s313w", users: !servers);
+        string drw = await DrawingAsync("drw_s313w");
+        try
+        {
+            await TestHooks.OpenRawAsync(S, file);
+            await FrontOfAsync(drw, file);
+            var part = (await OpenAtAsync(file))!;
+            Assert.Equal(("foreign", (string?)null), (part.Access, part.LoadedBy));
+            await Docs.CloseAsync(drw, save: false, discard: true);
+            await Fails(ErrorCodes.NotOwned, () => Docs.CloseAsync(part.Handle, save: false, discard: true));
+            Assert.NotNull(await OpenAtAsync(file));
+        }
+        finally { await CloseWithModelsAsync(drw, file); }
+    }
+
+    [Fact]
+    public async Task An_assembly_a_drawing_s_view_loads_brings_in_each_part_as_its_file_says()
+    {
+        string own = await ClosedPartAsync("drw_s313a"), users = await ClosedPartAsync("drw_s313b", users: true);
+        string asm = (await Docs.NewAsync("assembly", "mmgs", null, $"drw_s313_{Guid.NewGuid().ToString("N")[..6]}")).Document.Handle;
+        Track(asm);
+        var asms = new AssemblyService(S);
+        await asms.InsertAsync(new AsmInsertRequest { Doc = asm, Path = own, OriginMm = [0, 0, 0] });
+        await asms.InsertAsync(new AsmInsertRequest { Doc = asm, Path = users, OriginMm = [0, 0, 60] });
+        string file = (await Docs.SaveAsync(asm, "as", Path.Combine(_dir, "drw_s313.sldasm"), false)).SavedTo!;
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        foreach (string f in new[] { own, users, file }) Assert.Null(await OpenAtAsync(f));
+        string drw = await DrawingAsync("drw_s313a");
+        try
+        {
+            await FrontOfAsync(drw, file);
+            string access = $"{(await OpenAtAsync(file))!.Access} {(await OpenAtAsync(own))!.Access}";
+            Assert.Equal("owned owned", access);
+            var theirs = (await OpenAtAsync(users))!;
+            Assert.Equal(("foreign", drw), (theirs.Access, theirs.LoadedBy));
+            await Docs.CloseAsync(drw, save: false, discard: true);
+            foreach (string f in new[] { own, users, file }) Assert.Null(await OpenAtAsync(f));
+        }
+        finally { await CloseWithModelsAsync(drw, file, own, users); }
+    }
+
+    [Fact]
+    public async Task A_part_of_an_assembly_the_user_has_open_is_the_user_s_though_a_drawing_shows_the_assembly()
+    {
+        // The part's file is the server's, but the user's opening loaded it, not the drawing.
+        string own = await ClosedPartAsync("drw_s313v");
+        string asm = (await Docs.NewAsync("assembly", "mmgs", null, $"drw_s313v_{Guid.NewGuid().ToString("N")[..6]}")).Document.Handle;
+        Track(asm);
+        await new AssemblyService(S).InsertAsync(new AsmInsertRequest { Doc = asm, Path = own, OriginMm = [0, 0, 0] });
+        string file = (await Docs.SaveAsync(asm, "as", Path.Combine(_dir, "drw_s313v_asm.sldasm"), false)).SavedTo!;
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        string drw = await DrawingAsync("drw_s313v");
+        try
+        {
+            await TestHooks.OpenRawAsync(S, file);
+            await FrontOfAsync(drw, file);
+            foreach (string f in new[] { file, own })
+            {
+                var d = (await OpenAtAsync(f))!;
+                Assert.Equal(("foreign", (string?)null), (d.Access, d.LoadedBy));
+            }
+        }
+        finally { await CloseWithModelsAsync(drw, file, own); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task What_a_failed_view_loaded_is_as_its_file_says(bool users)
+    {
+        // A part with no body: the first view loads it, then the call fails on its box and deletes the view.
+        string doc = await NewPartAsync("drw_s313f");
+        string file = (await Docs.SaveAsync(doc, "as", Path.Combine(_dir, "drw_s313f.sldprt"), false)).SavedTo!;
+        if (users) await TestHooks.SaveCopyRawAsync(S, doc, file = Path.Combine(_dir, "drw_s313f_users.sldprt"));
+        await Docs.CloseAsync(doc, save: false, discard: true);
+        string drw = await DrawingAsync("drw_s313f");
+        try
+        {
+            await Fails(ErrorCodes.VerifyFailed, () => FrontOfAsync(drw, file));
+            var left = await OpenAtAsync(file);
+            if (left is not null)
+            {
+                Assert.Equal(users ? ("foreign", drw) : ("owned", null), (left.Access, left.LoadedBy));
+                await Docs.CloseAsync(drw, save: false, discard: true); // it holds the part though the view is deleted
+                Assert.Null(await OpenAtAsync(file));
+            }
+        }
+        finally { await CloseWithModelsAsync(drw, file); }
     }
 
     [Fact]

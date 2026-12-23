@@ -467,10 +467,12 @@ public sealed partial class DrawingService(SwSession session)
             if (box is null)
             {
                 // The model isn't open: the first view loads it, then the layout can use its box.
+                var openBefore = ctx.App.Documents();
                 var first = drw.CreateDrawViewFromModelView3(path, DrawingLayout.NamedViews[names[0]].Api, Units.M(usable.Cx), Units.M(usable.Cy), 0)
                             ?? throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS created no {names[0]} view of '{Path.GetFileName(path)}'.",
                                 "Check that the file is a part or assembly that opens in SOLIDWORKS.");
                 created.Add((names[0], first));
+                ctx.Documents.LoadedByCall(ctx.App.Documents(), openBefore, ctx.DocEntry.Handle); // S313: while the view is there to hold it
                 box = (first.ReferencedDocument is IModelDoc2 m ? ModelBox(m) : null)
                       ?? throw new SwException(ErrorCodes.VerifyFailed, $"Could not read the bounding box of '{Path.GetFileName(path)}' (no bodies?).");
             }

@@ -867,7 +867,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   true)`. Paper sizes: 6 A4, 7 A4 portrait, 8 A3, 9 A2, 10 A1, 11 A0, 12 user-defined. Template: 12 = custom format file,
   13 = none. Formats live at `ProgramData\SOLIDWORKS\SOLIDWORKS 2025\lang\english\sheetformat\a3 - iso.slddrt` and so on.
 - **Views** (VERIFIED). `CreateDrawViewFromModelView3(modelPath, "*Front" | "*Top" | "*Right" | "*Isometric" | …, x, y, 0)`,
-  with x, y the view center on the sheet **in meters**. `Create1stAngleViews2(path)` / `Create3rdAngleViews2(path)`
+  with x, y the view center on the sheet **in meters**. A model not open is loaded, with no window, and an assembly's parts with
+  it; deleting the view does not unload it, and `CloseDoc` of it does nothing until the drawing is closed (VERIFIED 2026-12-23 on 2023 SP3, S313). `Create1stAngleViews2(path)` / `Create3rdAngleViews2(path)`
   creates three standard views.
 - **Projected view:** select the parent `DRAWINGVIEW`, then `CreateUnfoldedViewAt3(x, y, 0, false)`. The direction follows
   the position.
@@ -982,7 +983,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Flat-pattern view** (VERIFIED). `CreateFlatPatternViewFromModelView3(path, "", x, y, 0, hideBendLines, false)` →
   `IView` with `IsFlatPatternView()` and `GetBendLineCount()` (1 for one sketched bend). Its `GetOutline` carries a margin
   (91.9 mm for an 80 mm blank): the blank's size comes from `GetVisibleEntities2(null, swViewEntityType_Edge)` mapped
-  through the view's transform and divided by the scale (exactly 80 x 40).
+  through the view's transform and divided by the scale (exactly 80 x 40). On 2023 SP3 it returns null for a part that is not
+  open, and loads nothing; one another view loaded, or `doc_open`, will do. It sets the part's save flag (VERIFIED 2026-12-23, S313).
 - **Auxiliary view** (VERIFIED). The angled edge selected in the parent view, then `CreateAuxiliaryViewAt2(x, y, 0, false,
   label, true, false)` → a `swDrawingAuxiliaryView` (5) looking square to the edge. **It leaves the view's
   PropertyManager open**, so the next call would see a running command: `ISldWorks.RunCommand(swCommands_PmOK = -2, "")`
