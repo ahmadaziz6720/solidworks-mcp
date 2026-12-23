@@ -1593,6 +1593,110 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(ErrorCodes.InvalidArgument, bad.Code);
     }
 
+    /// <summary>A rectangle x0..x1, z0..z1 on the horizontal face at (x, y, z), extruded as a boss or a cut.</summary>
+    private async Task<FeatureResult> RectAsync(string doc, double[] at, double x0, double x1, double z0, double z1, double depth, bool cut = false)
+    {
+        await Sk.StartAsync(doc, new EntityRef { At = at }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Corners = [[x0, at[1], z0], [x1, at[1], z1]] }]);
+        return await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = depth, Cut = cut });
+    }
+
+    [Fact]
+    public async Task Copies_that_coincide_with_geometry_already_there_are_not_called_overlapping()
+    {
+        // S217: a lane of a slot, a lip on one side of it, a nose on the end face flush with the top and a trim across the
+        // lip, patterned to both sides, then both patterns mirrored about the lane: the slots and noses fall on those there.
+        string doc = await NewPartAsync("copies_coincide");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 200 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        var slot = await RectAsync(doc, [0, 20, 0], -30, 30, -6, 6, 8, cut: true);
+        var lip = await RectAsync(doc, [0, 20, 8], -30, 30, 6, 10, 6);
+        await Sk.StartAsync(doc, new EntityRef { At = [50, 5, 0] }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Corners = [[50, 12, -10], [50, 20, 10]] }]);
+        var nose = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 8 });
+        var trim = await RectAsync(doc, [0, 26, 8], 20, 35, 5, 11, 6, cut: true);
+        var lane = new[] { slot, lip, nose, trim };
+        double perLane = lane.Sum(r => r.Verified.VolumeDeltaMm3);
+        Assert.Equal(-3280, perLane, V);
+
+        var made = new List<string>();
+        foreach (string dir in new[] { "+z", "-z" })
+        {
+            var r = await Pf.LinearPatternAsync(new LinearPatternRequest
+            {
+                Doc = doc, Features = [.. lane.Select(f => f.Feature.Name)], Direction = dir, Count = 3, SpacingMm = 30,
+            });
+            Assert.Equal(2 * perLane, r.Verified.VolumeDeltaMm3, V);
+            Assert.True(r.Warnings is null, string.Join(" | ", r.Warnings ?? []));
+            Assert.Contains(r.Verified.Checks!, c => c.Contains("x 2 seed copies") && c.Contains("coincide with geometry already there"));
+            made.Add(r.Feature.Name);
+        }
+
+        var m = await Pf.MirrorAsync(new MirrorRequest { Doc = doc, Features = made, Plane = new EntityRef { Name = "front" } });
+        Assert.Equal(5 * (1440 - 240), m.Verified.VolumeDeltaMm3, V); // a lip, trimmed, on the other side of each of the five slots
+        Assert.True(m.Warnings is null, string.Join(" | ", m.Warnings ?? []));
+        Assert.Contains(m.Verified.Checks!, c => c.Contains("x 1 seed copies") && c.Contains("coincide with geometry already there"));
+        Assert.Contains(m.Verified.Checks!, c => c.Contains("instance faces at the expected positions: 54/54"));
+    }
+
+    [Fact]
+    public async Task Copies_clipped_run_into_a_wall_overlapping_or_over_a_hole_still_warn()
+    {
+        // S217's other side: only a copy found whole is said to coincide.
+        async Task Warns(string name, Func<string, Task<FeatureResult>> seed, int count, double spacing, double volume, Func<string, Task>? there = null)
+        {
+            string doc = await BlockAsync(name);
+            if (there is not null) await there(doc);
+            var s = await seed(doc);
+            var r = await Pf.LinearPatternAsync(new LinearPatternRequest
+            {
+                Doc = doc, Features = [s.Feature.Name], Direction = "+x", Count = count, SpacingMm = spacing,
+            });
+            Assert.Equal(volume, r.Verified.VolumeDeltaMm3, V);
+            Assert.True((r.Warnings ?? []).Any(w => w.Contains("overlap, merge or are clipped")), $"{name}: no warning; {string.Join(" | ", r.Verified.Checks ?? [])}");
+            Assert.DoesNotContain(r.Verified.Checks ?? [], c => c.Contains("coincide"));
+        }
+
+        Task<FeatureResult> Boss(string doc) => RectAsync(doc, [0, 20, 0], -10, 0, -5, 5, 5);
+        await Warns("coincide_clip", d => RectAsync(d, [0, 20, 0], 10, 20, -5, 5, 5, cut: true), 2, 35, -250);          // half off the edge
+        await Warns("coincide_wall", Boss, 2, 35, 250, d => RectAsync(d, [0, 20, 0], 30, 40, -30, 30, 15));             // half in a wall
+        await Warns("coincide_overlap", Boss, 3, 6, 600);                                                               // in each other
+        await Warns("coincide_hole", d => RectAsync(d, [0, 20, 0], -20, 0, -10, 10, 5, cut: true), 2, 30, -(2000 - 20), // over a small hole
+            d => RectAsync(d, [0, 20, 0], 13, 15, 3, 5, 20, cut: true));
+    }
+
+    [Fact]
+    public async Task A_copy_on_a_boss_already_there_is_told_from_one_that_is_missing()
+    {
+        // S217: 10 x 10 x 5 bosses 20 apart, one of that size already at place 4: place 4 formed nothing, as it was there.
+        string doc = await BlockAsync("coincide_there");
+        await RectAsync(doc, [0, 20, 0], 20, 30, -5, 5, 5);
+        var seed = await RectAsync(doc, [0, 20, 0], -40, -30, -5, 5, 5);
+        var r = await Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = doc, Features = [seed.Feature.Name], Direction = "+x", Count = 4, SpacingMm = 20,
+        });
+        Assert.Equal(1000, r.Verified.VolumeDeltaMm3, V);
+        Assert.True(r.Warnings is null, string.Join(" | ", r.Warnings ?? []));
+        Assert.Contains(r.Verified.Checks!, c => c.Contains("coincide with geometry already there"));
+
+        // Round the disc: a hole every 90 degrees, one drilled at 180 before; a fifth, bigger one there is no copy of the seed.
+        string disc = await DiscAsync("coincide_round");
+        await HoleCutAsync(disc, -30, 0);
+        var hole = await HoleCutAsync(disc, 30, 0);
+        Task<FeatureResult> Round() => Pf.CircularPatternAsync(new CircularPatternRequest
+        {
+            Doc = disc, Features = [hole.Feature.Name], Axis = new EntityRef { Type = "face", At = [0, 5, 40] }, Count = 4,
+        });
+        var round = await Round();
+        Assert.Equal(2 * hole.Verified.VolumeDeltaMm3, round.Verified.VolumeDeltaMm3, Vq);
+        Assert.True(round.Warnings is null, string.Join(" | ", round.Warnings ?? []));
+        Assert.Contains(round.Verified.Checks!, c => c.Contains("coincide with geometry already there"));
+        await new FeatureManagementService(S).DeleteAsync(disc, [round.Feature.Name]);
+        await HoleCutAsync(disc, 0, 30, 8);
+        Assert.Contains((await Round()).Warnings ?? [], w => w.Contains("overlap, merge or are clipped"));
+    }
     [Fact]
     public async Task Boss_that_joins_bodies_names_them()
     {

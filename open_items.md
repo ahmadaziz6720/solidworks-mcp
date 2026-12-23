@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S221, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1655,8 +1655,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S218: committed (reproduced: SOLIDWORKS adds nothing when the part has a reference made in the context of an assembly named as the new, unsaved assembly's title; the part goes in under a temporary title, put back after, a verified line says so; gap: a part refused for another reason is tried twice; S318 filed, an assembly titled as the part itself, the next plan's; no tool description changed; default model, 207k tokens, 13 min, 47 calls; 79e1892)
 - [x] S225: committed (a feature that must add material and leaves fewer solid bodies warns which bodies it joined, by their names before it, and which is there now, in the result every feature tool shares; the chain through a face did not reproduce in ten layouts, so the test's tube reaches both bodies; no tool description changed; Sonnet, 128k tokens, 8 min, 32 calls; 406f4bd)
 - [x] S226: committed (sketch_info gives freePoints, each point on no segment with what holds it, defined or not, and an arc's midMm, in a 3D sketch too; sketch_delete warns of a point it leaves, with the call that removes it, and names the dimensions that went; the shapes' own points told apart by type or relation; S319 filed, a 3D arc of 270 degrees drawn as 90, into this group, next; sketch_info's description changed, shorter, docs/tools.md updated; default model, 248k tokens, 24 min, 58 calls; 2178530)
-- [x] S319: committed ((a) real and reported ok: in a 3D sketch every centre-form arc over 180 degrees came out as 360 less its sweep, as CreateArc turns about start x end there; drawn as asked now, and each centre-form arc's sweep checked by its mid point and given, the wrong way round refused; (b) underDefined leaves out every point a shape brings; S225's new test fails 2 of 3 runs on the order of its names, to be fixed with S217; no tool description changed; default model, 215k tokens, 22 min, 43 calls)
-- [ ] S217: committed
+- [x] S319: committed ((a) real and reported ok: in a 3D sketch every centre-form arc over 180 degrees came out as 360 less its sweep, as CreateArc turns about start x end there; drawn as asked now, and each centre-form arc's sweep checked by its mid point and given, the wrong way round refused; (b) underDefined leaves out every point a shape brings; S225's new test fails 2 of 3 runs on the order of its names, to be fixed with S217; no tool description changed; default model, 215k tokens, 22 min, 43 calls; 9ae5e53)
+- [x] S217: committed (where the area or a position is off, the linear and circular patterns and the feature mirror look for each of the seed's own faces on the body at every copy; all whole: a check says they coincide with geometry already there, else both warnings as before; faces rather than the plan's volume per instance, as the item's own right mirror would not match by volume; a copy flush against a wall still warns; S225's names in tree order now, its test 4/4; no tool description changed; default model, 236k tokens, 21 min, 32 calls)
 - [ ] S221: committed
 - [ ] S213: committed
 - [ ] S261: committed
@@ -3886,26 +3886,6 @@ Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Dec
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
 
-### S217 - A pattern's or mirror's area line warns of overlap where the copies coincide with geometry already there by design - OPEN 2026-12-12
-
-Sorted out of the entries of 2026-12-08 ("a one-lane printed part widened", point 2) and
-2026-12-10 ("(later): a part's cuts rebuilt", point 4), build `20261130-090728`; S84 and S119
-(closed 2026-11-22) and S167 (closed 2026-11-30) in other forms. `feature_pattern_linear` of
-two cuts and two bosses warned "The new faces' area is 0.479 x 2 seed copies: instances
-overlap, merge or are clipped." though every instance's faces matched the seed's area for area
-and the volume per instance matched to 0.06 mm³; `feature_mirror` of those patterns warned the
-same at 0.554 and "8 of 70 instance faces were not found where expected", where the mirrored
-cuts and bosses fell on existing geometry by design and the volume added was exact. A mirror of
-four cuts warned 0.923 with volume, face count and a second set agreeing. Reported `ok` with
-the warnings; the results were right.
-
-Proposed by the session: a copy that coincides with geometry already there named as such, not
-as a possible fault (the volume per instance against the seed's tells them apart). Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - OPEN 2026-12-12
 
 Sorted out of the entry of 2026-12-08 ("a small machined bracket (six features) and its A3
@@ -5554,6 +5534,9 @@ Decided 2026-12-24 by the run, not the owner: a warning, with no new result fiel
 read where the sessions looked for nothing.
 Decided 2026-12-24 by the run, not the owner: the test's tube reaches both bodies itself, because the chain through a face did not
 reproduce and the names are what the item asks for either way.
+Changed 2026-12-24 with S217: its test failed 2 of 3 runs. `IPartDoc.GetBodies2` gives the bodies in an order that differs from one part
+to the next though they are made alike (1-2-3, 2-3-1 and 3-1-2 in four parts), the same at each read of one part. The bodies joined
+are now named in the order of the tree, by the feature each is called after; the test unchanged, 4/4 runs.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
 
 ### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - BUILT 2026-12-24, proof: the scenario test of the group 10 build
@@ -5644,4 +5627,54 @@ Decided 2026-12-24 by the run, not the owner: the shapes' other points are left 
 far as its shape, which is named, and `freePoints` (S226) leaves them out already.
 Decided 2026-12-24 by the run, not the owner: the arc's sweep is in its checks in a 2D sketch too, because the check is the same one
 and a caller who typed the angles the wrong way round reads it there.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S217 - A pattern's or mirror's area line warns of overlap where the copies coincide with geometry already there by design - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entries of 2026-12-08 ("a one-lane printed part widened", point 2) and
+2026-12-10 ("(later): a part's cuts rebuilt", point 4), build `20261130-090728`; S84 and S119
+(closed 2026-11-22) and S167 (closed 2026-11-30) in other forms. `feature_pattern_linear` of
+two cuts and two bosses warned "The new faces' area is 0.479 x 2 seed copies: instances
+overlap, merge or are clipped." though every instance's faces matched the seed's area for area
+and the volume per instance matched to 0.06 mm³; `feature_mirror` of those patterns warned the
+same at 0.554 and "8 of 70 instance faces were not found where expected", where the mirrored
+cuts and bosses fell on existing geometry by design and the volume added was exact. A mirror of
+four cuts warned 0.923 with volume, face count and a second set agreeing. Reported `ok` with
+the warnings; the results were right.
+
+Proposed by the session: a copy that coincides with geometry already there named as such, not
+as a possible fault (the volume per instance against the seed's tells them apart). Local. Not
+decided.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-24 on 2023 SP3 with a lane made for it (a slot, a lip on one side of it, a nose on the end face flush with the top, a trim
+across the lip), patterned three each way, then both patterns mirrored about the lane: the area read 0.283 and 0.286 x 2 seed copies, and
+0.485 x 1 for the mirror with "28 of 54 instance faces were not found", every volume exact.
+Cause: the area compared is not the copies'. A seed flush with the body lists the body's whole face (19 240 mm² for a nose's 160), two
+seeds that meet in a face both list it, the pattern lists such a face once for all its copies, and a copy that falls on geometry
+already there lists none.
+Fix: where the area or a position is off, `feature_pattern_linear`, `feature_pattern_circular` and a feature's `feature_mirror` look
+for each of the seeds' own faces on the solid bodies at every copy's place: points spread over it, its corners among them, each on a
+face of the same plane, cylinder or sphere, those faces together no smaller than it. All found: no warning, and the checks read "the
+new faces' area is 0.283 x 2 seed copies: faces of the copies coincide with geometry already there; each of the seed's faces is found
+whole at every copy (1 shared with the body compared by position only)" and "instance faces at the expected positions: 54/54 (…; 28 of
+them coincide with geometry already there)". Any other copy keeps both warnings as they were.
+Tests before (live, new in `PartFeatureLiveTests`): `Copies_that_coincide_with_geometry_already_there_are_not_called_overlapping`: "The
+new faces' area is 0.283 x 2 seed copies: instances overlap, merge or are clipped.";
+`A_copy_on_a_boss_already_there_is_told_from_one_that_is_missing`: "2 of 15 instance faces were not found where expected (place 4 formed
+nothing; ...)". `Copies_clipped_run_into_a_wall_overlapping_or_over_a_hole_still_warn` passed before, and after.
+Tests after: these three (the second with a hole patterned round a disc onto one already there, and one that falls in a bigger hole,
+which still warns); every other linear, circular and mirror test of the class, S125's, S156's and S167's among them, S225's, a rib's
+own pattern, and a boss's mirror deleted: 32/32 live; unit tests 752/752; the LiveTests project offline 123/123; `check_repo` ok. No tool
+description changed.
+Made stricter: nothing.
+Still warned, though the volume is right: a copy whose side lies flush against a wall already there, as that face is gone (it merged).
+Not compared, so warned as before: a body of more than 600 faces, a pattern whose copies are only sampled, over 200 seed faces.
+Decided 2026-12-24 by the run, not the owner: the faces at each copy's place tell the copies apart, not the volume per instance against
+the seed's, because the seed's own volume is known only by rolling the tree back and rebuilding it, and the item's own mirror does not
+match it (most of its copies were there and added nothing) while it is right.
+Decided 2026-12-24 by the run, not the owner: the line goes to the checks, not the warnings, as S84 (a) did for a mirror, because nothing is
+to be done about it.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

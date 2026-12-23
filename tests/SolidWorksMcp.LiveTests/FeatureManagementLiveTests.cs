@@ -1332,6 +1332,9 @@ public class FeatureManagementLogicTests
             Assert.Contains("is 2.485 x 3 seed", PartFeatureService.AreaWarning(100, 745.5, 3)!);
             Assert.Null(PartFeatureService.AreaWarning(100, 200, 2, note)); // as many copies as formed: no line
             Assert.DoesNotContain("left out", PartFeatureService.AreaWarning(100, 450, 3)!);
+            // S217: copies found whole read as a check, with the same figures.
+            Assert.StartsWith("the new faces' area is 0.283 x 2 seed copies: faces of the copies coincide with geometry already there;", PartFeatureService.CoincideNote(0.2834, 2, 0));
+            Assert.Contains("x 2 seed copies (place 4 formed nothing and is left out):", PartFeatureService.CoincideNote(0.2834, 2, 1, note));
             Assert.Contains("2 of 15 instance faces were not found where expected (place 4 formed nothing;",
                 PartFeatureService.NotFoundWarning(13, 15, note));
             Assert.Equal("2 of 15 instance faces were not found where expected (instances may merge with each other or the body).",

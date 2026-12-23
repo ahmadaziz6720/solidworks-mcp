@@ -302,8 +302,21 @@ internal static class FeatureVerifier
             if (same < 0) gone.Add(b.Name);
             else left.RemoveAt(same);
         }
-        ctx.Warn($"'{o.Main.Name}' joined bodies {Names(gone)} (their names before it), now {Names(left.Select(a => a.Name))}.");
+        // A part gives its bodies in an order that differs from one part to the next, though they were made alike
+        // (VERIFIED 2026-12-24): they are named in the order of the features they are called after, the tree's.
+        var tree = o.Before.Features.Values.Select(Name).ToList();
+        ctx.Warn($"'{o.Main.Name}' joined bodies {Names(gone.OrderBy(Place))} (their names before it), now {Names(left.Select(a => a.Name))}.");
 
+        int Place(string body)
+        {
+            int i = tree.IndexOf(System.Text.RegularExpressions.Regex.Replace(body, @"\[\d+\]$", "")); // "Split1[2]"
+            return i < 0 ? int.MaxValue : i;
+        }
+        static string? Name(IFeature f)
+        {
+            try { return f.Name; }
+            catch (System.Runtime.InteropServices.COMException ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+        }
         static string Names(IEnumerable<string> names) => string.Join(", ", names.Select(n => $"'{n}'"));
     }
 

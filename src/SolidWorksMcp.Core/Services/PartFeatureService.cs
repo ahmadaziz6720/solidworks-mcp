@@ -1407,6 +1407,7 @@ public sealed partial class PartFeatureService(SwSession session)
             if (dir2 is not null && dir2.U.IsParallelTo(dir1.U, Units.Rad(1)))
                 throw SwException.InvalidArgument("direction2 is parallel to direction.", "Pick two different directions, e.g. +x and +z.");
             var seedSigs = Signatures(seeds.SelectMany(FeatureFaces), out double seedArea);
+            var seedFaces = ReadSeedFaces(seeds);
 
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
@@ -1487,9 +1488,11 @@ public sealed partial class PartFeatureService(SwSession session)
                         if (h.Matched < h.Total) empty = EmptyInstances(seedSigs, res, h, dir1.U, s1, n1, dir2?.U, s2, n2);
                         // S167: the area ratio is over the instances that formed, and the empty places are named in both lines.
                         string? nothing = empty.Count == 0 ? null : EmptyNote(empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1);
-                        AreaCheck(ctx, seedArea, resArea, instances - empty.Count, nothing);
-                        PositionsCheck(ctx, h, checks, $"{n1} x {Units.Mm(s1)} mm along [{Dir(dir1.U * h.S1)}]" +
-                                                       (dir2 is null ? "" : $" and {n2} x {Units.Mm(s2)} mm along [{Dir(dir2.U * h.S2)}]"), nothing);
+                        List<Rigid> Copies(bool formed) => GridSample(n1, n2).Where(ij => !formed || !empty.Contains(ij))
+                            .Select(ij => Rigid.Translate(dir1.U * (ij.I * s1 * h.S1) + (dir2?.U ?? Vec3.Zero) * (ij.J * s2 * h.S2))).ToList();
+                        CopiesCheck(ctx, d, seedFaces, seedArea, resArea, instances, empty.Count, Copies, h, checks,
+                            $"{n1} x {Units.Mm(s1)} mm along [{Dir(dir1.U * h.S1)}]" +
+                            (dir2 is null ? "" : $" and {n2} x {Units.Mm(s2)} mm along [{Dir(dir2.U * h.S2)}]"), nothing);
                         return [];
                     }, q.KeepOnFailure, api, hint);
                 }
@@ -1712,6 +1715,7 @@ public sealed partial class PartFeatureService(SwSession session)
             var (ap, au) = AxisLine(ctx, d, axisRef, null, "axis", allowCircle: true, allowFace: true);
             var seedFaces = seeds.SelectMany(FeatureFaces).ToList();
             var seedSigs = Signatures(seedFaces, out double seedArea);
+            var ownFaces = ReadSeedFaces(seeds);
             // S223: where the seed lies, to name the side of the first copy, and a point in each seed face to tell the senses apart
             // when the signatures cannot (a rib's planes through the axis).
             var seedCentre = FacesCentre(seedFaces);
@@ -1751,13 +1755,15 @@ public sealed partial class PartFeatureService(SwSession session)
                         var best = BestOf(hyps);
                         if (best.Matched == 0)
                             return [$"no instance faces at the expected rotations ({q.Count - 1} x {Units.Deg(step)}° about [{Dir(au)}] through [{Pt(ap)}])"];
-                        AreaCheck(ctx, seedArea, resArea, q.Count - 1);
                         int sense = hyps[0].Matched == hyps[1].Matched ? 0 : best.S1;
                         if (sense == 0 && partial) sense = SenseByPoints(seedPoints, faces, ap, au, step, q.Count);
                         Vec3? toward = null;
                         if (sense != 0 && seedCentre is Vec3 c && Radial(c - ap, au.Normalized()) is { Length: > PosTol } radial)
                             toward = Rigid.Rotate(Vec3.Zero, au, sense * step).Dir(radial);
-                        PositionsCheck(ctx, best, checks, CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense, toward));
+                        int turn = sense == 0 ? best.S1 : sense;
+                        CopiesCheck(ctx, d, ownFaces, seedArea, resArea, q.Count - 1, 0,
+                            _ => Sample(q.Count).Where(k => k > 0).Select(k => Rigid.Rotate(ap, au, turn * k * step)).ToList(),
+                            best, checks, CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense, toward));
                         return [];
                     }, q.KeepOnFailure, api, "Instances must land on the body; check the axis, the count and the angle" +
                        (q.Reverse ? ", or drop reverse." : "."));
@@ -1796,6 +1802,7 @@ public sealed partial class PartFeatureService(SwSession session)
             var planeRef = EntityResolver.Resolve(ctx, d, q.Plane, "plane", EntityKind.Plane, EntityKind.Face);
             var (q0, m) = PlaneOf(planeRef);
             var seedSigs = Signatures(seeds.SelectMany(FeatureFaces), out double seedArea);
+            var seedFaces = ReadSeedFaces(seeds);
 
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
@@ -1815,9 +1822,14 @@ public sealed partial class PartFeatureService(SwSession session)
                 if (matched == 0) return [$"no mirrored face is the reflection of a seed face about the plane through [{Pt(q0)}] with normal [{Dir(m)}]"];
                 // Every seed face found reflected: an area difference only says the faces merge differently from the seed's
                 // (a face that merges into the body on one side and not the other), not that the copy is wrong (S84 a).
-                if (matched == total) AreaNote(checks, seedArea, resArea);
-                else AreaCheck(ctx, seedArea, resArea, 1);
-                PositionsCheck(ctx, new Hypothesis(1, 1, matched, total), checks, $"reflected about [{Dir(m)}] through [{Pt(q0)}]");
+                var h = new Hypothesis(1, 1, matched, total);
+                string about = $"reflected about [{Dir(m)}] through [{Pt(q0)}]";
+                if (matched == total)
+                {
+                    AreaNote(checks, seedArea, resArea);
+                    PositionsCheck(ctx, h, checks, about);
+                }
+                else CopiesCheck(ctx, d, seedFaces, seedArea, resArea, 1, 0, _ => [Rigid.Reflect(q0, m)], h, checks, about);
                 return [];
             }, q.KeepOnFailure, api, "The mirrored copy must touch the body; check the plane. A body of its own (merge:false): mirror it with 'bodies'.");
             Rename(ctx, o.Main, q.Name);
@@ -2167,10 +2179,28 @@ public sealed partial class PartFeatureService(SwSession session)
         return $"volume change per instance {Units.Mm3((o.After.Volume - o.Before.Volume) / Math.Max(1, formed))} mm³ {tail}";
     }
 
-    /// <summary>Instances are congruent copies of the seed, so their faces' total area is (instances × the seed's) unless they merge.</summary>
-    private static void AreaCheck(SwContext ctx, double seedArea, double resArea, int instances, string? emptyNote = null)
+    /// <summary>
+    /// The area and position lines of a pattern or mirror. Instances are congruent copies of the seed, so their faces' total
+    /// area is (instances × the seed's) unless they merge. S217: where the area or a position is off, copies found whole on
+    /// the body (<see cref="CopiesWhole"/>) are said to coincide with what is there, in the checks; any other keeps its warnings.
+    /// </summary>
+    /// <param name="copies">The instances' transforms: all of them, or (true) without the <paramref name="empty"/> that formed nothing.</param>
+    private static void CopiesCheck(SwContext ctx, IModelDoc2 d, SeedFaces? seed, double seedArea, double resArea, int instances, int empty,
+        Func<bool, List<Rigid>> copies, Hypothesis h, List<string> checks, string what, string? emptyNote = null)
     {
-        if (AreaWarning(seedArea, resArea, instances, emptyNote) is { } w) ctx.Warn(w);
+        int formed = instances - empty;
+        string? area = AreaWarning(seedArea, resArea, formed, emptyNote);
+        if (area is null && h.Matched == h.Total) { PositionsCheck(ctx, h, checks, what); return; }
+        // A large pattern's positions are sampled: its copies are not all known to be whole.
+        var all = copies(false);
+        bool whole = all.Count == instances && CopiesWhole(d, seed, all);
+        bool wholeFormed = whole || (area is not null && empty > 0 && all.Count == instances && CopiesWhole(d, seed, copies(true)));
+        if (area is not null && wholeFormed)
+            checks.Add(CoincideNote(resArea / (seedArea * formed), formed, seed!.SharedCount, emptyNote));
+        else if (area is not null) ctx.Warn(area);
+        if (whole && h.Matched < h.Total)
+            checks.Add($"instance faces at the expected positions: {h.Total}/{h.Total} ({what}; {h.Total - h.Matched} of them coincide with geometry already there)");
+        else PositionsCheck(ctx, h, checks, what, emptyNote);
     }
 
     /// <summary>S167: the area line over the instances that formed (<paramref name="instances"/>), the empty ones named; null when the area is as many copies as that.</summary>
