@@ -453,16 +453,48 @@ internal static class SketchRelations
         return (list, merged);
     }
 
+    // ------------------------------------------------------------------ what a sketch reads under for
+
+    /// <summary>
+    /// S264: what is still free in a sketch that reads under: its under-defined segments, and its under-defined points that
+    /// are no end or centre of one of those, each by the first end or centre it is ("Line1 end"), else by its place ("point
+    /// [x, y]", one on no segment). Verified (2023): three fixed lines of a U leave no segment under-defined, only the two
+    /// ends that slide along their line. Both empty when the sketch does not read under.
+    /// </summary>
+    private static (List<string> Segments, List<string> Points) Under(ISketch s, List<ISketchSegment> segs,
+        IReadOnlyDictionary<string, List<string>> owners)
+    {
+        if (s.GetConstrainedStatus() != (int)swConstrainedStatus_e.swUnderConstrained) return ([], []);
+        bool is3D = s.Is3D();
+        var free = segs.Where(x => x.Status == EntityUnder).ToList();
+        var theirs = free.SelectMany(Ends).Select(e => PointKey(e.P)).ToHashSet(StringComparer.Ordinal);
+        var points = s.Points().Where(p => p.Status == EntityUnder && !theirs.Contains(PointKey(p)))
+            .Select(p => EntityLabel(PointKey(p), p, owners, is3D, null)).Distinct(StringComparer.Ordinal).ToList();
+        return (free.Select(x => x.GetName()).ToList(), points);
+    }
+
+    /// <summary><see cref="Under"/> for sketch_info: the segments, then the points, at most 20, and how many there are.</summary>
+    public static (List<string> Names, int Count) UnderDefined(ISketch s, List<ISketchSegment> segs)
+    {
+        try
+        {
+            var (free, points) = Under(s, segs, Owners(segs));
+            return (free.Concat(points).Take(ListMax).ToList(), free.Count + points.Count);
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return ([], 0); /* informational */ }
+    }
+
     // ------------------------------------------------------------------ an over-defining dimension
 
     /// <summary>
     /// S143: what already sets a dimension SOLIDWORKS made driven, for its refusal. Each entity of this sketch it was on, with
     /// its own solve status (ISketchSegment/ISketchPoint.Status) and the relations on it, its ends and the segments that
-    /// share them; then, while the sketch reads under, its segments still under-defined. Verified (2023): a sketch reads
+    /// share them (model geometry by <paramref name="modelId"/>, as sketch_info names it); then, while the sketch reads
+    /// under, what in it is still free (<see cref="Under"/>). Verified (2023): a sketch reads
     /// under while a dimension on fully defined entities is refused (a fixed line's ends slide along it, so a segment
     /// ending on one can stay free), so neither read is wrong and the refusal has to say which entities are set and by what.
     /// </summary>
-    public static string Defining(IReadOnlyList<Resolved> refs, ISketch sketch)
+    public static string Defining(IReadOnlyList<Resolved> refs, ISketch sketch, Func<object, string?>? modelId)
     {
         try
         {
@@ -471,16 +503,8 @@ internal static class SketchRelations
             var owners = Owners(segs);
             var byName = new Dictionary<string, ISketchSegment>(StringComparer.Ordinal);
             foreach (var s in segs) byName.TryAdd(s.GetName(), s);
-            string Label(string k, object o) => k switch
-            {
-                _ when k.StartsWith("s:", StringComparison.Ordinal) => k[2..],
-                _ when k.StartsWith("p:", StringComparison.Ordinal) =>
-                    owners.TryGetValue(k, out var ow) && ow.Count > 0 ? ow[0] : o is ISketchPoint p ? $"point [{Fmt(p, false)}]" : "a point",
-                "origin" => "origin",
-                _ when k.StartsWith("x:", StringComparison.Ordinal) => k[2..],
-                _ when k.StartsWith("f:", StringComparison.Ordinal) => k[2..],
-                _ => "a model entity",
-            };
+            bool is3D = sketch.Is3D();
+            string Label(string k, object o) => EntityLabel(k, o, owners, is3D, modelId);
             var parts = new List<string>();
             foreach (var r in refs)
             {
@@ -500,13 +524,13 @@ internal static class SketchRelations
                 parts.Add($"{r.Label} is {StatusName(status)} ({by})");
             }
             string text = parts.Count == 0 ? "" : string.Join(". ", parts) + ".";
-            if (sketch.GetConstrainedStatus() == (int)swConstrainedStatus_e.swUnderConstrained)
-            {
-                var under = segs.Where(s => s.Status == EntityUnder).Select(s => s.GetName()).ToList();
-                if (under.Count > 0)
-                    text += $" The sketch reads under for its under-defined segments: {string.Join(", ", under.Take(ListMax))}" +
-                            (under.Count > ListMax ? $" and {under.Count - ListMax} more" : "") + ".";
-            }
+            var (free, points) = Under(sketch, segs, owners);
+            static string Some(string what, List<string> l) =>
+                $"under-defined {what}: {string.Join(", ", l.Take(ListMax))}{(l.Count > ListMax ? $" and {l.Count - ListMax} more" : "")}";
+            var under = new List<string>();
+            if (free.Count > 0) under.Add(Some("segments", free));
+            if (points.Count > 0) under.Add(Some("points", points));
+            if (under.Count > 0) text += $" The sketch reads under for its {string.Join("; ", under)}.";
             return text.Trim();
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return ""; /* informational */ }

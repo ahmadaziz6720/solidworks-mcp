@@ -1078,6 +1078,55 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_dimension_redundant_to_a_fixed_U_names_the_end_points_still_free()
+    {
+        // S264: three fixed lines of a U. The bottom line's ends are where fixed lines meet; the side lines' top ends still
+        // slide along them, so the sketch reads under with no segment under-defined.
+        var (doc, sketch, added) = await SketchAsync("con_s264", "front",
+            new SketchEntity { Kind = "polyline", Points = [[-20, 30], [-20, 0], [20, 0], [20, 30]] });
+        var l = added.Entities[0].Segments;
+        var r = await Ed.ConstrainAsync(doc, [Rel("fix", Seg(l[0])), Rel("fix", Seg(l[1])), Rel("fix", Seg(l[2]))]);
+        Assert.Equal("under", r.Constrained);
+        var h = await Fails(ErrorCodes.VerifyFailed, () => Ed.DimensionAddAsync(doc, [Seg(l[1])], "horizontal"));
+        Assert.Contains($"{l[1]} is fully defined", h.Message);
+        Assert.Contains($"The sketch reads under for its under-defined points: {l[0]} start, {l[2]} end.", h.Message);
+
+        var open = await Ed.InfoAsync(doc, null);
+        Assert.Equal([$"{l[0]} start", $"{l[2]} end"], open.UnderDefined!);
+        Assert.Null(open.UnderDefinedCount);
+        // A line and a point drawn apart: the line named, not its own ends; the point by its place.
+        string free = Name(await Sk.AddAsync(doc, [Line([50, 0], [60, 5]), Point([5, 10])]), 0);
+        string[] all = [free, $"{l[0]} start", $"{l[2]} end", "point [5, 10]"];
+        Assert.Equal(all.Order(StringComparer.Ordinal), (await Ed.InfoAsync(doc, null)).UnderDefined!.Order(StringComparer.Ordinal));
+        await Sk.FinishAsync(doc);
+        var closed = await Ed.InfoAsync(doc, sketch);
+        Assert.Equal("under", closed.Constrained);
+        Assert.Equal(all.Order(StringComparer.Ordinal), closed.UnderDefined!.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_over_defining_refusal_names_a_model_edge_by_its_id()
+    {
+        // S264: a line from the origin, vertical, its end on the block's bottom front edge (z 30): 30 long already.
+        var (doc, _, _) = await SketchAsync("over_edge", "top", Rect(100, 60));
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        string line = Name(await Sk.AddAsync(doc, [Line([0, 0], [0, -25])]), 0);
+        await Ed.RelationAddAsync(doc, "coincident", [At(0, 0), new EntityRef { Name = "origin" }]);
+        await Ed.RelationAddAsync(doc, "coincident", [At(0, -25), new EntityRef { Type = "edge", At = [20, 0, 30] }]);
+        Assert.Equal([line], (await Ed.InfoAsync(doc, null)).UnderDefined!); // no point of the edge's hidden curve
+        await Ed.RelationAddAsync(doc, "vertical", [Seg(line)]);
+        Assert.Null((await Ed.InfoAsync(doc, null)).UnderDefined);
+        var ex = await Fails(ErrorCodes.VerifyFailed, () => Ed.DimensionAddAsync(doc, [Seg(line)], "linear"));
+        string front = Assert.Single((await new InspectService(S).EdgeListAsync(doc,
+            new EntityFilter { Near = [0, 0, 30], WithinMm = 0.001 }, 10, 0, false)).Edges).Id;
+        Assert.Contains($"edge {front}", ex.Message);
+        Assert.DoesNotContain("a model entity", ex.Message);
+        var held = Assert.Single((await Ed.InfoAsync(doc, null)).RelationList!, x => x.Entities.Contains($"edge {front}"));
+        Assert.Contains($"coincident: {string.Join(", ", held.Entities)}", ex.Message); // named as sketch_info names it
+    }
+
+    [Fact]
     public async Task Sketch_add_lists_the_relations_and_merges_SOLIDWORKS_made()
     {
         // S56 (b): a rectangle drawn square came with an equal relation, a line drawn onto its corner was merged onto it,

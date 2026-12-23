@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S264, S295, S296, S308, S311, S316.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175 to S177, S179, S182, S185, S186, S188, S192, S212, S213, S217, S218, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1639,8 +1639,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S312: committed (featureErrors lists the active features with a fault after every move of the bar, a new one warned of by name, one that read the same before told as that; no forced rebuild after the move; gap: a cause suppressed with the bar back leaves the feature failing until doc_rebuild force, not said; no tool description changed; default model, 164k tokens, 11 min, 33 calls; e1f0720)
 - [x] S313: committed (drw_views_standard, the only drawing tool that loads a model, records what its first view loads; a part or assembly an owned drawing shows is owned when the server wrote its file and it is unchanged since, any other stays foreign with loadedBy; what a drawing's write leaves unsaved in such a model is the server's; the user's side tested; S316 filed, the flat-pattern view of a part not open, into this group with S65 (m); no tool description changed; default model, 255k tokens, 28.5 min, 56 calls; 7809a3b)
 - [x] S314: committed (the refusal names the feature, the open contour, its loose ends with points and the two ways out; SOLIDWORKS' Repair Sketch window is closed by the call; how the sketch was opened is kept until it has closed, so the discard and volumeDeltaMm3 after a refusal are right; 17 cases probed; gap: the tools that close the open sketch themselves still say only "did not close"; no tool description changed; default model, 234k tokens, 15 min, 46 calls; f020f8f)
-- [x] S315: committed ((d) was a wrong id, one persistent reference for all four edges of another component, which resolves to nothing: such an edge gets no id now, the part's own keep theirs; (a) the hint follows the contour, (b) the saved name without the type, (c) equal references once with a count, an unsaved assembly by its title; gap: sketch_info, feature_info and model_review still give an unsaved assembly as empty; no tool description changed; Sonnet, 206k tokens, 11.5 min, 57 calls)
-- [ ] S264: committed
+- [x] S315: committed ((d) was a wrong id, one persistent reference for all four edges of another component, which resolves to nothing: such an edge gets no id now, the part's own keep theirs; (a) the hint follows the contour, (b) the saved name without the type, (c) equal references once with a count, an unsaved assembly by its title; gap: sketch_info, feature_info and model_review still give an unsaved assembly as empty; no tool description changed; Sonnet, 206k tokens, 11.5 min, 57 calls; 7e9ad02)
+- [x] S264: committed (the over-defining refusal and sketch_info's new underDefined, at most 20, name the under-defined segments, then the points on none of those; the refusal names model geometry by sketch_info's own function and ids; a part of S226 (a) done with it, noted there; no tool description changed; default model, 159k tokens, 7.7 min, 25 calls)
 - [ ] S212: committed
 - [ ] S218: committed
 - [ ] S225: committed
@@ -4030,6 +4030,8 @@ Proposed by the sessions: `sketch_info` lists free points and an arc's mid point
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
+S264 (Waiting) did a part of (a) 2026-12-24: while a sketch reads `under`, `sketch_info`'s `underDefined` names a point on no
+segment by its place ("point [5, 10]"), read by `SketchRelations.Under`; a virtual sharp's point was not tried.
 
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
@@ -4226,25 +4228,6 @@ Proposed: `model_info` says that no material is set beside the mass. Local, smal
 Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
 in the plan, not the owner: the fix as its step there says, because it is the smallest change
 that makes the result true or names the way (`## Run 2026-11-27`).
-
-### S264 - The over-defining refusal names no free end point when no segment is under-defined, and a model edge only as "a model entity" - OPEN 2026-12-18
-
-Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
-points 2 and 5; a case S143's and S205's tests never had (both held there and closed). (2) Three
-lines of a U each `fix`, a horizontal dimension on the bottom line: the refusal named what
-defines the line ("fix: Line2; fix: Line1; fix: Line3"), the sketch read `under`, and the
-refusal gave no sentence on what is under: what was free were the top ends of the two fixed side
-lines, end points and no segment (a vertical 30 on one of them was then taken). S143's question,
-which of the two reads to believe, stays open when what is free is an end point. (5) The
-over-defining refusal names a model edge "a model entity" ("coincident: a model entity, Line1
-end") where `sketch_info` of the same relation names it "edge E2". Not reported `ok`: refusals
-that say too little. Bears on S143 and S205 (closed). Local.
-Decided 2026-12-18 by the run, not the owner: a new item, as a case S143's and S205's tests
-never had; taken into the run of 2026-11-27, first in group 10, default model, test first: the
-refusal and `sketch_info` name the free end points when no segment is under-defined, and the
-refusal names a model edge by its `edge_list` id as `sketch_info` does. Test to start from: the
-U of point 2 (fails now: no sentence on what is under) and point 5's coincident to a model edge
-(fails now: "a model entity").
 
 ### S295 - Suppressing a STEP import's whole subassembly may open SOLIDWORKS' modal "Save Modified Documents" - OPEN 2026-12-22
 
@@ -5394,4 +5377,47 @@ Made stricter: a relation's model entity that is not the document's own gets no 
 Known gap: `sketch_info`, `feature_info` and `model_review` still give an unsaved assembly as `assembly: ""`.
 Decided 2026-12-24 by the run, not the owner: no id at all for another component's edge, not the other document's id,
 because an id is taken in the document the caller works in.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S264 - The over-defining refusal names no free end point when no segment is under-defined, and a model edge only as "a model entity" - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
+points 2 and 5; a case S143's and S205's tests never had (both held there and closed). (2) Three
+lines of a U each `fix`, a horizontal dimension on the bottom line: the refusal named what
+defines the line ("fix: Line2; fix: Line1; fix: Line3"), the sketch read `under`, and the
+refusal gave no sentence on what is under: what was free were the top ends of the two fixed side
+lines, end points and no segment (a vertical 30 on one of them was then taken). S143's question,
+which of the two reads to believe, stays open when what is free is an end point. (5) The
+over-defining refusal names a model edge "a model entity" ("coincident: a model entity, Line1
+end") where `sketch_info` of the same relation names it "edge E2". Not reported `ok`: refusals
+that say too little. Bears on S143 and S205 (closed). Local.
+Decided 2026-12-18 by the run, not the owner: a new item, as a case S143's and S205's tests
+never had; taken into the run of 2026-11-27, first in group 10, default model, test first: the
+refusal and `sketch_info` name the free end points when no segment is under-defined, and the
+refusal names a model edge by its `edge_list` id as `sketch_info` does. Test to start from: the
+U of point 2 (fails now: no sentence on what is under) and point 5's coincident to a model edge
+(fails now: "a model entity").
+
+Cause: the refusal read the segments' solve status only (`ISketchSegment.Status`), so a sketch whose freedom is in a point
+had nothing to name; `sketch_info` said `under` and named nothing at all. And the refusal had its own table of names, with
+"a model entity" for every model edge, face and vertex.
+Fix: one reading of what a sketch reads under for (`SketchRelations.Under`): its under-defined segments, then its
+under-defined points (`ISketchPoint.Status`) that are no end or centre of one of those, each by the end it is ("Line1
+start") or, on no segment, by its place ("point [5, 10]"). The refusal ends with it ("The sketch reads under for its
+under-defined points: Line1 start, Line3 end."), and `sketch_info` gives it as `underDefined`, at most 20, with
+`underDefinedCount` when there are more; open or closed. The refusal names what a relation holds by `sketch_info`'s own
+function and ids (`EntityLabel`, `ModelIds` with S315's rule: no id for what is not the document's own).
+S143's question, answered for a free end point: both reads are true, the bottom line is fully defined and the sketch is under.
+Tests before (live, both new in `SketchEditLiveTests`): `A_dimension_redundant_to_a_fixed_U_names_the_end_points_still_free`:
+"Not found: "The sketch reads under for its under-defined point"···"; `An_over_defining_refusal_names_a_model_edge_by_its_id`:
+"Not found: "edge E1"".
+Tests after: these two 2/2, the first also with a loose line and a loose point beside the U, the sketch open and closed, the
+second also that the edge's hidden curve adds no point and that a fully defined sketch names nothing; the tests on
+`sketch_info`, S143's and the other over-defining refusal, centre rectangles, a 3D sketch and a lost model edge 10/10;
+`sketch_constrain`, `sketch_delete` of a relation, a dimension to a model edge and S315's part in context 11/11; unit tests
+734/734; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool description changed.
+Made stricter: nothing.
+Decided 2026-12-24 by the run, not the owner: `sketch_info` names the under-defined segments too, not only the points when
+no segment is, because a caller who reads `under` asks the same question in both cases and a list of points alone would
+read as all there is; at most 20, so that a sketch not yet dimensioned does not grow its result much.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

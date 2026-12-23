@@ -96,6 +96,13 @@ public sealed class SketchInfoResult : ToolResult
     public IReadOnlyList<ExternalReferenceInfo>? ExternalReferences { get; init; }
     /// <summary>under | fully | over | dangling (fully but for <see cref="Dangling"/>) | unknown | no_solution | invalid | autosolve_off.</summary>
     public required string Constrained { get; init; }
+    /// <summary>
+    /// S264: what is still free while <see cref="Constrained"/> is under (at most 20): segments ("Line6"), then points that
+    /// are no end of one of those ("Line1 end", a fixed line's that slides along it; "point [x, y]", one on no segment).
+    /// </summary>
+    public IReadOnlyList<string>? UnderDefined { get; init; }
+    /// <summary>Set when more are under-defined than <see cref="UnderDefined"/> lists.</summary>
+    public int? UnderDefinedCount { get; init; }
     public required ContourStatus Contours { get; init; }
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
 }
@@ -339,6 +346,7 @@ public sealed class SketchEditService(SwSession session)
             var dims = FeatureVerifier.Dimensions(feat);
             var dangling = SketchRelations.Dangling(s);
             var (rels, refCurves) = SketchRelations.List(s, ModelIds(ctx, d), InfoMax);
+            var (under, underCount) = SketchRelations.UnderDefined(s, segs);
             return new SketchInfoResult
             {
                 Doc = ctx.Title(d),
@@ -360,6 +368,8 @@ public sealed class SketchEditService(SwSession session)
                 Dangling = dangling.Count == 0 ? null : dangling,
                 ExternalReferences = ExternalReferences.Of(feat) is { Count: > 0 } refs ? ExternalReferences.Describe(ctx, refs) : null,
                 Constrained = SketchRelations.Constrained(ConstrainedName(s.GetConstrainedStatus()), dangling.Count),
+                UnderDefined = under.Count == 0 ? null : under,
+                UnderDefinedCount = underCount > under.Count ? underCount : null,
                 Contours = SafeContours(s),
                 Dimensions = dims.Count == 0 ? null : dims,
             };
@@ -489,7 +499,7 @@ public sealed class SketchEditService(SwSession session)
             if (ctx.Op.HandledDialogs.Any(h => ReferenceEquals(h.Rule, DialogRules.OverdefiningDimension)))
                 throw new SwException(ErrorCodes.VerifyFailed,
                     ($"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS offered to make it driven); nothing was added. " +
-                     SketchRelations.Defining(refs, sketch)).TrimEnd(),
+                     SketchRelations.Defining(refs, sketch, ModelIds(ctx, d))).TrimEnd(),
                     "Delete the dimension or relation that already fixes this size (sketch_info lists them; sketch_delete takes one by its id or name), or dimension something else.");
             // S228 (c): SOLIDWORKS makes no distance of 0, so entities that stand 0 apart that way get none.
             string? zero = expected is double z && z < 1e-7 && kind is "linear" or "horizontal" or "vertical"
@@ -509,7 +519,7 @@ public sealed class SketchEditService(SwSession session)
             bool gone = DeleteDimension(d, disp, feat, dimsBefore);
             throw new SwException(ErrorCodes.VerifyFailed,
                 ($"A {kind} dimension on {labels} would over-define the sketch (SOLIDWORKS made it a driven reference dimension); {Removed(gone)}. " +
-                 SketchRelations.Defining(refs, sketch)).TrimEnd(),
+                 SketchRelations.Defining(refs, sketch, ModelIds(ctx, d))).TrimEnd(),
                 "Delete the dimension or relation that already fixes this size (sketch_info lists them; sketch_delete takes one by its id or name), or dimension something else.");
         }
         // Two lines make two angles: the one between the rays toward the segments (Measure), and across the vertex its
