@@ -24,7 +24,7 @@ internal sealed record FeatureSpec(string Tool, string[] Types, VolumeRule Volum
 
 /// <summary>A verified feature creation.</summary>
 internal sealed record FeatureOutcome(IFeature Main, IReadOnlyList<IFeature> Created, Snapshot Before, Snapshot After,
-    IReadOnlyList<string> Checks);
+    IReadOnlyList<string> Checks, VolumeRule Rule = VolumeRule.Any);
 
 /// <summary>
 /// Tier-A verification and rollback (DESIGN §3.12). New features are identified by the set difference of feature IDs,
@@ -119,7 +119,7 @@ internal static class FeatureVerifier
                 Fail(ctx, doc, before, created, keepOnFailure, ErrorCodes.VerifyFailed,
                     $"{spec.Tool}: '{main.Name}' doesn't match the request: {string.Join("; ", problems)}.", Hint(spec));
         }
-        return new FeatureOutcome(main, created, before, after, checks);
+        return new FeatureOutcome(main, created, before, after, checks, spec.Volume);
     }
 
     /// <summary>Rolls back (unless <paramref name="keep"/>) and throws <paramref name="code"/>.</summary>
@@ -198,6 +198,7 @@ internal static class FeatureVerifier
     {
         ReportWarnings(ctx); // after the call's rename: the feature is named as the caller asked
         WarnSuppressedElsewhere(ctx, doc, o.Main);
+        WarnJoinedBodies(ctx, doc, o);
         double dv = o.After.Volume - o.Before.Volume;
         var alsoFeats = o.Created.Where(f => !ReferenceEquals(f, o.Main) && !IsSubFeatureOf(f, o.Main)).ToList();
         var faces = Describe.FeatureFaces(ctx, doc, o.Main, 12, out int faceTotal);
@@ -284,6 +285,26 @@ internal static class FeatureVerifier
                      "feature_suppress_set {configs:'all'} unsuppresses it there.");
         }
         catch (System.Runtime.InteropServices.COMException ex) when (!ComArgs.IsDisconnect(ex)) { /* not read: no word, not a wrong one */ }
+    }
+
+    /// <summary>
+    /// S225: a merged boss joins every body it reaches, the result reading only a lower body count. When the solid bodies
+    /// are fewer than before it, the ones gone (no body of that name and volume is left) and the ones in their place are named.
+    /// </summary>
+    private static void WarnJoinedBodies(SwContext ctx, IModelDoc2 doc, FeatureOutcome o)
+    {
+        if (o.Rule != VolumeRule.Increase || o.After.SolidBodies >= o.Before.SolidBodies) return;
+        var left = Snapshot.Take(doc).Solid.ToList();
+        var gone = new List<string>();
+        foreach (var b in o.Before.Solid)
+        {
+            int same = left.FindIndex(a => a.Name == b.Name && Math.Abs(a.Volume - b.Volume) <= VolEps);
+            if (same < 0) gone.Add(b.Name);
+            else left.RemoveAt(same);
+        }
+        ctx.Warn($"'{o.Main.Name}' joined bodies {Names(gone)} (their names before it), now {Names(left.Select(a => a.Name))}.");
+
+        static string Names(IEnumerable<string> names) => string.Join(", ", names.Select(n => $"'{n}'"));
     }
 
     private static bool IsSubFeatureOf(IFeature f, IFeature parent)

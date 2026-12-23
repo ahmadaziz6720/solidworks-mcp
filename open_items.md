@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224 to S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224, S226, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1649,8 +1649,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S264: committed (the over-defining refusal and sketch_info's new underDefined, at most 20, name the under-defined segments, then the points on none of those; the refusal names model geometry by sketch_info's own function and ids; a part of S226 (a) done with it, noted there; no tool description changed; default model, 159k tokens, 7.7 min, 25 calls; 2adab6e)
 - [x] S212: committed (a file missing on disk before the copy, at any level, is named in missingReferences and a warning and no longer refuses the pack; one that is there and left out is refused as before; the dependencies are searched for as Pack and Go does, so a suppressed part of a moved project is found; the entry's own call, with no prefix, still ends in S176, so S176 and S317 come next; doc_pack's description changed, docs/tools.md updated; default model, 176k tokens, 12.5 min, 30 calls; c6bc2ba)
 - [x] S176 and S317: committed (the check after the copy reads each copy's own file beside SOLIDWORKS' answer, which names an open original of the same name; the true refusal of 2026-12-20 was a pack into the Windows temp folder, where Pack and Go repoints nothing: refused now before a file is written; the hint of a true failure says the copies are not usable; virtual components are no files of the pack; copied parts built on another file checked too; gap: a file of before 2015 under the same names; no tool description changed; default model, 219k tokens, 19 min, 39 calls; e85a3c8)
-- [x] S218: committed (reproduced: SOLIDWORKS adds nothing when the part has a reference made in the context of an assembly named as the new, unsaved assembly's title; the part goes in under a temporary title, put back after, a verified line says so; gap: a part refused for another reason is tried twice; S318 filed, an assembly titled as the part itself, the next plan's; no tool description changed; default model, 207k tokens, 13 min, 47 calls)
-- [ ] S225: committed
+- [x] S218: committed (reproduced: SOLIDWORKS adds nothing when the part has a reference made in the context of an assembly named as the new, unsaved assembly's title; the part goes in under a temporary title, put back after, a verified line says so; gap: a part refused for another reason is tried twice; S318 filed, an assembly titled as the part itself, the next plan's; no tool description changed; default model, 207k tokens, 13 min, 47 calls; 79e1892)
+- [x] S225: committed (a feature that must add material and leaves fewer solid bodies warns which bodies it joined, by their names before it, and which is there now, in the result every feature tool shares; the chain through a face did not reproduce in ten layouts, so the test's tube reaches both bodies; no tool description changed; Sonnet, 128k tokens, 8 min, 32 calls)
 - [ ] S226: committed
 - [ ] S217: committed
 - [ ] S221: committed
@@ -3938,23 +3938,6 @@ and 2026-12-16 ("library finishes", point 9; "a sheet-metal console", point 18),
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
 
-### S225 - A boss with `merge` on joins bodies beyond the one it touches, the result giving only the body count - OPEN 2026-12-12
-
-Sorted out of the entry of 2026-12-08 ("a printed drum's hub rebuilt as a body apart", point
-2), build `20261130-090728`. A tube extruded from a flange's top face, the flange a body of its
-own lying on a floor of the main body: `bodyCountDelta: -1`, the tube, the flange and the main
-body now one. Seen from that number alone; reported right. Workaround: the tube and every later
-hub feature made `merge:false`, joined at the end by `body_combine`.
-
-Proposed by the session: when `merge:true` lowers the body count by more than the feature's own
-body, the result names the bodies it joined. Local, small. Not decided.
-Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a second read-only check", point 12;
-2026-12-16, "a sheet-metal console", point 5), build `20261214-135811`: a head merged the plate
-its stem stood on, and a chain of touching bodies became one, `bodyCountDelta` the only sign.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
 ### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - OPEN 2026-12-12
 
 Sorted out of the entries of 2026-12-09 ("two printed parts of a fixed pair re-mounted", point
@@ -5551,4 +5534,41 @@ Seen on the way, not this item, not fixed, filed as S318: an unsaved assembly ti
 the insert, "VERIFY_FAILED: Could not bring '<title>' back to the front", and leaves the part's document open.
 Decided 2026-12-24 by the run, not the owner: the insert works, rather than a hint to save first, because it costs one more
 SOLIDWORKS call and no call of the session, and the title is read back unchanged.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S225 - A boss with `merge` on joins bodies beyond the one it touches, the result giving only the body count - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Sorted out of the entry of 2026-12-08 ("a printed drum's hub rebuilt as a body apart", point
+2), build `20261130-090728`. A tube extruded from a flange's top face, the flange a body of its
+own lying on a floor of the main body: `bodyCountDelta: -1`, the tube, the flange and the main
+body now one. Seen from that number alone; reported right. Workaround: the tube and every later
+hub feature made `merge:false`, joined at the end by `body_combine`.
+
+Proposed by the session: when `merge:true` lowers the body count by more than the feature's own
+body, the result names the bodies it joined. Local, small. Not decided.
+Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a second read-only check", point 12;
+2026-12-16, "a sheet-metal console", point 5), build `20261214-135811`: a head merged the plate
+its stem stood on, and a chain of touching bodies became one, `bodyCountDelta` the only sign.
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+
+Probed 2026-12-24 on 2023 SP3: the chain through a face did not reproduce. A boss on a body of its own that lies on the floor's
+body joined that one body only, `bodyCountDelta: 0`, in ten layouts (a solid boss, a tube flush with, over and inside the flange's
+rim, a bored flange, a flange overlapping the floor, a head on a stem, the floor made before and after). What the sessions met is
+not known to differ. A boss that itself reaches two bodies joins them, and only the count said so.
+Fix: in the result every feature tool shares, a tool whose boss must add material (extrude, revolve, sweep, loft and the rest) that
+leaves fewer solid bodies than before warns "'<boss>' joined bodies 'A', 'B' (their names before it), now 'C'." Gone is a body
+with no body of its name and volume left.
+Test before (live, new), `PartFeatureLiveTests.Boss_that_joins_bodies_names_them`, a tube round a flange body that lies on a floor
+body, from the floor's face: "Assert.Single() Failure: The collection did not contain any matching items" (no warning,
+`bodyCountDelta: -1` alone).
+Tests after: it 1/1 (the far pin not named, a boss on the one body warns nothing); six more that call the shared result (mirror
+merged, mirrored boss, patterned boss, revolve, sweep, body delete) 6/6; unit tests 751/751; `check_repo` ok. No tool description
+changed.
+Made stricter: nothing.
+Decided 2026-12-24 by the run, not the owner: a warning, with no new result field, because it costs no description byte and is
+read where the sessions looked for nothing.
+Decided 2026-12-24 by the run, not the owner: the test's tube reaches both bodies itself, because the chain through a face did not
+reproduce and the names are what the item asks for either way.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

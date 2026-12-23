@@ -1594,6 +1594,41 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Boss_that_joins_bodies_names_them()
+    {
+        // S225: a floor, a flange lying on it as a body of its own, and a pin far off. A tube round the flange joins two.
+        string doc = await NewPartAsync("boss_joins_bodies");
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 }]);
+        var floor = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10 });
+        await Sk.StartAsync(doc, new EntityRef { At = [-30, 10, 0] }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [0, 10, 0], RadiusMm = 20 }]);
+        var flange = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5, Merge = false });
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [100, 0, 0], RadiusMm = 5 }]);
+        var pin = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10, Merge = false });
+        Assert.Equal(3, pin.Model.Bodies);
+
+        await Sk.StartAsync(doc, new EntityRef { At = [35, 10, 0] }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [0, 10, 0], RadiusMm = 24 },
+            new SketchEntity { Kind = "circle", Center = [0, 10, 0], RadiusMm = 20 }]);
+        var tube = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+
+        Assert.Equal(-1, tube.Verified.BodyCountDelta);
+        string joined = Assert.Single(tube.Warnings ?? [], w => w.Contains("joined"));
+        Assert.Contains($"'{floor.Feature.Name}', '{flange.Feature.Name}'", joined);
+        Assert.Contains($"now '{tube.Feature.Name}'", joined);
+        Assert.DoesNotContain($"'{pin.Feature.Name}'", joined);
+
+        // A boss merging into the one body it stands on says nothing.
+        await Sk.StartAsync(doc, new EntityRef { At = [40, 10, 20] }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [40, 10, 20], RadiusMm = 4 }]);
+        var plain = await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5 });
+        Assert.Equal(0, plain.Verified.BodyCountDelta);
+        Assert.Null(plain.Warnings);
+    }
+
+    [Fact]
     public async Task Mirror_into_the_body_or_about_a_curved_face_is_rejected()
     {
         string doc = await BlockAsync("mirror_bad");

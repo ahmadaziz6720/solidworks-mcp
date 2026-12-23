@@ -26,6 +26,8 @@ internal sealed class Snapshot
     /// <summary>The bodies, for <see cref="Tight"/>; read in the same operation as the snapshot.</summary>
     public IReadOnlyList<IBody2> BodyList { get; init; } = [];
     private (double[]? Box, bool Approximate)? _tight;
+    /// <summary>The solid bodies' names and volumes (m³) as they were then: the bodies themselves don't outlive a feature.</summary>
+    public IReadOnlyList<(string Name, double Volume)> Solid { get; init; } = [];
 
     /// <summary>The box the results report: the bodies' extreme points (approximate where they couldn't be read).</summary>
     public (double[]? Box, bool Approximate) Tight => _tight ??= TightBox.Of(BodyList);
@@ -42,6 +44,7 @@ internal sealed class Snapshot
         double[]? box = null;
         double[] moment = [0, 0, 0];
         var list = new List<IBody2>();
+        var named = new List<(string, double)>();
         if (doc.GetType() == (int)swDocumentTypes_e.swDocPART)
         {
             foreach (var b in ((IPartDoc)doc).AllBodies(visibleOnly: false))
@@ -56,6 +59,7 @@ internal sealed class Snapshot
                     if (solid)
                     {
                         vol += mp[3];
+                        named.Add((b.Name, mp[3]));
                         for (int k = 0; k < 3; k++) moment[k] += mp[k] * mp[3];
                     }
                     // The mass properties' area is wrong for sheet bodies (320 000 mm² for a 100 × 60 sheet): sum their faces.
@@ -69,7 +73,7 @@ internal sealed class Snapshot
                         Math.Max(box[3], bb[3]), Math.Max(box[4], bb[4]), Math.Max(box[5], bb[5])];
             }
         }
-        return new Snapshot { Features = feats, Bodies = bodies, SolidBodies = solids, Volume = vol, Area = area, Faces = faces, Edges = edges, Box = box, BodyList = list, Center = vol > 0 ? [.. moment.Select(m => m / vol)] : [] };
+        return new Snapshot { Features = feats, Bodies = bodies, SolidBodies = solids, Volume = vol, Area = area, Faces = faces, Edges = edges, Box = box, BodyList = list, Solid = named, Center = vol > 0 ? [.. moment.Select(m => m / vol)] : [] };
     }
 
     public ModelState ToState() => new() { VolumeMm3 = Units.Mm3(Volume), Bodies = Bodies, Box = TightMm() };
