@@ -208,7 +208,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - Corner rectangles still form closed profiles with `AddToDB` on. VERIFIED.
 - **Entities** (sketch coordinates in meters, z = 0):
   - `CreateLine`, `CreateCenterLine`, `CreateCircleByRadius(cx, cy, 0, r)`, `CreateArc(cx, cy, 0, sx, sy, 0, ex, ey, 0, dir)`
-    where dir +1 = CCW.
+    where dir +1 = CCW. **In a 3D sketch** dir turns about the normal start × end, not +z: +1 always gives the arc under
+    180°, -1 the one over it (270° asked with +1 came out as 90°). Within about 0.01° of 180° that normal is +z, so -1
+    then draws the wrong half; `Create3PointArc` is right there. VERIFIED 2026-12-24, 2023 (S319).
   - `CreateCornerRectangle`, `CreateCenterRectangle(cx, cy, 0, cornerX, cornerY, 0)`.
   - `CreatePolygon(cx, cy, 0, vx, vy, 0, sides, inscribed)`, `CreateSpline2((double[] xyz…), true)`, `CreatePoint`.
   - Text: `IModelDoc2.InsertSketchText(x, y, 0, text, 0, 0, 0, 100, 100)`.
@@ -278,6 +280,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     segments; a chamfer's has the relation too, but is of type 1. One of the segments deleted, the relation goes and the
     point stays, of type 1, with its dimensions; those deleted, it stays still, and the sketch reads under for it. Its
     `GetID` stays the same through all of it.
+    A 3D arc's or circle's inner point has solve status 1 (under) in a fully defined sketch too (S319); a spline's and
+    an ellipse's own points follow the shape's.
   - **A 3D sketch's arc** runs counter-clockwise about its `GetNormalVector` from its start, whatever `GetRotationDir`
     reads (VERIFIED 2026-12-24, 2023: three arcs, of direction 1 and -1).
   - **One relation, or one dimension, deleted alone** (VERIFIED 2026-12-11, 2023, S184 (b)):

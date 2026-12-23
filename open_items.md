@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318, S319.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S129, S149, S151, S157 to S159, S161, S162, S168, S175, S177, S179, S182, S185, S186, S188, S192, S213, S217, S221, S224, S232, S234, S235, S245, S246, S256, S258, S261, S295, S296, S308, S311, S316, S318.**
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1654,8 +1654,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S176 and S317: committed (the check after the copy reads each copy's own file beside SOLIDWORKS' answer, which names an open original of the same name; the true refusal of 2026-12-20 was a pack into the Windows temp folder, where Pack and Go repoints nothing: refused now before a file is written; the hint of a true failure says the copies are not usable; virtual components are no files of the pack; copied parts built on another file checked too; gap: a file of before 2015 under the same names; no tool description changed; default model, 219k tokens, 19 min, 39 calls; e85a3c8)
 - [x] S218: committed (reproduced: SOLIDWORKS adds nothing when the part has a reference made in the context of an assembly named as the new, unsaved assembly's title; the part goes in under a temporary title, put back after, a verified line says so; gap: a part refused for another reason is tried twice; S318 filed, an assembly titled as the part itself, the next plan's; no tool description changed; default model, 207k tokens, 13 min, 47 calls; 79e1892)
 - [x] S225: committed (a feature that must add material and leaves fewer solid bodies warns which bodies it joined, by their names before it, and which is there now, in the result every feature tool shares; the chain through a face did not reproduce in ten layouts, so the test's tube reaches both bodies; no tool description changed; Sonnet, 128k tokens, 8 min, 32 calls; 406f4bd)
-- [x] S226: committed (sketch_info gives freePoints, each point on no segment with what holds it, defined or not, and an arc's midMm, in a 3D sketch too; sketch_delete warns of a point it leaves, with the call that removes it, and names the dimensions that went; the shapes' own points told apart by type or relation; S319 filed, a 3D arc of 270 degrees drawn as 90, into this group, next; sketch_info's description changed, shorter, docs/tools.md updated; default model, 248k tokens, 24 min, 58 calls)
-- [ ] S319: committed
+- [x] S226: committed (sketch_info gives freePoints, each point on no segment with what holds it, defined or not, and an arc's midMm, in a 3D sketch too; sketch_delete warns of a point it leaves, with the call that removes it, and names the dimensions that went; the shapes' own points told apart by type or relation; S319 filed, a 3D arc of 270 degrees drawn as 90, into this group, next; sketch_info's description changed, shorter, docs/tools.md updated; default model, 248k tokens, 24 min, 58 calls; 2178530)
+- [x] S319: committed ((a) real and reported ok: in a 3D sketch every centre-form arc over 180 degrees came out as 360 less its sweep, as CreateArc turns about start x end there; drawn as asked now, and each centre-form arc's sweep checked by its mid point and given, the wrong way round refused; (b) underDefined leaves out every point a shape brings; S225's new test fails 2 of 3 runs on the order of its names, to be fixed with S217; no tool description changed; default model, 215k tokens, 22 min, 43 calls)
 - [ ] S217: committed
 - [ ] S221: committed
 - [ ] S213: committed
@@ -4196,16 +4196,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S319 - `sketch_add` of a centre-form arc of 270° in a 3D sketch draws 90°, and `underDefined` names a 3D arc's own inner point - OPEN 2026-12-24
-
-Found by S226's step, on 2023 SP3, not probed further. (a) In a 3D sketch `sketch_add` of an arc by centre, radius 5, from 0 to 270°, drew the
-other way round, a 90° arc (length 7.854), and threw no error; whether its result warned was not read. **Reported `ok` while wrong**, if it did
-not. (b) S264's `underDefined` lists a 3D arc's own inner point as a free point on no segment, where S226's `freePoints` leaves it out by its type.
-Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 10 after S226, default model, because (a) may be a result reported `ok` while wrong
-and (b) is this group's own: the arc is drawn as asked, or the call refuses or warns with the angle drawn; (b) leaves out the points the shapes own.
-Test to start from: that arc, its length 23.562 and its mid point (fails now: 7.854); a 3D sketch of one arc, its `underDefined` (fails now: a point).
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5611,4 +5601,47 @@ Decided 2026-12-24 by the run, not the owner: a hole's position is listed in `fr
 and no tool gave the places; it brings no warning, as only a delete that leaves a point warns.
 Decided 2026-12-24 by the run, not the owner: the mid point only in `sketch_info`, not in the `created` and `changed` lists of
 the editing tools, because the question was asked of a sketch read back and those lists would grow with every arc.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S319 - `sketch_add` of a centre-form arc of 270° in a 3D sketch draws 90°, and `underDefined` names a 3D arc's own inner point - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+
+Found by S226's step, on 2023 SP3, not probed further. (a) In a 3D sketch `sketch_add` of an arc by centre, radius 5, from 0 to 270°, drew the
+other way round, a 90° arc (length 7.854), and threw no error; whether its result warned was not read. **Reported `ok` while wrong**, if it did
+not. (b) S264's `underDefined` lists a 3D arc's own inner point as a free point on no segment, where S226's `freePoints` leaves it out by its type.
+Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 10 after S226, default model, because (a) may be a result reported `ok` while wrong
+and (b) is this group's own: the arc is drawn as asked, or the call refuses or warns with the angle drawn; (b) leaves out the points the shapes own.
+Test to start from: that arc, its length 23.562 and its mid point (fails now: 7.854); a 3D sketch of one arc, its `underDefined` (fails now: a point).
+
+Probe (2023): (a) is real, and nothing said so: the result read `1 arc created`, `radius 5 mm`, no warning, for every sweep over 180°
+(180.01, 200, 270, 359, 90 to 0, 0 to -90 each drawn as 360° less the sweep); 90, 180 at five start angles and a full circle were
+right, and every 2D arc was. The angles are documented as counter-clockwise from sketch +x; in a 3D sketch the arc lies parallel to
+the model's XY plane, +x the model's. A 3-point arc in a 3D sketch was right both ways round, 90 to 359.99°, its `midMm` (S226) too.
+(b) is wider than the 3D arc: a 3D circle's inner point, an ellipse's axis ends, a spline's inner points, a text's place and a live
+virtual sharp were named as free points too, beside their own shape.
+Cause: (a) in a 3D sketch `CreateArc` takes its direction about the normal start × end, not about +z, so +1 always gives the arc
+under 180°; and the check read the count and the radius only. (b) `SketchRelations.Under` took every under-defined point that is no
+segment's end or centre; a 3D arc's inner point has the status under even in a sketch SOLIDWORKS reads fully defined.
+Fix: (a) in a 3D sketch an arc over 270° is drawn with direction -1, one over 180° to 270° through its mid point (within about 0.01°
+of 180° SOLIDWORKS takes +z as the normal and -1 draws the wrong half). A centre-form arc, 2D too, is checked by its mid point and
+gives its sweep as drawn in its checks ("sweep 270°"); one drawn the other way round is refused with both angles, nothing kept.
+(b) `underDefined` and the over-defining refusal leave out a point no segment ends on that is the shape's own: any type but `User`,
+or `User` with an intersection or midpoint relation to a segment, or coincident to two. A drawn point stays named, one coincident to
+a single segment too, as it slides along it.
+Tests before (live, both new in `SketchEditLiveTests`): `A_centre_form_arc_runs_from_start_to_end_as_far_as_asked_in_a_3D_sketch_too`:
+"3D True, 0 to 270: length 7,853982 for 23,562, its mid point 10 mm off", with six more sweeps;
+`UnderDefined_leaves_out_the_points_a_shape_brings`: "Assert.Equal() Failure: Collections differ", ["Arc1", "point [0, 50, 5]"].
+Tests after: these two (16 sweeps and a full circle, in a 3D and a 2D sketch; the 3D arc free and fixed, a drawn point, a point on a
+line, the 2D shapes, a fillet's and a chamfer's sharp) with the class's `Info_*`, `Delete_*` and S264's and S143's refusals 16/16;
+`Sketch_add_*`, the other over-defining refusals, arcs extended, patterned and mirrored, and a 3D sketch 16/16; a fillet at arcs of a plate, a table frame from a 3D sketch, sketch fillets and trims, the model and body boxes over arcs 10/10;
+unit tests 752/752; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool description changed.
+Made stricter: a centre-form arc SOLIDWORKS draws the other way round is refused, where it was reported `ok`.
+Not reached: in a 3D sketch at a radius of 500 mm, 359.9999° comes out of `CreateArc` as 0.0001° (probed), which that check is to
+refuse, not draw; no test holds it.
+Seen beside it, not this item's: S225's `Boss_that_joins_bodies_names_them` failed 2 of 3 runs, the joined bodies named in the other
+order ('Boss-Extrude2' first) than the test asks; this change touches no body code.
+Decided 2026-12-24 by the run, not the owner: the shapes' other points are left out with the 3D arc's, because each is free only as
+far as its shape, which is named, and `freePoints` (S226) leaves them out already.
+Decided 2026-12-24 by the run, not the owner: the arc's sweep is in its checks in a 2D sketch too, because the check is the same one
+and a caller who typed the angles the wrong way round reads it there.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

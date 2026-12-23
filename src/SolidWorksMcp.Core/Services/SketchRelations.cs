@@ -459,7 +459,8 @@ internal static class SketchRelations
     /// S264: what is still free in a sketch that reads under: its under-defined segments, and its under-defined points that
     /// are no end or centre of one of those, each by the first end or centre it is ("Line1 end"), else by its place ("point
     /// [x, y]", one on no segment). Verified (2023): three fixed lines of a U leave no segment under-defined, only the two
-    /// ends that slide along their line. Both empty when the sketch does not read under.
+    /// ends that slide along their line. A point a shape brings (<see cref="Shapes"/>) is left out. Both empty when the
+    /// sketch does not read under.
     /// </summary>
     private static (List<string> Segments, List<string> Points) Under(ISketch s, List<ISketchSegment> segs,
         IReadOnlyDictionary<string, List<string>> owners)
@@ -468,9 +469,32 @@ internal static class SketchRelations
         bool is3D = s.Is3D();
         var free = segs.Where(x => x.Status == EntityUnder).ToList();
         var theirs = free.SelectMany(Ends).Select(e => PointKey(e.P)).ToHashSet(StringComparer.Ordinal);
-        var points = s.Points().Where(p => p.Status == EntityUnder && !theirs.Contains(PointKey(p)))
+        string sk = NameOf(s);
+        var points = s.Points().Where(p => p.Status == EntityUnder && !theirs.Contains(PointKey(p)) &&
+                                           (owners.ContainsKey(PointKey(p)) || !Shapes(p, sk)))
             .Select(p => EntityLabel(PointKey(p), p, owners, is3D, null)).Distinct(StringComparer.Ordinal).ToList();
         return (free.Select(x => x.GetName()).ToList(), points);
+    }
+
+    /// <summary>
+    /// S319: whether a point that is no segment's end or centre is a shape's own, free only as far as the shape is: any type
+    /// but User (a spline's inner point, an ellipse's axis end, a text's place, a virtual sharp, a 3D arc's or circle's inner
+    /// point, which reads under in a fully defined sketch too), or one of type User put where segments of this sketch meet or
+    /// at the middle of one (a chamfer's sharp, a centre rectangle's centre on its two diagonals). A point coincident to one
+    /// segment is not: it slides along it. Verified (2023).
+    /// </summary>
+    private static bool Shapes(ISketchPoint p, string sk)
+    {
+        if (p.Type != (int)swSketchPointType_e.swSketchPointType_User) return true;
+        int on = 0;
+        foreach (var r in p.SkRelations())
+        {
+            var rel = Read(r, sk);
+            if (!rel.Keys.Any(k => k.StartsWith("s:", StringComparison.Ordinal))) continue;
+            if (rel.Type is (int)swConstraintType_e.swConstraintType_ATMIDDLE or (int)swConstraintType_e.swConstraintType_ATINTERSECT) return true;
+            if (rel.Type == (int)swConstraintType_e.swConstraintType_COINCIDENT && ++on == 2) return true;
+        }
+        return false;
     }
 
     /// <summary><see cref="Under"/> for sketch_info: the segments, then the points, at most 20, and how many there are.</summary>

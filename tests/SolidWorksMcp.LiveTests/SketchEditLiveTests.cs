@@ -215,6 +215,77 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_centre_form_arc_runs_from_start_to_end_as_far_as_asked_in_a_3D_sketch_too()
+    {
+        // S319: in a 3D sketch an arc over 180 degrees was drawn the short way round (270 as 90), and nothing said so.
+        (double Start, double End, double Sweep)[] arcs = [(0, 90, 90), (0, 180, 180), (30, 210, 180), (90, 270, 180), (135, 315, 180),
+            (0, 179.99, 179.99), (0, 180.0001, 180.0001), (0, 180.01, 180.01), (0, 200, 200), (0, 270, 270), (0, 270.01, 270.01),
+            (0, 359, 359), (90, 0, 270), (0, -90, 270), (-45, 200, 245), (0, 450, 90)];
+        foreach (bool three in new[] { true, false })
+        {
+            string doc = await NewPartAsync("s319" + three);
+            await Sk.StartAsync(doc, three ? null : new EntityRef { Name = "front" }, three);
+            double[] P(double x, double y) => three ? [x, y, 7] : [x, y];
+            var added = await Sk.AddAsync(doc, arcs.Select((a, i) => new SketchEntity
+            {
+                Kind = "arc", Center = P(30 * i, 50), RadiusMm = 5, StartDeg = a.Start, EndDeg = a.End,
+            }).Append(new SketchEntity { Kind = "arc", Center = P(0, 0), RadiusMm = 5, StartDeg = 30, EndDeg = 390 }).ToArray());
+            Assert.Null(added.Warnings);
+            Assert.All(arcs.Select((a, i) => (a.Sweep, i)), x => Assert.Contains(
+                FormattableString.Invariant($"sweep {x.Sweep}°"), added.Entities[x.i].Checks!));
+            var info = await Ed.InfoAsync(doc, null);
+            var wrong = new List<string>();
+            for (int i = 0; i < arcs.Length; i++)
+            {
+                var (start, end, sweep) = arcs[i];
+                var s = Assert.Single(info.Segments, x => x.Name == Name(added, i));
+                double mid = (start + sweep / 2) * Math.PI / 180, len = 5 * sweep * Math.PI / 180;
+                double off = Math.Sqrt(Math.Pow(s.MidMm![0] - 30 * i - 5 * Math.Cos(mid), 2) + Math.Pow(s.MidMm[1] - 50 - 5 * Math.Sin(mid), 2));
+                if (Math.Abs(s.LengthMm!.Value - len) > L || off > L)
+                    wrong.Add($"3D {three}, {start} to {end}: length {s.LengthMm} for {len:0.###}, its mid point {off:0.###} mm off");
+            }
+            Assert.True(wrong.Count == 0, string.Join("; ", wrong));
+            Assert.Equal("circle", Assert.Single(info.Segments, x => x.Name == Name(added, arcs.Length)).Kind);
+        }
+    }
+
+    [Fact]
+    public async Task UnderDefined_leaves_out_the_points_a_shape_brings()
+    {
+        // S319: a 3D arc's own inner point read as a free point on no segment.
+        string doc = await NewPartAsync("s319_under");
+        await Sk.StartAsync(doc, null, true);
+        string arc = Name(await Sk.AddAsync(doc, [new SketchEntity { Kind = "arc", Center = [0, 50, 0], RadiusMm = 5, StartDeg = 0, EndDeg = 90 }]), 0);
+        Assert.Equal([arc], (await Ed.InfoAsync(doc, null)).UnderDefined!);
+        await Sk.AddAsync(doc, [Point([5, 6, 7])]);
+        Assert.Equal([arc, "point [5, 6, 7]"], (await Ed.InfoAsync(doc, null)).UnderDefined!);
+        await Ed.RelationAddAsync(doc, "fix", [Seg(arc)]); // its ends slide along it still
+        Assert.Equal([$"{arc} start", $"{arc} end", "point [5, 6, 7]"], (await Ed.InfoAsync(doc, null)).UnderDefined!);
+
+        // A 2D sketch's: a centre rectangle's centre, an ellipse's axis ends, a spline's inner points, a text's place.
+        var (flat, _, added) = await SketchAsync("s319_under2d", "front",
+            new SketchEntity { Kind = "rectangle", Center = [40, 0], WidthMm = 20, HeightMm = 10 },
+            new SketchEntity { Kind = "ellipse", Center = [0, 50], MajorRadiusMm = 12, MinorRadiusMm = 6 },
+            new SketchEntity { Kind = "spline", Points = [[60, 40], [70, 50], [80, 45], [90, 60]] },
+            new SketchEntity { Kind = "text", At = [0, 80], HeightMm = 5, Text = "AB" }, Point([-50, 5]), Line([0, 20], [30, 20]), Point([10, 20]));
+        await Ed.RelationAddAsync(flat, "coincident", [new EntityRef { Type = "sketch_point", At = [10, 20] }, Seg(Name(added, 5))]);
+        var under = (await Ed.InfoAsync(flat, null)).UnderDefined!; // a point on one line slides along it: its own, not the line's
+        Assert.Equal(["point [-50, 5]", "point [10, 20]"], under.Where(x => x.StartsWith("point", StringComparison.Ordinal)));
+        Assert.Contains(Name(added, 1), under);
+        Assert.Contains(Name(added, 2), under);
+
+        // A dimensioned corner filleted or chamfered leaves its virtual sharp, where the two lines would meet.
+        foreach (bool chamfer in new[] { false, true })
+        {
+            var (part, _, corner) = await SketchAsync("s319_sharp" + chamfer, "front", Line([10, 0], [40, 0]), Line([40, 0], [40, 30]));
+            await Ed.DimensionAddAsync(part, [new EntityRef { Name = "origin" }, At(40, 0)], "horizontal");
+            string made = Assert.Single((chamfer ? await Ed.ChamferAsync(part, null, [40, 0], "equal", 5) : await Ed.FilletAsync(part, null, [40, 0], 5)).Created!).Name;
+            Assert.Equal(new[] { Name(corner, 0), Name(corner, 1), made }.Order(StringComparer.Ordinal),
+                (await Ed.InfoAsync(part, null)).UnderDefined!.Order(StringComparer.Ordinal));
+        }
+    }
+
+    [Fact]
     public async Task Info_gives_a_texts_position_height_and_angle_where_it_was_added()
     {
         // On the Top plane, where sketch [x, y] is model [x, 0, -y]: a position in model coordinates would read otherwise.

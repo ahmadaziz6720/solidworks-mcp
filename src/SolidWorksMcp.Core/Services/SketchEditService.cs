@@ -3200,6 +3200,9 @@ public sealed class SketchEditService(SwSession session)
         return Ang(start - center) + dir * Sweep(g) / 2;
     }
 
+    /// <summary>The point halfway along an arc as SOLIDWORKS has it now (sketch m; model m in a 3D sketch), or null.</summary>
+    internal static Vec3? ArcMid(ISketchSegment s, bool is3D) => ArcMid(s, Read(s), is3D);
+
     /// <summary>
     /// S226: the point halfway along an arc, null for any other segment or an arc that can't be read. In a 3D sketch the arc
     /// runs from its start counter-clockwise about its normal vector, whatever its rotation direction reads (verified on

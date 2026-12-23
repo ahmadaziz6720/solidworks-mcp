@@ -220,7 +220,7 @@ public sealed class SketchService(SwSession session)
                     points += newPoints;
                     var made = SketchRelations.Made(sketch, segs, newPoints, relationsBefore, known, owners);
                     results.Add(Check(e, i, segs, fresh.Select(x => x.Name).ToList(), newPoints,
-                        text ? Texts(sketch) - textsBefore : 0, checks, conv, made));
+                        text ? Texts(sketch) - textsBefore : 0, checks, conv, made, is3D));
                     if (SketchDrift.SquareEqual($"entities[{i}] ({results[^1].Kind})", results[^1].Kind, made.Relations) is { } sq) ctx.Warn(sq);
                 }
                 MergeEnds(ctx, d, sketch, created, entityOf, results);
@@ -867,7 +867,8 @@ public sealed class SketchService(SwSession session)
                     var s = new Vec3(ctr.X + r * Math.Cos(a0), ctr.Y + r * Math.Sin(a0), ctr.Z);
                     var en = new Vec3(ctr.X + r * Math.Cos(a1), ctr.Y + r * Math.Sin(a1), ctr.Z);
                     At("center", ctr); At("its start", s); At("its end", en);
-                    made = sm.CreateArc(ctr.X, ctr.Y, ctr.Z, s.X, s.Y, s.Z, en.X, en.Y, en.Z, 1); // +1 = counter-clockwise
+                    made = is3D ? Arc3D(sm, ctr, r, s, en, e.StartDeg.Value, Sweep(e))
+                        : sm.CreateArc(ctr.X, ctr.Y, ctr.Z, s.X, s.Y, s.Z, en.X, en.Y, en.Z, 1); // +1 = counter-clockwise
                 }
                 break;
             }
@@ -1002,9 +1003,30 @@ public sealed class SketchService(SwSession session)
         return lines[0];
     }
 
+    /// <summary>A centre-form arc's sweep as asked, counter-clockwise from startDeg: 0 up to 360°, 0 for a full circle.</summary>
+    private static double Sweep(SketchEntity e)
+    {
+        double s = (e.EndDeg!.Value - e.StartDeg!.Value) % 360;
+        return s < 0 ? s + 360 : s;
+    }
+
+    /// <summary>
+    /// S319: a centre-form arc in a 3D sketch, counter-clockwise as seen from model +z. CreateArc's direction there is about
+    /// the normal start × end, which gives the arc under 180° for +1 and the one over it for -1 (verified, 2023: +1 drew 270°
+    /// as 90°). Within about 0.01° of 180° it takes +z as that normal, so -1 draws the wrong half: up to 270° the arc is drawn
+    /// through its mid point.
+    /// </summary>
+    private static ISketchSegment? Arc3D(ISketchManager sm, Vec3 c, double r, Vec3 s, Vec3 e, double startDeg, double sweepDeg)
+    {
+        if (sweepDeg is <= 180 or > 270)
+            return sm.CreateArc(c.X, c.Y, c.Z, s.X, s.Y, s.Z, e.X, e.Y, e.Z, (short)(sweepDeg <= 180 ? 1 : -1)) as ISketchSegment;
+        double a = Units.Rad(startDeg + sweepDeg / 2);
+        return sm.Create3PointArc(s.X, s.Y, s.Z, e.X, e.Y, e.Z, c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a), c.Z) as ISketchSegment;
+    }
+
     /// <summary>Tier-B check of one entity: expected segment signature and key geometry read back.</summary>
     private static SketchEntityResult Check(SketchEntity e, int i, List<ISketchSegment> segs, List<string> names, int newPoints, int newTexts,
-        List<string> checks, PointConverter c, (List<string>? Relations, List<string>? Merged) made)
+        List<string> checks, PointConverter c, (List<string>? Relations, List<string>? Merged) made, bool is3D)
     {
         string kind = e.Kind.Trim().ToLowerInvariant();
         string a = $"entities[{i}] ({kind})";
@@ -1059,6 +1081,18 @@ public sealed class SketchService(SwSession session)
             case "arc":
                 Expect(arcs.Count == 1, "1 arc created");
                 if (e.RadiusMm is double ar) Expect(Math.Abs(((ISketchArc)arcs[0]).GetRadius() - Units.M(ar)) < Tol, $"radius {ar} mm");
+                // S319: the arc's own ends leave two ways round, whose mid points are opposite each other.
+                if (e.Center is not null && !(e.Start is not null && e.Mid is not null && e.End is not null) &&
+                    SketchEditService.ArcMid(arcs[0], is3D) is Vec3 mid)
+                {
+                    double r = Units.M(e.RadiusMm!.Value), half = Units.Rad(e.StartDeg!.Value + Sweep(e) / 2);
+                    string drawn = FormattableString.Invariant($"sweep {Math.Round(arcs[0].GetLength() / r * 180 / Math.PI, 4)}°");
+                    if (mid.DistanceTo(c.P(e.Center, "center") + new Vec3(Math.Cos(half), Math.Sin(half), 0) * r) > r)
+                        throw new SwException(ErrorCodes.VerifyFailed,
+                            FormattableString.Invariant($"{a}: SOLIDWORKS drew it the other way round, {drawn} for the {Math.Round(Sweep(e), 4)}° asked. Nothing from this call was kept."),
+                            "Draw it start/mid/end, or as two arcs.");
+                    checks.Add(drawn);
+                }
                 break;
             case "slot":
                 Expect(lines.Count == 2 && arcs.Count == 2, "2 lines + 2 arcs created");
