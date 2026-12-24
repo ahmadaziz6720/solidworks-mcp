@@ -615,6 +615,9 @@ the schema, and returns the path actually written.
 `material_list`, `material_set` (validated against the installed databases, density read back), `prop_list`, `prop_set`,
 `prop_delete`, `equation_list`, `equation_set` (keyed by the left-hand side; units required), `equation_delete`,
 `config_list`, `config_add`, `config_activate`, `config_delete`, `appearance_set`. Every set tool returns `previous`.
+`material_set` also leaves the part with the material's appearance (put back from its library file when it is gone or keeps
+the previous material's color) and warns of colors set over it; `appearance_set {clear:true}` removes those (S335). Both read
+the render materials through `RenderMaterials` and the library file through `P2mFile`.
 
 ### 4.13 Simulation (toolset `simulation`) — M5
 `sim_static` (an explicit material; fixtures, loads and mesh; it reports progress; max URES, a stress band and FOS; an

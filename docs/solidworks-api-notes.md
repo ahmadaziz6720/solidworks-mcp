@@ -1180,6 +1180,27 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   transparency, emission}`, followed by `GraphicsRedraw2()`. VERIFIED red.
   - `IModelDocExtension.SetMaterialPropertyValues(v, 2, null)` threw "object disconnected".
   - Per body: `IBody2.MaterialPropertyValues2`.
+  - **Render materials** (VERIFIED 2026-12-24 on 2023 SP3, S335). Every color is one (`color.p2m`), and so is a material's look
+    (`polished steel.p2m` on the part). `IModelDocExtension.GetRenderMaterials2(2, null)` lists each once per display state
+    (same `GetMaterialIds`); `GetEntities()` gives the document, bodies, faces, features or components it is on. An array of
+    arrays: cast each element, an array is an object too. In an assembly the components' colors are the assembly's;
+    `IComponent2.GetRenderMaterials2` lists the part's, and a color written to a component's body or face changes the part.
+  - A STEP's colors come in on the bodies and faces, over the material's. A color set on the part recolors the material's
+    own render material in place.
+  - Removing: `RemoveMaterialProperty(2, null)` (document, body), `RemoveMaterialProperty2(2, null)` (face, feature,
+    component) in every display state; a face's answers False when it is done. By id,
+    `DeleteDisplayStateSpecificRenderMaterial(int[], int[])` works on any of them. On the document it takes the material's own
+    too: the part shows the default color, and the **same material set again keeps that color** on the appearance it brings.
+  - A different material set over one keeps the old one's color on the new appearance (copper shown in steel's color).
+  - Applying: `CreateRenderMaterial(<.p2m>)`, `AddEntity(<the document, a body, a face>)`,
+    `AddDisplayStateSpecificRenderMaterial(m, 2, null, …)` replaces what that entity has, in its place. A material's file is
+    its `pwshader2 path` in the .sldmat, below `data\graphics\materials`; with it the part looks as after a first
+    `SetMaterialPropertyName2`. `PrimaryColor` reads the file's `col1`, `SecondaryColor` its `col2`, and
+    `MaterialPropertyValues` the second where `num_cols` is 2.
+  - `SetMaterialPropertyName2("", "", "")` took the material from the other configurations too.
+- **A STEP export spoils the process** (VERIFIED 2026-12-24 on 2023 SP3, a system with a decimal comma; S336). After one,
+  AP203 or AP214, and until SOLIDWORKS is restarted, it reads numbers in text only up to the decimal point: a database
+  material's `0.79E+04` kg/m³ is applied as 1, `"W" = 60mm` is refused, a .p2m's colors come in black. After an IGES or STL export the .p2m still reads right (the rest not tried).
 
 ## 12. Measurement and inspection
 - **Mass properties.** `IModelDocExtension.CreateMassProperty2()` gives `.Mass`, `.Volume` (m³), `.SurfaceArea`,

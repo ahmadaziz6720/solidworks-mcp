@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S336.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1366,6 +1366,10 @@ the run stands* is the order.
     applies it again when its appearance is gone, or says it changed nothing; paid for by
     trimming. Test: a STEP part with imported colours, `material_set`, then `clear` (fails
     now: the STEP's colours stay; the same material changes nothing, `ok`).
+  - **S336** (default model), added 2026-12-24 by the run, met in S335 (`ExportService`, S92's and S72's state):
+    after one STEP export SOLIDWORKS refuses every equation and applies materials at 1 kg/m³ until a
+    restart. Probed at most 40 minutes, then cured after the export, or warned of in its result.
+    Test: the item's (fails now: the next part refuses both, the export says nothing).
   - **S192 (e) and (f)** (default model): a new tool `appearance_list {doc}` (render
     materials of the part, bodies, features, faces, and per component) and
     `appearance_set {appearance: <p2m name or path>}` beside `colorRgb`, the save flag set
@@ -1435,6 +1439,12 @@ the run stands* is the order.
 - A group's scenario test does its equation items first, before any import or drawing, with one plain
   global in an empty part as its first call: a SOLIDWORKS in S92's state is then met in a minute and
   restarted by the run, not after the test, whose equation items went untested (2026-12-23).
+
+- A probe that gives an odd number or color is repeated in a SOLIDWORKS just restarted before it is
+  worked round: cured there, it is the process's state and is filed, not mended. No step exports a STEP in
+  a probe or a test unless the export is what is tested (S336); a colored STEP is kept in
+  `tests/SolidWorksMcp.LiveTests/Data/`. S335 took 39 min against a group median of about 18.5, some 20 of
+  them in 18 probe runs (2026-12-24).
 
 ### Opening answer
 
@@ -1733,8 +1743,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S182: probed and built (swMoveLocation_e is before 2, after 3, and the call then works; refused when the feature or its sketch has a feature it would pass as a parent, the likely cause of the finding's False, not proven; its answer proves nothing, so the new tool feature_reorder {feature, before|after} reads the tree back, moves a breaking or misplaced move back and names the parent or child in the way; only a body mirror takes a cut moved before it; parts only, refused with the rollback bar not at the end; doc_undo's description names a reorder; 166 tools, 247.9 KB, docs/tools.md, README, CHANGELOG, DESIGN and the skill updated; default model, 235k tokens, 17.5 min, 53 calls; 799b627)
 - [x] S65 (s): probed and built (S333: config_table makes no design table, so S252's SetEquationAndConfigurationOption per configuration is the direct route; the column is the global's bare name, the design table's header an alias; each value and the dimensions it drives checked per configuration and read back without activating, by GetConfigurationParams; a global set by an expression, an expression in a cell and a wrong unit refused with the way; gaps: a document not in mm and a global linked to an equations file not tested live; config_table's description changed, paid for by its own text, docs/tools.md, CHANGELOG and the skill updated; default model, 237k tokens, 13.5 min, 46 calls; e0a6e2b)
 - [x] S185 (b): probed and built (S334: the lock calls return nothing, which a macro reads as False, and do nothing on an assembly's document, so the finding's lock may have held, not proven; asm_component_set {lockExternalRefs} locks or unlocks through the part's own document, saved or virtual, in all its configurations, each reference's status read back; locked, the shape stays through a forced rebuild, unlocked it follows again; refused with a reason: no or only broken references, a subassembly, a part not owned; gap: a locked part made on a face still moves with it by its in-place mate, not said; asm_component_set's description changed, paid for by its own text, docs/tools.md, DESIGN and CHANGELOG updated; default model, 265k tokens, 19 min, 51 calls; ee1e7f2)
-- [x] S186 (c): committed (S186 whole: asm_component_set {saveAs} saves a virtual part by SaveVirtualComponent and a virtual subassembly by S298's SaveAs3, every instance with it and named, places and mates read back; the only change of its call, a file at the path refused; gaps: a failure after the save, a lightweight component and an open sketch not tested, mates in a subassembly's own document not compared; asm_component_set's description changed, asm_insert, asm_component_move, asm_component_list and asm_structure trimmed to pay, docs/tools.md, DESIGN and CHANGELOG updated; Sonnet, 182k tokens, 11.5 min, 44 calls)
-- [ ] S192 (a) and (d): committed
+- [x] S186 (c): committed (S186 whole: asm_component_set {saveAs} saves a virtual part by SaveVirtualComponent and a virtual subassembly by S298's SaveAs3, every instance with it and named, places and mates read back; the only change of its call, a file at the path refused; gaps: a failure after the save, a lightweight component and an open sketch not tested, mates in a subassembly's own document not compared; asm_component_set's description changed, asm_insert, asm_component_move, asm_component_list and asm_structure trimmed to pay, docs/tools.md, DESIGN and CHANGELOG updated; Sonnet, 182k tokens, 11.5 min, 44 calls; c0929aa)
+- [x] S192 (a) and (d): committed (S335: appearance_set {clear:true} removes what is set over the material's appearance on a part, a body, a face or an assembly's component, in every display state, and puts the material's own back from its library file, judged by what the part shows; material_set does so when it is gone or in the old material's color, or says unchanged, and warns of colors set over it, which stay; gaps: the active configuration only, the others named, a material without an appearance file and a component with colored faces not tested; S336 filed, a STEP export spoils the process, the next step; appearance_set's and material_set's descriptions changed, docs/tools.md, DESIGN and CHANGELOG updated; default model, 39.5 min, 102 calls)
+- [ ] S336: probed
 - [ ] S192 (e) and (f): committed
 - [ ] S65 (u): probed
 - [ ] Group 11: full live tests and release (build: )
@@ -1827,6 +1838,8 @@ STEP came in as two solids and two surfaces, the volume short by one part, in on
 at radius 2.75 and 10.5, 5.25, the volume the sum to 0.001), the warning given both times. The first process was in S92's state, which refuses
 every equation; the second was not. A lead, not a cause: both may be one state of the process, not the decimal separator alone. Next, when S92's
 state is met: such a STEP opened in it, and again after a restart.
+A lead 2026-12-24 (S336): after a STEP export the process reads numbers in text only up to the decimal point, which may be the state of the process meant above.
+Not tried: this item's STEP opened before and after an export.
 
 **Upstream: issue #2, open.**
 
@@ -3214,6 +3227,8 @@ failed on `"adoptW"` = 12 with the restart hint within 4 min of the start, and p
 minutes after a start.
 A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 10", its opening lines), build `20261224-080454`: the state did not come up in a SOLIDWORKS started
 minutes before. One plain global in a new empty part was the first equation, taken, and the equations after it held.
+A lead 2026-12-24 (S335's probes, 2023 SP3): one `model_export` to STEP brings this state on, in a SOLIDWORKS just started where equations had held: S336.
+Whether the cases above had an export before them is not known.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -3726,6 +3741,9 @@ bodies) and keeps a material's transparency (0.65) unless told. (f) the colour o
 the appearance was not kept; the part's `MaterialPropertyValues` set after it recolours it and
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
+(a) and (d) done in the run of 2026-11-27, group 11, split out as S335 (Waiting): `appearance_set {clear:true}`, and `material_set` putting the material's
+appearance back. Left here: (e), (f) and (g). For them: `RenderMaterials` (read, remove, apply) and `P2mFile` are there; a component's color is a render
+material of the assembly, while `IComponent2.GetRenderMaterials2` reads the part's.
 
 ### S224 - `asm_replace` takes no placement: a replacing part whose origin or axes differ costs three calls an instance - OPEN 2026-12-12
 
@@ -3980,6 +3998,26 @@ once, not probed further. No result `ok` while wrong. Local. Not decided.
 Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan, because it is a rare name clash with a
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
+
+### S336 - After one STEP export SOLIDWORKS refuses every equation and applies every database material at 1 kg/m³ until it is restarted - OPEN 2026-12-24
+
+Found by the probes of S335 in the run of 2026-11-27, group 11, on 2023 SP3 with a system set to a decimal comma. In a SOLIDWORKS just started, a
+new part took `"W" = 60mm`, `5.5mm` and AISI 1020 at 7900 kg/m³. After one `model_export` to STEP, AP203 there, AP214 next in the same
+process, a new part's `material_set` was refused (S72's message, 1 kg/m³) and both equations too (S92's message). Appearance files are read cut at the
+decimal point as well: colors, reflectivity and roughness of 0, so a material shows black. An IGES export, an STL export and a STEP import did not
+spoil the appearance files; equations and materials were not tried after those. Toggling the separator option, another export and a rebuild did not
+cure it; a restart did.
+Inferred, not proven: the STEP translator leaves the process's number locale at the user's decimal comma, so text with a decimal point is read up to the
+point. It fits S297 and S5 (the older STEP import cutting its numbers) and is one way into S92's state. Whether every case of S92 had an export before it is
+not known. Next: read the C runtime's locale in the process before and after an export; try to put it back after `model_export`; until then, a warning in the
+result of a STEP export that equations and materials need a restart. Seen on the way: tests that export a STEP leave the state to the tests after them.
+Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, as the next step, default model, before S192 (e) and (f), because an export reported `ok` spoils
+every equation and material after it, the state S92 and S72 met again and again with no cause known. The step probes at most 40 minutes: which exports (and
+imports) bring it on, and whether a call puts it back in the running process without a restart and without changing the user's settings; then the cure after
+the export, or, where none is found, a warning in the export's result that says what is spoiled and names the restart. No setting of Windows is changed.
+Test to start from: in a SOLIDWORKS just started, a new part with `"W" = 5.5mm` and AISI 1020, a STEP export, then the same on another new part (fails now: both
+refused; no word in the export's result).
 
 ## Waiting
 
@@ -5497,4 +5535,43 @@ subassembly saved; mates in a subassembly's own document are not compared.
 Decided 2026-12-24 by the run, not the owner: saveAs is the only change of its call, because a save cannot be taken back with the other changes.
 Decided 2026-12-24 by the run, not the owner: a path with a file at it is refused, with no overwrite option, the smaller change.
 Decided 2026-12-24 by the run, not the owner: every instance goes to the new file and is named, because SOLIDWORKS saves the one document they share.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S335 - S192 (a) and (d): no tool takes away the appearances set over a material's, and `material_set` of the material a part has leaves its appearance gone, reported `ok` - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+S192 (a) and (d), split out of S192 (which stays Open for (e), (f) and (g)) in the run of 2026-11-27, group 11. Sorted out of the entries named there, build
+`20261130-090728`: the colors a STEP brings stay over the material's appearance and `appearance_set` only sets a color; after a macro had removed them all,
+the material's own was gone too, and `material_set` of the same material left the default color, `ok`.
+
+Probed 2026-12-24 on 2023 SP3 (more in `docs/solidworks-api-notes.md`): a STEP's colors are render materials on the bodies and faces. Removing the part's
+takes the material's own, in every configuration, and the same material set again brings its appearance back in the default color, so neither the count nor the
+name proves anything. A different material set over one keeps the old one's color (copper shown as steel). In an assembly a component's color is the
+assembly's; written through the component's body or face it changes the part.
+Fix: `appearance_set {clear:true}` (`PropertiesService.Appearance.cs`) removes what is set over the material's in all display states, on a part, a body or a
+face, or a component of an assembly, and puts the material's own back from its library file. It answers `appearancesBefore`, `appearancesAfter`, `removed`,
+`materialAppearance` and `shows`, and fails (`VERIFY_FAILED`) when something stays or the part does not show the material's colors. `material_set` puts the
+material's appearance back when it is gone or in the previous material's color, says `unchanged: true` when nothing changed, returns `appearance` and
+`colorRgb`, and warns of colors set over it, which stay.
+For S192 (e) and (f): `RenderMaterials.Read` lists each render material once with its file, colors and entities, `RenderMaterials.Apply` puts a .p2m on the
+document or a body, `P2mFile` reads the file.
+Tests before (live, new, `VisualsLiveTests`): `Material_set_puts_a_lost_appearance_back_and_says_when_nothing_changed`, with the new step switched off: "its
+appearance gone, the same material set: the block shows [153, 158, 180] for [144, 144, 136]"; `Clear_gives_a_step_part_its_material_s_appearance`, the same
+way, stopped at the missing warning ("Assert.Contains() Failure: Filter not matched in collection"); there was no `clear` to call.
+Tests after: those two, `Clear_takes_every_kind_in_every_display_state_and_keeps_a_body_s_material` (also a part with no material) and
+`Clear_takes_a_component_s_color_and_leaves_its_part`, with the material and color tests of `PropertiesLiveTests`, 10/10 on the final code;
+`ExportLiveTests.Clear_after_a_step_export_still_gives_the_material_s_colors` 1/1; other callers of the changed code 8/8, and
+`Foreign_documents_can_be_read_but_not_changed` (extended); unit tests 772/772 (3 new); `ContractTests` 10/10; `check_repo` and `--check-catalog` ok
+(166 tools, 247.9 KB). The descriptions of `appearance_set` and `material_set` changed, paid for by their own text; `docs/tools.md` regenerated,
+DESIGN, CHANGELOG and the API notes updated.
+Made stricter: `material_set` of another material no longer leaves the previous one's color on the part.
+Known gaps: only the active configuration is cleared, the others named in a warning; `material_set` for a configuration that is not active does not look at
+the appearance. Not tested: a material without an appearance file (one made by `material_add`), a component with colors on its faces, one inside a
+subassembly. The STEP in the test is a file kept with the tests, exported once by the server, since an export spoils the process (S336).
+Decided 2026-12-24 by the run, not the owner: the material's appearance is put back from its library file, because taking the material off and setting it again
+empties the other configurations' materials.
+Decided 2026-12-24 by the run, not the owner: `clear` also takes one body or face, and in an assembly refuses to run without a component, because clearing a
+whole assembly was not asked for.
+Decided 2026-12-24 by the run, not the owner: `material_set` leaves a color the user set over the material and warns, because removing it is what `clear` is for.
+Decided 2026-12-24 by the run, not the owner: where SOLIDWORKS reads the appearance file's decimals cut (S336), its numbers are written from the file and a
+check says so, because the part would show black.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

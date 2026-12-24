@@ -129,6 +129,188 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.DoesNotContain(unfitted.Warnings ?? [], w => w.Contains("hideSketches"));
     }
 
+    // ------------------------------------------------------------------ appearances (S335)
+
+    private PropertiesService P => new(S);
+
+    private static readonly int[] Steel = [144, 144, 136], Copper = [160, 88, 72]; // what AISI 1020 and Copper show from above
+
+    /// <summary>A 60 x 60 x 10 block at the origin and a 20 x 20 x 10 one beside it, two bodies, colored: part yellow, small body red, the big one's top green.</summary>
+    private async Task<string> TwoBlocksAsync(string name, bool colored = false)
+    {
+        string doc = await NewPartAsync(name);
+        var sk = new SketchService(S);
+        foreach (var (x, size) in new[] { (0.0, 60.0), (50.0, 20.0) })
+        {
+            await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [x, 0], WidthMm = size, HeightMm = size }]);
+            await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10, Merge = false });
+        }
+        if (!colored) return doc;
+        await P.AppearanceSetAsync(doc, [200, 200, 0]);
+        await P.AppearanceSetAsync(doc, [255, 0, 0], null, new EntityRef { Name = await BodyAsync(doc, 4000) });
+        await P.AppearanceSetAsync(doc, [0, 255, 0], null, new EntityRef { At = [0, 10, 0] });
+        return doc;
+    }
+
+    private async Task<string> BodyAsync(string doc, double volumeMm3) =>
+        (await new MeasureService(S).BodyListAsync(doc)).Bodies.Single(b => Math.Abs(b.VolumeMm3!.Value - volumeMm3) < 1).Name;
+
+    /// <summary>The picture from above: the color at its middle (the big block's top) and the share of it in strong colors.</summary>
+    private async Task<(int[] Middle, double Strong)> LookAsync(string doc)
+    {
+        var (w, h, p) = Decode((await V.ScreenshotAsync(doc, "top", true, "shaded", true, true, 256, null, false)).Png);
+        int at = 3 * (h / 2 * w + w / 2);
+        return ([p[at], p[at + 1], p[at + 2]],
+            Enumerable.Range(0, w * h).Count(i => Math.Max(p[3 * i], Math.Max(p[3 * i + 1], p[3 * i + 2])) - Math.Min(p[3 * i], Math.Min(p[3 * i + 1], p[3 * i + 2])) > 60) / (double)(w * h));
+    }
+
+    private static void Shows(int[] want, int[] got, string when) =>
+        Assert.True(want.Zip(got).All(c => Math.Abs(c.First - c.Second) <= 14), $"{when}: the block shows [{string.Join(", ", got)}] for [{string.Join(", ", want)}]");
+
+    /// <summary>
+    /// S335: the colors a STEP brings in stay over the material's appearance, and nothing took them away. The file is the two
+    /// blocks below, colored, exported once: an export here would leave SOLIDWORKS refusing every material after it (S336).
+    /// </summary>
+    [Fact]
+    public async Task Clear_gives_a_step_part_its_material_s_appearance()
+    {
+        string dir = Directory.CreateTempSubdirectory("swmcp_vis").FullName;
+        try
+        {
+            string step = Path.Combine(dir, "colored-blocks.step");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Data", "colored-blocks.step"), step);
+            string doc = (await new OpenService(S).OpenAsync(step, false, null)).Document.Handle;
+            Track(doc);
+            var set = await P.MaterialSetAsync(doc, "AISI 1020");
+            Shows([0, 184, 0], (await LookAsync(doc)).Middle, "the material set");
+            Assert.Contains(set.Warnings ?? [], w => w.Contains("clear:true"));
+            var again = await P.MaterialSetAsync(doc, "AISI 1020");
+            Assert.True(again.Unchanged);
+
+            var clear = await P.AppearanceClearAsync(doc);
+            Assert.Equal((4, 1), (clear.AppearancesBefore, clear.AppearancesAfter)); // two bodies, a face and the material's
+            Assert.Equal("polished steel", clear.MaterialAppearance);
+            Assert.Equal([165, 158, 150], clear.Shows!.ColorRgb);
+            Assert.Equal(3, clear.Removed!.Count);
+            var look = await LookAsync(doc);
+            Shows(Steel, look.Middle, "cleared");
+            Assert.Equal(0, look.Strong);
+
+            var nothing = await P.AppearanceClearAsync(doc);
+            Assert.Contains(nothing.Checks, c => c.Contains("nothing changed"));
+            Assert.Equal((1, 1), (nothing.AppearancesBefore, nothing.AppearancesAfter));
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch (IOException) { /* SOLIDWORKS' current directory */ }
+        }
+    }
+
+    [Fact]
+    public async Task Material_set_puts_a_lost_appearance_back_and_says_when_nothing_changed()
+    {
+        string doc = await TwoBlocksAsync("vis_material");
+        var first = await P.MaterialSetAsync(doc, "AISI 1020");
+        Shows(Steel, (await LookAsync(doc)).Middle, "the material set");
+        Assert.Null(first.Unchanged);
+        Assert.True((await P.MaterialSetAsync(doc, "AISI 1020")).Unchanged);
+
+        // The material's appearance taken away: SOLIDWORKS alone gives the default color back under the material's name.
+        Assert.True(await TestHooks.RemovePartAppearanceRawAsync(S, doc));
+        var back = await P.MaterialSetAsync(doc, "AISI 1020");
+        Shows(Steel, (await LookAsync(doc)).Middle, "its appearance gone, the same material set");
+        Assert.Null(back.Unchanged);
+        Assert.Contains(back.Checks, c => c.Contains("applied again"));
+        Assert.Equal("polished steel", back.Appearance);
+
+        // Another material: its own color, not the steel's on the copper's appearance.
+        var copper = await P.MaterialSetAsync(doc, "Copper");
+        Shows(Copper, (await LookAsync(doc)).Middle, "another material set");
+        Assert.Equal("polished copper", copper.Appearance);
+        Assert.Null(copper.Warnings);
+
+        // A color set over the material's stays, and is told.
+        await P.AppearanceSetAsync(doc, [0, 0, 255]);
+        foreach (string name in new List<string> { "Copper", "AISI 1020" })
+        {
+            var kept = await P.MaterialSetAsync(doc, name);
+            Assert.Equal([0, 0, 255], kept.ColorRgb!);
+            Assert.Contains(kept.Warnings ?? [], w => w.Contains("[0, 0, 255]") && w.Contains("clear:true"));
+            Assert.Equal(name == "Copper" ? true : null, kept.Unchanged);
+        }
+        var tools = new SolidWorksMcp.Server.Tools.PropertiesTools(S);
+        Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => tools.AppearanceSet([1, 2, 3], clear: true, doc: doc))).Code);
+        Assert.Null((await P.AppearanceClearAsync(doc)).Warnings);
+        Shows(Steel, (await LookAsync(doc)).Middle, "cleared");
+        await P.ConfigAddAsync(doc, "Other");
+        Assert.Contains((await P.AppearanceClearAsync(doc)).Warnings ?? [], w => w.Contains("can have appearances of their own"));
+    }
+
+    [Fact]
+    public async Task Clear_takes_every_kind_in_every_display_state_and_keeps_a_body_s_material()
+    {
+        string doc = await TwoBlocksAsync("vis_clear", colored: true);
+        string small = await BodyAsync(doc, 4000);
+        // No material: what is left is SOLIDWORKS' default color.
+        var none = await P.AppearanceClearAsync(doc);
+        Assert.Equal((3, 0), (none.AppearancesBefore, none.AppearancesAfter));
+        Assert.Null(none.MaterialAppearance);
+        Assert.Equal(0, (await LookAsync(doc)).Strong);
+
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        Assert.Equal("Copper", await TestHooks.BodyMaterialRawAsync(S, doc, small, "Copper"));
+        await TestHooks.ColorRawAsync(S, doc, "feature", [255, 0, 255]);
+        string first = (await P.ConfigListAsync(doc)).DisplayStates![0];
+        await TestHooks.ColorRawAsync(S, doc, "body in this state", [255, 0, 0]);
+        await P.DisplayStateAsync(doc, "add", "Second");
+        await TestHooks.ColorRawAsync(S, doc, "body in this state", [0, 0, 255]);
+        await P.AppearanceSetAsync(doc, [0, 255, 0], null, new EntityRef { At = [0, 10, 0] });
+        await P.AppearanceSetAsync(doc, [9, 9, 9]);
+
+        // One face, then a body: the rest stays.
+        var face = await P.AppearanceClearAsync(doc, new EntityRef { At = [0, 10, 0] });
+        Assert.StartsWith("face", face.Target);
+        Assert.Equal((1, 0), (face.AppearancesBefore, face.AppearancesAfter));
+        var part = await P.AppearanceSetAsync(doc, [9, 9, 9]);
+        Assert.Equal([9, 9, 9], part.Previous!.ColorRgb);
+
+        var all = await P.AppearanceClearAsync(doc);
+        Assert.Equal(2, all.AppearancesAfter); // the part's material's and the body's
+        foreach (string state in new List<string> { "Second", first })
+        {
+            await P.DisplayStateAsync(doc, "activate", state);
+            Shows(Steel, (await LookAsync(doc)).Middle, state);
+            var body = await P.AppearanceClearAsync(doc, new EntityRef { Name = small });
+            Assert.Equal([137, 89, 86], body.Shows!.ColorRgb);
+            Assert.Contains(body.Checks, c => c.Contains("nothing changed"));
+        }
+    }
+
+    [Fact]
+    public async Task Clear_takes_a_component_s_color_and_leaves_its_part()
+    {
+        string part = await TwoBlocksAsync("vis_comp");
+        await P.MaterialSetAsync(part, "AISI 1020");
+        string dir = Directory.CreateTempSubdirectory("swmcp_vis").FullName;
+        string file = Path.Combine(dir, $"vis_comp_{Guid.NewGuid().ToString("N")[..6]}.sldprt");
+        await new DocumentService(S).SaveAsync(part, "as", file, false);
+        string asm = (await new DocumentService(S).NewAsync("assembly", "mmgs", null, $"vis_asm_{Guid.NewGuid().ToString("N")[..6]}")).Document.Handle;
+        Track(asm);
+        var names = new List<string>();
+        foreach (double y in new[] { 0.0, 100 })
+            names.Add((await new AssemblyService(S).InsertAsync(new AsmInsertRequest { Doc = asm, Path = file, OriginMm = [0, y, 0] })).Component.Name);
+        foreach (var n in names) await TestHooks.ColorRawAsync(S, asm, n, [255, 0, 0]);
+        Shows([184, 0, 0], (await LookAsync(asm)).Middle, "colored");
+
+        Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => P.AppearanceClearAsync(asm))).Code);
+        var clear = await P.AppearanceClearAsync(asm, new EntityRef { Name = names[1] }); // the upper one
+        Assert.Equal((1, 0), (clear.AppearancesBefore, clear.AppearancesAfter));
+        Shows(Steel, (await LookAsync(asm)).Middle, "the upper one cleared");
+        Assert.Equal(1, (await P.AppearanceClearAsync(asm, new EntityRef { Name = names[0] })).AppearancesBefore); // the other kept its own
+        Assert.Contains((await P.AppearanceClearAsync(part)).Checks, c => c.Contains("nothing changed"));
+    }
+
     /// <summary>The share of pixels that differ from <paramref name="blank"/>'s (same size) by more than a faint shade.</summary>
     private static double Share(byte[] blank, byte[] png)
     {

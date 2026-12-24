@@ -686,4 +686,46 @@ internal static class TestHooks
             return string.Join("|", part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false)
                 .Select(b => b.GetMaterialPropertyName("", out _) ?? "").Prepend(part.GetMaterialPropertyName2("", out _) ?? ""));
         }, RunOptions.Write(doc));
+
+    /// <summary>
+    /// S335: a color set as the user does in the window, where no tool does: on the last feature ("feature"), on the first body
+    /// in the display state shown only ("body in this state"), on a component of an assembly (its name).
+    /// </summary>
+    public static Task ColorRawAsync(SwSession s, string doc, string on, int[] rgb) =>
+        s.RunAsync("test_color", ctx =>
+        {
+            var d = ctx.Doc;
+            double[] values = [rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0, 1, 1, 0.5, 0.4, 0, 0];
+            const int all = (int)swInConfigurationOpts_e.swAllConfiguration;
+            if (d is SolidWorks.Interop.sldworks.IAssemblyDoc asm) asm.Components(false).Single(c => c.Name2 == on).SetMaterialPropertyValues2(values, all, null);
+            else if (on == "feature") d.LastFeat()!.SetMaterialPropertyValues2(values, all, null);
+            else
+            {
+                string file = Path.Combine(Path.GetDirectoryName(ctx.App.GetExecutablePath() + "\\x")!, "data", "graphics", "materials", "color.p2m");
+                var m = d.Extension.CreateRenderMaterial(file);
+                m.PrimaryColor = m.SecondaryColor = rgb[0] | rgb[1] << 8 | rgb[2] << 16;
+                m.AddEntity(ctx.Part().AllBodies(false)[0]);
+                if (!d.Extension.AddDisplayStateSpecificRenderMaterial(m, (int)swDisplayStateOpts_e.swThisDisplayState, null, out _, out _))
+                    throw new SwException(ErrorCodes.FeatureFailed, "The color was not applied.");
+            }
+            return true;
+        }, RunOptions.Write(doc));
+
+    /// <summary>S335: takes the part's own appearance away, its material's with it, as a macro did (RemoveMaterialProperty).</summary>
+    public static Task<bool> RemovePartAppearanceRawAsync(SwSession s, string doc) =>
+        s.RunAsync("test_remove_appearance", ctx =>
+            ctx.Doc.Extension.RemoveMaterialProperty((int)swInConfigurationOpts_e.swAllConfiguration, null), RunOptions.Write(doc));
+
+    /// <summary>S335: gives one body a material of its own, as the user does with the body selected.</summary>
+    public static Task<string> BodyMaterialRawAsync(SwSession s, string doc, string body, string material) =>
+        s.RunAsync("test_body_material", ctx =>
+        {
+            var part = ctx.Part();
+            var b = part.AllBodies(false).Single(x => x.Name == body);
+            ctx.Doc.ClearSelection2(true);
+            b.Select2(false, null);
+            part.SetMaterialPropertyName2("", "SOLIDWORKS Materials", material);
+            ctx.Doc.ClearSelection2(true);
+            return b.GetMaterialPropertyName("", out _) ?? "";
+        }, RunOptions.Write(doc));
 }

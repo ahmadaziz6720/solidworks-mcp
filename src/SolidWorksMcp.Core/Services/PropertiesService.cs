@@ -54,6 +54,11 @@ public sealed class MaterialSetResult : ToolResult
     public double? DensityKgM3 { get; init; }
     public double? DatabaseDensityKgM3 { get; init; }
     public double? MassKg { get; init; }
+    /// <summary>S335: the part had this material already and nothing about it changed.</summary>
+    public bool? Unchanged { get; init; }
+    /// <summary>The appearance the part has now, by its library name, and its color.</summary>
+    public string? Appearance { get; init; }
+    public int[]? ColorRgb { get; init; }
     public required IReadOnlyList<string> Checks { get; init; }
 }
 
@@ -319,9 +324,7 @@ public sealed partial class PropertiesService(SwSession session)
     {
         try
         {
-            string? exe = app.GetExecutablePath();
-            if (string.IsNullOrWhiteSpace(exe)) return null;
-            string dir = exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(exe) ?? exe : exe;
+            if (InstallFolder(app) is not { } dir) return null;
             foreach (var lang in new[] { app.GetCurrentLanguage() ?? "", "english" }.Where(l => l.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 string folder = Path.Combine(dir, "lang", lang, "sldmaterials");
@@ -330,6 +333,14 @@ public sealed partial class PropertiesService(SwSession session)
         }
         catch (COMException ex) when (!ComArgs.IsDisconnect(ex)) { /* only the configured folders then */ }
         return null;
+    }
+
+    /// <summary>The folder SLDWORKS.exe runs from.</summary>
+    private static string? InstallFolder(ISldWorks app)
+    {
+        string? exe = app.GetExecutablePath();
+        if (string.IsNullOrWhiteSpace(exe)) return null;
+        return exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(exe) ?? exe : exe.TrimEnd('\\', '/');
     }
 
     // ------------------------------------------------------------------ material_set
@@ -366,6 +377,9 @@ public sealed partial class PropertiesService(SwSession session)
                 ctx.Warn(notApplied); // whether this call applied its material is the density check below
 
             }
+            // The part's appearance, readable in the active configuration only.
+            bool looks = string.Equals(cfgName, active, StringComparison.OrdinalIgnoreCase) && AppliesMaterialAppearance(part);
+            var lookBefore = looks ? RenderMaterials.Read(d).FirstOrDefault(x => x.OnDocument) : null;
             if (cfg.Length > 0) SetMaterialIn(ctx, d, cfg, db, material); // a named configuration: that one only
             else SetMaterialName(part, cfg, db, material);
             string now = part.GetMaterialPropertyName2(cfg, out string nowDb) ?? "";
@@ -420,6 +434,17 @@ public sealed partial class PropertiesService(SwSession session)
             }
             else checks.Add("density not checked (no solid volume)");
 
+            var (look, lookApplied) = looks
+                ? ShowMaterial(ctx, d, now, AppearanceFile(ctx, cat, now, db), lookBefore, AppearanceFile(ctx, cat, prev, prevDb), checks)
+                : (null, false);
+            bool same = prevApplied && prev == now && MaterialCatalog.SameDatabase(prevDb, db);
+            bool unchanged = same && (!looks || (lookBefore is null) == (look is null) &&
+                (look is null || (look.Name == lookBefore!.Name && look.Rgb.SequenceEqual(lookBefore.Rgb))));
+            if (unchanged) checks.Add($"'{cfgName}' had this material already: nothing changed");
+            else if (same && lookApplied) checks.Add(lookBefore is null
+                ? "the part had this material already, its appearance gone: applied again"
+                : "the part had this material already, its appearance spoiled: applied again");
+
             return new MaterialSetResult
             {
                 Doc = ctx.Title(d),
@@ -432,6 +457,9 @@ public sealed partial class PropertiesService(SwSession session)
                 DensityKgM3 = density is double x ? Math.Round(x, 3) : null,
                 DatabaseDensityKgM3 = entry?.DensityKgM3,
                 MassKg = mass is double m ? Units.R(m) : null,
+                Unchanged = unchanged ? true : null,
+                Appearance = look?.Name,
+                ColorRgb = look?.Rgb,
                 Checks = checks,
             };
         }, RunOptions.Write(doc), ct);
@@ -1763,14 +1791,7 @@ public sealed partial class PropertiesService(SwSession session)
             var d = ctx.Doc;
             ctx.Part();
             Resolved? r = null;
-            if (target is not null)
-            {
-                // Faces have no names, so a bare name means a body (otherwise it would match the feature of the same name).
-                var tr = target is { Name: not null, Type: null, Id: null, At: null, Where: null }
-                    ? new EntityRef { Name = target.Name, Type = "body" }
-                    : target;
-                r = EntityResolver.Resolve(ctx, d, tr, "target", EntityKind.Body, EntityKind.Face);
-            }
+            if (target is not null) r = EntityResolver.Resolve(ctx, d, BodyByName(target), "target", EntityKind.Body, EntityKind.Face);
             if (rgb.All(c => c <= 1) && rgb.Any(c => c == 1))
                 ctx.Warn($"colorRgb is 0-255, so [{string.Join(", ", rgb)}] is almost black; multiply 0-1 values by 255 (red is [255, 0, 0]).");
             string label = r?.Label ?? "part";
@@ -1829,7 +1850,7 @@ public sealed partial class PropertiesService(SwSession session)
         public static int[] Rgb(int[]? rgb)
         {
             if (rgb is null || rgb.Length != 3)
-                throw SwException.InvalidArgument("'colorRgb' must be [r, g, b] with 0-255 each, e.g. [255, 0, 0].");
+                throw SwException.InvalidArgument("'colorRgb' must be [r, g, b] with 0-255 each, e.g. [255, 0, 0]; or pass clear:true.");
             if (rgb.Any(c => c is < 0 or > 255))
                 throw SwException.InvalidArgument($"'colorRgb' values must be 0-255 (got [{string.Join(", ", rgb)}]).");
             return rgb;
@@ -1881,7 +1902,8 @@ public sealed partial class PropertiesService(SwSession session)
 /// </summary>
 internal static class MaterialCatalog
 {
-    internal sealed record Entry(string Name, string Classification, string Database, double? DensityKgM3)
+    /// <param name="Appearance">The appearance file the material names, below SOLIDWORKS' folder of them (its newest entry, pwshader2).</param>
+    internal sealed record Entry(string Name, string Classification, string Database, double? DensityKgM3, string? Appearance = null)
     {
         public MaterialRow ToRow() => new() { Name = Name, Classification = Classification, Database = Database, DensityKgM3 = DensityKgM3 };
     }
@@ -2016,6 +2038,7 @@ internal static class MaterialCatalog
         string? material = null;
         int materialDepth = -1, physDepth = -1;
         double? density = null;
+        string? look = null;
         while (r.Read())
         {
             if (r.NodeType == XmlNodeType.Element)
@@ -2032,9 +2055,10 @@ internal static class MaterialCatalog
                     else if (ln == "material" && r.GetAttribute("name") is { Length: > 0 } name)
                     {
                         if (empty) rows.Add(new Entry(name, Class(classes), database, null));
-                        else { material = name; materialDepth = depth; density = null; physDepth = -1; }
+                        else { material = name; materialDepth = depth; density = null; look = null; physDepth = -1; }
                     }
                 }
+                else if (ln == "pwshader2") look ??= r.GetAttribute("path");
                 else if (ln == "physicalproperties" && depth == materialDepth + 1 && !empty) physDepth = depth;
                 else if (physDepth >= 0 && depth == physDepth + 1 && ln == "DENS") density = Number(r.GetAttribute("value"));
             }
@@ -2047,7 +2071,7 @@ internal static class MaterialCatalog
                     if (ln == "physicalproperties" && depth == physDepth) physDepth = -1;
                     else if (ln == "material" && depth == materialDepth)
                     {
-                        rows.Add(new Entry(material, Class(classes), database, density));
+                        rows.Add(new Entry(material, Class(classes), database, density, look));
                         material = null;
                     }
                 }

@@ -416,6 +416,26 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.True(r.Document.Target);
     }
 
+    /// <summary>
+    /// S335: after a STEP export SOLIDWORKS reads its appearance files' decimals cut (S336; a decimal comma set), so the
+    /// material's appearance came back black: its colors are written from the file.
+    /// </summary>
+    [Fact]
+    public async Task Clear_after_a_step_export_still_gives_the_material_s_colors()
+    {
+        string doc = await BlockAsync("clear_after_step");
+        string other = await BlockAsync("clear_after_step_b");
+        var p = new PropertiesService(S);
+        await p.AppearanceSetAsync(doc, [255, 0, 0]);
+        await Export(other, "before_clear.step");
+        // The material goes in raw: material_set refuses in this state (S72).
+        await TestHooks.MaterialNamesAsync(S, doc, "AISI 1020");
+        await p.AppearanceSetAsync(doc, [255, 0, 0]);
+        var clear = await p.AppearanceClearAsync(doc);
+        Assert.Equal("polished steel", clear.MaterialAppearance);
+        Assert.Equal([165, 158, 150], clear.Shows!.ColorRgb);
+    }
+
     [Fact]
     public async Task An_exported_step_imports_back_as_one_solid_of_the_same_volume()
     {

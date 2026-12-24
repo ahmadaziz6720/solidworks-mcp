@@ -96,6 +96,7 @@
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\ListTrim.cs" Link="Core\Services\ListTrim.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\ExternalReferenceText.cs" Link="Core\Services\ExternalReferenceText.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\OwnerWording.cs" Link="Core\Services\OwnerWording.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Services\P2mFile.cs" Link="Core\Services\P2mFile.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\OpenOutcome.cs" Link="Core\Services\OpenOutcome.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\StepSchema.cs" Link="Core\Services\StepSchema.cs" />
   </ItemGroup>

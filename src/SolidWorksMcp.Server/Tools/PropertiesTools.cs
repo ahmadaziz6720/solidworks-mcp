@@ -29,12 +29,12 @@ public sealed class PropertiesTools(SwSession session)
 
     [McpServerTool(Name = "material_set", Title = "Set material", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Assigns a material to the part, e.g. \"AISI 1020\", \"6061 Alloy\", \"ABS\". The name is checked against the installed " +
-                 "databases first (SOLIDWORKS silently ignores unknown names; a miss lists the closest ones). Verified: the material reads back " +
-                 "and the mass properties show its density. Returns the previous material and the new mass.")]
+                 "databases first (a miss lists the closest ones). Verified: the material reads back, the mass has its density and the part " +
+                 "its appearance; colors set over that stay, with a warning. Returns the previous one and the mass.")]
     public Task<string> MaterialSet(
         IProgress<ProgressNotificationValue> progress,
-        [Description("Material name as material_list shows it.")] string name,
-        [Description("Database from material_list (default: the one that has the name).")] string? database = null,
+        [Description("Name from material_list.")] string name,
+        [Description("Its database (default: the one that has the name).")] string? database = null,
         [Description("Configuration (default: the active one). A named one is set alone: the others keep their material, or none.")] string? configuration = null,
         [Description(DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
@@ -232,15 +232,20 @@ public sealed class PropertiesTools(SwSession session)
     // ------------------------------------------------------------------ appearance
 
     [McpServerTool(Name = "appearance_set", Title = "Set color", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Colors the whole part, one body or one face (color and optional transparency). Verified by reading the appearance " +
-                 "back; returns the previous color.")]
+    [Description("Colors the whole part, one body or one face, or clears such colors. Verified by reading back; returns the previous color.")]
     public async Task<string> AppearanceSet(
-        [Description("[r, g, b], 0-255 each, e.g. [255, 0, 0] for red.")] int[] colorRgb,
-        [Description("0 (opaque) to 1 (clear); default: keep the current one.")] double? transparency = null,
-        [Description("A body ({id:'B1'} or {name:'Boss-Extrude1'}) or a face ({id:'F3'} or {at:[x,y,z]}); default: the whole part.")] EntityRef? target = null,
+        [Description("[r, g, b], 0-255 each.")] int[]? colorRgb = null,
+        [Description("0 (opaque) to 1 (clear); default: as it is.")] double? transparency = null,
+        [Description("A body ({name:'Boss-Extrude1'}), a face ({id:'F3'} or {at:[x,y,z]}) or, to clear in an assembly, a component; default: the part.")] EntityRef? target = null,
+        [Description("Instead of a color: remove all set over the material's appearance, a STEP's colors too, in every display state.")] bool clear = false,
         [Description(DocArg)] string? doc = null,
-        CancellationToken cancellationToken = default) =>
-        ResultJson.Serialize(await _svc.AppearanceSetAsync(doc, colorRgb, transparency, target, cancellationToken));
+        CancellationToken cancellationToken = default)
+    {
+        if (!clear) return ResultJson.Serialize(await _svc.AppearanceSetAsync(doc, colorRgb, transparency, target, cancellationToken));
+        if (colorRgb is not null || transparency is not null)
+            throw SwException.InvalidArgument("'clear' goes without 'colorRgb' and 'transparency'.", "Clear first, then set the color in a second call.");
+        return ResultJson.Serialize(await _svc.AppearanceClearAsync(doc, target, cancellationToken));
+    }
 }
 
 /// <summary>A config_table row as the tool receives it.</summary>

@@ -1032,6 +1032,7 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.MaterialSetAsync(title, "AISI 1020")));
             Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.ConfigAddAsync(title, "SwmcpX")));
             Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.AppearanceSetAsync(title, [255, 0, 0])));
+            Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.AppearanceClearAsync(title)));
             await P.PropListAsync(title);
             Assert.NotEmpty((await P.ConfigListAsync(title)).Configurations);
             Assert.Empty((await P.EquationListAsync(title)).Equations);
