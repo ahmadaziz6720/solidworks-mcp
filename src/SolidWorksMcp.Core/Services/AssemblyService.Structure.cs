@@ -4,7 +4,10 @@ using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
 using SolidWorksMcp.Core.Documents;
+using SolidWorksMcp.Core.Geometry;
 using SolidWorksMcp.Core.Model;
+using SolidWorksMcp.Core.Prefs;
+using SolidWorksMcp.Core.Verify;
 
 namespace SolidWorksMcp.Core.Services;
 
@@ -32,6 +35,11 @@ public sealed class AsmStructureResult : ToolResult
     /// <summary>Part file → quantity in the whole tree, the same before and after.</summary>
     public required IReadOnlyDictionary<string, int> PartQuantities { get; init; }
     public string? SavedTo { get; init; }
+    /// <summary>
+    /// S325: the mates with an error or warning after the move: the assembly's, and those inside a new subassembly (named in
+    /// 'component'). The warnings tell which the move broke. Null: none.
+    /// </summary>
+    public IReadOnlyList<FeatureError>? FeatureErrors { get; init; }
     public required IReadOnlyList<string> Checks { get; init; }
 }
 
@@ -42,6 +50,7 @@ public sealed partial class AssemblyService
     /// (optionally saved to a file, <see cref="SaveFormed"/>). dissolve: the subassembly selected, DissolveSubAssembly.
     /// Verified: the top level and the subassembly hold the expected components, found by file and place, as SOLIDWORKS names
     /// them anew (S244), and every part's quantity in the whole tree is unchanged. A form that fails is dissolved again.
+    /// The mates the move broke or took away are named (S325, <see cref="TellMates"/>).
     /// </summary>
     public Task<AsmStructureResult> StructureAsync(AsmStructureRequest q, CancellationToken ct = default) =>
         session.RunAsync("asm_structure", ctx =>
@@ -61,8 +70,11 @@ public sealed partial class AssemblyService
             string? path = kind == "form" && !string.IsNullOrWhiteSpace(q.SaveTo)
                 ? ctx.Paths.ForWrite(q.SaveTo!.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) ? q.SaveTo : q.SaveTo + ".sldasm", false, out _, "saveTo")
                 : null;
+            using var prefs = ctx.SystemPrefs();
+            prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
             var before = Quantities(d);
             var checks = new List<string>();
+            List<FeatureError> faults;
             string sub;
             List<string> moved;
             Dictionary<string, int> after;
@@ -72,7 +84,10 @@ public sealed partial class AssemblyService
                 if (path is not null)
                     foreach (var c in comps)
                         if ((object?)c.GetModelDoc2() is IModelDoc2 m) DocumentService.RefuseOverOthersFiles(ctx, m);
+                FeatureManagementService.RebuildIfNeeded(d); // S325: a mate's error is that of the last solve
                 var was = ReadTop(d, asm);
+                var mates = SeeMates(d, null);
+                var given0 = comps.Select(c => c.Name2).ToList(); // their pointers end with the move
                 int st = asm.InsertNewVirtualAssembly(out Component2 made);
                 var newSub = (object?)made as IComponent2
                              ?? throw new SwException(ErrorCodes.FeatureFailed, $"SOLIDWORKS made no subassembly (InsertNewVirtualAssembly status {st}).");
@@ -97,6 +112,7 @@ public sealed partial class AssemblyService
                     }
                     throw new SwException((e as SwException)?.Code ?? ErrorCodes.FeatureFailed, $"{e.Message} {back}", (e as SwException)?.Hint, e);
                 }
+                faults = TellMates(ctx, d, mates, newSub, sub, [.. given0.Zip(moved)]);
             }
             else
             {
@@ -106,6 +122,8 @@ public sealed partial class AssemblyService
                     throw SwException.InvalidArgument($"'{s.Name2}' is not a subassembly.");
                 sub = s.Name2;
                 int subId = s.GetID();
+                FeatureManagementService.RebuildIfNeeded(d); // S325, as for form
+                var mates = SeeMates(d, s);
                 var children = s.AsmChildren().Select(c => (Name: Leaf(c.Name2), At: PlacedOf(c))).ToList();
                 var stayed = asm.Components(true).Select(c => c.GetID()).ToHashSet();
                 d.ClearSelection2(true);
@@ -119,13 +137,90 @@ public sealed partial class AssemblyService
                 moved = Find(ctx, children, nowTop.Where(c => !stayed.Contains(c.GetID())).ToList(), "at the top level", $"dissolving of '{sub}'", checks);
                 checks.Add($"{sub} dissolved; its {moved.Count} component(s) are at the top level");
                 after = CheckQuantities(d, before, checks);
+                faults = TellMates(ctx, d, mates, null, sub, [.. children.Select(c => $"{sub}/{c.Name}").Zip(moved)]);
             }
             return new AsmStructureResult
             {
                 Doc = ctx.Title(d), Kind = kind, Subassembly = sub, Moved = moved, TopLevel = asm.Components(true).Select(c => c.Name2).ToList(),
-                PartQuantities = after, SavedTo = path, Checks = checks,
+                PartQuantities = after, SavedTo = path, FeatureErrors = faults.Count > 0 ? faults : null, Checks = checks,
             };
         }, RunOptions.Write(q.Doc) with { Timeout = TimeSpan.FromSeconds(300) }, ct);
+
+    /// <summary>
+    /// S325: the assembly's mates, and those in the document of its subassembly <paramref name="sub"/>, by the assembly's names
+    /// and coordinates.
+    /// </summary>
+    private static List<AsmMath.MateSeen> SeeMates(IModelDoc2 d, IComponent2? sub)
+    {
+        var list = See(d, null, Xform.Identity);
+        if (sub is not null && Safe(() => (object?)sub.GetModelDoc2(), null) is IModelDoc2 m && m.GetType() == (int)swDocumentTypes_e.swDocASSEMBLY)
+            list.AddRange(See(m, sub.Name2, Safe(() => sub.AsmXformQuick(), []) is { Length: >= 13 } raw ? new Xform(raw) : Xform.Identity));
+        return list;
+
+        static List<AsmMath.MateSeen> See(IModelDoc2 doc, string? sub, Xform at) => Mates(doc).Select(m =>
+        {
+            var (error, warning) = MateError(m);
+            var on = MateEntities(m.Mate).Select(e => (EntityComponent(e)?.Name2 is { } c ? sub is null ? c : $"{sub}/{c}" : sub ?? "", PlaceOf(e, at)));
+            return new AsmMath.MateSeen(m.Name, sub, Safe(() => m.Feature.GetTypeName2(), "Mate"), Safe(() => m.Mate.Type, -1), MateValue(m.Feature),
+                Safe(() => m.Feature.IsSuppressed(), false), on.ToList(), error, warning);
+        }).ToList();
+
+        // Its point and direction, given in the coordinates of the document that holds the mate.
+        static string PlaceOf(IMateEntity2 e, Xform at)
+        {
+            var p = Safe(() => ComArgs.Doubles((object?)e.EntityParams), []);
+            if (p.Length < 6) return "";
+            var (o, n) = (at.ApplyPoint(new Vec3(p[0], p[1], p[2])), at.ApplyVector(new Vec3(p[3], p[4], p[5])));
+            return string.Join(",", new[] { o.X, o.Y, o.Z, n.X, n.Y, n.Z }.Select(v => (Math.Round(v, 5) + 0.0).ToString(CultureInfo.InvariantCulture)));
+        }
+    }
+
+    /// <summary>
+    /// S325: returns the mates in error or warning after the move, and warns of those the move broke (with what mends them, when
+    /// they hold a part of the new rigid subassembly), those that were so before it, and those it took away.
+    /// </summary>
+    /// <param name="made">form: the new subassembly; null: dissolve.</param>
+    /// <param name="sub">The name of the subassembly made or dissolved.</param>
+    /// <param name="moved">The full names of the components moved, before and now.</param>
+    private static List<FeatureError> TellMates(SwContext ctx, IModelDoc2 d, List<AsmMath.MateSeen> before, IComponent2? made, string sub,
+        List<(string Was, string Now)> moved)
+    {
+        var now = SeeMates(d, made);
+        var found = AsmMath.MatchMates(before, now, n => AsmMath.Renamed(n, moved));
+        var bad = new List<FeatureError>();
+        List<AsmMath.MateSeen> broke = [], old = [];
+        for (int i = 0; i < now.Count; i++)
+        {
+            var m = now[i];
+            if (m.Error == 0) continue;
+            var b = Array.IndexOf(found, i) is >= 0 and var w ? before[w] : null;
+            (b is not null && b.Error == m.Error && (!b.Warning || m.Warning) ? old : broke).Add(m);
+            bad.Add(new FeatureError
+            {
+                Component = m.In, Feature = m.Name, Type = m.Type, Code = m.Error, Error = FeatureVerifier.ErrorName(m.Error, m.Type),
+                Warning = m.Warning ? true : null,
+            });
+        }
+        if (broke.Count > 0)
+        {
+            bool rigid = made is not null && !IsFlexible(made) &&
+                         broke.Any(m => m.In is null && m.Entities.Any(e => e.Component.StartsWith(sub + "/", StringComparison.OrdinalIgnoreCase)));
+            string told = Some([.. broke.Select(m => $"{m.Label} ({(m.Warning ? "warning" : "error")} {m.Error}, {FeatureVerifier.ErrorName(m.Error, m.Type)})")]);
+            ctx.Warn($"The {(made is null ? "dissolve" : "move")} put {broke.Count} mate(s) in error (featureErrors): {told}. " +
+                     (rigid
+                         ? "The new subassembly is rigid, so mates that hold its parts one by one to something outside it over-define it, even when " +
+                           $"they agree. asm_component_set {{component:'{sub}', flexible:true}} lets its parts move again."
+                         : "Correct, suppress or delete one that conflicts (asm_mate_list)."));
+        }
+        if (old.Count > 0) ctx.Warn($"{old.Count} mate(s) had the same error or warning before this call (featureErrors): {Some([.. old.Select(m => m.Label)])}.");
+        var gone = before.Where((_, w) => found[w] < 0).ToList();
+        if (gone.Count > 0)
+            ctx.Warn($"{gone.Count} mate(s) are gone: {Some([.. gone.Select(m => m.Label)])}." +
+                     (made is null && gone.All(m => m.Entities.Any(e => Eq(e.Component, sub)))
+                         ? " They were to the subassembly's own planes, axes or origin, which went with it; what they held is free unless other mates hold it."
+                         : " What they held is free unless other mates hold it."));
+        return bad;
+    }
 
     /// <summary>
     /// S298: saves the new subassembly to <paramref name="path"/> by its document's SaveAs3, which writes that file and the

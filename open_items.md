@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S323, S325 to S328.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S323, S326 to S328.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1706,7 +1706,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 10: scenario test, on build `20261224-080454` (session id: 76c0e90a-8876-41d9-a8df-7e8209ca8c43; launcher `check10.ps1` in `run-1127` (`-Resume` to resume), output `check10.out.txt`; 3.3 GB free, SOLIDWORKS pid 15092 started from its exe, check started 2026-12-24 08.06, pid 11372, `EXIT 0` 08:15, 303 calls, 18 errors (14 of them refusals under test), entry 9858321; 24 held, closed; S317 in part, in Waiting; S323 not held, into group 11; new S325 to S328 into group 11; release page updated; sort subagent default model), its entry committed and sorted
 - Added 2026-12-24 by the sort of group 10's check: of the 26 items on build `20261224-080454`, 24 held and are closed (S312 to S315, S264, S212, S176, S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322, S177); S317 held in part and stays in Waiting (a virtual part was not made), its proof moved to the first session that packs an assembly with one; S323 did not hold (a new line in a member's path sketch refilled no lost segment, three tries) and is back in Open; so group 10 is done. Five steps go into group 11, before S182 (decided by the run, not the owner): S325 (`asm_structure` form says nothing of the mates it breaks, reported `ok`) first, because a result reported `ok` while wrong comes first; S323 again; S326 (a pattern's check lines beside a right overlap warning); S327 (a mate's side told along a normal opposite to the plane's); S328 (four small faults). S92 gets a line. The next step is S325
 - Handed over 2026-12-24 after group 10's sort (the owner's rule: a new session per group). In the `run-1127` folder for group 11: `step-brief-g11.md`, the brief every step's subagent reads first; `tick.py`, `step.sh` and `newitem.py`, the commit cycle; `group10.ps1` with `group10-launch.ps1`, `register10.py`, `mark10.py`, `notes-20261224-080454.md` and `check10.ps1`, the models for its live tests, release and check. `findings.md` holds five entries of other sessions (2026-12-21 to 12-23), uncommitted, for the owner's word: every commit stages around them (`git-workflow`'s `hunks.py`), and the release is published from the detached worktree. For the report: S151's leftover, the reference face in the edge flange's result, and S324's gaps (`config_table` refuses 0 for a mate, `equation_set` gives no warning for points and edges) are in no open item yet.
-- [ ] S325: committed
+- [x] S325: committed (featureErrors lists the mates in error after a form or a dissolve; warnings tell those the move broke, those so before it and those gone, matched by what they are, as SOLIDWORKS makes them anew; asm_component_set {flexible:true} named as the way out, confirmed live; dissolve broke none but deleted the mates to the subassembly's own planes unsaid, named now; doc_open left as it is; gap: only mates are read, not the assembly's own features; no tool description changed; default model, 254k tokens, 18.5 min, 38 calls)
 - [ ] S323 again: committed
 - [ ] S326: committed
 - [ ] S327: committed
@@ -4032,22 +4032,6 @@ Decided 2026-12-24 by the run, not the owner: taken into group 11, after S325, d
 case: the step probes, at most 20 minutes, when SOLIDWORKS does refill a member's lost segment, and the description then says what is true, or the sentence goes.
 Test to start from: the L of (2) (fails now: no body back, warning 51); then the original finding's kind of member, several groups or segments.
 
-### S325 - `asm_structure {kind:"form"}` reports `ok` with no warning while distance mates to outside the pair break - OPEN 2026-12-24
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 1. Two components, each held by
-a distance mate to something outside the pair, parallel planes both times; `asm_mate_list` `inError` 0 before. `asm_structure {kind:"form"}` returned
-"2 component(s) moved", "part quantities unchanged" and no warning. After it both distance mates read error 51 "mate not satisfied", `inWarning` 2, and the
-new subassembly `constrained: "over"`: it is rigid, so two parallel distances to it over-define it though they agree. Met twice: mates to the assembly's own
-plane with `saveTo` (an angle mate there stayed good), and mates to a face of a fixed part with a virtual subassembly. `doc_rebuild {force:true}` and
-`model_review` name them. In the first case `asm_component_set {flexible:true}` took `constrained` back to "under". `doc_open` of a packed copy of the second
-assembly said nothing of the two mates either. Bears on S302 and S312 (the reading), S244 and S298 (other faults of the same call), all closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, as its first step, default model, because it is a result reported `ok` while wrong, which
-the run's order puts first: the result names the mates that fail after the move, by the reading `featureErrors` uses (S302, S312). It names
-`asm_component_set {flexible:true}` as the way out only if the step's probe confirms it, the mates good after it. The step also checks the other kind,
-`dissolve`, for the same silence, and whether `doc_open` should name a mate in error.
-Test to start from: an assembly with a fixed block and two plates, each held by a distance mate to the block's top (40 and 70 mm), then
-`asm_structure {kind:"form"}` of the two plates (fails now: `ok`, no warning, both mates in error 51).
-
 ### S326 - Beside a right overlap warning a pattern's check lines are wrong: a place that added material "formed nothing", two places' volume given as one's - OPEN 2026-12-24
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 3. A pattern whose copies really overlap (a seed 10 wide, 3 x 5 mm)
@@ -5059,3 +5043,49 @@ gets a file of its own).
 Decided 2026-12-24 by the run, not the owner: the proof moved to the first session that packs an assembly with a virtual part, because the check could not
 make one; its live test holds it meanwhile.
 
+### S325 - `asm_structure {kind:"form"}` reports `ok` with no warning while distance mates to outside the pair break - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 1. Two components, each held by
+a distance mate to something outside the pair, parallel planes both times; `asm_mate_list` `inError` 0 before. `asm_structure {kind:"form"}` returned
+"2 component(s) moved", "part quantities unchanged" and no warning. After it both distance mates read error 51 "mate not satisfied", `inWarning` 2, and the
+new subassembly `constrained: "over"`: it is rigid, so two parallel distances to it over-define it though they agree. Met twice: mates to the assembly's own
+plane with `saveTo` (an angle mate there stayed good), and mates to a face of a fixed part with a virtual subassembly. `doc_rebuild {force:true}` and
+`model_review` name them. In the first case `asm_component_set {flexible:true}` took `constrained` back to "under". `doc_open` of a packed copy of the second
+assembly said nothing of the two mates either. Bears on S302 and S312 (the reading), S244 and S298 (other faults of the same call), all closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, as its first step, default model, because it is a result reported `ok` while wrong, which
+the run's order puts first: the result names the mates that fail after the move, by the reading `featureErrors` uses (S302, S312). It names
+`asm_component_set {flexible:true}` as the way out only if the step's probe confirms it, the mates good after it. The step also checks the other kind,
+`dissolve`, for the same silence, and whether `doc_open` should name a mate in error.
+Test to start from: an assembly with a fixed block and two plates, each held by a distance mate to the block's top (40 and 70 mm), then
+`asm_structure {kind:"form"}` of the two plates (fails now: `ok`, no warning, both mates in error 51).
+
+Probed 2026-12-24, 2023 SP3, the item's block and plates, held to the block's face and to the assembly's own plane: after the form both
+mates read 51, as warnings, under new names and ids. With `asm_component_set {flexible:true}` both read 0, also after a forced rebuild, the
+plates in place; dissolved again, from rigid or flexible, both read 0 too. So `dissolve` broke no mate in any case tried, but it is silent
+in another way: SOLIDWORKS deletes the mates to the subassembly's own planes, those inside it and those of the assembly, and the result
+said nothing (four mates went, a component that read fully constrained read under).
+Cause: `StructureAsync` checked components and quantities and read no mate after the move.
+Fix: the mates are read before and after, the assembly's and those in the subassembly's own document, and matched by type, value,
+components and place, as SOLIDWORKS names them anew. `featureErrors` lists those with an error or warning after it, by S302's reading, and
+the warnings say which the move put in error, which had the same before the call, and which are gone. Where a new one holds a part of the
+new rigid subassembly, the warning names `asm_component_set {component:'<sub>', flexible:true}`. The assembly is rebuilt first when it
+needs it, so an old fault is not called new, with SOLIDWORKS' own error box off as in the other writes.
+Tests before (live, new, `AssemblyStructureLiveTests`): `A_form_names_the_mates_it_breaks_and_the_way_that_mends_them`: "warnings: ; mates in
+error: Distance5, Distance6"; `A_mate_in_error_before_the_move_is_told_apart_from_one_the_move_broke`: "The collection did not contain any
+matching items", no warning; `A_dissolve_names_the_mates_to_the_subassembly_s_own_planes_that_go_with_it`: "The collection was empty", the two
+mates gone.
+Tests after: these 3/3, the first with the way out taken (no mate in error) and dissolved again with nothing told; every other live test that
+forms or dissolves 9/9 (`AssemblyStructureLiveTests` 8, `AssemblyLiveTests` 1); unit tests 759/759 (one new: the match); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.0 KB, no description changed). `docs/solidworks-api-notes.md` says what becomes of the mates.
+Made stricter: nothing is refused that was not before.
+Known gaps: only mates are read, not the assembly's own features (a cut, a plane on a moved part's face). A subassembly dissolved in
+another configuration than the one its document shows has its inner mates' errors read from that one. No dissolve that puts a
+mate in error was found, so that wording has no live test.
+Decided 2026-12-24 by the run, not the owner: the mates `dissolve` takes away are named too, because the step was to check it for the same
+silence and a mate gone unsaid is worse than one in error.
+Decided 2026-12-24 by the run, not the owner: the mates are named and the subassembly left rigid, not made flexible by the call, because that
+changes how the assembly solves and frees parts fixed inside it (seen in the probe: a plate fixed there moved 5 mm to its mate).
+Decided 2026-12-24 by the run, not the owner: `doc_open` does not name a mate in error, though it could (SOLIDWORKS gives the codes right
+after the open), because opening breaks nothing and its result says nothing of the model's rebuild state, for a part's features either;
+the call that breaks the mates names them now, and `asm_mate_list` and `model_review` read them in an opened file.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

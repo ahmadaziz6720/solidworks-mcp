@@ -185,6 +185,105 @@ public class AssemblyStructureLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(3, d.TopLevel.Count);
     }
 
+    /// <summary>A fixed block and two plates over it, each held by a distance mate to the block's top: 40 and 70 mm.</summary>
+    private async Task<(string Asm, string[] Names)> PlatesAsync()
+    {
+        string block = await BoxAsync("st_block", 60), plate = await BoxAsync("st_plate", 30);
+        var a = await Docs.NewAsync("assembly", "mmgs", null, $"struct_asm_{_tag}");
+        string asm = a.Document.Handle;
+        _asms.Add(asm);
+        var n = new List<string>();
+        foreach (var (path, y) in new[] { (block, 0), (plate, 60), (plate, 90) })
+            n.Add((await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = path, OriginMm = [0, y, 0], Fixed = y == 0 })).Component.Name);
+        var top = new EntityRef { Component = n[0], At = [0, 10, 0] };
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "distance", A = Plane(n[1], "top"), B = top, DistanceMm = 40 });
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "distance", A = Plane(n[2], "top"), B = top, DistanceMm = 70 });
+        Assert.Equal((0, null), await FaultsAsync(asm));
+        return (asm, [.. n]);
+    }
+
+    private async Task<(int InError, int? InWarning)> FaultsAsync(string asm)
+    {
+        var m = await Asm.MateListAsync(asm);
+        return (m.InError, m.InWarning);
+    }
+
+    [Fact]
+    public async Task A_form_names_the_mates_it_breaks_and_the_way_that_mends_them()
+    {
+        // S325: two parallel distances to one rigid subassembly over-define it, and the result said nothing.
+        var (asm, n) = await PlatesAsync();
+        var f = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = n[1..] });
+        string said = string.Join(" | ", f.Warnings ?? []);
+        TestContext.Current.SendDiagnosticMessage(said);
+        var mates = (await Asm.MateListAsync(asm)).Mates;
+        Assert.Equal([51, 51], mates.Select(m => m.Error));
+        Assert.True(mates.All(m => said.Contains($"'{m.Name}'", StringComparison.Ordinal)), $"warnings: {said}; mates in error: {string.Join(", ", mates.Select(m => m.Name))}");
+        Assert.Contains($"asm_component_set {{component:'{f.Subassembly}', flexible:true}}", said, StringComparison.Ordinal);
+        Assert.Equal(mates.Select(m => (m.Name, 51, (bool?)true)), f.FeatureErrors!.Select(e => (e.Feature, e.Code, e.Warning)));
+
+        // The way it names holds, and a dissolve that breaks nothing says nothing.
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = f.Subassembly, Flexible = true });
+        Assert.Equal((0, null), await FaultsAsync(asm));
+        var d = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "dissolve", Components = [f.Subassembly] });
+        Assert.Null(d.Warnings);
+        Assert.Null(d.FeatureErrors);
+        Assert.Equal((0, null), await FaultsAsync(asm));
+    }
+
+    [Fact]
+    public async Task A_mate_in_error_before_the_move_is_told_apart_from_one_the_move_broke()
+    {
+        // S325: plate 1 fixed at 40 mm, its mate then set to 45.
+        var (asm, n) = await PlatesAsync();
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = n[1], Fixed = true });
+        string dim = (await Asm.MateListAsync(asm)).Mates.Single(m => m.DistanceMm == 40).Dimension!;
+        await TestHooks.SetDimensionRawAsync(S, asm, dim, 45);
+        Assert.Equal((1, null), await FaultsAsync(asm));
+        var f = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = n[1..] });
+        TestContext.Current.SendDiagnosticMessage(string.Join(" | ", f.Warnings ?? []));
+        var mates = (await Asm.MateListAsync(asm)).Mates;
+        string old = mates.Single(m => m.DistanceMm == 45).Name, broke = mates.Single(m => m.DistanceMm == 70).Name;
+        var now = Assert.Single(f.Warnings ?? [], w => w.Contains($"'{broke}'", StringComparison.Ordinal));
+        Assert.DoesNotContain($"'{old}'", now, StringComparison.Ordinal);
+        Assert.Contains(f.Warnings!, w => w.Contains($"'{old}'", StringComparison.Ordinal) && w.Contains("before this call", StringComparison.Ordinal));
+        Assert.Equal([old, broke], f.FeatureErrors!.Select(e => e.Feature));
+
+        // Dissolved, the second one holds again; the first is still told as from before.
+        var d = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "dissolve", Components = [f.Subassembly] });
+        TestContext.Current.SendDiagnosticMessage(string.Join(" | ", d.Warnings ?? []));
+        Assert.Equal((1, null), await FaultsAsync(asm));
+        Assert.Contains("before this call", Assert.Single(d.Warnings ?? []), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_dissolve_names_the_mates_to_the_subassembly_s_own_planes_that_go_with_it()
+    {
+        // S325: SOLIDWORKS deletes them, those inside the subassembly and those of the assembly, and the result said nothing.
+        string block = await BoxAsync("st_block", 60), plate = await BoxAsync("st_plate", 30);
+        string sd = (await Docs.NewAsync("assembly", "mmgs", null, $"st_own_{_tag}")).Document.Handle;
+        _asms.Add(sd);
+        string p = (await Asm.InsertAsync(new AsmInsertRequest { Doc = sd, Path = plate, OriginMm = [0, 0, 0], Fixed = false })).Component.Name;
+        string q = (await Asm.InsertAsync(new AsmInsertRequest { Doc = sd, Path = plate, OriginMm = [0, 30, 0], Fixed = false })).Component.Name;
+        string inside = (await Asm.MateAddAsync(new AsmMateRequest { Doc = sd, Type = "coincident", A = Plane(p, "top"), B = new EntityRef { Name = "top" } })).Mate.Name;
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = sd, Type = "distance", A = Plane(p, "top"), B = Plane(q, "top"), DistanceMm = 30 });
+        string file = (await Docs.SaveAsync(sd, "as", Path.Combine(_dir, $"st_own_{_tag}.sldasm"), false)).SavedTo!;
+        string asm = (await Docs.NewAsync("assembly", "mmgs", null, $"struct_asm_{_tag}")).Document.Handle;
+        _asms.Add(asm);
+        string b = (await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = block, OriginMm = [0, 0, 0], Fixed = true })).Component.Name;
+        string s = (await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = file, OriginMm = [0, 50, 0], Fixed = false })).Component.Name;
+        string outside = (await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "distance", A = Plane(s, "top"), B = Plane(b, "top"), DistanceMm = 50 })).Mate.Name;
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "coincident", A = Plane($"{s}/{p}", "front"), B = Plane(b, "front") });
+
+        var d = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "dissolve", Components = [s] });
+        TestContext.Current.SendDiagnosticMessage(string.Join(" | ", d.Warnings ?? []));
+        Assert.Equal(["coincident", "distance"], (await Asm.MateListAsync(asm)).Mates.Select(m => m.Type).Order()); // the two between components
+        string told = Assert.Single(d.Warnings ?? []);
+        Assert.Contains("2 mate(s)", told, StringComparison.Ordinal);
+        Assert.Contains($"'{outside}'", told, StringComparison.Ordinal);
+        Assert.Contains($"'{inside}' of {s}", told, StringComparison.Ordinal);
+    }
+
     private async Task<DocInfo> LoadedAsync(string path) =>
         (await Docs.ListAsync()).Documents.Single(d => string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase));
 

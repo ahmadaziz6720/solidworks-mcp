@@ -1452,6 +1452,12 @@ The plan that uses them is DESIGN §7.2.
   had, and its persistent reference (status 1), `GetID` (-1) and pointer end. A virtual one's file is renamed too
   (`X^asm` to `Copy of X^sub`). What stays: the file, the configuration, the place, fixed, suppression, and the mates
   under other names. The subassembly's own pointer lives on when it is saved to a file too.
+  The mates (VERIFIED 2026-12-24, 2023 SP3, S325): each one on a moved component is made anew, with another id too, its
+  type, value and entities (`EntityParams`) the same. A new subassembly is rigid, so two distance mates from two of its parts
+  to one plane or face outside it read 51 (as warnings) after the rebuild though they agree; flexible, or dissolved again,
+  both read 0. `DissolveSubAssembly` deletes every mate to the subassembly's own planes, those in its document and the
+  assembly's, with no error; the others in its document come up to the assembly. `GetErrorCode2` and `GetWhatsWrong` give the
+  51s right after `OpenDoc6`, with no rebuild.
   Save it with `SaveAs3` of its document (`Silent`): that writes its own file, the virtual components with it, and makes it
   no longer virtual. `IComponent2.SaveVirtualComponent` also writes the file of every component inside, at any level,
   whose document is marked unsaved, the user's and those only a rebuild marked too (VERIFIED, 2023, S298).

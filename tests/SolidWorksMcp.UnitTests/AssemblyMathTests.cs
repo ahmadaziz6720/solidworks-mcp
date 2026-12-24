@@ -210,6 +210,30 @@ public class AssemblyMathTests
     }
 
     [Fact]
+    public void A_mate_made_anew_by_a_move_is_found_by_what_it_is()
+    {
+        // S325: SOLIDWORKS gives it another name.
+        static AsmMath.MateSeen M(string name, int kind, double? value, params (string, string)[] on) => new(name, null, "Mate", kind, value, false, on, 0, false);
+        static string Now(string n) => AsmMath.Renamed(n, [("p-1", "sub-1/p-1"), ("p-10", "sub-1/p-2")]);
+        AsmMath.MateSeen[] was =
+        [
+            M("Coincident1", 0, null, ("p-1", "x"), ("b-1", "x")), M("Coincident2", 0, null, ("p-1", "z"), ("b-1", "z")),
+            M("Distance1", 5, 40, ("p-10/c-1", "y"), ("", "y")), M("Distance2", 5, 70, ("p-10/c-1", "y"), ("", "y")),
+        ];
+        AsmMath.MateSeen[] now =
+        [
+            M("Distance4", 5, 70, ("", "y"), ("sub-1/p-2/c-1", "y")), M("Distance3", 5, 40, ("", "y"), ("sub-1/p-2/c-1", "y")),
+            M("Coincident4", 0, null, ("b-1", "z"), ("sub-1/p-1", "z")), M("Coincident3", 0, null, ("b-1", "x"), ("sub-1/p-1", "x")),
+        ];
+        Assert.Equal([3, 2, 1, 0], AsmMath.MatchMates(was, now, Now));
+        Assert.Equal([3, 2, -1, 0], AsmMath.MatchMates(was, [now[0], M("Lock1", 16, null), now[2], now[3]], Now)); // the other distance went
+        // One that stands elsewhere, or reads another value, is still that mate.
+        Assert.Equal([1, 0], AsmMath.MatchMates([was[0], was[2]],
+            [M("Distance3", 5, 41, ("", "q")), M("Coincident3", 0, null, ("sub-1/p-1", "q"), ("b-1", "q"))], Now));
+        Assert.Equal(["sub-1/p-1", "sub-1/p-1/c-1", "sub-1/p-2", "p-11", ""], new[] { "p-1", "P-1/c-1", "p-10", "p-11", "" }.Select(Now));
+    }
+
+    [Fact]
     public void An_over_defined_hint_tells_an_existing_conflict_from_one_with_the_new_mate()
     {
         // S196.

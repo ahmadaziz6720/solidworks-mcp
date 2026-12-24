@@ -162,6 +162,60 @@ internal static class AsmMath
         return i > 0 ? f[..i] : null;
     }
 
+    /// <summary>
+    /// S325: a mate as a move into or out of a subassembly can leave it. <paramref name="In"/>: the subassembly whose document
+    /// holds it (null: the assembly's own). <paramref name="Entities"/>: the component each entity is on, by its full name ("" for
+    /// the assembly itself, the subassembly's name for its own planes), and where the entity stands in the assembly.
+    /// </summary>
+    public sealed record MateSeen(string Name, string? In, string Type, int Kind, double? Value, bool Suppressed,
+        IReadOnlyList<(string Component, string At)> Entities, int Error, bool Warning)
+    {
+        public string Label => In is null ? $"'{Name}'" : $"'{Name}' of {In}";
+    }
+
+    /// <summary>
+    /// S325: which of <paramref name="now"/> each of <paramref name="was"/> has become, by index (-1: gone), each taken once.
+    /// SOLIDWORKS makes a mate on a moved component anew, with another name and id (VERIFIED), so it is found by what it is: its
+    /// type, components, value and place, then with less and less of that, so none is called gone while one of its type is left.
+    /// </summary>
+    /// <param name="was">The mates before the move.</param>
+    /// <param name="now">The mates after it.</param>
+    /// <param name="renamed">The full name a component of before has now.</param>
+    public static int[] MatchMates(IReadOnlyList<MateSeen> was, IReadOnlyList<MateSeen> now, Func<string, string> renamed)
+    {
+        static string Key(MateSeen m, int level, Func<string, string> name)
+        {
+            var on = m.Entities.Select(e => name(e.Component) + (level == 0 ? "@" + e.At : "")).Order(StringComparer.OrdinalIgnoreCase);
+            return m.Kind.ToString(CultureInfo.InvariantCulture) + (level < 3 ? "|" + string.Join("|", on) : "") +
+                   (level < 2 ? string.Create(CultureInfo.InvariantCulture, $"|{m.Value:0.######}|{m.Suppressed}") : "");
+        }
+        var found = Enumerable.Repeat(-1, was.Count).ToArray();
+        for (int level = 0; level < 4; level++)
+        {
+            var left = new Dictionary<string, Queue<int>>(StringComparer.OrdinalIgnoreCase);
+            foreach (int n in Enumerable.Range(0, now.Count).Except(found))
+            {
+                string key = Key(now[n], level, x => x);
+                if (!left.TryGetValue(key, out var same)) left[key] = same = new Queue<int>();
+                same.Enqueue(n);
+            }
+            for (int w = 0; w < was.Count && left.Count > 0; w++)
+                if (found[w] < 0 && left.TryGetValue(Key(was[w], level, renamed), out var same) && same.Count > 0) found[w] = same.Dequeue();
+        }
+        return found;
+    }
+
+    /// <summary>S325: <paramref name="name"/>, a moved component's or one inside it, by the name it has now.</summary>
+    public static string Renamed(string name, IReadOnlyList<(string Was, string Now)> moved)
+    {
+        foreach (var (was, now) in moved)
+        {
+            if (string.Equals(name, was, StringComparison.OrdinalIgnoreCase)) return now;
+            if (name.StartsWith(was + "/", StringComparison.OrdinalIgnoreCase)) return now + name[was.Length..];
+        }
+        return name;
+    }
+
     /// <summary>S244: the files whose quantity differs, in words; a virtual part renamed by the move is the part it was.</summary>
     public static List<string> QuantityChanges(IReadOnlyDictionary<string, int> before, IReadOnlyDictionary<string, int> after)
     {
