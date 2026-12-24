@@ -777,8 +777,7 @@ public sealed partial class MeasureService(SwSession session)
             }
             else
             {
-                var mp = NewMass2(d);
-                m = Read(mp);
+                m = Read(d.MassProps() ?? throw NoMassObject());
                 if (part is not null) CheckDocumentVolume(m, part, solids, checks);
                 else if (!(m.Volume > 0))
                     throw new SwException(ErrorCodes.EntityNotFound, $"'{ctx.Title(d)}' has no solid geometry to measure.", "Insert components first.");
@@ -827,9 +826,11 @@ public sealed partial class MeasureService(SwSession session)
 
     private static double[] Row(double[] t, int i) => [Clean(Units.KgMm2(t[i])), Clean(Units.KgMm2(t[i + 1])), Clean(Units.KgMm2(t[i + 2]))];
 
+    private static SwException NoMassObject() => new(ErrorCodes.Internal, "SOLIDWORKS returned no mass-property object.");
+
+    /// <summary>A mass object to restrict to one body (BodyMass, under <see cref="WithSelection"/>); the whole document's is <c>MassProps</c>.</summary>
     private static IMassProperty2 NewMass2(IModelDoc2 d) =>
-        (object?)d.Extension.CreateMassProperty2() as IMassProperty2
-        ?? throw new SwException(ErrorCodes.Internal, "SOLIDWORKS returned no mass-property object.");
+        (object?)d.Extension.CreateMassProperty2() as IMassProperty2 ?? throw NoMassObject();
 
     private static MassData Read(IMassProperty2 mp)
     {

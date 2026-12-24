@@ -105,7 +105,7 @@ public sealed class CostService(SwSession session)
                 {
                     Name = f.Name ?? "", Cost = Math.Round(f.CombinedCost, 4), Time = f.CombinedTime >= 0 ? Math.Round(f.CombinedTime, 4) : null, Setup = f.IsSetup,
                 });
-        double? mass = (object?)d.Extension.CreateMassProperty2() is IMassProperty2 mp ? Math.Round(mp.Mass, 6) : null;
+        double? mass = d.MassProps() is { } mp ? Math.Round(mp.Mass, 6) : null;
         string? mat = (object?)bodyAnalysis.GetSpecificAnalysis() is CostAnalysisMachining mach ? mach.CurrentMaterial : null;
         string partMaterial = part.GetMaterialPropertyName2("", out _) ?? "";
         if (mat is { Length: > 0 } && mat != partMaterial) checks.Add($"Costing prices '{partMaterial}' as its '{mat}'");

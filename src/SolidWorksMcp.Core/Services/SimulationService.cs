@@ -414,7 +414,7 @@ public sealed partial class SimulationService(SwSession session)
         // Gravity pulls with the part's weight: known once the material (its density) is.
         if (loads.Any(l => l.Kind == SimLoadKind.Gravity) && inputs.LoadResultant is Vec3 sum)
         {
-            double mass = (object?)d.Extension.CreateMassProperty2() is IMassProperty2 mp ? mp.Mass : 0;
+            double mass = d.MassProps() is { } mp ? mp.Mass : 0;
             if (mass > 0)
             {
                 var weight = loads.Where(l => l.Kind == SimLoadKind.Gravity).Aggregate(Vec3.Zero, (acc, l) => acc + l.Direction!.Value * (mass * l.Value));
@@ -1035,7 +1035,7 @@ public sealed partial class SimulationService(SwSession session)
                 throw new SwException(ErrorCodes.VerifyFailed,
                     $"{load.Arg}: gravity reads back [{string.Join(", ", back.Select(SimulationMath.F))}] m/s² instead of [{string.Join(", ", c.Select(v => SimulationMath.F(SimulationMath.Sig(v))))}].");
         checks.Add($"{load.Arg}: gravity {SimulationMath.F(SimulationMath.Sig(load.Value, 6))} m/s² along [{SimulationMath.Vector(dir)}] read back (components on '{front.Name}')");
-        double mass = (object?)ctx.Doc.Extension.CreateMassProperty2() is IMassProperty2 mp ? mp.Mass : 0;
+        double mass = ctx.Doc.MassProps() is { } mp ? mp.Mass : 0;
         return new SimLoadInfo
         {
             Kind = "gravity", Faces = 0, Direction = SimulationMath.Vector(dir), AccelerationMs2 = SimulationMath.Sig(load.Value),

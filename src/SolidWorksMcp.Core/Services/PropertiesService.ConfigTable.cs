@@ -219,7 +219,7 @@ public sealed partial class PropertiesService
                     throw new SwException(ErrorCodes.RebuildError,
                         $"'{p.Name}' doesn't rebuild with these values: {string.Join(", ", broken.Take(6))} fail.",
                         "Use values that fit the geometry (doc_rebuild lists the errors).");
-                if (MassProps(d) is { } mp && mp.Volume > 0)
+                if (d.MassProps() is { } mp && mp.Volume > 0)
                 {
                     p.Volume = mp.Volume;
                     p.Mass = mp.Mass;

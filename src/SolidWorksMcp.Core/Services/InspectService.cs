@@ -123,7 +123,7 @@ public sealed class InspectService(SwSession session)
                 if (sketch is null)
                 {
                     // Document mass properties include the material density; they read zero while a sketch is open.
-                    if ((object?)d.Extension.CreateMassProperty2() is IMassProperty2 mp2)
+                    if (d.MassProps() is { } mp2)
                     {
                         mass = Units.R(mp2.Mass);
                         com = ComArgs.Doubles((object?)mp2.CenterOfMass) is { Length: 3 } c ? Units.Mm(c) : null;

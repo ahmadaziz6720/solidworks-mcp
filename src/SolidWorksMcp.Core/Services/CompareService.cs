@@ -158,7 +158,7 @@ public sealed class CompareService(SwSession session)
     private static (double Volume, double Area, double Mass, double[] Box) Measures(IModelDoc2 d)
     {
         double v = 0, a = 0, m = 0;
-        if ((object?)d.Extension.CreateMassProperty2() is IMassProperty2 mp) (v, a, m) = (mp.Volume, mp.SurfaceArea, mp.Mass);
+        if (d.MassProps() is { } mp) (v, a, m) = (mp.Volume, mp.SurfaceArea, mp.Mass);
         double[] box = d is IPartDoc p ? ComArgs.Doubles((object?)p.GetPartBox(true))
                      : d is IAssemblyDoc asm ? ComArgs.Doubles((object?)asm.GetBox((int)swBoundingBoxOptions_e.swBoundingBoxIncludeRefPlanes))
                      : [];

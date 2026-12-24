@@ -660,7 +660,7 @@ internal static class TestHooks
             return line is null ? throw new SwException(ErrorCodes.FeatureFailed, "No line drawn.") : true;
         }, RunOptions.Write(doc));
 
-    /// <summary>S330: what is selected in the document (swSelectType_e names), a body selected first, as the user would, when one is named.</summary>
+    /// <summary>S330: what is selected in the document (swSelectType_e names), a body (in an assembly, a component) selected first, as the user would, when one is named.</summary>
     public static Task<string> SelectionAsync(SwSession s, string doc, string? body = null) =>
         s.RunAsync("test_selection", ctx =>
         {
@@ -668,8 +668,10 @@ internal static class TestHooks
             if (body is not null)
             {
                 d.ClearSelection2(true);
-                var b = ctx.Part().Bodies(swBodyType_e.swSolidBody, visibleOnly: false).Single(x => x.Name == body);
-                if (!b.Select2(false, null)) throw new SwException(ErrorCodes.EntityNotFound, $"Could not select '{body}'.");
+                bool selected = d is SolidWorks.Interop.sldworks.IAssemblyDoc asm
+                    ? ComArgs.Objects<SolidWorks.Interop.sldworks.IComponent2>((object?)asm.GetComponents(true)).Single(x => x.Name2 == body).Select4(false, null, false)
+                    : ctx.Part().Bodies(swBodyType_e.swSolidBody, visibleOnly: false).Single(x => x.Name == body).Select2(false, null);
+                if (!selected) throw new SwException(ErrorCodes.EntityNotFound, $"Could not select '{body}'.");
             }
             var sel = d.Sel();
             return string.Join(",", Enumerable.Range(1, sel.GetSelectedObjectCount2(-1)).Select(i => ((swSelectType_e)sel.GetSelectedObjectType3(i, -1)).ToString()));

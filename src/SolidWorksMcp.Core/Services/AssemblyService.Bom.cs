@@ -229,7 +229,7 @@ public sealed partial class AssemblyService
         string? material = null;
         if (m is IPartDoc part)
             material = Safe(() => part.GetMaterialPropertyName2(config, out _), null) is { Length: > 0 } mat ? mat : null;
-        double? mass = Safe(() => (object?)m.Extension.CreateMassProperty2() is IMassProperty2 mp ? Math.Round(mp.Mass, 6) : (double?)null, null);
+        double? mass = Safe(() => m.MassProps() is { } mp ? Math.Round(mp.Mass, 6) : (double?)null, null);
         return (Prop(PartNumberProps) ?? fallback, Prop("Description"), material, mass);
     }
 }

@@ -359,7 +359,7 @@ public sealed partial class PropertiesService(SwSession session)
             // A name SOLIDWORKS keeps and does not apply (S30) was no material: say so, and the set below applies one.
             bool prevApplied = true;
             if (prev.Length > 0 && string.Equals(cfgName, active, StringComparison.OrdinalIgnoreCase) && d.SketchManager?.ActiveSketch is null &&
-                MassProps(d) is { } before && before.Volume > 1e-15 &&
+                d.MassProps() is { } before && before.Volume > 1e-15 &&
                 MaterialNotApplied(ctx, part, cfgName, prev, prevDb, before.Mass / before.Volume, previous: true) is { } notApplied)
             {
                 prevApplied = false;
@@ -397,7 +397,7 @@ public sealed partial class PropertiesService(SwSession session)
                 checks.Add($"density not checked ('{cfgName}' is not the active configuration)");
             else if (d.SketchManager?.ActiveSketch is not null)
                 ctx.Warn("A sketch is open, so mass properties read zero: the density was not checked (sketch_finish, then model_info).");
-            else if (MassProps(d) is { } mp && mp.Volume > 1e-15)
+            else if (d.MassProps() is { } mp && mp.Volume > 1e-15)
             {
                 mass = mp.Mass;
                 density = mp.Mass / mp.Volume;
@@ -543,22 +543,6 @@ public sealed partial class PropertiesService(SwSession session)
     {
         try { return mp.GetOverrideOptions() is IMassPropertyOverrideOptions o && o.OverrideMass; }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return true; } // not known: a warning, never a refusal
-    }
-
-    /// <summary>
-    /// The document's mass properties. Made with a body selected they count that body alone; made with the selection
-    /// suspended, the whole document, read after it is resumed too (S330).
-    /// </summary>
-    private static IMassProperty2? MassProps(IModelDoc2 d)
-    {
-        var sel = d.Sel();
-        IMassProperty2? mp;
-        sel.SuspendSelectionList();
-        try { mp = (object?)d.Extension.CreateMassProperty2() as IMassProperty2; }
-        finally { sel.ResumeSelectionList(); }
-        if (mp is null) return null;
-        mp.UseSystemUnits = true; // kg, m³ whatever the document units
-        return mp;
     }
 
     // ------------------------------------------------------------------ custom properties
@@ -1705,7 +1689,7 @@ public sealed partial class PropertiesService(SwSession session)
     /// <summary>The model's volume now, m³, read as config_table reads it; null for a model with no volume (surfaces only) or no reading.</summary>
     private static double? ModelVolume(IModelDoc2 d)
     {
-        try { return MassProps(d) is { } mp && mp.Volume > 0 ? mp.Volume : null; }
+        try { return d.MassProps() is { } mp && mp.Volume > 0 ? mp.Volume : null; }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
     }
 

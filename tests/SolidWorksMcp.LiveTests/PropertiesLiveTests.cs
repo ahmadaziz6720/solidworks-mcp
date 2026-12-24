@@ -352,6 +352,33 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task The_parts_mass_counts_every_body_with_one_selected()
+    {
+        // S332: with a body selected the document's mass properties counted that body alone.
+        var (doc, _) = await BlockAsync("mass_selected");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [100, 0], WidthMm = 20, HeightMm = 20 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10, Merge = false });
+        var measure = new MeasureService(S);
+        var small = (await measure.BodyListAsync(doc)).Bodies.Single(b => b.VolumeMm3 is > 3999 and < 4001).Name;
+        double whole = (await measure.MassAsync(doc, null)).MassKg;
+        Assert.Equal("swSelSOLIDBODIES", await TestHooks.SelectionAsync(S, doc, small));
+
+        var failed = new List<string>();
+        var info = await new InspectService(S).ModelInfoAsync(doc);
+        if (Math.Abs(info.MassKg!.Value - whole) > 1e-9) failed.Add($"model_info: mass {info.MassKg} kg for {whole}");
+        try
+        {
+            var m = await measure.MassAsync(doc, null);
+            if (Math.Abs(m.MassKg - whole) > 1e-9) failed.Add($"model_mass: mass {m.MassKg} kg for {whole}");
+        }
+        catch (SwException e) { failed.Add($"model_mass: {e.Message}"); }
+        Assert.True(failed.Count == 0, string.Join(" | ", failed));
+        Assert.Equal("swSelSOLIDBODIES", await TestHooks.SelectionAsync(S, doc)); // the user's selection is as it was
+    }
+
+    [Fact]
     public async Task Material_set_rejects_unknown_names_with_suggestions()
     {
         var (doc, _) = await BlockAsync("material_bad");

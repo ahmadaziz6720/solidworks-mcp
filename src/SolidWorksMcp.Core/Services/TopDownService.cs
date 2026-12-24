@@ -360,7 +360,7 @@ public sealed class TopDownService(SwSession session)
         try
         {
             components = d is IAssemblyDoc a ? a.GetComponentCount(true) : 0;
-            return (object?)d.Extension.CreateMassProperty2() is IMassProperty2 mp ? mp.Volume : 0;
+            return d.MassProps() is { } mp ? mp.Volume : 0;
         }
         finally
         {

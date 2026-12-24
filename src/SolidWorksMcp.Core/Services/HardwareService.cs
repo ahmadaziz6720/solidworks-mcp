@@ -155,7 +155,7 @@ public sealed class HardwareService(SwSession session)
                 throw new SwException(ErrorCodes.IoError, $"'{path}' exists and wasn't made by hardware_part.",
                     "Use another folder, or move the file away.");
             double v = 0, m = 0;
-            if ((object?)d.Extension.CreateMassProperty2() is IMassProperty2 mp) (v, m) = (Units.Mm3(mp.Volume), mp.Mass);
+            if (d.MassProps() is { } mp) (v, m) = (Units.Mm3(mp.Volume), mp.Mass);
             if (Math.Abs(v - spec.VolumeMm3) > 1e-6 * spec.VolumeMm3 + 1e-3)
                 throw new SwException(ErrorCodes.VerifyFailed, $"'{path}' was changed: {Math.Round(v, 3)} mm³, not {Math.Round(spec.VolumeMm3, 3)} mm³.",
                     "Move it away and hardware_part makes it again.");

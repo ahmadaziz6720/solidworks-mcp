@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S332.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1728,8 +1728,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S328: committed ((a) a refused doc_pack removes the folders it made, one that was there stays; (b) model_mass says no material is set by model_info's own check, for a body too; (c) an open chain counts as open, and closed ones beside it as closed, in every contours result, 'open' or 'mixed' for 'invalid', while the features go by the old count for a profile; (d) the real delete removes the ten folders, so the dry run lists them under removed; one test of S64 (f) changed with (c); S330 filed, met before the fix too, into this group after S329; no tool description changed; Sonnet, 197k tokens, 21 min, 47 calls; 8c29ee2)
 - [x] S329: committed (a linear pattern whose copies leave no face of their own was refused before its sense was looked at, and a grid toward -x ran the wrong way reported ok, -500 of -9500: each sense's copies are laid on the body now by S326's test and the one that covers what changed is the one that ran; where both fit, the flag decides along a model axis, and along a reference the other way is tried; gaps: over 2000 faces it goes by faces alone, two seeds that fit both ways along a reference stay refused, a 10 x 6 grid toward -x -z takes 22 s; the wall case not run on the old code; S331 filed, into this group after S330; no tool description changed; default model, 219k tokens, 29.5 min, 46 calls; d6432c6)
 - [x] S330: committed (IMassProperty2.SelectedItems left the body selected, and with a body selected SetMaterialPropertyName2 gives the material to that body, so the refused call had changed the model; model_mass {body} leaves nothing selected now, and every write of a part's material, and the mass it is checked by, suspends the selection and gives it back; model_mass {body} answers USER_BUSY in a command, as model_measure does; S332 filed, other reads of a document's mass count only a selected body, ok while wrong, into this group after S331; no tool description changed; default model, 191k tokens, 18.5 min, 51 calls; ad5e635)
-- [x] S331: committed (every place of a linear or circular pattern, up to 2500, is looked at for what formed nothing, dimension_set's too, not the sample that tells the sense; past the point limits the line gives no volume per instance and says how many were looked at, unit-tested only; a 20 x 10 grid of holes 4.5 s as before, of overlapping cuts 4.4 to 2.3 s; gap: over 600 new faces nothing is looked at and the volume is still given per instance, beside 'instance positions not checked'; no tool description changed; Sonnet, 170k tokens, 18 min, 37 calls)
-- [ ] S332: committed
+- [x] S331: committed (every place of a linear or circular pattern, up to 2500, is looked at for what formed nothing, dimension_set's too, not the sample that tells the sense; past the point limits the line gives no volume per instance and says how many were looked at, unit-tested only; a 20 x 10 grid of holes 4.5 s as before, of overlapping cuts 4.4 to 2.3 s; gap: over 600 new faces nothing is looked at and the volume is still given per instance, beside 'instance positions not checked'; no tool description changed; Sonnet, 170k tokens, 18 min, 37 calls; d9c0e8e)
+- [x] S332: committed (CreateMassProperty2 counts only a selected body, and in an assembly only a selected component, model_mass 0.008 kg for 0.016 there, ok with no warning; one helper, SwExt.MassProps, suspends the selection for every read of a document's mass: model_info, model_mass, material_set, the configuration tables, model_compare, model_cost, the BOM, dimension_set, hardware_part, the simulation's gravity and part_derive; the readers beside model_info, model_mass, material_set and the tables not tested live with something selected; no tool description changed; Sonnet, 138k tokens, 10.5 min, 32 calls)
 - [ ] S182: probed
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
@@ -4020,18 +4020,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S332 - A document's mass counts only the body the user has selected: `model_info` gives it as the part's, `model_mass` refuses - OPEN 2026-12-24
-
-Met in the run of 2026-11-27, group 11, beside S330, probed on 2023 SP3. With one solid body of several selected in the window, `CreateMassProperty2` counts that
-body alone (a face, an edge, a feature, a plane or all the bodies selected: the whole part). A part of 1000 and 4000 mm³, the second selected: `model_info`
-gives volume 5000 and mass 0.004 kg for 0.005, with no warning, a result `ok` while wrong; `model_mass` is refused, "The mass properties report 4000 mm³, but the
-solid bodies hold 5000 mm³". Read in the code, not run: `model_compare`, `model_cost`, the BOM's mass, `hardware_part`, `part_derive` and the
-simulation's mass read it the same way. The object made while the selection is suspended counts the whole document, read after the resume too: S330 did so for
-`material_set` and the configuration tables (`PropertiesService.MassProps`). Bears on S330 (Waiting). Local.
-Decided 2026-12-24 by the run, not the owner: filed for group 11, after S331, Sonnet, because `model_info` is `ok` while wrong and the fix is known: one shared
-helper that makes the object with the selection suspended, used wherever the whole document's mass is read, `model_mass {body}` left as it is.
-Test to start from: a part of two bodies, one selected (`TestHooks.SelectionAsync`), `model_info` and `model_mass` (fails now: mass 0.004 for 0.005; refused).
-
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -5361,3 +5349,32 @@ wording is proven by a unit test of the line only: no live case reaches the limi
 Decided 2026-12-24 by the run, not the owner: every place is looked at, not only where a sampled one formed nothing, because a row whose sampled places all
 formed can have an empty one among the rest, and the looking costs nothing in SOLIDWORKS where every face is found.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S332 - A document's mass counts only the body the user has selected: `model_info` gives it as the part's, `model_mass` refuses - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Met in the run of 2026-11-27, group 11, beside S330, probed on 2023 SP3. With one solid body of several selected in the window, `CreateMassProperty2` counts that
+body alone (a face, an edge, a feature, a plane or all the bodies selected: the whole part). A part of 1000 and 4000 mm³, the second selected: `model_info`
+gives volume 5000 and mass 0.004 kg for 0.005, with no warning, a result `ok` while wrong; `model_mass` is refused, "The mass properties report 4000 mm³, but the
+solid bodies hold 5000 mm³". Read in the code, not run: `model_compare`, `model_cost`, the BOM's mass, `hardware_part`, `part_derive` and the
+simulation's mass read it the same way. The object made while the selection is suspended counts the whole document, read after the resume too: S330 did so for
+`material_set` and the configuration tables (`PropertiesService.MassProps`). Bears on S330 (Waiting). Local.
+Decided 2026-12-24 by the run, not the owner: filed for group 11, after S331, Sonnet, because `model_info` is `ok` while wrong and the fix is known: one shared
+helper that makes the object with the selection suspended, used wherever the whole document's mass is read, `model_mass {body}` left as it is.
+Test to start from: a part of two bodies, one selected (`TestHooks.SelectionAsync`), `model_info` and `model_mass` (fails now: mass 0.004 for 0.005; refused).
+
+Met and fixed 2026-12-24. Cause: `CreateMassProperty2` counts only a selected body, and in an assembly only a selected component (the same fault, `model_mass`
+of two instances of a part with one selected gave 0.008 kg for 0.016, `ok` with no warning). Fix: one helper, `SwExt.MassProps` (`Com/SwExt.cs`, S330's moved
+there), makes the object with the selection suspended and resumes it, in kg and m. Changed to it, every read of a document's mass: `model_info`, `model_mass` of
+the whole part or assembly, `material_set` and the configuration tables (as before), `model_compare`, `model_cost`, the BOM's mass, `dimension_set`'s assembly
+volume (`FeatureManagementService.MassVolume`), `hardware_part`, the simulation's gravity mass (both places), `part_derive`'s file volume.
+No change needed: the readers of one body's own mass (`IBody2.GetMassProperties`: `Snapshot`, `model_info`'s and `body_list`'s bodies, weldment, top-down), which
+do not look at the selection; `model_mass {body}` (`SelectedItems` and `AddBodies`, inside `WithSelection`) as S330 left it, a second suspension there being
+why it keeps its own call.
+Test before (live, new): `PropertiesLiveTests.The_parts_mass_counts_every_body_with_one_selected` "model_info: mass 0,004 kg for 0,124 | model_mass: The mass
+properties report 4000 mm³, but the solid bodies hold 124000 mm³ (visible) / 124000 mm³ (all)."; `AssemblyLiveTests.The_assemblys_mass_counts_every_component_with_one_selected`
+"Expected: 0,016 Actual: 0,008". Tests after: these 2/2, the selection the same after the read; 24/24 more live tests of the mass, cost, compare, BOM, hardware,
+table, material, derive and gravity paths; unit tests 760/760; `check_repo` and `--check-catalog` ok. No tool description changed. The test hook that selects a
+body also selects a component.
+Not tested live with something selected: the readers other than `model_info`, `model_mass`, `material_set` and the tables, which share the helper.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+

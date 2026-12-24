@@ -1624,8 +1624,7 @@ public sealed partial class FeatureManagementService(SwSession session)
     {
         try
         {
-            if ((object?)d.Extension.CreateMassProperty2() is not IMassProperty2 mp) return null;
-            mp.UseSystemUnits = true;
+            if (d.MassProps() is not { } mp) return null;
             return mp.Volume;
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }

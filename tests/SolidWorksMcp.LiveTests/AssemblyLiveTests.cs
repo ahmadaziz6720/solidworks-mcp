@@ -329,6 +329,24 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task The_assemblys_mass_counts_every_component_with_one_selected()
+    {
+        // S332: with a component selected the assembly's mass properties counted that component alone.
+        var box = await BoxAsync("box_selected");
+        string asm = await NewAssemblyAsync("asm_selected");
+        await InsertAsync(asm, box.Path, [0, 0, 0]);
+        var second = (await InsertAsync(asm, box.Path, [100, 0, 0])).Component.Name;
+        var measure = new MeasureService(S);
+        var whole = await measure.MassAsync(asm, null);
+        Assert.Equal("swSelCOMPONENTS", await TestHooks.SelectionAsync(S, asm, second));
+
+        var m = await measure.MassAsync(asm, null);
+        Assert.Equal(whole.MassKg, m.MassKg, 1e-9);
+        Assert.Equal(whole.VolumeMm3, m.VolumeMm3, 1e-3);
+        Assert.Equal("swSelCOMPONENTS", await TestHooks.SelectionAsync(S, asm)); // the user's selection is as it was
+    }
+
+    [Fact]
     public async Task Insert_puts_the_origin_at_originMm_not_the_box_center_and_reports_the_auto_fix()
     {
         var box = await BoxAsync("box");

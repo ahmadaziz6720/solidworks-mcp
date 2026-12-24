@@ -16,6 +16,23 @@ internal static partial class SwExt
     public static IFeature? FirstFeat(this IModelDoc2 doc) => (object?)doc.FirstFeature() as IFeature;
     public static IFeature? LastFeat(this IModelDoc2 doc) => (object?)doc.FeatureByPositionReverse(0) as IFeature;
 
+    /// <summary>
+    /// The whole document's mass properties, in kg and m. Made with one body or component selected they count that one
+    /// alone (S332); made with the selection suspended, the whole document, read after it is resumed too (S330). Every
+    /// read of a document's mass goes through here, not while the selection is already suspended.
+    /// </summary>
+    public static IMassProperty2? MassProps(this IModelDoc2 doc)
+    {
+        var sel = doc.Sel();
+        IMassProperty2? mp;
+        sel.SuspendSelectionList();
+        try { mp = (object?)doc.Extension.CreateMassProperty2() as IMassProperty2; }
+        finally { sel.ResumeSelectionList(); }
+        if (mp is null) return null;
+        mp.UseSystemUnits = true; // whatever the document units
+        return mp;
+    }
+
     // ---- parts
     public static List<IBody2> Bodies(this IPartDoc part, swBodyType_e type, bool visibleOnly = true) =>
         ComArgs.Objects<IBody2>((object?)part.GetBodies2((int)type, visibleOnly));
