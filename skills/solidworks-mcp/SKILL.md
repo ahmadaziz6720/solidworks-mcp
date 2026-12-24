@@ -240,6 +240,9 @@ tensileMpa:510}` (into SOLIDWORKS' own "Custom Materials"), then `material_set {
 simulations use its values. An `IO_ERROR` that a library "does not parse" means SOLIDWORKS rewrote it: tell the user, who
 moves it aside or restores it (from the `.before-solidworks-mcp` copy beside it) and may need to restart SOLIDWORKS.
 
+**Appearances.** `appearance_set {appearance:"satin finish aluminum", targets:[{name:"Boss-Extrude1"},{name:"Boss-Extrude2"}]}`,
+with `colorRgb` in a color of its own; `appearance_list` tells what each body, face or component has.
+
 **Stress check.** Add `convergence:true` to check the mesh is fine enough (3 meshes; converged under 2 %), and
 `contacts:[{kind:"no_penetration", source:[faces], target:[faces]}]` where parts may slide or lift instead of being
 bonded; `nonlinear:true` for large deflections; `reportPath:"bracket_report"` writes SOLIDWORKS' Word report. `sim_static {material:"AISI 1020", fixedFaces:[{at:[0,5,5]}],

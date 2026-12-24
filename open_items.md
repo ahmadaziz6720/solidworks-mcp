@@ -1753,8 +1753,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S192 (a) and (d): committed (S335: appearance_set {clear:true} removes what is set over the material's appearance on a part, a body, a face or an assembly's component, in every display state, and puts the material's own back from its library file, judged by what the part shows; material_set does so when it is gone or in the old material's color, or says unchanged, and warns of colors set over it, which stay; gaps: the active configuration only, the others named, a material without an appearance file and a component with colored faces not tested; S336 filed, a STEP export spoils the process, the next step; appearance_set's and material_set's descriptions changed, docs/tools.md, DESIGN and CHANGELOG updated; default model, 39.5 min, 102 calls; ae636ef)
 - [x] S336: committed (cured: only a STEP export of those tried brings the state on, the process's C locale at the decimal comma; model_export and model_export_all read it by an appearance file and put it back by loading and unloading the Toolbox Library add-in, 0.5 s, or the Toolbox configuration one, and say so, or warn; the refusal's hint names a model_export to .step as a way out; it is also what S5 and S297 met; gaps: IGES import, AP242 and a system with a decimal point not tried, the failed cure held by unit tests only; S337 filed, the next step; no tool description changed, DESIGN and API notes updated; default model, 276k tokens, 28.8 min, 69 calls; 7b51936)
 - [x] S337: committed (one cure a call where the tool's own reading shows the state, then the work once more: equation_set, equation_list, config_table with a global, material_set, and before an older STEP import; a warning or a check says so; not cured, today's refusal stays; S5 may close after the check, its assembly STEP comes in solid; S92 (c) stays Open for causes other than an export; gaps: config_table's $MATERIAL and a material whose density is not checked have no sign, a body's own material and an assembly's equations not tried in the state; S338 and S339 filed, the next step; no tool description changed, DESIGN and API notes updated; default model, 328k tokens, 37.7 min, 94 calls; b10463f)
-- [x] S338 and S339: committed (S338: before an IGES, a 3MF or a text STL model_export reads the state and puts it back, 3MF taken in as it was written with commas too, AMF and PLY are no format of the tool; not cured, the file stays with a warning; S339: with one configuration 'this' is written as for all by equation_set, its rollback and config_table's global; gaps: sheetmetal_export_flat's DXF not read in the state, model_export_all covered by the shared code only; no tool description changed, API notes updated; Sonnet, 189k tokens, 21.8 min, 49 calls)
-- [ ] S192 (e) and (f): committed
+- [x] S338 and S339: committed (S338: before an IGES, a 3MF or a text STL model_export reads the state and puts it back, 3MF taken in as it was written with commas too, AMF and PLY are no format of the tool; not cured, the file stays with a warning; S339: with one configuration 'this' is written as for all by equation_set, its rollback and config_table's global; gaps: sheetmetal_export_flat's DXF not read in the state, model_export_all covered by the shared code only; no tool description changed, API notes updated; Sonnet, 189k tokens, 21.8 min, 49 calls; 29fec58)
+- [x] S192 (e) and (f): committed (S340: new tool appearance_list, the 167th, a row per look with what it is on, a part's or an assembly's; appearance_set takes a library appearance by name or path, several targets, an assembly's components, sets the save flag, and a color alone keeps the finish on a body or face too; S192 stays Open for (g); gaps: clear takes one target, a component's body or face can't be targeted from the assembly, a component in a subassembly, a lightweight one, a .p2m by full path and a display state per configuration not tested; appearance_set's description changed, 249.5 KB, docs/tools.md, README, DESIGN, SKILL and CHANGELOG updated; default model, 286k tokens, 24.6 min, 74 calls)
 - [ ] S65 (u): probed
 - [ ] Group 11: full live tests and release (build: )
 - [ ] Group 11: scenario test (session id: ), its entry committed and sorted
@@ -3755,8 +3755,9 @@ the appearance was not kept; the part's `MaterialPropertyValues` set after it re
 keeps the finish, and `appearance_set` on a part that has a p2m does the same, worth saying in
 its description; on a body `MaterialPropertyValues2` replaces the p2m. (g) a decal wanted again.
 (a) and (d) done in the run of 2026-11-27, group 11, split out as S335 (Waiting): `appearance_set {clear:true}`, and `material_set` putting the material's
-appearance back. Left here: (e), (f) and (g). For them: `RenderMaterials` (read, remove, apply) and `P2mFile` are there; a component's color is a render
-material of the assembly, while `IComponent2.GetRenderMaterials2` reads the part's.
+appearance back.
+(e) and (f) done there too, split out as S340 (Waiting): `appearance_list`, and `appearance_set` with `appearance` and `targets`, an assembly's
+components included. Left here: (g).
 
 ### S224 - `asm_replace` takes no placement: a replacing part whose origin or axes differ costs three calls an instance - OPEN 2026-12-12
 
@@ -5709,4 +5710,39 @@ Tests after, live: that test 1/1; the batch: 72 names (77 cases), all passed: `E
 `PropertiesLiveTests`' equation and table tests, and `AssemblyLiveTests` that set equations or export.
 Decided 2026-12-24 by the run, not the owner: the refusal's hint stays as it is, because numbers read right do not show that SOLIDWORKS takes
 equations: a state with another cause (S92) is refused the same way, and the restart is then what helps.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S340 - S192 (e) and (f): no tool lists the appearances of a part or an assembly, none sets one from SOLIDWORKS' library, and `appearance_set` takes one target a call - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+S192 (e) and (f), split out of S192 (which stays Open for (g)) in the run of 2026-11-27, group 11. Sorted out of the entries named there: colors
+checked from screenshots; 42 calls for 38 bodies; a component refused; a library appearance only by `vba_run`, its own color not kept and the save flag
+left clear.
+
+Probed 2026-12-24 on 2023 SP3, the face case again after a restart (in `docs/solidworks-api-notes.md`): one render material takes several bodies, faces
+or components, and keeps a color and transparency set before it is added. The save flag stays clear after it. SOLIDWORKS' own color call keeps the
+finish on the part and on a component and replaces it on a body; on a face that shares a library appearance with other faces, that face or another
+of them drops off the list. A new configuration shares the part's one display state, so a look set in either shows in both.
+Fix: `appearance_set {appearance}` (`PropertiesService.AppearanceSet.cs`, `RenderMaterials.Apply`): a library appearance by its name, the end of its
+path or a full .p2m path, with `colorRgb` in that color; a name not found lists the closest, one that two files have lists both. `targets` takes several
+bodies and faces, or an assembly's components (`target` too), in one call, a query among them; each is read back and its previous look returned. The save
+flag is set, after a `clear` too. A color alone keeps a library finish, on a body, face or component as on the part. New tool `appearance_list {doc,
+limit}`: a row per look (name, color, transparency) with what it is on, faces counted per body; in an assembly what is set on its components, and what
+each part shows by itself with the components that use it. At most 60 looks and `limit` (40) names a row, what is left out counted and said; it says
+when other display states or configurations can differ and which components are lightweight. It changes nothing and does not mark the document changed.
+Test before: there was no tool and no option to call. With the new steps switched off, `VisualsLiveTests`:
+`Library_appearances_go_on_several_bodies_in_one_call_are_listed_and_saved`: "the part does not read changed after a library appearance";
+`A_color_keeps_the_finish_of_a_library_appearance`, with SOLIDWORKS' own color call: the list lacks the face just colored ("color [200,0,0] 0: body
+'Boss-Extrude3', body 'Boss-Extrude4' | polished steel [9,9,9] 0: the part | satin finish aluminum [229,234,237] 0: a face of 'Boss-Extrude2', …").
+Tests after, live: those two (the first saves, closes and opens the part three times) and `Components_take_appearances_and_are_listed_with_their_parts_own`
+3/3; S335's four and `Foreign_documents_can_be_read_but_not_changed` (extended: listed, not marked changed) 5/5; the color and validation tests of
+`PropertiesLiveTests`, `Material_set_goes_to_the_part_with_a_body_selected` and `ExportLiveTests.Clear_after_a_step_export_still_gives_the_material_s_colors`
+(extended: a library appearance in S336's state) 4/4; `ContractTests` 10/10. Unit tests 804/804 (13 new cases); `check_repo` and `--check-catalog` ok
+(167 tools, 249.5 KB). `docs/tools.md` regenerated; README, DESIGN, CHANGELOG, SKILL and the API notes updated.
+Made stricter: `appearance_set` on the part warns when bodies, features or faces have appearances that hide it.
+Known gaps: `clear` takes one target; a component's body or face can't be targeted from the assembly; a feature is listed, not set. Not tested:
+a component inside a subassembly, a lightweight one, a .p2m by its full path, parts with a display state per configuration.
+Decided 2026-12-24 by the run, not the owner: a color alone keeps the finish on a body or face too, where SOLIDWORKS replaces it, because a shared
+face's appearance is lost otherwise and one rule is easier to state; `appearance:"color"` with `colorRgb` gives a plain color.
+Decided 2026-12-24 by the run, not the owner: components take a color or an appearance, because the same call does it and the refusal had been met.
+Decided 2026-12-24 by the run, not the owner: `clear` with `targets` is refused, because its result describes one target.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

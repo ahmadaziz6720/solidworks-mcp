@@ -1040,6 +1040,12 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         var dark = await P.AppearanceSetAsync(doc, [1, 0, 0]);
         Assert.Equal([1, 0, 0], dark.Appearance.ColorRgb);
         Assert.Contains(dark.Warnings!, w => w.Contains("0-255"));
+
+        // S340, through the tool: 'clear' goes with one target and nothing else.
+        var tools = new SolidWorksMcp.Server.Tools.PropertiesTools(S);
+        Assert.Equal(ErrorCodes.InvalidArgument, await Code(() => tools.AppearanceSet(clear: true, appearance: "color", doc: doc)));
+        Assert.Equal(ErrorCodes.InvalidArgument, await Code(() => tools.AppearanceSet(clear: true, targets: [new EntityRef { At = [0, 20, 30] }], doc: doc)));
+        Assert.Contains("\"name\":\"color\"", await tools.AppearanceList(doc));
     }
 
     // ------------------------------------------------------------------ ownership
@@ -1055,6 +1061,10 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.ConfigAddAsync(title, "SwmcpX")));
             Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.AppearanceSetAsync(title, [255, 0, 0])));
             Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.AppearanceClearAsync(title)));
+            Assert.Equal(ErrorCodes.NotOwned, await Code(() => P.AppearanceSetAsync(title, null, appearance: "polished steel")));
+            bool dirty = await TestHooks.SaveFlagAsync(S, title);
+            Assert.Empty((await P.AppearanceListAsync(title)).Appearances);
+            Assert.Equal(dirty, await TestHooks.SaveFlagAsync(S, title));
             await P.PropListAsync(title);
             Assert.NotEmpty((await P.ConfigListAsync(title)).Configurations);
             Assert.Empty((await P.EquationListAsync(title)).Equations);

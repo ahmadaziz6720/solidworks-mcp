@@ -711,6 +711,9 @@ internal static class TestHooks
             return true;
         }, RunOptions.Write(doc));
 
+    /// <summary>S340: whether SOLIDWORKS reads the document changed (GetSaveFlag).</summary>
+    public static Task<bool> SaveFlagAsync(SwSession s, string doc) => s.RunAsync("test_save_flag", ctx => ctx.Doc.GetSaveFlag(), RunOptions.Read(doc));
+
     /// <summary>S335: takes the part's own appearance away, its material's with it, as a macro did (RemoveMaterialProperty).</summary>
     public static Task<bool> RemovePartAppearanceRawAsync(SwSession s, string doc) =>
         s.RunAsync("test_remove_appearance", ctx =>

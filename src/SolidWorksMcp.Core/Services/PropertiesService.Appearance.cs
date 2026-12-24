@@ -98,6 +98,7 @@ public sealed partial class PropertiesService
                 foreach (var m in bodyFiles.Where(m => r is null || r.Obj is IBody2 b && SameBody(b, m.Body)))
                     mended |= RenderMaterials.Apply(d, m.Body, m.File).Mended;
             }
+            d.SetSaveFlag();
             d.GraphicsRedraw2();
             if (mended) checks.Add(MendedNote);
             after = [.. RenderMaterials.Read(d).Where(Targeted)];
@@ -154,6 +155,7 @@ public sealed partial class PropertiesService
             RenderMaterials.RemoveFrom(comp);
             // Those on its faces: by id, where nothing else has them (written through the face they would change the part).
             RenderMaterials.Delete(d, RenderMaterials.Read(d).Where(x => x.Entities.Any(Is) && x.Entities.All(Is)));
+            d.SetSaveFlag();
             d.GraphicsRedraw2();
         }
         var now = RenderMaterials.Read(d);

@@ -618,10 +618,13 @@ so; where it stays, the refusal or warning names the restart (S337).
 ### 4.12 Properties, materials, equations, configurations, appearance (toolset `properties`) — M1
 `material_list`, `material_set` (validated against the installed databases, density read back), `prop_list`, `prop_set`,
 `prop_delete`, `equation_list`, `equation_set` (keyed by the left-hand side; units required), `equation_delete`,
-`config_list`, `config_add`, `config_activate`, `config_delete`, `appearance_set`. Every set tool returns `previous`.
+`config_list`, `config_add`, `config_activate`, `config_delete`, `appearance_set`, `appearance_list`. Every set tool returns `previous`.
 `material_set` also leaves the part with the material's appearance (put back from its library file when it is gone or keeps
 the previous material's color) and warns of colors set over it; `appearance_set {clear:true}` removes those (S335). Both read
-the render materials through `RenderMaterials` and the library file through `P2mFile`.
+the render materials through `RenderMaterials` and the library file through `P2mFile`. `appearance_set {appearance}` takes a
+library appearance by name (`AppearanceLibrary`, a miss lists the closest) or a .p2m path, in a color of its own with
+`colorRgb`; a color alone keeps the finish that is there. `targets` takes several bodies and faces, or an assembly's
+components, in one render material, read back on each. `appearance_list` groups by look and changes nothing (S340).
 
 ### 4.13 Simulation (toolset `simulation`) — M5
 `sim_static` (an explicit material; fixtures, loads and mesh; it reports progress; max URES, a stress band and FOS; an

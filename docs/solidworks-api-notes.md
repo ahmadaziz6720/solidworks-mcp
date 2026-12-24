@@ -1203,6 +1203,13 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     `SetMaterialPropertyName2`. `PrimaryColor` reads the file's `col1`, `SecondaryColor` its `col2`, and
     `MaterialPropertyValues` the second where `num_cols` is 2.
   - `SetMaterialPropertyName2("", "", "")` took the material from the other configurations too.
+  - One material takes several entities (`AddEntity` for each, a component on the assembly's extension too). `PrimaryColor`,
+    `SecondaryColor` and `Transparency` are kept when set **before** it is added; `SecondaryColor` is the one shown. The save flag
+    stays clear after it: `SetSaveFlag`, or a save writes nothing (VERIFIED 2026-12-24, S340).
+  - A color by `MaterialPropertyValues` over a library appearance: on the part or a component it goes into it and keeps the
+    finish; on a body it replaces it with `color.p2m`; on a **face that shares it with other faces** it leaves the list, the
+    face still reading the color, or another of the faces loses its own. Add the same file again in the color instead.
+  - A configuration added to a part shares its one display state: a look set in either shows in both.
 - **A STEP export spoils the process** (VERIFIED 2026-12-24 on 2023 SP3, a system with a decimal comma; S336). After one,
   AP203 or AP214, SOLIDWORKS reads numbers in text only up to the decimal point: a database material's `0.79E+04` kg/m³ is applied as
   1, `"W" = 60mm` is refused, a .p2m's colors come in black, the older STEP import cuts sizes and places.

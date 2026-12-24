@@ -241,16 +241,8 @@ public sealed class AppearanceRow
     public required int[] ColorRgb { get; init; }
     /// <summary>0 = opaque, 1 = fully transparent.</summary>
     public double Transparency { get; init; }
-}
-
-public sealed class AppearanceSetResult : ToolResult
-{
-    /// <summary>"part", or the body / face that was colored.</summary>
-    public required string Target { get; init; }
-    public required AppearanceRow Appearance { get; init; }
-    /// <summary>The appearance before the call (null when the target had none of its own).</summary>
-    public AppearanceRow? Previous { get; init; }
-    public ResolvedInfo? Resolved { get; init; }
+    /// <summary>The library appearance that gives the finish; null for a plain color.</summary>
+    public string? Name { get; init; }
 }
 
 // ====================================================================== service
@@ -1830,52 +1822,6 @@ public sealed partial class PropertiesService(SwSession session)
 
     // ------------------------------------------------------------------ appearance
 
-    public Task<AppearanceSetResult> AppearanceSetAsync(string? doc, int[]? colorRgb, double? transparency = null, EntityRef? target = null,
-        CancellationToken ct = default) =>
-        session.RunAsync("appearance_set", ctx =>
-        {
-            var rgb = Appearance.Rgb(colorRgb);
-            if (transparency is double t && (!double.IsFinite(t) || t < 0 || t > 1))
-                throw SwException.InvalidArgument($"'transparency' must be between 0 (opaque) and 1 (clear) (got {F(t)}).");
-            var d = ctx.Doc;
-            ctx.Part();
-            Resolved? r = null;
-            if (target is not null) r = EntityResolver.Resolve(ctx, d, BodyByName(target), "target", EntityKind.Body, EntityKind.Face);
-            if (rgb.All(c => c <= 1) && rgb.Any(c => c == 1))
-                ctx.Warn($"colorRgb is 0-255, so [{string.Join(", ", rgb)}] is almost black; multiply 0-1 values by 255 (red is [255, 0, 0]).");
-            string label = r?.Label ?? "part";
-            double[] prev = Appearance.Read(d, r?.Obj);
-            // A body or face without an appearance of its own starts from the part's lighting values.
-            double[] basis = r is null || Appearance.Valid(prev) ? prev : Appearance.Read(d, null);
-            double[] values = Appearance.Compose(basis, rgb, transparency);
-            Appearance.Write(d, r?.Obj, values);
-            d.GraphicsRedraw2();
-            double[] now = Appearance.Read(d, r?.Obj);
-            if (!Appearance.Matches(now, values))
-            {
-                string restored = "";
-                if (Appearance.Valid(prev))
-                {
-                    Appearance.Write(d, r?.Obj, prev);
-                    d.GraphicsRedraw2();
-                    restored = Appearance.Matches(Appearance.Read(d, r?.Obj), prev)
-                        ? " The previous appearance was restored." : " The previous appearance could not be restored.";
-                }
-                throw new SwException(ErrorCodes.VerifyFailed,
-                    $"The appearance of {label} reads [{string.Join(", ", now.Select(F))}] after setting [{string.Join(", ", values.Select(F))}].{restored}",
-                    r is null ? "A body or face appearance may override the part color; target it directly." : "Try the whole part (omit 'target').");
-            }
-            ctx.NoUndoStep(); // S79 (b): an appearance is no SOLIDWORKS undo step
-            return new AppearanceSetResult
-            {
-                Doc = ctx.Title(d),
-                Target = label,
-                Appearance = Appearance.Row(now)!,
-                Previous = Appearance.Row(prev),
-                Resolved = r?.Info("target"),
-            };
-        }, RunOptions.Write(doc), ct);
-
     /// <summary>The legacy "material property values": r, g, b (0-1), ambient, diffuse, specular, shininess, transparency, emission.</summary>
     private static class Appearance
     {
@@ -1883,6 +1829,7 @@ public sealed partial class PropertiesService(SwSession session)
         {
             IBody2 b => ComArgs.Doubles((object?)b.MaterialPropertyValues2),
             IFace2 f => ComArgs.Doubles((object?)f.MaterialPropertyValues),
+            IComponent2 c => ComArgs.Doubles((object?)c.GetMaterialPropertyValues2((int)swInConfigurationOpts_e.swThisConfiguration, null)),
             _ => ComArgs.Doubles((object?)d.MaterialPropertyValues),
         };
 
@@ -1892,6 +1839,7 @@ public sealed partial class PropertiesService(SwSession session)
             {
                 case IBody2 b: b.MaterialPropertyValues2 = v; break;
                 case IFace2 f: f.MaterialPropertyValues = v; break;
+                case IComponent2 c: c.SetMaterialPropertyValues2(v, (int)swInConfigurationOpts_e.swAllConfiguration, null); break;
                 default: d.MaterialPropertyValues = v; break; // VERIFIED (red part)
             }
         }
@@ -1899,7 +1847,7 @@ public sealed partial class PropertiesService(SwSession session)
         public static int[] Rgb(int[]? rgb)
         {
             if (rgb is null || rgb.Length != 3)
-                throw SwException.InvalidArgument("'colorRgb' must be [r, g, b] with 0-255 each, e.g. [255, 0, 0]; or pass clear:true.");
+                throw SwException.InvalidArgument("'colorRgb' must be [r, g, b] with 0-255 each, e.g. [255, 0, 0]; or pass 'appearance' or clear:true.");
             if (rgb.Any(c => c is < 0 or > 255))
                 throw SwException.InvalidArgument($"'colorRgb' values must be 0-255 (got [{string.Join(", ", rgb)}]).");
             return rgb;
@@ -1927,13 +1875,14 @@ public sealed partial class PropertiesService(SwSession session)
         public static bool Matches(double[] now, double[] want) =>
             now.Length >= 9 && new[] { 0, 1, 2, 7 }.All(i => Math.Abs(now[i] - want[i]) <= 2e-3);
 
-        public static AppearanceRow? Row(double[] v)
+        public static AppearanceRow? Row(double[] v, string? name = null)
         {
             if (v.Length < 9 || v.Take(3).Any(x => !double.IsFinite(x) || x < 0 || x > 1)) return null;
             return new AppearanceRow
             {
                 ColorRgb = [To255(v[0]), To255(v[1]), To255(v[2])],
                 Transparency = double.IsFinite(v[7]) ? Math.Round(Math.Clamp(v[7], 0, 1), 4) : 0,
+                Name = name,
             };
         }
 

@@ -311,6 +311,159 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains((await P.AppearanceClearAsync(part)).Checks, c => c.Contains("nothing changed"));
     }
 
+    // ------------------------------------------------------------------ library appearances and their list (S340)
+
+    private const string Satin = "satin finish aluminum", Glass = "clear glass";
+
+    /// <summary>"name [r,g,b] t: on, on" per row, sorted: a listing to compare before and after a save.</summary>
+    private static List<string> Listed(AppearanceListResult list) =>
+        [.. list.Appearances.Select(a => $"{a.Name} [{string.Join(",", a.ColorRgb)}] {a.Transparency.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}: " +
+                                         string.Join(", ", a.On.Order(StringComparer.Ordinal))).Order(StringComparer.Ordinal)];
+
+    private static void Lists(IEnumerable<string> want, AppearanceListResult list) =>
+        Assert.True(want.Order(StringComparer.Ordinal).SequenceEqual(Listed(list)), "listed: " + string.Join(" | ", Listed(list)));
+
+    /// <summary>A block 60 x 60 x 10 at the origin and three 20 x 20 x 10 ones beside it: four bodies, their names by place.</summary>
+    private async Task<(string Doc, string[] Bodies)> FourBlocksAsync(string name)
+    {
+        string doc = await NewPartAsync(name);
+        var sk = new SketchService(S);
+        var names = new List<string>();
+        foreach (var (x, size) in new[] { (0.0, 60.0), (50.0, 20.0), (80.0, 20.0), (110.0, 20.0) })
+        {
+            await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [x, 0], WidthMm = size, HeightMm = size }]);
+            names.Add((await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10, Merge = false })).Feature!.Name);
+        }
+        return (doc, [.. names]);
+    }
+
+    private async Task<string> SavedAgainAsync(string doc, string file)
+    {
+        await new DocumentService(S).SaveAsync(doc, "inPlace", null, false);
+        await new DocumentService(S).CloseAsync(doc, false, false);
+        string again = (await new OpenService(S).OpenAsync(file, false, null)).Document.Handle;
+        Track(again);
+        return again;
+    }
+
+    [Fact]
+    public async Task Library_appearances_go_on_several_bodies_in_one_call_are_listed_and_saved()
+    {
+        var (doc, b) = await FourBlocksAsync("vis_library");
+        Assert.Empty((await P.AppearanceListAsync(doc)).Appearances);
+        string file = Path.Combine(Directory.CreateTempSubdirectory("swmcp_vis").FullName, $"vis_library_{Guid.NewGuid().ToString("N")[..6]}.sldprt");
+        await new DocumentService(S).SaveAsync(doc, "as", file, false);
+        Assert.False(await TestHooks.SaveFlagAsync(S, doc));
+
+        // Three bodies in one call: one look, and the part reads changed, which SOLIDWORKS does not do for it.
+        var three = await P.AppearanceSetAsync(doc, null, appearance: Satin, targets: [.. b[..3].Select(n => new EntityRef { Name = n })]);
+        Assert.Equal((3, Satin), (three.Targets!.Count, three.Appearance.Name));
+        Assert.True(await TestHooks.SaveFlagAsync(S, doc), "the part does not read changed after a library appearance");
+        string[] want = [$"{Satin} [229,234,237] 0: body '{b[0]}', body '{b[1]}', body '{b[2]}'"];
+        Lists(want, await P.AppearanceListAsync(doc));
+        doc = await SavedAgainAsync(doc, file);
+        Lists(want, await P.AppearanceListAsync(doc));
+        Assert.False(await TestHooks.SaveFlagAsync(S, doc), "appearance_list marked the part changed");
+
+        // One of them recolored in the same finish, the fourth in glass by the end of its path.
+        var red = await P.AppearanceSetAsync(doc, [200, 0, 0], null, new EntityRef { Name = b[0] }, appearance: Satin);
+        Assert.Equal((Satin, Satin), (red.Appearance.Name, red.Previous!.Name));
+        Assert.Equal([200, 0, 0], red.Appearance.ColorRgb);
+        var glass = await P.AppearanceSetAsync(doc, null, 0.25, new EntityRef { Name = b[3] }, appearance: "gloss/Clear Glass.p2m");
+        Assert.Equal(0.25, glass.Appearance.Transparency);
+        want =
+        [
+            $"{Satin} [200,0,0] 0: body '{b[0]}'", $"{Satin} [229,234,237] 0: body '{b[1]}', body '{b[2]}'", $"{Glass} [255,255,255] 0.25: body '{b[3]}'",
+        ];
+        Lists(want, await P.AppearanceListAsync(doc));
+        Assert.True((await LookAsync(doc)).Middle is [> 100, < 60, < 60]);
+        var capped = await P.AppearanceListAsync(doc, 1);
+        Assert.Equal(1, capped.Appearances.Single(a => a.More is not null).More);
+        Assert.Contains(capped.Warnings!, w => w.Contains("raise 'limit'"));
+        doc = await SavedAgainAsync(doc, file);
+        Lists(want, await P.AppearanceListAsync(doc));
+
+        // Cleared, saved and opened again: none.
+        var clear = await P.AppearanceClearAsync(doc);
+        Assert.Equal((3, 0), (clear.AppearancesBefore, clear.AppearancesAfter));
+        doc = await SavedAgainAsync(doc, file);
+        Assert.Contains("default color", (await P.AppearanceListAsync(doc)).Note);
+    }
+
+    [Fact]
+    public async Task A_color_keeps_the_finish_of_a_library_appearance()
+    {
+        var (doc, b) = await FourBlocksAsync("vis_finish");
+        // A name not in the library, one that two files have, no color or appearance, 'target' beside 'targets': refused, nothing set.
+        var wrong = await Assert.ThrowsAsync<SwException>(() => P.AppearanceSetAsync(doc, null, appearance: "satin finish aluminium"));
+        Assert.Equal(ErrorCodes.EntityNotFound, wrong.Code);
+        Assert.Contains($"'{Satin}'", wrong.Message);
+        Assert.Equal(ErrorCodes.EntityAmbiguous, (await Assert.ThrowsAsync<SwException>(() => P.AppearanceSetAsync(doc, null, appearance: "cosmetic hole pattern"))).Code);
+        Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => P.AppearanceSetAsync(doc, null))).Code);
+        Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() =>
+            P.AppearanceSetAsync(doc, [1, 2, 3], null, new EntityRef { Name = b[0] }, targets: [new EntityRef { Name = b[1] }]))).Code);
+        Assert.Empty((await P.AppearanceListAsync(doc)).Appearances);
+
+        await P.AppearanceSetAsync(doc, null, appearance: "polished steel");
+        var part = await P.AppearanceSetAsync(doc, [0, 0, 200]);
+        Assert.Contains(part.Checks!, c => c.Contains("'polished steel' is kept"));
+        Assert.Equal("polished steel", part.Appearance.Name);
+        Lists(["polished steel [0,0,200] 0: the part"], await P.AppearanceListAsync(doc));
+        Assert.True((await LookAsync(doc)).Middle is [< 60, < 60, > 100]);
+
+        // The faces on top by a query, then a color on one of them and on two bodies, one of those with a finish. SOLIDWORKS' own
+        // color call on a face that shares its appearance takes it off the list, and on a body it replaces the finish.
+        var tops = await P.AppearanceSetAsync(doc, null, appearance: Satin, targets: [new EntityRef { Where = System.Text.Json.JsonSerializer.SerializeToElement(new { type = "face", normal = "+y" }), Expect = 4 }]);
+        Assert.Equal(4, tops.Targets!.Count);
+        var face = await P.AppearanceSetAsync(doc, [0, 200, 0], null, new EntityRef { At = [0, 10, 0] });
+        Assert.Contains(face.Checks!, c => c.Contains($"'{Satin}' is kept"));
+        Assert.Equal(Satin, face.Appearance.Name);
+        await P.AppearanceSetAsync(doc, null, appearance: Satin, targets: [new EntityRef { Name = b[3] }]);
+        var two = await P.AppearanceSetAsync(doc, [200, 0, 0], targets: [new EntityRef { Name = b[2] }, new EntityRef { Name = b[3] }]);
+        Assert.Null(two.Warnings);
+        Assert.Equal([null, Satin], two.Targets!.Select(t => t.Previous?.Name));
+        await P.AppearanceSetAsync(doc, [0, 0, 7], null, new EntityRef { At = [50, 10, 0] }, appearance: "color");
+        Assert.Contains((await P.AppearanceSetAsync(doc, [9, 9, 9])).Warnings!, w => w.Contains("hide the part's"));
+        Lists([
+            "polished steel [9,9,9] 0: the part", $"color [200,0,0] 0: body '{b[2]}'", $"{Satin} [200,0,0] 0: body '{b[3]}'",
+            $"{Satin} [0,200,0] 0: a face of '{b[0]}'", $"color [0,0,7] 0: a face of '{b[1]}'", $"{Satin} [229,234,237] 0: a face of '{b[2]}', a face of '{b[3]}'",
+        ], await P.AppearanceListAsync(doc));
+    }
+
+    [Fact]
+    public async Task Components_take_appearances_and_are_listed_with_their_parts_own()
+    {
+        var (part, b) = await FourBlocksAsync("vis_asmlook");
+        await P.AppearanceSetAsync(part, null, appearance: "polished steel");
+        await P.AppearanceSetAsync(part, [0, 200, 0], null, new EntityRef { Name = b[1] });
+        await P.ConfigAddAsync(part, "Other");
+        Assert.Contains((await P.AppearanceListAsync(part)).Warnings!, w => w.Contains("1 other configuration"));
+        string file = Path.Combine(Directory.CreateTempSubdirectory("swmcp_vis").FullName, $"vis_asmlook_{Guid.NewGuid().ToString("N")[..6]}.sldprt");
+        await new DocumentService(S).SaveAsync(part, "as", file, false);
+        string asm = (await new DocumentService(S).NewAsync("assembly", "mmgs", null, $"vis_asm_{Guid.NewGuid().ToString("N")[..6]}")).Document.Handle;
+        Track(asm);
+        var c = new List<string>();
+        foreach (var (y, config) in new[] { (0.0, "Default"), (100, "Default"), (200, "Other") })
+            c.Add((await new AssemblyService(S).InsertAsync(new AsmInsertRequest { Doc = asm, Path = file, OriginMm = [0, y, 0], Configuration = config })).Component.Name);
+        string own = Path.ChangeExtension(Path.GetFileName(file), ".SLDPRT"), first = $" of {own} ({c[0]}, {c[1]})", other = $" of {own} ({c[2]})";
+        string green = string.Join(", ", new[] { $"body '{b[1]}'{first}", $"body '{b[1]}'{other}" }.Order(StringComparer.Ordinal));
+        string[] parts = [$"polished steel [165,158,150] 0: the part{first}, the part{other}", $"color [0,200,0] 0: {green}"];
+        Lists(parts, await P.AppearanceListAsync(asm));
+
+        Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => P.AppearanceSetAsync(asm, [1, 2, 3]))).Code);
+        var red = await P.AppearanceSetAsync(asm, [200, 0, 0], null, new EntityRef { Name = c[2] }); // the uppermost
+        Assert.Null(red.Previous);
+        Assert.True((await LookAsync(asm)).Middle is [> 100, < 60, < 60]);
+        var both = await P.AppearanceSetAsync(asm, null, appearance: Satin, targets: [new EntityRef { Name = c[0] }, new EntityRef { Name = c[1] }]);
+        Assert.Equal(2, both.Targets!.Count);
+        Assert.Contains((await P.AppearanceSetAsync(asm, [200, 200, 0], null, new EntityRef { Name = c[1] })).Checks!, x => x.Contains($"'{Satin}' is kept"));
+        Lists([.. parts, $"color [200,0,0] 0: component '{c[2]}'", $"{Satin} [229,234,237] 0: component '{c[0]}'", $"{Satin} [200,200,0] 0: component '{c[1]}'"],
+            await P.AppearanceListAsync(asm));
+        Assert.DoesNotContain(Listed(await P.AppearanceListAsync(part)), x => x.Contains(Satin)); // the part itself keeps its own
+        Assert.Equal(1, (await P.AppearanceClearAsync(asm, new EntityRef { Name = c[1] })).AppearancesBefore);
+    }
+
     /// <summary>The share of pixels that differ from <paramref name="blank"/>'s (same size) by more than a faint shade.</summary>
     private static double Share(byte[] blank, byte[] png)
     {

@@ -231,19 +231,33 @@ public sealed class PropertiesTools(SwSession session)
 
     // ------------------------------------------------------------------ appearance
 
-    [McpServerTool(Name = "appearance_set", Title = "Set color", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Colors the whole part, one body or one face, or clears such colors. Verified by reading back; returns the previous color.")]
+    [McpServerTool(Name = "appearance_list", Title = "List appearances", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("The appearances of a part, or of an assembly's components and their parts: library name or \"color\", color, transparency and what " +
+                 "each is on. A face's hides its feature's, that the body's, that the part's; a component's hides them all.")]
+    public async Task<string> AppearanceList(
+        [Description(DocArg)] string? doc = null,
+        [Description("Names per appearance.")] int limit = 40,
+        CancellationToken cancellationToken = default) =>
+        ResultJson.Serialize(await _svc.AppearanceListAsync(doc, limit, cancellationToken));
+
+    [McpServerTool(Name = "appearance_set", Title = "Set appearance", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Gives the part, bodies, faces or an assembly's components a color or a library appearance, or clears them. A color alone, on a " +
+                 "part with a library appearance too, keeps the finish (a plain color: appearance 'color'). Verified by reading back; returns the previous one.")]
     public async Task<string> AppearanceSet(
-        [Description("[r, g, b], 0-255 each.")] int[]? colorRgb = null,
-        [Description("0 (opaque) to 1 (clear); default: as it is.")] double? transparency = null,
-        [Description("A body ({name:'Boss-Extrude1'}), a face ({id:'F3'} or {at:[x,y,z]}) or, to clear in an assembly, a component; default: the part.")] EntityRef? target = null,
+        [Description("[r, g, b], 0-255 each; with 'appearance': instead of its own.")] int[]? colorRgb = null,
+        [Description("0 (opaque) to 1 (clear); default: as it is, or the appearance's.")] double? transparency = null,
+        [Description("A body ({name:'Boss-Extrude1'}), a face ({id:'F3'} or {at:[x,y,z]}) or, in an assembly, a component; default: the part.")] EntityRef? target = null,
         [Description("Instead of a color: remove all set over the material's appearance, a STEP's colors too, in every display state.")] bool clear = false,
         [Description(DocArg)] string? doc = null,
+        [Description("Library appearance, e.g. 'polished steel' (a miss lists the closest), or a .p2m path.")] string? appearance = null,
+        [Description("Several instead of 'target'.")] EntityRef[]? targets = null,
         CancellationToken cancellationToken = default)
     {
-        if (!clear) return ResultJson.Serialize(await _svc.AppearanceSetAsync(doc, colorRgb, transparency, target, cancellationToken));
-        if (colorRgb is not null || transparency is not null)
-            throw SwException.InvalidArgument("'clear' goes without 'colorRgb' and 'transparency'.", "Clear first, then set the color in a second call.");
+        if (!clear) return ResultJson.Serialize(await _svc.AppearanceSetAsync(doc, colorRgb, transparency, target, appearance, targets, cancellationToken));
+        if (colorRgb is not null || transparency is not null || appearance is not null)
+            throw SwException.InvalidArgument("'clear' goes without 'colorRgb', 'transparency' and 'appearance'.", "Clear first, then set the color in a second call.");
+        if (targets is not null)
+            throw SwException.InvalidArgument("'clear' takes one 'target', or none for the whole part.");
         return ResultJson.Serialize(await _svc.AppearanceClearAsync(doc, target, cancellationToken));
     }
 }

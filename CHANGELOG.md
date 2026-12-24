@@ -10,7 +10,7 @@
   - verified feature creation with automatic rollback;
   - entity references by id, point, query and name;
   - compact input schemas (the EntityRef fields are explained once, in the server instructions).
-- Tools (166):
+- Tools (167):
   - session: `sw_status`, `sw_connect`, `sw_help`, `dialog_list`, `dialog_respond`;
   - documents: `doc_new` (part, assembly, drawing), `doc_open` (native files and STEP/IGES/Parasolid/SAT/STL imports),
     `doc_list`, `doc_activate`, `doc_save`, `doc_close`, `doc_rebuild`, `doc_undo`, `doc_units_set`, `doc_pack` (Pack and Go,
@@ -61,7 +61,8 @@
     `equation_set`, `equation_delete`, `config_list`, `config_add`, `config_activate`, `config_delete` (also display states),
     `config_table` (design-table style: dimensions, global variables, suppression, properties, material and component configurations per
     configuration, each rebuilt and read back), SpeedPak configurations, `appearance_set`
-    (colors, or clears them down to the material's appearance);
+    (colors and library appearances on several bodies, faces or components at once, or clears them down to the material's
+    appearance), `appearance_list`;
   - simulation: `sim_static` (parts and assemblies; fixed, roller, symmetry, hinge fixtures; pressure, force, gravity
     loads; local contact sets; mesh convergence; the nonlinear solver; Word reports), `sim_run` (natural frequencies, buckling load factors, steady-state thermal), `sim_plot` (result plots as images),
     `sim_list`, `sim_delete`;
