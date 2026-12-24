@@ -736,6 +736,9 @@ internal static class TestHooks
             return Services.NumberReading.IsCut(ctx, ctx.Doc);
         }, RunOptions.Read(doc));
 
+    /// <summary>S337: with true, no add-in is loaded to put the number reading back, as where SOLIDWORKS has none of them.</summary>
+    public static void NoNumberCure(bool off) => Services.NumberReading.NoAddins = off;
+
     /// <summary>S336: loads or unloads the Toolbox Library add-in as the user does under Tools > Add-Ins; SOLIDWORKS' own answer.</summary>
     public static Task<int> ToolboxAddinAsync(SwSession s, bool load) =>
         s.RunAsync("test_toolbox", ctx =>

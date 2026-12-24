@@ -61,6 +61,14 @@ internal sealed class OperationContext
 
     public void AddWarning(string warning) => _warnings.Enqueue(warning);
 
+    /// <summary>Drops the warnings after the first <paramref name="count"/>: those of a try that was undone and is made once more (S337).</summary>
+    public void KeepWarnings(int count)
+    {
+        var all = _warnings.ToArray();
+        _warnings.Clear();
+        foreach (var w in all.Take(count)) _warnings.Enqueue(w);
+    }
+
     internal void RecordHandled(HandledDialog handled) => _handled.Enqueue(handled);
 
     internal void RecordSeen(DialogInfo dialog) => _seen[dialog.Handle] = dialog;

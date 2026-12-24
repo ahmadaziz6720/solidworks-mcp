@@ -182,6 +182,19 @@ public sealed partial class PropertiesService
 
     private ConfigTableResult WriteTable(SwContext ctx, IReadOnlyList<ConfigTableRow> rows)
     {
+        var cure = new NumberCure(ctx);
+        int warned = ctx.Op.Warnings.Count;
+        if (WriteTable(ctx, rows, cure) is { } done) return done;
+        ctx.Op.KeepWarnings(warned); // those of the try that was undone
+        return WriteTable(ctx, rows, cure)!; // the cure runs once: no second null
+    }
+
+    /// <summary>
+    /// Null when a global's equation failed, <paramref name="cure"/> put the number reading back (S337) and the call is undone: to be
+    /// done once more.
+    /// </summary>
+    private ConfigTableResult? WriteTable(SwContext ctx, IReadOnlyList<ConfigTableRow> rows, NumberCure cure)
+    {
         var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
         NoOpenSketch(ctx, d, "config_table");
         var existing = ConfigNames(d);
@@ -255,10 +268,14 @@ public sealed partial class PropertiesService
                 }
             checks.Add($"each of {plans.Count} configuration(s) activated, rebuilt without new errors and read back");
             checks.Add($"every value read again per configuration with '{start}' active");
+            if (cure.Note is { } note) checks.Add($"{note}; the rows were set after that");
         }
         catch (Exception ex) when (ex is SwException || (ex is not OperationCanceledException && !ComArgs.IsDisconnect(ex)))
         {
+            // Put back before the undo: in the state the old equations are refused too.
+            bool again = ex is SwException { Code: ErrorCodes.FeatureFailed or ErrorCodes.VerifyFailed } && cols.Any(c => c.Kind == ColKind.Global) && cure.Try(d);
             string undone = Undo(ctx, d, plans, start);
+            if (again && undone.StartsWith("Nothing was kept", StringComparison.Ordinal)) return null;
             if (ex is SwException se) throw new SwException(se.Code, se.Message + " " + undone, se.Hint);
             throw new SwException(ErrorCodes.FeatureFailed, $"config_table failed: {ex.Message} {undone}");
         }

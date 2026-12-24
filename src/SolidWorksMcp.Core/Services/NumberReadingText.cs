@@ -1,7 +1,7 @@
 namespace SolidWorksMcp.Core.Services;
 
 /// <summary>
-/// What a STEP export's result says of the state it can leave SOLIDWORKS in (S336): numbers in text read only up to the
+/// What a result says of the state a STEP export can leave SOLIDWORKS in (S336, S337): numbers in text read only up to the
 /// decimal point. Interop-free; the reading and the cure are NumberReading's.
 /// </summary>
 internal static class NumberReadingText
@@ -16,6 +16,14 @@ internal static class NumberReadingText
     public static string? Check(bool? cutAfter, string? addin) => cutAfter == false && addin is not null
         ? $"SOLIDWORKS read numbers only up to the decimal point after the STEP export; put back (the {addin} add-in loaded and unloaded again)"
         : null;
+
+    /// <summary>
+    /// What a tool that met the state says once it is put back; null when it was not there, or stays (the tool then says what it
+    /// says today). Hedged where it can't be read.
+    /// </summary>
+    public static string? Met(bool? cutBefore, bool? cutAfter, string? addin) => addin is null || cutBefore == false || cutAfter == true ? null
+        : $"SOLIDWORKS {(cutBefore == true ? "read" : "may have read")} numbers in text only up to the decimal point, as a STEP export made in its window or by a macro leaves it; " +
+          $"put back (the {addin} add-in loaded and unloaded again)";
 
     /// <summary>The warning where the state is still there after the cure, or may be; null when numbers read right.</summary>
     public static string? Warning(bool? cutAfter) => cutAfter == false ? null :

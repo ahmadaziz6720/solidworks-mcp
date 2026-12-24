@@ -79,13 +79,13 @@ public static partial class StepSchema
     }
 
     /// <summary>
-    /// The warning on a STEP read by the older translator, which stops reading a number at its decimal point where the
-    /// system's decimal separator is another character; null where it is a point.
+    /// The warning on a STEP read by the older translator while SOLIDWORKS read numbers only up to the decimal point, as a STEP
+    /// export leaves it where the system's decimal separator is another character (S336), or may have; null where it is a point.
     /// </summary>
     public static string? CutNumbersWarning(string decimalSeparator, bool structure) => decimalSeparator == "." ? null :
         "The sizes, places and turns of this import may be wrong: SOLIDWORKS reads " +
         (structure ? "a STEP with an assembly structure" : "a STEP of this schema") +
-        $" with a translator that drops what follows a number's decimal point where the system's decimal separator is '{decimalSeparator}' " +
-        "(2.75 is read as 2, and bodies may come in as surfaces). Check it against the source, or import it as Parasolid (.x_t), " +
-        "or each part as an AP214 or AP203 STEP of its own: those are read right.";
+        $" with a translator that can drop what follows a number's decimal point where the system's decimal separator is '{decimalSeparator}' " +
+        "(2.75 is read as 2, and bodies may come in as surfaces), after a STEP export in the same session; it is not known to be put back. " +
+        "Check it against the source, or restart SOLIDWORKS and open it again, or import it as Parasolid (.x_t).";
 }

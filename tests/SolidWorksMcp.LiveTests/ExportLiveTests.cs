@@ -134,8 +134,7 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     /// <summary>
-    /// S336: the state brought on past the server (the user's own export) refuses an equation; a model_export to STEP puts it
-    /// right, with the Toolbox Library add-in the user has loaded left loaded, by the second add-in.
+    /// S336: the state brought on past the server (the user's own export) is put right by a model_export to STEP, with the Toolbox Library add-in the user has loaded left loaded, by the second add-in.
     /// </summary>
     [Fact]
     public async Task A_state_left_by_the_user_s_own_step_export_is_put_back_by_the_next_one()
@@ -143,8 +142,6 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         string doc = await BlockAsync("users_step");
         await SpoilAsync(doc);
         Assert.SkipUnless(await TestHooks.NumbersCutAsync(S, doc) == true, "A STEP export spoils nothing here: the system's decimal separator is a point.");
-        var e = await Assert.ThrowsAsync<SwException>(() => TakesNumbersAsync("in_state"));
-        Assert.Contains("model_export", e.Hint);
         var r = await Export(doc, "again.step");
         Assert.Contains(r.Details.Checks!, c => c.Contains("Toolbox Library add-in"));
         await TakesNumbersAsync("put_back");
@@ -159,6 +156,201 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         finally { await TestHooks.ToolboxAddinAsync(S, load: false); }
         await TakesNumbersAsync("put_back_by_the_second");
     }
+
+    /// <summary>S337: brings the state on again and shows it is there; skipped where the system's separator is a point.</summary>
+    private async Task CutAsync(string doc)
+    {
+        await SpoilAsync(doc);
+        Assert.SkipUnless(await TestHooks.NumbersCutAsync(S, doc) == true, "A STEP export spoils nothing here: the system's decimal separator is a point.");
+    }
+
+    /// <summary>S337: equation_set met the state (the user's own STEP export) and named a restart: it puts it back and writes once more.</summary>
+    [Fact]
+    public async Task Equation_set_puts_the_number_reading_back_and_takes_the_equation()
+    {
+        string doc = await BlockAsync("cure_set");
+        var p = new PropertiesService(S);
+        string depth = (await new FeatureManagementService(S).DimensionListAsync(doc)).Dimensions.Single(x => Math.Abs(x.Value - 20) < 1e-9).Name;
+        await CutAsync(doc);
+        var one = await p.EquationSetAsync(doc, "W", "5.5mm"); // a part with no equation: the refusal is the sign
+        Assert.Equal(5.5, one.Equation.Value!.Value, 1e-9);
+        Assert.True(one.Created);
+        Assert.Contains("put back", Assert.Single(one.Warnings!));
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+        Assert.Null((await p.EquationSetAsync(doc, "W", "6.5mm")).Warnings);
+
+        await CutAsync(doc); // rows there: their misread values are the sign, a changed row and two new ones
+        var batch = await p.EquationSetManyAsync(doc, [Eq("W", "7.25mm"), Eq("H", "\"W\" * 2"), Eq(depth, "\"H\" + 0.5mm")]);
+        Assert.Contains("put back", Assert.Single(batch.Warnings!));
+        Assert.Equal(6.5, batch.Equations[0].Previous!.Value!.Value, 1e-9);
+        Assert.Equal([7.25, 14.5, 15], batch.Equations.Select(e => e.Equation.Value!.Value));
+        Assert.Equal(100 * 60 * -5, batch.VolumeDeltaMm3!.Value, V);
+
+        await p.ConfigAddAsync(doc, "Second");
+        await CutAsync(doc); // configs 'this' goes another way in
+        Assert.Equal(8.75, (await p.EquationSetAsync(doc, "W", "8.75mm", "this")).Equation.Value!.Value, 1e-9);
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+        Assert.Equal(["W", "H", depth], (await p.EquationListAsync(doc)).Equations.Select(e => e.Lhs)); // nothing twice
+        await p.ConfigActivateAsync(doc, "Default");
+        Assert.Equal(7.25, (await p.EquationListAsync(doc)).Equations[0].Value!.Value, 1e-9);
+    }
+
+    /// <summary>S337: an expression that is wrong is refused with its own hint, in the state and out of it, and nothing stays.</summary>
+    [Fact]
+    public async Task A_wrong_equation_keeps_its_own_hint_in_the_state_and_out_of_it()
+    {
+        string doc = await BlockAsync("cure_wrong");
+        var p = new PropertiesService(S);
+        async Task<string> Refused(params EquationInput[] rows) =>
+            (await Assert.ThrowsAsync<SwException>(() => rows.Length == 1 ? p.EquationSetAsync(doc, rows[0].Lhs, rows[0].Expression) : p.EquationSetManyAsync(doc, rows))).ToAgentText();
+        string root = await Refused(Eq("r", "sqrt(2.5)")), batch = await Refused(Eq("a", "4.5mm"), Eq("b", "sin(5.5deg)"));
+        Assert.Contains("sqr(", root);
+        Assert.Contains("5.5 for 5.5deg", batch);
+        await CutAsync(doc);
+        Assert.Equal(root, await Refused(Eq("r", "sqrt(2.5)")));
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+        await CutAsync(doc);
+        Assert.Equal(batch, await Refused(Eq("a", "4.5mm"), Eq("b", "sin(5.5deg)")));
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+        Assert.Empty((await p.EquationListAsync(doc)).Equations);
+    }
+
+    /// <summary>S337: equation_list read 60.4mm as 60 and named a restart; the document it reads stays as it was, unsaved changes none.</summary>
+    [Fact]
+    public async Task Equation_list_puts_the_number_reading_back_and_lists_the_values_as_they_are()
+    {
+        string doc = await BlockAsync("cure_list");
+        var p = new PropertiesService(S);
+        await p.EquationSetManyAsync(doc, [Eq("g", "60.4mm"), Eq("h", "\"g\" / 2")]);
+        await new DocumentService(S).SaveAsync(doc, "as", Path.Combine(_dir, "cure_list.sldprt"), false);
+        int stamp = (await TestHooks.UpdateStampAsync(S, doc)).Now;
+        await CutAsync(doc);
+        var list = await p.EquationListAsync(doc);
+        Assert.Equal([60.4, 30.2], list.Equations.Select(e => e.Value!.Value));
+        Assert.Contains("put back", Assert.Single(list.Warnings!));
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+        Assert.False((await new DocumentService(S).ListAsync()).Documents.Single(d => d.Handle == doc).Dirty);
+        Assert.Equal(stamp, (await TestHooks.UpdateStampAsync(S, doc)).Now);
+        Assert.Null((await p.EquationListAsync(doc)).Warnings);
+    }
+
+    /// <summary>S337: material_set refused every database material at 1 kg/m³ (S72): it puts the reading back and applies it, its look too.</summary>
+    [Fact]
+    public async Task Material_set_puts_the_number_reading_back_and_applies_the_material()
+    {
+        string doc = await BlockAsync("cure_material");
+        var p = new PropertiesService(S);
+        await CutAsync(doc);
+        var r = await p.MaterialSetAsync(doc, "AISI 1020");
+        Assert.Equal(7900, r.DensityKgM3!.Value, 1);
+        Assert.Contains(r.Checks!, c => c.Contains("put back"));
+        Assert.Null(r.Previous);
+        Assert.Equal("polished steel", r.Appearance);
+        Assert.Equal((await p.MaterialSetAsync(await BlockAsync("cure_material_healthy"), "AISI 1020")).ColorRgb!, r.ColorRgb!); // the reading is right by now
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+
+        await p.ConfigAddAsync(doc, "Second");
+        await p.MaterialSetAsync(doc, "Copper", configuration: "Second");
+        await p.ConfigActivateAsync(doc, "Default");
+        await CutAsync(doc); // over a material that is there, another configuration's left alone
+        var brass = await p.MaterialSetAsync(doc, "Brass", configuration: "Default");
+        Assert.Equal(brass.DatabaseDensityKgM3!.Value, brass.DensityKgM3!.Value, 1);
+        Assert.Equal("AISI 1020", brass.Previous);
+        Assert.Equal("Copper", (await p.MaterialSetAsync(doc, "AISI 1020", configuration: "Second")).Previous);
+        Assert.DoesNotContain((await p.MaterialSetAsync(doc, "AISI 1020")).Checks!, c => c.Contains("put back"));
+    }
+
+    /// <summary>S337: config_table writes a global's equation per configuration: refused in the state, it puts it back and sets the rows.</summary>
+    [Fact]
+    public async Task Config_table_puts_the_number_reading_back_and_sets_the_global()
+    {
+        string doc = await BlockAsync("cure_table");
+        var p = new PropertiesService(S);
+        await p.EquationSetAsync(doc, "g", "4.5mm");
+        await CutAsync(doc);
+        var r = await p.ConfigTableAsync(doc,
+        [
+            new ConfigTableRow { Name = "Short", Values = new Dictionary<string, ConfigCell> { ["g"] = new ConfigCell(5.5, null) } },
+            new ConfigTableRow { Name = "Long", Values = new Dictionary<string, ConfigCell> { ["g"] = new ConfigCell(7.25, null) } },
+        ]);
+        Assert.Equal([5.5, 7.25], r.Rows.Select(x => Convert.ToDouble(x.Values["g"], CultureInfo.InvariantCulture)));
+        Assert.Contains(r.Checks!, c => c.Contains("put back"));
+        Assert.Equal(3, (await p.ConfigListAsync(doc)).Configurations.Count);
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+    }
+
+    /// <summary>
+    /// S337, S5: the older STEP translator (a file with mapped items or an assembly structure goes to it) cut 40.5 to 40 in the
+    /// state, with a warning: doc_open puts the reading back first, with a document open to read the state by and with none.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_older_step_import_puts_the_number_reading_back_first(bool documentOpen)
+    {
+        string doc = await NewPartAsync("cure_import");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 40.5, HeightMm = 20.5 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10.5 });
+        string step = await OlderStepAsync(doc);
+        await CutAsync(doc);
+        if (!documentOpen)
+        {
+            _spoiled = null;
+            await new DocumentService(S).CloseAsync(doc, save: false, discard: true);
+            Assert.SkipUnless((await new DocumentService(S).ListAsync()).Documents.Count == 0, "Another document is open.");
+        }
+        var r = await Open(step);
+        Assert.True(r.Imported!.SolidBodies == 1 && Math.Abs(r.Imported.VolumeMm3!.Value - 40.5 * 20.5 * 10.5) < 0.01,
+            $"{r.Imported.SolidBodies} solid bodies of {r.Imported.VolumeMm3} mm³, size {string.Join(" x ", r.Imported.Box!.Size)}");
+        Assert.Null(r.Warnings);
+        Assert.Equal(documentOpen, r.Message.Contains("put back"));
+        Assert.False(await TestHooks.NumbersCutAsync(S, r.Document.Handle));
+    }
+
+    /// <summary>
+    /// S337: where the state can't be put back (no add-in to load), each tool says what it said before: a refusal with a restart
+    /// and nothing left behind, or a warning.
+    /// </summary>
+    [Fact]
+    public async Task Where_the_number_reading_can_not_be_put_back_the_restart_is_named_as_before()
+    {
+        string doc = await BlockAsync("cure_none");
+        string step = await OlderStepAsync(doc);
+        var p = new PropertiesService(S);
+        await p.EquationSetAsync(doc, "g", "60.4mm");
+        await CutAsync(doc);
+        TestHooks.NoNumberCure(true);
+        try
+        {
+            var set = await Assert.ThrowsAsync<SwException>(() => p.EquationSetAsync(doc, "W", "5.5mm"));
+            Assert.Contains("restart SOLIDWORKS", set.Hint);
+            Assert.Contains("it stayed", set.Hint);
+            var list = await p.EquationListAsync(doc);
+            Assert.Equal(["g"], list.Equations.Select(e => e.Lhs));
+            Assert.Contains("restart SOLIDWORKS", Assert.Single(list.Warnings!));
+            var material = await Assert.ThrowsAsync<SwException>(() => p.MaterialSetAsync(doc, "AISI 1020"));
+            Assert.Contains("give 1 kg/m³", material.Message);
+            Assert.Contains("Rolled back: no material, as before.", material.Message);
+            Assert.Contains("restart SOLIDWORKS", material.Hint);
+            var import = await Open(step);
+            Assert.Contains("2.75 is read as 2", Assert.Single(import.Warnings!));
+            Assert.DoesNotContain("put back", import.Message);
+            Assert.True(await TestHooks.NumbersCutAsync(S, doc));
+        }
+        finally { TestHooks.NoNumberCure(false); }
+    }
+
+    /// <summary>S337: the document's STEP with the word doc_open looks for, in a comment, so that the older translator reads it (S297).</summary>
+    private async Task<string> OlderStepAsync(string doc)
+    {
+        string file = (await Export(doc, $"older_{Guid.NewGuid():N}.step")).Path;
+        File.WriteAllText(file, File.ReadAllText(file).Replace("DATA;", "DATA;\r\n/* MAPPED_ITEM */"));
+        return file;
+    }
+
+    private static EquationInput Eq(string lhs, string expression) => new() { Lhs = lhs, Expression = expression };
 
     /// <summary>A new part takes an equation with a decimal and a database material's density.</summary>
     private async Task TakesNumbersAsync(string name)

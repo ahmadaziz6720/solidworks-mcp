@@ -7,7 +7,8 @@ using SolidWorksMcp.Core.Win32;
 namespace SolidWorksMcp.Core.Services;
 
 /// <summary>
-/// Puts back how SOLIDWORKS reads numbers in text after a STEP export (S336). VERIFIED 2026-12-24 on 2023 SP3, the system's
+/// Puts back how SOLIDWORKS reads numbers in text after a STEP export (S336), and for the tools that meet what an export made
+/// outside the server left (S337: <see cref="NumberCure"/>, <see cref="BeforeImport"/>). VERIFIED 2026-12-24 on 2023 SP3, the system's
 /// decimal separator a comma: the STEP translator leaves the process's C locale at the user's, so equations are refused, a
 /// material's density 0.79E+04 is applied as 1, an appearance's 0.796 is read as 0 and the older STEP import cuts its
 /// numbers. Loading one of these add-ins sets the locale back at once; another export, an import, a rebuild, the separator
@@ -22,14 +23,20 @@ internal static class NumberReading
     private static readonly (string Name, string File)[] Addins =
         [("Toolbox Library", @"Toolbox\SwBrowser.dll"), ("Toolbox configuration", "sldtoolboxconfigureaddin.dll")];
 
+    /// <summary>Set by a live test only (TestHooks.NoNumberCure): a SOLIDWORKS with none of the add-ins, so the state stays.</summary>
+    internal static bool NoAddins { get; set; }
+
     /// <summary>
     /// Whether SOLIDWORKS reads decimals cut: one of its appearance files is read into an object that is put on nothing, and
-    /// its color held against the file's text. No document is made or changed. Null when it can't be read.
+    /// its color held against the file's text. No document is made or changed. Null when it can't be read, with no document
+    /// open too (without <paramref name="d"/> any open one serves).
     /// </summary>
-    public static bool? IsCut(SwContext ctx, IModelDoc2 d)
+    public static bool? IsCut(SwContext ctx, IModelDoc2? d)
     {
         try
         {
+            d ??= ctx.App.Documents().OrderBy(x => x.GetType() == (int)swDocumentTypes_e.swDocDRAWING).FirstOrDefault();
+            if (d is null) return null;
             if (Folder(ctx) is not { } dir) return null;
             string file = Path.Combine(dir, "data", "graphics", "materials", "color.p2m");
             if (P2mFile.Load(file) is not { Color1: not null } look) return null;
@@ -47,9 +54,39 @@ internal static class NumberReading
     /// </summary>
     public static string? PutBack(SwContext ctx, IModelDoc2 d)
     {
-        bool? cut = IsCut(ctx, d);
-        if (!NumberReadingText.NeedsCure(cut, NativeMethods.UserDecimalSeparator())) return null;
+        var (before, cut, by) = Cure(ctx, d);
+        if (!NumberReadingText.NeedsCure(before, NativeMethods.UserDecimalSeparator())) return null;
+        if (NumberReadingText.Warning(cut) is { } warning) ctx.Warn(warning);
+        return NumberReadingText.Check(cut, by);
+    }
+
+    /// <summary>
+    /// For a tool that met the sign of the state (S337): reads it, puts it back where it is there and reads it again. What the
+    /// result says of it, or null when it was not there or stays: the tool then says what it says today.
+    /// </summary>
+    public static string? PutBackFor(SwContext ctx, IModelDoc2 d)
+    {
+        var (before, after, by) = Cure(ctx, d);
+        return NumberReadingText.Met(before, after, by);
+    }
+
+    /// <summary>
+    /// Before an import by the older STEP translator, which cuts its numbers in the state (S5, S297). What the result says of it,
+    /// if anything, and whether numbers are known to read right: with no document open nothing reads the state, so it is put back
+    /// unread where the system's separator is not a point, and the caller reads it with the imported document.
+    /// </summary>
+    public static (string? Note, bool Right) BeforeImport(SwContext ctx)
+    {
+        var (before, after, by) = Cure(ctx, null);
+        return (before == true ? NumberReadingText.Met(before, after, by) : null, after == false);
+    }
+
+    /// <summary>The state before, the state after, and the add-in that was loaded for it (null: none was, or none could be).</summary>
+    private static (bool? Before, bool? After, string? By) Cure(SwContext ctx, IModelDoc2? d)
+    {
+        bool? before = IsCut(ctx, d), cut = before;
         string? by = null;
+        if (!NumberReadingText.NeedsCure(before, NativeMethods.UserDecimalSeparator())) return (before, before, null);
         foreach (var (name, file) in Addins)
         {
             if (!Reload(ctx, file)) continue;
@@ -57,8 +94,7 @@ internal static class NumberReading
             cut = IsCut(ctx, d);
             if (cut != true) break;
         }
-        if (NumberReadingText.Warning(cut) is { } warning) ctx.Warn(warning);
-        return NumberReadingText.Check(cut, by);
+        return (before, cut, by);
     }
 
     /// <summary>Loads an add-in and unloads it again; false when the user has it loaded (left as it is) or it can't be loaded.</summary>
@@ -66,7 +102,7 @@ internal static class NumberReading
     {
         try
         {
-            if (Folder(ctx) is not { } dir) return false;
+            if (NoAddins || Folder(ctx) is not { } dir) return false;
             string path = Path.Combine(dir, file);
             if (!File.Exists(path) || ctx.App.LoadAddIn(path) != (int)swLoadAddinError_e.swSuccess) return false;
             int r = ctx.App.UnloadAddIn(path);
@@ -81,5 +117,25 @@ internal static class NumberReading
         string? exe = ctx.App.GetExecutablePath();
         return string.IsNullOrWhiteSpace(exe) ? null
             : exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(exe) : exe;
+    }
+}
+
+/// <summary>
+/// The one cure a call may run when its own reading shows the state (S337): the tool undoes what it wrote and does its work once
+/// more. A second <see cref="Try"/> is always false, so no call goes round.
+/// </summary>
+internal sealed class NumberCure(SwContext ctx)
+{
+    private bool _tried;
+
+    /// <summary>What the result says of it; null while nothing was put back.</summary>
+    public string? Note { get; private set; }
+
+    /// <summary>True when the state was there and is put back: the work is worth doing once more.</summary>
+    public bool Try(IModelDoc2 d)
+    {
+        if (_tried) return false;
+        _tried = true;
+        return (Note = NumberReading.PutBackFor(ctx, d)) is not null;
     }
 }

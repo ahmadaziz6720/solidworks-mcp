@@ -102,6 +102,7 @@ public class EquationReadbackTests
         Assert.Contains("closing the window can leave the process alive", state.Hint, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("otherServerPids", state.Hint);
         Assert.Contains("(4120, 5588)", state.Hint);
+        Assert.Contains("without a restart: it is not what is here, or it stayed", state.Hint); // S337: the cure ran first
         Assert.Contains("restart SOLIDWORKS", state.Hint);
 
         Assert.Contains("started 2026-11-22 09:05:03", EquationReadback.ListWarning(m, started));

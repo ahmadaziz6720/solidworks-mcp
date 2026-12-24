@@ -611,7 +611,9 @@ auxiliary children only with `withChildren`; the views that went and the project
 png/jpg, eprt. It obeys the overwrite policy and pins its preferences in a scope. It verifies freshness, the header and
 the schema, and returns the path actually written. A STEP export leaves SOLIDWORKS reading numbers only up to the decimal
 point where the system's separator is a comma; it puts that back by loading and unloading one of SOLIDWORKS' own add-ins,
-or warns (S336).
+or warns (S336). A tool that meets the state another export left (`equation_set`, `equation_list`, `config_table` with a
+global, `material_set`, `doc_open` of a STEP by the older translator) puts it back once, does its work once more and says
+so; where it stays, the refusal or warning names the restart (S337).
 
 ### 4.12 Properties, materials, equations, configurations, appearance (toolset `properties`) — M1
 `material_list`, `material_set` (validated against the installed databases, density read back), `prop_list`, `prop_set`,

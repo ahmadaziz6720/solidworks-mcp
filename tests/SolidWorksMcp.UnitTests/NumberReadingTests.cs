@@ -1,3 +1,4 @@
+using SolidWorksMcp.Core.Com;
 using SolidWorksMcp.Core.Services;
 using Xunit;
 
@@ -39,5 +40,35 @@ public class NumberReadingTests
     {
         Assert.Null(NumberReadingText.Check(null, "Toolbox Library"));
         Assert.Contains("may have left", NumberReadingText.Warning(null));
+    }
+
+    /// <summary>S337: the warnings of a try that was undone go, those from before it stay, in their order.</summary>
+    [Fact]
+    public void Only_the_warnings_of_the_undone_try_are_dropped()
+    {
+        var op = new OperationContext("equation_set", null);
+        foreach (var w in new[] { "a", "b", "of the try" }) op.AddWarning(w);
+        op.KeepWarnings(2);
+        op.AddWarning("c");
+        Assert.Equal(["a", "b", "c"], op.Warnings);
+    }
+
+    /// <summary>S337: what a tool that met the state says once it is put back, and that it then says nothing where it was not or stays.</summary>
+    [Theory]
+    [InlineData(true, false, "Toolbox Library", "SOLIDWORKS read numbers")]
+    [InlineData(null, false, "Toolbox Library", "SOLIDWORKS may have read numbers")]
+    [InlineData(null, null, "Toolbox Library", "SOLIDWORKS may have read numbers")] // not readable, put back unread
+    [InlineData(true, true, "Toolbox Library", null)] // it stays: the tool's own refusal
+    [InlineData(true, true, null, null)] // no add-in could be loaded
+    [InlineData(false, false, null, null)] // not the state: nothing was loaded
+    public void A_tool_that_met_the_state_says_so_only_when_it_is_put_back(bool? before, bool? after, string? addin, string? says)
+    {
+        string? note = NumberReadingText.Met(before, after, addin);
+        if (says is null) Assert.Null(note);
+        else
+        {
+            Assert.StartsWith(says, note);
+            Assert.Contains($"put back (the {addin} add-in", note);
+        }
     }
 }

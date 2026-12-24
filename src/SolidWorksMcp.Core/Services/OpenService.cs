@@ -329,10 +329,13 @@ public sealed class OpenService(SwSession session)
         if (readOnly) ctx.Warn("readOnly applies to SOLIDWORKS files only; an import is a new, unsaved part.");
 
         // S297, S5: SOLIDWORKS' older STEP translator stops reading a number at its decimal point on a system with a decimal
-        // comma (radius 2.75 came in as 2); 3D Interconnect reads it right, but loses the places of an assembly's parts.
+        // comma (radius 2.75 came in as 2) once a STEP was exported in the same process (S336); 3D Interconnect reads it right,
+        // but loses the places of an assembly's parts.
         // Other schemas than AP203 and AP214 were not tried through it.
         bool step = format == "step", structure = step && StepSchema.HasStructureInFile(full);
         bool interconnect = step && !structure && !StepSchema.ReaderAsksOfFile(full);
+        // S337: that state put back first. IGES, Parasolid and ACIS are read right in it.
+        var (putBack, right) = step && !interconnect ? NumberReading.BeforeImport(ctx) : (null, true);
 
         int errors = 0;
         IModelDoc2? doc;
@@ -380,7 +383,8 @@ public sealed class OpenService(SwSession session)
         var parts = ComponentDocs(doc);
         Claim(ctx, doc, created, parts, before, $"imported ({format})", $"created by importing {name}");
         ctx.Documents.Target = doc;
-        if (step && !interconnect && StepSchema.CutNumbersWarning(NativeMethods.UserDecimalSeparator(), structure) is { } cut) ctx.Warn(cut);
+        if (!right && NumberReading.IsCut(ctx, doc) != false && StepSchema.CutNumbersWarning(NativeMethods.UserDecimalSeparator(), structure) is { } cut)
+            ctx.Warn(cut);
 
         int t = doc.GetType();
         if (t is (int)swDocumentTypes_e.swDocPART or (int)swDocumentTypes_e.swDocASSEMBLY)
@@ -426,7 +430,8 @@ public sealed class OpenService(SwSession session)
             Imported = imported,
             LoadWarnings = notes.Count > 0 ? notes : null,
             Message = $"Imported {kind.Label} '{name}' as a new {SwContext.TypeName(t)} '{info.Title}' ({info.Handle}) with {bodies}, units {info.Units}. " +
-                      "It is the target document, owned by this server and not saved yet: doc_save mode 'as' keeps it as a SOLIDWORKS file." + left,
+                      "It is the target document, owned by this server and not saved yet: doc_save mode 'as' keeps it as a SOLIDWORKS file." + left +
+                      (putBack is null ? "" : $" Before the import, {putBack}."),
         };
     }
 

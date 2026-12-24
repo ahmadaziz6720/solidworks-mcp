@@ -1224,10 +1224,11 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
-    public async Task A_step_s_surface_bodies_have_the_box_of_their_faces_as_imported()
+    public async Task A_turned_shaft_in_an_assembly_s_step_imports_as_a_solid_with_its_turn_and_the_box_of_its_faces()
     {
+        // S5, S337: with the state a STEP export leaves put back before the import, the shaft comes in whole; till then:
         // S52, the STEP case of 2026-11-14: a cube and a shaft r 5 × 30 turned 45° about [1, 1, 0], written to STEP and
-        // opened. SOLIDWORKS 2023 brings the shaft in as 3 surface bodies at the identity, its turn lost and its two
+        // opened. SOLIDWORKS 2023 brought the shaft in as 3 surface bodies at the identity, its turn lost and its two
         // caps bounded by two spline curves out to x 6, z 5.43 (S5, the import). Its row's box must be those faces'
         // extremes, or say it is approximate. Oracle: the faces' tessellation (within its chord tolerance).
         var cube = await CubeAsync("stepcyl_cube");
@@ -1237,6 +1238,7 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         await InsertAsync(asm, shaft.Path, [0, 0, 0], Rot([1, 1, 0], 45));
         string step = Path.Combine(_dir, $"stepcyl_{_tag}.step");
         await new ExportService(S).ExportAsync(new ExportRequest { Doc = asm, Path = step, StepAp = 214 });
+        Assert.True(await TestHooks.StepExportRawAsync(S, asm, Path.Combine(_dir, $"stepcyl_{_tag}_raw.step"))); // the state, as the user's own export leaves it
         await Docs.CloseAsync(asm, save: false, discard: true);
         await Docs.CloseAsync(cube.Doc, save: false, discard: true);
         await Docs.CloseAsync(shaft.Doc, save: false, discard: true);
@@ -1246,10 +1248,14 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         _asms.Add(r.Document.Handle);
         foreach (var d in (await Docs.ListAsync()).Documents.Where(d => !before.Contains(d.Handle) && d.Handle != r.Document.Handle))
             Track(d.Handle);
-        // S297: a STEP with an assembly structure keeps the translator that cuts numbers at the decimal point, and says so.
-        Assert.Equal(Core.Win32.NativeMethods.UserDecimalSeparator() != ".", (r.Warnings ?? []).Any(w => w.Contains("2.75 is read as 2", StringComparison.Ordinal)));
+        // S297: a STEP with an assembly structure keeps the translator that can cut numbers at the decimal point; S337: not here.
+        Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("2.75 is read as 2", StringComparison.Ordinal));
+        Assert.True(r.Imported is { SolidBodies: 2, SurfaceBodies: 0 } && Math.Abs(r.Imported.VolumeMm3!.Value - (8000 + 750 * Math.PI)) < 0.01,
+            $"{r.Imported!.SolidBodies} solid and {r.Imported.SurfaceBodies} surface bodies, volume {r.Imported.VolumeMm3}");
         var row = (await Asm.ComponentListAsync(r.Document.Handle, false, 100, 0)).Components
             .Single(c => c.Name.Contains("stepcyl_shaft", StringComparison.OrdinalIgnoreCase));
+        double half = Math.Sqrt(0.5), up = (1 + half) / 2, side = (1 - half) / 2;
+        Assert.Equal([up, side, 0.5, side, up, -0.5, -0.5, 0.5, half], row.Rotation!.SelectMany(x => x), (a, b) => Math.Abs(a - b) < 1e-6);
         Assert.NotNull(row.Box);
         if (row.Box.Approximate == true) return;
         var tess = await TestHooks.TessBoxAsync(S, r.Document.Handle, row.Name);

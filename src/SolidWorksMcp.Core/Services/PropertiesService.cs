@@ -380,6 +380,8 @@ public sealed partial class PropertiesService(SwSession session)
             // The part's appearance, readable in the active configuration only.
             bool looks = string.Equals(cfgName, active, StringComparison.OrdinalIgnoreCase) && AppliesMaterialAppearance(part);
             var lookBefore = looks ? RenderMaterials.Read(d).FirstOrDefault(x => x.OnDocument) : null;
+            var cure = new NumberCure(ctx);
+        Apply: // once more only, where the number reading was put back (S337)
             if (cfg.Length > 0) SetMaterialIn(ctx, d, cfg, db, material); // a named configuration: that one only
             else SetMaterialName(part, cfg, db, material);
             string now = part.GetMaterialPropertyName2(cfg, out string nowDb) ?? "";
@@ -419,6 +421,9 @@ public sealed partial class PropertiesService(SwSession session)
                 {
                     // S72: a database material whose density does not show is not applied, so the call is refused.
                     var judged = MaterialDensity.Judge(now, density.Value, expect, OtherBodyMaterial(part, now), MassOverridden(mp));
+                    // S337: SOLIDWORKS read the database's 0.79E+04 as 0, for a body's own material too (then only a warning). The
+                    // same set again writes over the first; taking it back first would take it from other configurations too (S335).
+                    if (judged.Verdict != DensityVerdict.Matches && cure.Try(d)) goto Apply;
                     if (judged.Verdict == DensityVerdict.Matches) checks.Add(judged.Text);
                     else if (judged.Verdict == DensityVerdict.Warn) ctx.Warn(judged.Text);
                     else
@@ -433,6 +438,7 @@ public sealed partial class PropertiesService(SwSession session)
                 }
             }
             else checks.Add("density not checked (no solid volume)");
+            if (cure.Note is { } note) checks.Add($"{note}; the material was applied again after that");
 
             var (look, lookApplied) = looks
                 ? ShowMaterial(ctx, d, now, AppearanceFile(ctx, cat, now, db), lookBefore, AppearanceFile(ctx, cat, prev, prevDb), checks)
@@ -800,11 +806,23 @@ public sealed partial class PropertiesService(SwSession session)
     public Task<EquationListResult> EquationListAsync(string? doc, CancellationToken ct = default) =>
         session.RunAsync("equation_list", ctx =>
         {
-            var (rows, known, lin, ang) = ReadForSign(ctx);
+            var (rows, misread) = Read();
             // S92 (b): a global set to a number read back as another is the state that refuses equations; nothing here is true then.
-            if (EquationReadback.Misreads(rows.Select(e => (e.Lhs, e.Text, e.Global == true, e.Value)), lin, ang, known) is { Count: > 0 } misread)
-                ctx.Warn(EquationReadback.ListWarning(misread, SwStarted(ctx)));
+            // S337: put back, the same rows read right at once, with no rebuild and the document unchanged.
+            var cure = new NumberCure(ctx);
+            if (misread.Count > 0 && cure.Try(ctx.Doc))
+            {
+                (rows, misread) = Read();
+                ctx.Warn($"{cure.Note}. The values listed were read after that.");
+            }
+            if (misread.Count > 0) ctx.Warn(EquationReadback.ListWarning(misread, SwStarted(ctx)));
             return new EquationListResult { Doc = ctx.Title(ctx.Doc), Equations = rows };
+
+            (List<EquationRow>, List<GlobalMisread>) Read()
+            {
+                var (read, known, lin, ang) = ReadForSign(ctx);
+                return (read, EquationReadback.Misreads(read.Select(e => (e.Lhs, e.Text, e.Global == true, e.Value)), lin, ang, known));
+            }
         }, RunOptions.Read(doc), ct);
 
     public Task<EquationSetResult> EquationSetAsync(string? doc, string? lhs, string? expression, string? configs = "all",
@@ -860,11 +878,30 @@ public sealed partial class PropertiesService(SwSession session)
     private sealed record EquationCheck(EquationRow? Row, DimensionInfo? Dimension, List<string> Checks, List<string> Problems);
 
     /// <summary>
-    /// equation_set's work, for one equation or a batch: every row checked before the first change, the rows written so that
-    /// a variable comes before the equations that use it, one rebuild, each row verified, and all of them put back when one
-    /// fails. For a part the volume and the bodies are read before and after, as dimension_set does.
+    /// equation_set's work. Where SOLIDWORKS refuses it, or misreads what is there, because it reads numbers only up to the decimal
+    /// point (S336), that is put back once and the work, undone, done once more (S337).
     /// </summary>
     private static EquationRun SetEquations(SwContext ctx, IReadOnlyList<EquationPlan> plan, int cfg)
+    {
+        var cure = new NumberCure(ctx);
+        int warned = ctx.Op.Warnings.Count;
+        var run = SetEquations(ctx, plan, cfg, cure);
+        if (run is null)
+        {
+            ctx.Op.KeepWarnings(warned); // those of the try that was undone
+            run = SetEquations(ctx, plan, cfg, cure)!; // the cure runs once: no second null
+        }
+        if (cure.Note is { } note) ctx.Warn($"{note}. The equations were written after that.");
+        return run;
+    }
+
+    /// <summary>
+    /// equation_set's work, for one equation or a batch: every row checked before the first change, the rows written so that
+    /// a variable comes before the equations that use it, one rebuild, each row verified, and all of them put back when one
+    /// fails. For a part the volume and the bodies are read before and after, as dimension_set does. Null when it failed,
+    /// <paramref name="cure"/> put the number reading back and every row is as it was before: to be done once more.
+    /// </summary>
+    private static EquationRun? SetEquations(SwContext ctx, IReadOnlyList<EquationPlan> plan, int cfg, NumberCure cure)
     {
         var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
         NoOpenSketch(ctx, d, "equation_set");
@@ -880,6 +917,11 @@ public sealed partial class PropertiesService(SwSession session)
         var before = ReadEquations(em);
         var (lin, ang) = DocUnitFactors(d);
         var misreadBefore = Misreads(d, before, lin, ang); // S92: the sign of S58 (b)'s state, read before the first write
+        if (misreadBefore.Count > 0 && cure.Try(d))
+        {
+            before = ReadEquations(em = EquationMgr(d));
+            misreadBefore = Misreads(d, before, lin, ang);
+        }
         var prevs = plan.Select(p => before.FirstOrDefault(e => EquationText.SameLhs(e.Lhs, p.Key))).ToList();
         // The equations as they will stand after the call: a name another row of the batch defines is a known one.
         var planned = before.Where(e => !plan.Any(p => EquationText.SameLhs(e.Lhs, p.Key)))
@@ -912,6 +954,7 @@ public sealed partial class PropertiesService(SwSession session)
         {
             if (!Write(i))
             {
+                if (cure.Try(d) && Undone()) return null; // put back first: in the state the old texts are refused too
                 var p = plan[i];
                 var (why, hint) = EquationText.Refused(p.Key, p.Expr, p.IsDim, SwStarted(ctx), OtherServers(), ang);
                 bool state = EquationText.IsPlainGlobal(p.Key, p.Expr); // S92: refused though valid
@@ -944,6 +987,7 @@ public sealed partial class PropertiesService(SwSession session)
         var failed = Enumerable.Range(0, plan.Count).Where(i => found[i].Problems.Count > 0).ToList();
         if (failed.Count > 0)
         {
+            if (cure.Try(d) && Undone()) return null;
             var (rb, apart) = RollBack(misread.Count == 0, failed);
             string what = plan.Count == 1
                 ? $"equation_set {plan[0].Text}: {string.Join("; ", found[0].Problems)}"
@@ -1052,6 +1096,9 @@ public sealed partial class PropertiesService(SwSession session)
         // The last written first: a new variable goes after the equations that use it.
         string Restore(IEnumerable<int> rows, Snapshot? model) =>
             RestoreEquations(d, em, rows.Reverse().Select(i => (plan[i].Key, prevs[i], dimBefore[i], rowsBefore[i])).ToList(), model, active);
+
+        // Every row written is as it was before the call, so the call can be done once more (S337).
+        bool Undone() => written.Count == 0 || Restore(written, snapBefore).StartsWith("Rolled back", StringComparison.Ordinal);
 
         // Everything written put back; then, for a batch of a part, its rows tried one by one (S227), each rebuilt and checked
         // with those that held before it, and put back too: which rows hold apart, and in what order. The rows blamed go first

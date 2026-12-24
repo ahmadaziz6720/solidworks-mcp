@@ -13,9 +13,10 @@ public sealed record GlobalMisread(string Lhs, string Text, double Read, bool Fr
 
 /// <summary>
 /// What a value SOLIDWORKS reads for an equation is checked against (equation_set's tier B), and the sign of the state in
-/// which SOLIDWORKS refuses every equation until it is restarted (S58 b, S92): in it, a global set to a plain number reads
+/// which SOLIDWORKS refuses every equation (S58 b, S92): in it, a global set to a plain number reads
 /// back as another value (60.4mm as 60, 0.5mm as 0; a whole number reads right) and every row defined from others as 0,
-/// before any write (S118). A restart clears it. equation_list and equation_set read the sign from the document's own globals and name the restart.
+/// before any write (S118). equation_list and equation_set read the sign from the document's own globals; where a STEP export left
+/// it they put it back (S337, NumberCure), and name the restart, which clears it too, only where that did not.
 /// </summary>
 internal static class EquationReadback
 {
@@ -40,8 +41,8 @@ internal static class EquationReadback
     public static string RestartHintFor(IReadOnlyList<int>? otherServerPids) =>
         RestartHint + " Closing the window can leave the process alive under the references of the server processes sw_status " +
         "otherServerPids lists" + (otherServerPids is { Count: > 0 } ? $" ({string.Join(", ", otherServerPids)})" : "") +
-        ": if solidWorksStarted did not change, it was not restarted. A STEP export made in SOLIDWORKS itself or by a macro can " +
-        "bring this state on; a model_export of a part to .step puts that right without a restart, so it may be tried first.";
+        ": if solidWorksStarted did not change, it was not restarted. The state a STEP export leaves was looked for " +
+        "first, to be put back without a restart: it is not what is here, or it stayed.";
 
     /// <summary>A single literal such as "60mm", "2.5in", "30deg" or "12": its value and lower-case unit ("" for none).</summary>
     public static (double Value, string Unit)? Literal(string expression)

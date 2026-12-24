@@ -105,11 +105,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     791 on a linked `MBimport` feature. 686 (solids and surfaces) off makes it refuse the file (error 1).
     `swUseSystemSeparatorForDims` (82) with a point as separator does not change the older one. **It cuts only after a STEP
     export in the same process** (VERIFIED 2026-12-24, twice, each on a fresh SOLIDWORKS; S336, §11): the same part's STEP came in exact before
-    one, cut after it, exact again once the locale was put back.
+    one, cut after it, exact again once the locale was put back. In a process that reads numbers right it brings an assembly STEP in whole
+    too: solids, their places and a 45° turn about [1, 1, 0] exact (VERIFIED 2026-12-24, S337; the cases of S5 were met in the state).
     **3D Interconnect loses the placements of an assembly STEP**: every component at the origin, unturned, fixed, by
     `LoadFile4` and `InsertImportedComponent` alike, whatever 579, 701, 161, 183, 207, 220 or 769 say, AP203 too; a part
-    with a `MAPPED_ITEM` likewise. Its components' paths are in SOLIDWORKS' working directory. The older translator keeps the
-    whole-number places and loses the turns. An assembly by Parasolid (`.x_t`) comes in right.
+    with a `MAPPED_ITEM` likewise. Its components' paths are in SOLIDWORKS' working directory. The older translator, in the state above,
+    keeps the whole-number places and loses the turns. An assembly by Parasolid (`.x_t`) comes in right.
     It titles each import `<file>.SLDPRT`, twice alike too; `SetTitle2` renames it, a taken name numbered.
   - A STEP with an assembly level in its product structure (one written from an assembly, even of one part) comes in as
     an **assembly**, with 3D Interconnect off too (VERIFIED 2026-11-13 on 2023 SP3). Its components point to
@@ -1143,7 +1144,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     of names returned -1 and changed nothing. It **returns the row's index** when done (0 only for the first row), -1
     when refused (a bad text, an index past the last), the row then unchanged (VERIFIED 2026-12-19). Another
     configuration's text reads from the manager only with it shown (`ShowConfiguration2`), from one taken **after** that:
-    one taken before keeps the texts it was taken with. Without showing it (VERIFIED 2026-12-24, 2023 SP3; after a reopen
+    one taken before keeps the texts it was taken with. In a document of **one** configuration it returns -1 and changes nothing, for
+    1 and for 2 alike (VERIFIED 2026-12-24); the assignment works there. Without showing it (VERIFIED 2026-12-24, 2023 SP3; after a reopen
     too, the document left clean): `IConfigurationManager.GetConfigurationParams(cfg, out names, out values)` lists a row
     with a value per configuration under the design table's header, `$VALUE@D@Equations` = `'=6mm`; a row for all is not
     listed. `SetConfigurationParams` takes that header only (`D` and `D@equations` return false) and only a bare number:
@@ -1213,6 +1215,13 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     `GetCostingManager` does it at its first call in a process only, and marks the part changed.
   - Read without a document of its own: `CreateRenderMaterial` of `data\graphics\materials\color.p2m` on any open model, put on
     nothing: its `PrimaryColor` and `Reflectivity` are 0 in the state. The model is not marked changed. `model_export` does all this (`NumberReading`).
+    With no document open nothing found reads it: `IUserUnit.ConvertToSystemValue("5.5mm", …)` gives 0.0055 in it and out of it.
+  - On a document that is open (VERIFIED 2026-12-24, S337): in the state `IEquationMgr.Value` reads `60.4mm` as 60 and a row from others as 0; put back,
+    the same rows read right at once, with no rebuild, the document not marked changed and its update stamp the same. A rebuild in the state, forced
+    too, left a dimension that such rows drive as it was. An equation can't be written back in it either, so put the reading back before undoing.
+  - Files in it (VERIFIED 2026-12-24, S337): IGES, Parasolid and ACIS are **read** right; IGES, an STL as text and AMF are **written** with decimal
+    commas (`1,050000e+01`; in an IGES the comma ends the field), Parasolid, ACIS and PLY with points. Such an IGES is refused with a
+    modal message.
 
 ## 12. Measurement and inspection
 - **Mass properties.** `IModelDocExtension.CreateMassProperty2()` gives `.Mass`, `.Volume` (m³), `.SurfaceArea`,

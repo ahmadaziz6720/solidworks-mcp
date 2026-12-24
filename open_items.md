@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S337.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S338, S339.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1373,6 +1373,9 @@ the run stands* is the order.
   - **S337** (default model), added 2026-12-24 by the run, out of S336 (`PropertiesService`, `DocumentService`, `NumberReading`):
     `equation_set`, `equation_list`, `material_set` and the older STEP import put the state back when they meet
     it, and do their work once more. Test: the item's, after a raw STEP export (fails now: all four).
+  - **S338 and S339** (Sonnet), added 2026-12-24 by the run, out of S337 (`ExportService`, `PropertiesService`): the
+    state is put back before an IGES, text STL or AMF export; `configs:'this'` in a part of one
+    configuration is written. Tests: the items'.
   - **S192 (e) and (f)** (default model): a new tool `appearance_list {doc}` (render
     materials of the part, bodies, features, faces, and per component) and
     `appearance_set {appearance: <p2m name or path>}` beside `colorRgb`, the save flag set
@@ -1748,8 +1751,9 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S185 (b): probed and built (S334: the lock calls return nothing, which a macro reads as False, and do nothing on an assembly's document, so the finding's lock may have held, not proven; asm_component_set {lockExternalRefs} locks or unlocks through the part's own document, saved or virtual, in all its configurations, each reference's status read back; locked, the shape stays through a forced rebuild, unlocked it follows again; refused with a reason: no or only broken references, a subassembly, a part not owned; gap: a locked part made on a face still moves with it by its in-place mate, not said; asm_component_set's description changed, paid for by its own text, docs/tools.md, DESIGN and CHANGELOG updated; default model, 265k tokens, 19 min, 51 calls; ee1e7f2)
 - [x] S186 (c): committed (S186 whole: asm_component_set {saveAs} saves a virtual part by SaveVirtualComponent and a virtual subassembly by S298's SaveAs3, every instance with it and named, places and mates read back; the only change of its call, a file at the path refused; gaps: a failure after the save, a lightweight component and an open sketch not tested, mates in a subassembly's own document not compared; asm_component_set's description changed, asm_insert, asm_component_move, asm_component_list and asm_structure trimmed to pay, docs/tools.md, DESIGN and CHANGELOG updated; Sonnet, 182k tokens, 11.5 min, 44 calls; c0929aa)
 - [x] S192 (a) and (d): committed (S335: appearance_set {clear:true} removes what is set over the material's appearance on a part, a body, a face or an assembly's component, in every display state, and puts the material's own back from its library file, judged by what the part shows; material_set does so when it is gone or in the old material's color, or says unchanged, and warns of colors set over it, which stay; gaps: the active configuration only, the others named, a material without an appearance file and a component with colored faces not tested; S336 filed, a STEP export spoils the process, the next step; appearance_set's and material_set's descriptions changed, docs/tools.md, DESIGN and CHANGELOG updated; default model, 39.5 min, 102 calls; ae636ef)
-- [x] S336: committed (cured: only a STEP export of those tried brings the state on, the process's C locale at the decimal comma; model_export and model_export_all read it by an appearance file and put it back by loading and unloading the Toolbox Library add-in, 0.5 s, or the Toolbox configuration one, and say so, or warn; the refusal's hint names a model_export to .step as a way out; it is also what S5 and S297 met; gaps: IGES import, AP242 and a system with a decimal point not tried, the failed cure held by unit tests only; S337 filed, the next step; no tool description changed, DESIGN and API notes updated; default model, 276k tokens, 28.8 min, 69 calls)
-- [ ] S337: committed
+- [x] S336: committed (cured: only a STEP export of those tried brings the state on, the process's C locale at the decimal comma; model_export and model_export_all read it by an appearance file and put it back by loading and unloading the Toolbox Library add-in, 0.5 s, or the Toolbox configuration one, and say so, or warn; the refusal's hint names a model_export to .step as a way out; it is also what S5 and S297 met; gaps: IGES import, AP242 and a system with a decimal point not tried, the failed cure held by unit tests only; S337 filed, the next step; no tool description changed, DESIGN and API notes updated; default model, 276k tokens, 28.8 min, 69 calls; 7b51936)
+- [x] S337: committed (one cure a call where the tool's own reading shows the state, then the work once more: equation_set, equation_list, config_table with a global, material_set, and before an older STEP import; a warning or a check says so; not cured, today's refusal stays; S5 may close after the check, its assembly STEP comes in solid; S92 (c) stays Open for causes other than an export; gaps: config_table's $MATERIAL and a material whose density is not checked have no sign, a body's own material and an assembly's equations not tried in the state; S338 and S339 filed, the next step; no tool description changed, DESIGN and API notes updated; default model, 328k tokens, 37.7 min, 94 calls)
+- [ ] S338 and S339: committed
 - [ ] S192 (e) and (f): committed
 - [ ] S65 (u): probed
 - [ ] Group 11: full live tests and release (build: )
@@ -1845,6 +1849,7 @@ state is met: such a STEP opened in it, and again after a restart.
 A lead 2026-12-24 (S336): after a STEP export the process reads numbers in text only up to the decimal point, which may be the state of the process meant above.
 Tried 2026-12-24 (S336, now under Waiting), with a part's STEP: exact before an export, cut after it, exact again once the state was put back. So the older translator is right in a
 process no STEP export has spoiled, or one put right. Next: `doc_open` reads the state before an import by the older translator and puts it back, its warning then only where that failed.
+Built 2026-12-24 (S337, now under Waiting): it does; the turned cylinder's assembly STEP comes in as solids, its place and turn right, no warning. The IGES refused above fits an IGES written in the state, whose decimals are commas (S337).
 
 **Upstream: issue #2, open.**
 
@@ -3236,6 +3241,7 @@ A lead 2026-12-24 (S335's probes, 2023 SP3): one `model_export` to STEP brings t
 Whether the cases above had an export before them is not known.
 Known 2026-12-24 (S336, now under Waiting): a cause of (c) is proven. The STEP translator leaves the process's number locale at the user's decimal comma; loading an add-in of SOLIDWORKS' own puts it back
 with no restart, and `model_export` now does so after each STEP. Not explained by it: the entries with no export known before them (a user's own export in SOLIDWORKS' window leaves the state too).
+Built 2026-12-24 (S337, now under Waiting): `equation_set`, `equation_list`, `config_table` and `material_set` put that state back themselves when they meet it; a session that still gets the restart met another cause.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -4006,16 +4012,22 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S337 - The state that cuts numbers at the decimal point is put back after a `model_export` only: an equation, a material or an older STEP import that meets it still fails or reads wrong - OPEN 2026-12-24
+### S338 - In the state a STEP export outside the server leaves, an IGES, a text STL or an AMF is written with decimal commas - OPEN 2026-12-24
 
-Sorted out of S336's probe in the run of 2026-11-27, group 11. S336 puts the state back after the server's own STEP export. Left by a STEP export in SOLIDWORKS' window or by
-`vba_run`, or by a cause not known (S92 (c)), it is met by `equation_set`, `equation_list` (wrong values, a warning), `material_set` (1 kg/m³, refused) and `doc_open` of a STEP
-by the older translator (S5, S297: 40.5 read as 40), which still name a restart, though half a second's cure is known. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S336, default model, because the cure is there and S92 is the state sessions met most often: where one of
-these tools meets the sign of the state (its own reading, as today, no reading added to a call that goes well), it runs `NumberReading.PutBack` once and does its work once
-more, and says so in the result; still there, today's refusal or warning stays. `doc_open` of a STEP or IGES by the older translator reads the state before the import.
-Test to start from: a raw STEP export (`TestHooks.StepExportRawAsync`), then `equation_set` of `"W" = 5.5mm`, `equation_list` of a part with `60.4mm`, `material_set` AISI 1020 and the
-older import of a 40.5 mm block, each in the state (fails now: refused, 60, refused, 40).
+Met by S337's probe in the run of 2026-11-27, group 11, by raw exports: in the state of S336, brought on by a STEP export in SOLIDWORKS' window or by a macro, SOLIDWORKS writes these
+files with a comma for the decimal point, which other programs refuse or read wrong (S5's refused IGES fits one). `model_export` and `model_export_all` most likely report such a file
+`ok`: not tried through the tools. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, one step with S339, Sonnet, because the cure is there (`NumberReading`) and the file would be reported `ok`: the state
+is read before an export of a kind that writes numbers as text, and put back, said in a check.
+Test to start from: a raw STEP export, then `model_export` of a 40.5 mm block to IGES, text STL and AMF; the file's numbers hold no decimal comma (expected to fail now: they do).
+
+### S339 - `equation_set {configs:'this'}` in a part of one configuration is refused, and the message blames SOLIDWORKS' state - OPEN 2026-12-24
+
+Met by S337's step in the run of 2026-11-27, group 11: in a good process SOLIDWORKS refuses the add (-1) for a valid equation, and the refusal says that SOLIDWORKS can come to refuse
+every equation until it is restarted. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, one step with S338, Sonnet, because it sends a session to a restart that cures nothing: with one configuration 'this' is
+written as for all, which is the same thing there; with more it stays as it is.
+Test to start from: a new part, `equation_set` of `"W" = 5.5mm` with `configs:'this'` (fails now: refused, the restart named).
 
 ## Waiting
 
@@ -5618,4 +5630,47 @@ Decided 2026-12-24 by the run, not the owner: an add-in of SOLIDWORKS' own is lo
 no setting, document or add-in changed; an add-in the user has loaded is never unloaded.
 Decided 2026-12-24 by the run, not the owner: `model_export_all` puts the state back after each STEP, not once at the end, because the documents it opens in between would be read in the state.
 Decided 2026-12-24 by the run, not the owner: the C runtime's locale is read from outside in the probe only, never by the server, which uses SOLIDWORKS' API.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S337 - The state that cuts numbers at the decimal point is put back after a `model_export` only: an equation, a material or an older STEP import that meets it still fails or reads wrong - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Sorted out of S336's probe in the run of 2026-11-27, group 11. S336 puts the state back after the server's own STEP export. Left by a STEP export in SOLIDWORKS' window or by
+`vba_run`, or by a cause not known (S92 (c)), it is met by `equation_set`, `equation_list` (wrong values, a warning), `material_set` (1 kg/m³, refused) and `doc_open` of a STEP
+by the older translator (S5, S297: 40.5 read as 40), which still name a restart, though half a second's cure is known. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S336, default model, because the cure is there and S92 is the state sessions met most often: where one of
+these tools meets the sign of the state (its own reading, as today, no reading added to a call that goes well), it runs `NumberReading.PutBack` once and does its work once
+more, and says so in the result; still there, today's refusal or warning stays. `doc_open` of a STEP or IGES by the older translator reads the state before the import.
+Test to start from: a raw STEP export (`TestHooks.StepExportRawAsync`), then `equation_set` of `"W" = 5.5mm`, `equation_list` of a part with `60.4mm`, `material_set` AISI 1020 and the
+older import of a 40.5 mm block, each in the state (fails now: refused, 60, refused, 40).
+
+Probed 2026-12-24, 2023 SP3 (in `docs/solidworks-api-notes.md`). In the state `60.4mm` reads 60 and a row from others 0; put back, the same rows read right at once, with no
+rebuild, the document not marked changed and its update stamp the same, so a call that only reads can cure too. A rebuild in the state, forced too, left the model as it was.
+With no document open nothing found reads the state. An IGES, Parasolid or ACIS file is read right in it.
+Fix: a call gets one cure (`NumberCure`; `NumberReading.PutBackFor`), run only where its own reading of before shows the sign.
+- `equation_set`: a misread row found before the first write, a refused row or a failed check. The reading is put back, what was written is undone (in that order: in the
+  state the old texts are refused too), and the call is done once more. A warning says so.
+- `config_table` with a global: the same, the call undone first; a check says so. `dimension_set` and `equation_delete` write no equation and judge no value: unchanged.
+- `equation_list`: the rows are read once more; a warning says so. `material_set`: a density that does not match, the material set again; a check says so.
+- `doc_open` of a STEP by the older translator reads the state before the import. With no document open it puts the reading back unread, only on a system whose separator is
+  not a point, and reads it by the import. The warning of cut numbers now comes only where they are not known to read right; the message says what was put back.
+Not cured, today's refusal or warning stays; the refusal's hint no longer names a `model_export`, but says that the state was looked for first.
+A call that goes well reads nothing more; one that fails reads one appearance file. The older import reads one more, or loads the add-in (0.5 s) with no document open.
+Test before (live, new, `ExportLiveTests`, the state brought on by a raw STEP export before each call): `Equation_set_puts_the_number_reading_back_and_takes_the_equation`: "SOLIDWORKS rejected the
+equation "W" = 5.5mm, though the equation is valid"; `Equation_list_puts_…`: 60 and 0 for 60.4 and 30.2; `Material_set_puts_…`: "the mass properties give 1 kg/m³, the database 7900 kg/m³";
+`Config_table_puts_…`: "In 'Short' SOLIDWORKS rejected the equation "g" = 5.5mm"; `The_older_step_import_puts_the_number_reading_back_first`, with a document open and with none: 8000 mm³,
+40 x 10 x 20 for 40.5 x 10.5 x 20.5; `A_wrong_equation_keeps_its_own_hint_in_the_state_and_out_of_it`: the state still there after the refusal.
+Tests after, live: these 7/7, with `Where_the_number_reading_can_not_be_put_back_the_restart_is_named_as_before` (new: no add-in to load, every tool as before) 1/1; an assembly's STEP with a turned
+shaft 1/1; the tests that call the changed code 73/73 (Properties, Configuration, Export, Assembly, Visuals, FeatureManagement and others), of which
+`A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again` failed twice on Double2 (S158) and then passed. Unit tests 788/788 (7 new cases); `ContractTests` 10/10; `check_repo`,
+`--check-catalog` ok (166 tools, 247.9 KB, no description changed).
+Changed in tests: S336's test of the user's own export no longer expects the refusal, which is now cured; the assembly test of S52 and S5, which held a shaft of 3 surface bodies with its turn lost
+and the warning, now holds a solid with its turn and no warning, and has a new name.
+Known gaps: `config_table` with `$MATERIAL`, and `material_set` where the density is not checked (another configuration, no solid), apply 1 kg/m³ in the state with no sign; a body's own material
+in the state, an assembly's equations and a system with a decimal point were not tried; a state with another cause is refused as before.
+Met on the way, not fixed here: in the state SOLIDWORKS writes IGES, a text STL and AMF with decimal commas (raw exports), files other programs refuse, so a `model_export` of these after the user's own
+STEP export is likely wrong too. `equation_set {configs:'this'}` in a part of one configuration is refused by SOLIDWORKS (-1) in a good process, and the message blames this state.
+Decided 2026-12-24 by the run, not the owner: `doc_open` does it for the older STEP translator only, not for IGES as the decision above says, because an IGES was read right in the state.
+Decided 2026-12-24 by the run, not the owner: `material_set` sets the material again without taking the first one back, because the same set writes over it, and clearing a part's material can take it from
+its other configurations too (S335).
+Decided 2026-12-24 by the run, not the owner: a warning for the equation tools and a check for `material_set` and `config_table`, because only the latter two have checks for the call as a whole.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
