@@ -905,10 +905,12 @@ public sealed partial class PropertiesService(SwSession session)
     {
         var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
         NoOpenSketch(ctx, d, "equation_set");
-        bool thisOnly = cfg == (int)swInConfigurationOpts_e.swThisConfiguration;
         var configNames = ConfigNames(d);
         string active = ActiveConfig(d);
         bool several = configNames.Length > 1;
+        // S339: one configuration is all of them. SOLIDWORKS refuses (-1) a change there to "this configuration" only.
+        if (!several) cfg = (int)swInConfigurationOpts_e.swAllConfiguration;
+        bool thisOnly = cfg == (int)swInConfigurationOpts_e.swThisConfiguration;
         foreach (var p in plan)
             if (p.IsDim && Dim(d, p.Key) is null)
                 throw new SwException(ErrorCodes.EntityNotFound, $"No dimension named '{p.Key}'.",
@@ -1517,7 +1519,7 @@ public sealed partial class PropertiesService(SwSession session)
                     if (at >= 0) em.Delete(at);
                 }
                 // S252: a value per configuration goes back in the active one only; one for all, in all of them.
-                else if (at >= 0 && row.Option == per) em.SetEquationAndConfigurationOption(at, prev.Text, per, null);
+                else if (at >= 0 && row.Option == per && ConfigNames(d).Length > 1) em.SetEquationAndConfigurationOption(at, prev.Text, per, null);
                 else if (at >= 0) em.Equation[at] = prev.Text;
                 else em.Add2(-1, prev.Text, true);
             }

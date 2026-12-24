@@ -29,6 +29,28 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
 
     private static async Task<string> Code(Func<Task> call) => (await Assert.ThrowsAsync<SwException>(call)).Code;
 
+    /// <summary>
+    /// S339: in a part of one configuration, configs 'this' is that configuration, which is all of them: a new equation was
+    /// refused, with SOLIDWORKS' state named as the cause.
+    /// </summary>
+    [Fact]
+    public async Task Configs_this_in_a_part_of_one_configuration_writes_as_all_does()
+    {
+        var (doc, depth) = await BlockAsync("one_config");
+        var added = await P.EquationSetAsync(doc, "W", "5.5mm", "this");
+        Assert.Equal(5.5, added.Equation.Value!.Value, 1e-9);
+        Assert.Equal(["Default"], added.Configurations);
+        var changed = await P.EquationSetAsync(doc, "W", "6.5mm", "this");
+        Assert.Equal(6.5, changed.Equation.Value!.Value, 1e-9);
+        var batch = await P.EquationSetManyAsync(doc, [new EquationInput { Lhs = "H", Expression = "\"W\" * 2" }, new EquationInput { Lhs = depth, Expression = "\"H\" + 0.5mm" }], configs: "this");
+        Assert.Equal([13, 13.5], batch.Equations.Select(e => e.Equation.Value!.Value));
+        Assert.Equal(["Default"], batch.Configurations);
+        // config_table's global column writes the same way; the one configuration is its only row.
+        var table = await P.ConfigTableAsync(doc,
+            [new ConfigTableRow { Name = "Default", Values = new Dictionary<string, ConfigCell> { ["W"] = new(null, "7.5mm") } }]);
+        Assert.Equal(7.5, Convert.ToDouble(Assert.Single(table.Rows).Values["W"]), 1e-9);
+    }
+
     // ------------------------------------------------------------------ materials
 
     [Fact]

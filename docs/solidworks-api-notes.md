@@ -1156,6 +1156,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     with a decimal and `deg` (`5.5deg`, `5.0deg`) is refused, `5deg` and the bare `5.5` are taken; `0.1rad` is refused, `1rad` reads 57.3;
   - a refused new row is -1 from `Add2`; a refused change of an existing one is silent, the old text stays. A row is evaluated as it is
     written: one that gives a depth of 0 is refused though a row written after it would change that (S227).
+  - In a part of one configuration `SetEquationAndConfigurationOption(i, text, 1, null)` is refused (-1), while `Add2` and `Equation(i) =` work (VERIFIED
+    2026-12-24, S339).
 - **Configurations.** `IConfigurationManager.AddConfiguration2(...)` / `IModelDoc2.AddConfiguration3(name, "", "", 0)`
   creates **and activates** one. `ShowConfiguration2(name)` activates; `GetConfigurationNames()` lists them.
   On a document opened read-only it activates too: an assembly then reads changed (its update stamp can go back to an
@@ -1219,9 +1221,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   - On a document that is open (VERIFIED 2026-12-24, S337): in the state `IEquationMgr.Value` reads `60.4mm` as 60 and a row from others as 0; put back,
     the same rows read right at once, with no rebuild, the document not marked changed and its update stamp the same. A rebuild in the state, forced
     too, left a dimension that such rows drive as it was. An equation can't be written back in it either, so put the reading back before undoing.
-  - Files in it (VERIFIED 2026-12-24, S337): IGES, Parasolid and ACIS are **read** right; IGES, an STL as text and AMF are **written** with decimal
-    commas (`1,050000e+01`; in an IGES the comma ends the field), Parasolid, ACIS and PLY with points. Such an IGES is refused with a
-    modal message.
+  - Files in it (VERIFIED 2026-12-24, S337, S338): IGES, Parasolid and ACIS are **read** right; IGES, an STL as text, 3MF and AMF are **written**
+    with decimal commas (`1,050000e+01`; in an IGES the comma ends the field); Parasolid, ACIS, PLY and a drawing's DXF and PDF with points. Such an
+    IGES is refused with a modal message. `model_export` puts the reading back before it writes IGES, 3MF or a text STL.
 
 ## 12. Measurement and inspection
 - **Mass properties.** `IModelDocExtension.CreateMassProperty2()` gives `.Mass`, `.Volume` (m³), `.SurfaceArea`,

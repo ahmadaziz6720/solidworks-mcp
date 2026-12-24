@@ -164,6 +164,52 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.SkipUnless(await TestHooks.NumbersCutAsync(S, doc) == true, "A STEP export spoils nothing here: the system's decimal separator is a point.");
     }
 
+    /// <summary>
+    /// S338: in the state a STEP export outside the server leaves, SOLIDWORKS writes IGES, a text STL and a 3MF with decimal
+    /// commas, which other programs refuse or read wrong: model_export puts the reading back before it writes one.
+    /// </summary>
+    [Fact]
+    public async Task An_export_that_writes_numbers_as_text_puts_the_number_reading_back_first()
+    {
+        string doc = await NewPartAsync("commas");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 40.5, HeightMm = 20.5 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10.5 });
+        static string Text(string file)
+        {
+            if (!file.EndsWith(".3mf", StringComparison.OrdinalIgnoreCase)) return File.ReadAllText(file, Encoding.Latin1);
+            using var zip = ZipFile.OpenRead(file);
+            using var model = new StreamReader(zip.Entries.Single(e => e.FullName.EndsWith(".model", StringComparison.Ordinal)).Open());
+            return model.ReadToEnd();
+        }
+
+        foreach (var (file, number) in new[] { ("block.igs", "20.25,"), ("block.stl", "2.025000e+01"), ("block.3mf", "2.025000e+01") })
+        {
+            await CutAsync(doc);
+            bool binary = !file.EndsWith(".stl", StringComparison.Ordinal); // a text STL; the others take no stl option
+            var r = await Export(doc, file, stlBinary: binary);
+            string text = Text(r.Path);
+            Assert.Contains(number, text);
+            Assert.DoesNotContain(number.TrimEnd(',').Replace('.', ','), text);
+            Assert.Contains(r.Details.Checks!, c => c.Contains("put back"));
+            var again = await Export(doc, "again_" + file, stlBinary: binary); // numbers read right: nothing to put back
+            Assert.DoesNotContain(again.Details.Checks!, c => c.Contains("put back"));
+            Assert.Null(again.Warnings);
+        }
+
+        // With no add-in to load, the file is written as SOLIDWORKS writes it, and said to be.
+        await CutAsync(doc);
+        TestHooks.NoNumberCure(true);
+        try
+        {
+            var left = await Export(doc, "left.igs");
+            Assert.Contains(left.Warnings!, w => w.Contains("decimal comma"));
+            Assert.DoesNotContain(left.Details.Checks!, c => c.Contains("put back"));
+        }
+        finally { TestHooks.NoNumberCure(false); }
+    }
+
     /// <summary>S337: equation_set met the state (the user's own STEP export) and named a restart: it puts it back and writes once more.</summary>
     [Fact]
     public async Task Equation_set_puts_the_number_reading_back_and_takes_the_equation()

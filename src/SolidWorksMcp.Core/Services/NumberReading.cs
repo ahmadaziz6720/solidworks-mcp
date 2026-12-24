@@ -61,6 +61,18 @@ internal static class NumberReading
     }
 
     /// <summary>
+    /// Before a model_export of a kind that writes its numbers as text (S338): in the state SOLIDWORKS writes them with the
+    /// system's decimal comma. What the result says of it once put back, and the warning for the file where it stays.
+    /// </summary>
+    public static (string? Check, string? Warning) BeforeWrite(SwContext ctx, IModelDoc2 d)
+    {
+        var (before, after, by) = Cure(ctx, d);
+        return NumberReadingText.NeedsCure(before, NativeMethods.UserDecimalSeparator())
+            ? (NumberReadingText.Met(before, after, by), NumberReadingText.CommaWarning(after))
+            : (null, null);
+    }
+
+    /// <summary>
     /// For a tool that met the sign of the state (S337): reads it, puts it back where it is there and reads it again. What the
     /// result says of it, or null when it was not there or stays: the tool then says what it says today.
     /// </summary>

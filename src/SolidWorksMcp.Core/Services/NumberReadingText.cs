@@ -25,6 +25,13 @@ internal static class NumberReadingText
         : $"SOLIDWORKS {(cutBefore == true ? "read" : "may have read")} numbers in text only up to the decimal point, as a STEP export made in its window or by a macro leaves it; " +
           $"put back (the {addin} add-in loaded and unloaded again)";
 
+    /// <summary>The warning for a file written as text while the state stayed, or may have (S338); null when numbers read right.</summary>
+    public static string? CommaWarning(bool? cutAfter) => cutAfter == false ? null :
+        (cutAfter == true
+            ? "The file holds numbers with a decimal comma, which other programs refuse or read wrong: a STEP export left SOLIDWORKS writing them so, and that could not be put back"
+            : "The file may hold numbers with a decimal comma, which other programs refuse or read wrong (SOLIDWORKS' number reading could not be read)") +
+        ". Save the open documents, restart SOLIDWORKS and export again.";
+
     /// <summary>The warning where the state is still there after the cure, or may be; null when numbers read right.</summary>
     public static string? Warning(bool? cutAfter) => cutAfter == false ? null :
         (cutAfter == true

@@ -42,6 +42,22 @@ public class NumberReadingTests
         Assert.Contains("may have left", NumberReadingText.Warning(null));
     }
 
+    /// <summary>S338: a file written as text in the state is said to hold decimal commas; none where numbers read right.</summary>
+    [Theory]
+    [InlineData(true, "The file holds numbers with a decimal comma")]
+    [InlineData(null, "The file may hold numbers with a decimal comma")]
+    [InlineData(false, null)]
+    public void A_file_written_in_the_state_is_said_to_hold_decimal_commas(bool? after, string? says)
+    {
+        string? w = NumberReadingText.CommaWarning(after);
+        if (says is null) Assert.Null(w);
+        else
+        {
+            Assert.StartsWith(says, w);
+            Assert.Contains("restart SOLIDWORKS", w);
+        }
+    }
+
     /// <summary>S337: the warnings of a try that was undone go, those from before it stay, in their order.</summary>
     [Fact]
     public void Only_the_warnings_of_the_undone_try_are_dropped()

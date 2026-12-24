@@ -599,7 +599,10 @@ public sealed partial class PropertiesService
                 int at = IndexOfEquation(em, c.Name);
                 if (at < 0) throw new SwException(ErrorCodes.EntityNotFound, $"Global variable '{c.Name}' is gone.");
                 string eq = EquationText.Build(c.Name, (string)v);
-                if (em.SetEquationAndConfigurationOption(at, eq, (int)swInConfigurationOpts_e.swThisConfiguration, null) < 0 &&
+                // S339: SOLIDWORKS refuses "this configuration" (-1) where the part has one, which is all of them. The row's
+                // checks read the value back.
+                if (ConfigNames(d).Length == 1) em.Equation[at] = eq;
+                else if (em.SetEquationAndConfigurationOption(at, eq, (int)swInConfigurationOpts_e.swThisConfiguration, null) < 0 &&
                     !EquationText.SameText(em.Equation[at] ?? "", eq))
                 {
                     var (why, hint) = EquationText.Refused(c.Name, (string)v, false, SwStarted(ctx), OtherServers(), DocUnitFactors(d).Angular);

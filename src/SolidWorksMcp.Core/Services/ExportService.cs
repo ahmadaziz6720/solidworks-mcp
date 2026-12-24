@@ -794,6 +794,8 @@ public sealed class ExportService(SwSession session)
         {
             int errors = 0, warnings = 0;
             bool ok;
+            // S338: in the state of S336 SOLIDWORKS writes these kinds with a decimal comma. Put back before the file is written.
+            var (putBack, commas) = f.Name is "iges" or "3mf" || (f.Name == "stl" && !q.StlBinary) ? NumberReading.BeforeWrite(ctx, d) : default;
             var options = PrefAudit.Take(ctx.App);
             try
             {
@@ -841,7 +843,8 @@ public sealed class ExportService(SwSession session)
             ctx.Paths.RecordWritten(written);
             keep = true;
             if (cleanDrawing && SaveAgain(ctx, d) is { } again) details.Checks = [.. details.Checks, again];
-            if (numbers is not null) details.Checks = [.. details.Checks, numbers];
+            if (commas is not null) ctx.Warn(commas);
+            if ((putBack ?? numbers) is { } said) details.Checks = [.. details.Checks, said];
             return new ExportResult
             {
                 Doc = ctx.Title(d),
