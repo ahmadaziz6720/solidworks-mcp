@@ -5411,3 +5411,45 @@ by S92's state (point 1). S309: the "Save all" question did not come up.
     system's separator alone; both met in the same process is the lead.
 
 Sorted into S92 (1, 13), met again; S313 (2), new; S312 (3), new; S314 (4), new; S315 (5, 8), new; S5 (14), a line in its lead; S309 (4), checked; S230, S214 (the opening lines), checked, not reached. Held: S137 (2); S303 (3, 5), in part; S302 (6, 12); S215 (7, 11); S304 (7, 11); S241 (9); S211 (9); S227 (10); S242 (10); S216 (10); S297 (14); S310 (8); S180, S305, S306, S187, S307, S250, S138, S298, S299, S300, S301 (the opening lines).
+
+**2026-12-24: scenario test of group 10 (S312, S313, S314, S315, S264, S212, S176, S317, S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S151, S177, S322, S323, S324)**
+
+Build `0.1.0-sw2023-20261224-080454` (`e223b96`), SOLIDWORKS 2023 SP3, one process started minutes before. Small parts and assemblies made for it, the
+numbers worked out by hand first. S92's state did not come up: a plain global in a new empty part was taken first, and equations held after it.
+
+Held as each fix says: S312, S313, S314, S315 (a) to (d), S264, S212, S176, S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129,
+S321, S324, and by comparing the words with what the tools did S151, S322 and S177's edge-flange and `where` clauses (S177's cost in a large assembly
+was not timed). S317 held for a virtual subassembly only: no tool makes a virtual part (`vba_run` off; a STEP put in by `asm_insert` gets a file of its
+own). **Did not hold: S323 (point 2).**
+
+1. **A result reported `ok` while mates broke**: `asm_structure {kind:"form"}` of two components, each held by a distance mate to something outside the
+   pair, parallel planes both times. Before: `asm_mate_list` `inError` 0, no warning. The call's result: "2 component(s) moved", "part quantities
+   unchanged", no warning. After it `asm_mate_list` gives both distance mates (renamed) error 51 "mate not satisfied", `inWarning` 2, and the subassembly
+   reads `constrained: "over"`. The new subassembly is rigid, so two parallel distances to it over-define it though they agree. Met twice: mates to the
+   assembly's own plane with `saveTo` (there with an angle mate too, which stayed good), and mates to a face of a fixed part with a virtual
+   subassembly. `doc_rebuild {force:true}` and `model_review` name them; in the first case `asm_component_set {flexible:true}` took `constrained` back to
+   "under". The result could name the mates that fail after the move, as S312 does for the bar. `doc_open` of a packed copy of the second assembly said
+   nothing of the two mates either.
+2. S323: "a new line in its path sketch refills a lost segment" (`weldment_member`'s description) was not true in three tries on two layouts. An L of
+   two lines, one member feature: one line deleted (`sketch_finish`: warning 51, one body fewer, as it should), then a line drawn at the same end point in
+   a second edit. Once 150 long, read after `sketch_finish` only; once the same 200 as the lost one, read after `doc_rebuild` and after `{force:true}`: no
+   body came back, warning 51 stayed. Two separate parallel lines: the lost one redrawn at its place in the same edit, then a third line added in
+   another, each with a forced rebuild: no body, warning 51. What the session of the original finding had that these lack is not known (more groups or segments,
+   perhaps). A caller who follows the sentence is left with a member short of a body; the way that works is not known from here.
+3. S217: with a real overlap the warning came (seed 10 wide, 3 x 5 mm: 1.107 x, 3 of 10 faces not found), but the lines beside it are wrong: "place 2
+   formed nothing and is left out" and "volume change per instance 500 mm³ (1 of 2 instance(s))". Place 2 did add material, 250 mm³, and so did place 3,
+   250; 500 is the two together, and by chance the seed's own volume, so that check line reads as a clean instance.
+4. S176: a pack into the Windows temp folder is refused, "No file was written", which is true, but the target folder is made and left behind, empty.
+5. S261's words are in `model_info` only: `model_mass` of a part with no material still gives `massKg` at `densityKgM3` 1000 with no warning (S261's
+   note says it has no words for it).
+6. S314, small: for an open chain of lines `sketch_add`, `sketch_delete`, `sketch_info` and `sketch_finish` give `contours` `status: "invalid"`,
+   `openContours: 0`, `problem: "WrongOpen"`, where the new refusal of `sketch_finish` says "1 open contour" of the same sketch.
+7. S157 / S85: `feature_delete {dryRun}` of an inserted part's feature lists its ten folders (`Surface Bodies1`, `Planes1___EndTag___` ...) under
+   `keptAbsorbed`; the real delete of a Mirror Part's feature removed the same ten. The real delete of the inserted one was not run.
+8. S324, small: the side is told along a "normal" that is the mate's, not the plane's: [0, 0, -1] for the front plane and [0, -1, 0] for the top, against
+   the server's own rule 2 (front +Z, top +Y). The vector is given, so the sentence is right, but a distance of 30 to the top plane from a component lying
+   on it, no `flip` given, put it at y -30.
+9. S129, S221, checked by hand: the arrow's tip and its distance from the edge (28.4 mm, to the edge's end) agree with the geometry; at 1:1 four views of
+   a 120 x 90 x 60 block lay free on an A3 with a title block, and a fifth with no place was told so with a scale that fits.
+10. A lesson: calls whose arguments do not depend on each other's results can go in one message, in order, also writes: about 300 calls here, up to 15 in
+    a message, none dropped `BUSY`, as each takes 2 s or less on small parts.
