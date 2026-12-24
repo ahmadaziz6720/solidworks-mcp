@@ -716,6 +716,34 @@ internal static class TestHooks
         s.RunAsync("test_remove_appearance", ctx =>
             ctx.Doc.Extension.RemoveMaterialProperty((int)swInConfigurationOpts_e.swAllConfiguration, null), RunOptions.Write(doc));
 
+    /// <summary>
+    /// S336: a STEP export as the user or a macro makes it, past model_export: where the system's decimal separator is a comma
+    /// it leaves SOLIDWORKS reading numbers only up to the decimal point. The test puts that back (<see cref="NumbersCutAsync"/>).
+    /// </summary>
+    public static Task<bool> StepExportRawAsync(SwSession s, string doc, string file) =>
+        s.RunAsync("test_step_export", ctx =>
+        {
+            int errors = 0, warnings = 0;
+            return ctx.Doc.Extension.SaveAs3(file, (int)swSaveAsVersion_e.swSaveAsCurrentVersion,
+                (int)(swSaveAsOptions_e.swSaveAsOptions_Silent | swSaveAsOptions_e.swSaveAsOptions_Copy), null, null, ref errors, ref warnings);
+        }, RunOptions.Read(doc));
+
+    /// <summary>S336: whether SOLIDWORKS reads numbers cut at the decimal point (null: not readable), put back first when asked.</summary>
+    public static Task<bool?> NumbersCutAsync(SwSession s, string doc, bool putBack = false) =>
+        s.RunAsync("test_numbers_cut", ctx =>
+        {
+            if (putBack) Services.NumberReading.PutBack(ctx, ctx.Doc);
+            return Services.NumberReading.IsCut(ctx, ctx.Doc);
+        }, RunOptions.Read(doc));
+
+    /// <summary>S336: loads or unloads the Toolbox Library add-in as the user does under Tools > Add-Ins; SOLIDWORKS' own answer.</summary>
+    public static Task<int> ToolboxAddinAsync(SwSession s, bool load) =>
+        s.RunAsync("test_toolbox", ctx =>
+        {
+            string file = Path.Combine(Path.GetDirectoryName(ctx.App.GetExecutablePath() + "\\x")!, "Toolbox", "SwBrowser.dll");
+            return load ? ctx.App.LoadAddIn(file) : ctx.App.UnloadAddIn(file);
+        }, new RunOptions { Access = DocAccess.None });
+
     /// <summary>S335: gives one body a material of its own, as the user does with the body selected.</summary>
     public static Task<string> BodyMaterialRawAsync(SwSession s, string doc, string body, string material) =>
         s.RunAsync("test_body_material", ctx =>

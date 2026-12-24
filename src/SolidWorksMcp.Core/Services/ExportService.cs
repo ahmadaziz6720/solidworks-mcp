@@ -806,6 +806,7 @@ public sealed class ExportService(SwSession session)
             {
                 PrefAudit.Check(ctx, options); // after the scope restored its own changes
             }
+            string? numbers = f.Name == "step" ? NumberReading.PutBack(ctx, d) : null; // S336: a failed export may leave the state too
             written = ok ? WaitForFile(full) : ActualFile(full);
             if (!ok)
                 throw new SwException(ErrorCodes.IoError, $"SOLIDWORKS could not export '{full}' ({DocumentService.SaveErrors(errors)}).", SaveHint(errors, f));
@@ -840,6 +841,7 @@ public sealed class ExportService(SwSession session)
             ctx.Paths.RecordWritten(written);
             keep = true;
             if (cleanDrawing && SaveAgain(ctx, d) is { } again) details.Checks = [.. details.Checks, again];
+            if (numbers is not null) details.Checks = [.. details.Checks, numbers];
             return new ExportResult
             {
                 Doc = ctx.Title(d),

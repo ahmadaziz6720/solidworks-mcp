@@ -609,7 +609,9 @@ auxiliary children only with `withChildren`; the views that went and the project
 ### 4.11 Export (toolset `export`) — M1
 `model_export`: step (AP203/214/242), iges, parasolid, stl (binary or ascii, quality), 3mf, pdf/dwg/dxf (drawings, M4),
 png/jpg, eprt. It obeys the overwrite policy and pins its preferences in a scope. It verifies freshness, the header and
-the schema, and returns the path actually written.
+the schema, and returns the path actually written. A STEP export leaves SOLIDWORKS reading numbers only up to the decimal
+point where the system's separator is a comma; it puts that back by loading and unloading one of SOLIDWORKS' own add-ins,
+or warns (S336).
 
 ### 4.12 Properties, materials, equations, configurations, appearance (toolset `properties`) — M1
 `material_list`, `material_set` (validated against the installed databases, density read back), `prop_list`, `prop_set`,

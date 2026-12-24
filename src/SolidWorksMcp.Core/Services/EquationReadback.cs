@@ -40,7 +40,8 @@ internal static class EquationReadback
     public static string RestartHintFor(IReadOnlyList<int>? otherServerPids) =>
         RestartHint + " Closing the window can leave the process alive under the references of the server processes sw_status " +
         "otherServerPids lists" + (otherServerPids is { Count: > 0 } ? $" ({string.Join(", ", otherServerPids)})" : "") +
-        ": if solidWorksStarted did not change, it was not restarted.";
+        ": if solidWorksStarted did not change, it was not restarted. A STEP export made in SOLIDWORKS itself or by a macro can " +
+        "bring this state on; a model_export of a part to .step puts that right without a restart, so it may be tried first.";
 
     /// <summary>A single literal such as "60mm", "2.5in", "30deg" or "12": its value and lower-case unit ("" for none).</summary>
     public static (double Value, string Unit)? Literal(string expression)

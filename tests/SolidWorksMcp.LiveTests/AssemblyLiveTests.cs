@@ -1184,6 +1184,7 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         await InsertAsync(asm, cube.Path);
         string step = Path.Combine(_dir, $"stepone_{_tag}.step");
         await new ExportService(S).ExportAsync(new ExportRequest { Doc = asm, Path = step, StepAp = 214 });
+        Assert.False(await TestHooks.NumbersCutAsync(S, asm)); // S336: an assembly's export leaves nothing behind either
         await Docs.CloseAsync(asm, save: false, discard: true); // nothing of the source left open under the names the import uses
         await Docs.CloseAsync(cube.Doc, save: false, discard: true);
 
@@ -4414,6 +4415,7 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         var r = await new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = asm, Folder = folder });
         Assert.Equal(Path.GetFullPath(folder), r.Folder, ignoreCase: true);
         Assert.Equal(3, r.Files.Count(f => f.Format == "step")); // the assembly, the bracket, the block
+        Assert.False(await TestHooks.NumbersCutAsync(S, asm)); // S336
         var pdf = Assert.Single(r.Files, f => f.Format == "pdf");
         Assert.Equal(Path.GetFileName(Path.ChangeExtension(block.Path, ".slddrw")), pdf.Source, ignoreCase: true);
         var dxf = Assert.Single(r.Files, f => f.Format == "dxf");

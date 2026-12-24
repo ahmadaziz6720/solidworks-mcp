@@ -103,8 +103,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     too: 2.75 is read as 2, `27.5E-1` as 27, places and directions alike, so bodies come in with wrong sizes or as surfaces.
     On, a part's STEP is read right. With 791 (maintain links) off as well it gives plain bodies (`Imported1`, no link); with
     791 on a linked `MBimport` feature. 686 (solids and surfaces) off makes it refuse the file (error 1).
-    `swUseSystemSeparatorForDims` (82) with a point as separator does not change the older one. That the comma is the cause
-    is inferred: a system with a point was not tried.
+    `swUseSystemSeparatorForDims` (82) with a point as separator does not change the older one. **It cuts only after a STEP
+    export in the same process** (VERIFIED 2026-12-24, twice, each on a fresh SOLIDWORKS; S336, §11): the same part's STEP came in exact before
+    one, cut after it, exact again once the locale was put back.
     **3D Interconnect loses the placements of an assembly STEP**: every component at the origin, unturned, fixed, by
     `LoadFile4` and `InsertImportedComponent` alike, whatever 579, 701, 161, 183, 207, 220 or 769 say, AP203 too; a part
     with a `MAPPED_ITEM` likewise. Its components' paths are in SOLIDWORKS' working directory. The older translator keeps the
@@ -1199,8 +1200,19 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     `MaterialPropertyValues` the second where `num_cols` is 2.
   - `SetMaterialPropertyName2("", "", "")` took the material from the other configurations too.
 - **A STEP export spoils the process** (VERIFIED 2026-12-24 on 2023 SP3, a system with a decimal comma; S336). After one,
-  AP203 or AP214, and until SOLIDWORKS is restarted, it reads numbers in text only up to the decimal point: a database
-  material's `0.79E+04` kg/m³ is applied as 1, `"W" = 60mm` is refused, a .p2m's colors come in black. After an IGES or STL export the .p2m still reads right (the rest not tried).
+  AP203 or AP214, SOLIDWORKS reads numbers in text only up to the decimal point: a database material's `0.79E+04` kg/m³ is applied as
+  1, `"W" = 60mm` is refused, a .p2m's colors come in black, the older STEP import cuts sizes and places.
+  - Cause: the C runtime's locale in the process (ucrtbase's global one, read from outside): its decimal point is `.` in a
+    fresh SOLIDWORKS and `,` after the export, which leaves the user's locale set.
+  - Not brought on by: export to x_t, x_b, IGES, STL, 3MF, AMF, PLY, SAT, PDF, PNG, eDrawings; a drawing's DXF, DWG, PDF, eDrawings;
+    import of x_t, STL and STEP (3D Interconnect on or off).
+  - Not put back by: those exports and imports, a second STEP export, a 3D PDF, a native save or open, a rebuild, mass
+    properties, new documents, other units, `swUseSystemSeparatorForDims` toggled, a plain VBA macro, the FeatureWorks add-in.
+  - **Put back by loading an add-in** (`LoadAddIn`, then `UnloadAddIn`; no startup setting changes): `Toolbox\SwBrowser.dll` (0.5 s), `sldtoolboxconfigureaddin.dll`
+    (3 s), `Simulation\cosworks.dll` (7 s), `sldCostingAddinu.dll`. One already loaded answers 2 and changes nothing.
+    `GetCostingManager` does it at its first call in a process only, and marks the part changed.
+  - Read without a document of its own: `CreateRenderMaterial` of `data\graphics\materials\color.p2m` on any open model, put on
+    nothing: its `PrimaryColor` and `Reflectivity` are 0 in the state. The model is not marked changed. `model_export` does all this (`NumberReading`).
 
 ## 12. Measurement and inspection
 - **Mass properties.** `IModelDocExtension.CreateMassProperty2()` gives `.Mass`, `.Volume` (m³), `.SurfaceArea`,

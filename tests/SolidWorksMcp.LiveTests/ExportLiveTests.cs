@@ -25,6 +25,14 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"swmcp_export_{Guid.NewGuid():N}");
     private readonly List<string> _opened = [];
     private readonly List<string> _backups = [];
+    private string? _spoiled;
+
+    /// <summary>S336: brings on the state a STEP export leaves past the server (numbers read up to the decimal point); put back when the test ends.</summary>
+    private async Task SpoilAsync(string doc)
+    {
+        _spoiled = doc;
+        Assert.True(await TestHooks.StepExportRawAsync(S, doc, Path.Combine(_dir, $"raw_{Guid.NewGuid():N}.step")));
+    }
 
     public override async ValueTask InitializeAsync()
     {
@@ -36,6 +44,7 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
     {
         if (LiveFixture.Enabled)
         {
+            if (_spoiled is not null) await TestHooks.NumbersCutAsync(S, _spoiled, putBack: true);
             foreach (var h in _opened)
             {
                 try { await new DocumentService(S).CloseAsync(h, save: false, discard: true); }
@@ -106,6 +115,60 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     // ------------------------------------------------------------------ STEP
+
+    /// <summary>
+    /// S336: a STEP export left SOLIDWORKS reading numbers in text only up to the decimal point where the system's decimal
+    /// separator is a comma: every equation after it was refused and every material applied at 1 kg/m³, until a restart.
+    /// </summary>
+    [Theory]
+    [InlineData(203)]
+    [InlineData(214)]
+    public async Task A_step_export_leaves_equations_and_materials_as_they_were(int ap)
+    {
+        await TakesNumbersAsync("before_step");
+        string doc = await BlockAsync("spoils");
+        var r = await Export(doc, $"spoils{ap}.step", ap);
+        await TakesNumbersAsync("after_step");
+        Assert.DoesNotContain(r.Warnings ?? [], w => w.Contains("restart"));
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+    }
+
+    /// <summary>
+    /// S336: the state brought on past the server (the user's own export) refuses an equation; a model_export to STEP puts it
+    /// right, with the Toolbox Library add-in the user has loaded left loaded, by the second add-in.
+    /// </summary>
+    [Fact]
+    public async Task A_state_left_by_the_user_s_own_step_export_is_put_back_by_the_next_one()
+    {
+        string doc = await BlockAsync("users_step");
+        await SpoilAsync(doc);
+        Assert.SkipUnless(await TestHooks.NumbersCutAsync(S, doc) == true, "A STEP export spoils nothing here: the system's decimal separator is a point.");
+        var e = await Assert.ThrowsAsync<SwException>(() => TakesNumbersAsync("in_state"));
+        Assert.Contains("model_export", e.Hint);
+        var r = await Export(doc, "again.step");
+        Assert.Contains(r.Details.Checks!, c => c.Contains("Toolbox Library add-in"));
+        await TakesNumbersAsync("put_back");
+
+        Assert.Equal(0, await TestHooks.ToolboxAddinAsync(S, load: true));
+        try
+        {
+            var second = await Export(doc, "loaded.step");
+            Assert.Contains(second.Details.Checks!, c => c.Contains("Toolbox configuration add-in"));
+            Assert.Equal(2, await TestHooks.ToolboxAddinAsync(S, load: true)); // still loaded
+        }
+        finally { await TestHooks.ToolboxAddinAsync(S, load: false); }
+        await TakesNumbersAsync("put_back_by_the_second");
+    }
+
+    /// <summary>A new part takes an equation with a decimal and a database material's density.</summary>
+    private async Task TakesNumbersAsync(string name)
+    {
+        string doc = await BlockAsync(name);
+        var p = new PropertiesService(S);
+        var w = await p.EquationSetAsync(doc, "W", "5.5mm");
+        Assert.Equal(5.5, w.Equation!.Value!.Value, 1e-9);
+        Assert.Equal(7900, (await p.MaterialSetAsync(doc, "AISI 1020")).DensityKgM3!.Value, 1);
+    }
 
     [Fact]
     public async Task Step_ap214_writes_automotive_design_and_restores_the_users_ap()
@@ -427,7 +490,7 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         string other = await BlockAsync("clear_after_step_b");
         var p = new PropertiesService(S);
         await p.AppearanceSetAsync(doc, [255, 0, 0]);
-        await Export(other, "before_clear.step");
+        await SpoilAsync(other); // model_export puts the state back (S336)
         // The material goes in raw: material_set refuses in this state (S72).
         await TestHooks.MaterialNamesAsync(S, doc, "AISI 1020");
         await p.AppearanceSetAsync(doc, [255, 0, 0]);
@@ -476,6 +539,7 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
         double volume = 120000 - Math.PI * 2.75 * 2.75 * 20;
         var step = await Export(doc, "hole275.step");
+        await SpoilAsync(doc); // the state in which the older translator cuts (S336)
         var r = await Open(step.Path);
         var walls = (await new InspectService(S).FaceListAsync(r.Document.Handle, new EntityFilter { Surface = "cylinder" }, 50, 0)).Faces;
         // The export splits the wall in two halves, so its area is summed.
@@ -503,7 +567,9 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
             null, 7.25, true, null, false);
         await new PartFeatureService(S).ShellAsync(new ShellRequest { Doc = doc, RemoveFaces = [new EntityRef { At = [0, 20, 0] }], ThicknessMm = 2.5 });
         double volume = (100 * 60 - (4 - Math.PI) * 7.25 * 7.25) * 20 - (95 * 55 - (4 - Math.PI) * 4.75 * 4.75) * 17.5;
-        var r = await Open((await Export(doc, "tray.step")).Path);
+        var step = await Export(doc, "tray.step");
+        await SpoilAsync(doc); // the state in which the older translator cuts (S336)
+        var r = await Open(step.Path);
         string got = $"{r.Imported!.SolidBodies} solid and {r.Imported.SurfaceBodies} surface bodies, volume {r.Imported.VolumeMm3} for {volume}.";
         Assert.True(r.Imported is { SolidBodies: 1, SurfaceBodies: 0 } && Math.Abs(r.Imported.VolumeMm3!.Value - volume) < 0.01, got);
     }
