@@ -113,6 +113,20 @@ public class ModellingLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_fill_whose_holes_overlap_gives_no_volume_per_hole()
+    {
+        // S326: Ø8 holes 6 apart share material: the volume over the holes left with a face read as each one's.
+        string doc = await BlockAsync("fill_overlap", h: 2);
+        var r = await new PartFeatureService(S).FillPatternAsync(new FillPatternRequest
+        {
+            Doc = doc, Face = new EntityRef { At = [0, 2, 0] }, SpacingMm = 6, MarginMm = 5, HoleDiameterMm = 8,
+        });
+        string holes = Assert.Single(r.Verified.Checks!, c => c.Contains("hole(s) of Ø8 mm", StringComparison.Ordinal));
+        Assert.DoesNotContain("each", holes);
+        Assert.Contains("they overlap", holes);
+    }
+
+    [Fact]
     public async Task A_modelled_m6_thread_on_a_shaft_and_in_a_tapped_hole_moves_material_within_its_annulus()
     {
         // A Ø6 shaft, 20 long (y 0..20): an external M6 × 12 mm from its top end.

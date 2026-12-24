@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S326 to S328.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S327 to S329.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1325,6 +1325,10 @@ the run stands* is the order.
   - **S328** (Sonnet), added 2026-12-24 (`PackService.cs`, `MeasureService.cs`, the sketch tools'
     `contours`, `FeatureManagementService.cs`): four small faults, (d) probed first. Test: the
     item's four (fails now: the empty folder, no warning, `openContours: 0`, ten folders kept).
+  - **S329** (default model), added 2026-12-24 by the run, met in S326 (`PartFeatureService.cs`): the sense of a
+    pattern whose copies overlap and run off the edge is proven by where material changed when
+    no face tells it. Test: a cut 10 wide, five at 5 mm past the block's edge (fails now: refused,
+    "only the opposite direction does").
   - **S182**, a probe (default model): why `ReorderFeature` returned `False` (its arguments,
     `swMoveLocation_e`, the feature's references to later faces); then a new tool
     `feature_reorder {feature, before|after}`, its refusal naming why SOLIDWORKS refuses.
@@ -1707,10 +1711,11 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Added 2026-12-24 by the sort of group 10's check: of the 26 items on build `20261224-080454`, 24 held and are closed (S312 to S315, S264, S212, S176, S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322, S177); S317 held in part and stays in Waiting (a virtual part was not made), its proof moved to the first session that packs an assembly with one; S323 did not hold (a new line in a member's path sketch refilled no lost segment, three tries) and is back in Open; so group 10 is done. Five steps go into group 11, before S182 (decided by the run, not the owner): S325 (`asm_structure` form says nothing of the mates it breaks, reported `ok`) first, because a result reported `ok` while wrong comes first; S323 again; S326 (a pattern's check lines beside a right overlap warning); S327 (a mate's side told along a normal opposite to the plane's); S328 (four small faults). S92 gets a line. The next step is S325
 - Handed over 2026-12-24 after group 10's sort (the owner's rule: a new session per group). In the `run-1127` folder for group 11: `step-brief-g11.md`, the brief every step's subagent reads first; `tick.py`, `step.sh` and `newitem.py`, the commit cycle; `group10.ps1` with `group10-launch.ps1`, `register10.py`, `mark10.py`, `notes-20261224-080454.md` and `check10.ps1`, the models for its live tests, release and check. `findings.md` holds five entries of other sessions (2026-12-21 to 12-23), uncommitted, for the owner's word: every commit stages around them (`git-workflow`'s `hunks.py`), and the release is published from the detached worktree. For the report: S151's leftover, the reference face in the edge flange's result, and S324's gaps (`config_table` refuses 0 for a mate, `equation_set` gives no warning for points and edges) are in no open item yet.
 - [x] S325: committed (featureErrors lists the mates in error after a form or a dissolve; warnings tell those the move broke, those so before it and those gone, matched by what they are, as SOLIDWORKS makes them anew; asm_component_set {flexible:true} named as the way out, confirmed live; dissolve broke none but deleted the mates to the subassembly's own planes unsaid, named now; doc_open left as it is; gap: only mates are read, not the assembly's own features; no tool description changed; default model, 254k tokens, 18.5 min, 38 calls; e02ce7e)
-- [x] S323 again: committed (18 cases: a member holds its path by the segments' ids and a new line refills the slot only with the lost id, which sketch_add's never gets in the same session, and after a reopen only where the lost line was the last drawn; weldment_member's description now says to delete the member and make it again, checked live, docs/tools.md updated; default model, 166k tokens, 10 min, 34 calls)
-- [ ] S326: committed
+- [x] S323 again: committed (18 cases: a member holds its path by the segments' ids and a new line refills the slot only with the lost id, which sketch_add's never gets in the same session, and after a reopen only where the lost line was the last drawn; weldment_member's description now says to delete the member and make it again, checked live, docs/tools.md updated; default model, 166k tokens, 10 min, 34 calls; ae120ff)
+- [x] S326: committed (a place with a face missing is looked at on the body, against copies of the bodies from before the pattern: empty only where it changed nothing, so the volume per instance is a mean over the places that changed material, or not given where that can't be read; the same in dimension_set, worse there, and the circular pattern, and a fill whose holes overlap gives their volume together; gap: dimension_set knows no state before the pattern and errs to silence; three of the four new live tests not run on the old code, the probe showed their cases; S329 filed, into this group after S328; no tool description changed; default model, 227k tokens, 22 min, 44 calls)
 - [ ] S327: committed
 - [ ] S328: committed
+- [ ] S329: committed
 - [ ] S182: probed
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
@@ -4001,18 +4006,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S326 - Beside a right overlap warning a pattern's check lines are wrong: a place that added material "formed nothing", two places' volume given as one's - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 3. A pattern whose copies really overlap (a seed 10 wide, 3 x 5 mm)
-warned of it rightly (1.107 x, 3 of 10 faces not found), but the lines beside it said "place 2 formed nothing and is left out" and "volume change per instance
-500 mm³ (1 of 2 instance(s))". Place 2 had added 250 mm³ and so had place 3; 500 is the two together, and by chance the seed's own volume, so that line reads
-as a clean instance. Bears on S217 (the warning itself), S125 and S167 (the instances that formed nothing), all closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S323, default model, because a check line that calls a copy missing when it is
-there sends the caller to the wrong fault: a place is said to have formed nothing only where it added nothing, and the volume per instance is over the places
-that added material, or is not given where the copies overlap.
-Test to start from: a plate with a boss 10 x 10 x 5, `feature_pattern_linear` of it, three at 5 mm along the plate (fails now: "place 2 formed nothing", "500 mm³
-(1 of 2 instance(s))"; 250 and 250 were added).
-
 ### S327 - The side of a distance mate is told along a normal opposite to the reference plane's own - OPEN 2026-12-24
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 8, small. The side is told along [0, 0, -1] for the front plane and
@@ -4044,6 +4037,18 @@ listed as kept.
 Test to start from: (a) `doc_pack` of an assembly of one part into a new folder under the temp folder (fails now: the folder is there, empty); (b) `model_mass` of
 a new cube (fails now: no warning); (c) three sides of a rectangle, `sketch_info` (fails now: `openContours: 0`); (d) `part_derive {kind:"insert"}` of a cube into
 a new part, then `feature_delete {dryRun:true}` of its feature (fails now: ten folders under `keptAbsorbed`).
+
+### S329 - `feature_pattern_linear` refuses a cut's pattern whose copies overlap and run off the edge, though the copies on the block cut - OPEN 2026-12-24
+
+Met in the run of 2026-11-27, group 11, beside S326. A cut 10 wide in a block, `feature_pattern_linear` of it, five at 5 mm in +x towards the block's edge and past it:
+refused and rolled back, "along the requested direction the pattern produced nothing usable; only the opposite direction does", though by geometry the copies on
+the block cut 500 mm³. The same before S326's fix.
+Read in the code, not probed: the sense is proven by the pattern's own faces, and there it has none, as the copies hide each other's and the last ones are off
+the body. Bears on S326 (`ChangedNothing`, which tells a hidden copy from an empty one) and S125. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S328, default model, because it is a right call refused, in the group's files, and the
+means to tell it stands since S326: the sense is proven by where material changed when no face tells it, and a pattern that forms nothing the asked way
+stays refused.
+Test to start from: the block and the cut above (fails now: refused; expected 500 mm³ removed, the places that formed nothing named).
 
 ## Waiting
 
@@ -5116,4 +5121,57 @@ Decided 2026-12-24 by the run, not the owner: the description gives the way that
 the last drawn and the part closed and opened again, which a caller cannot see from a result.
 Decided 2026-12-24 by the run, not the owner: `sketch_add` goes on drawing with `AddToDB` on, because off would let SOLIDWORKS snap ends and add
 relations of its own to every sketch.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S326 - Beside a right overlap warning a pattern's check lines are wrong: a place that added material "formed nothing", two places' volume given as one's - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 3. A pattern whose copies really overlap (a seed 10 wide, 3 x 5 mm)
+warned of it rightly (1.107 x, 3 of 10 faces not found), but the lines beside it said "place 2 formed nothing and is left out" and "volume change per instance
+500 mm³ (1 of 2 instance(s))". Place 2 had added 250 mm³ and so had place 3; 500 is the two together, and by chance the seed's own volume, so that line reads
+as a clean instance. Bears on S217 (the warning itself), S125 and S167 (the instances that formed nothing), all closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S323, default model, because a check line that calls a copy missing when it is
+there sends the caller to the wrong fault: a place is said to have formed nothing only where it added nothing, and the volume per instance is over the places
+that added material, or is not given where the copies overlap.
+Test to start from: a plate with a boss 10 x 10 x 5, `feature_pattern_linear` of it, three at 5 mm along the plate (fails now: "place 2 formed nothing", "500 mm³
+(1 of 2 instance(s))"; 250 and 250 were added).
+
+Probed 2026-12-24, 2023 SP3, on the code before: a face two copies share belongs to the seed, so that pattern lists one face of its own (the last end), and
+place 2, its end faces inside the seed and place 3, lists none. The same two lines were wrong for a blind and a through cut 3 x 5, a boss
+stacked up, a 3 x 3 grid ("300 mm³ (5 of 8 ...)", all 8 had added) and a boss that fills the gap between two walls ("0 of 1 instance(s)").
+Of the others that share the lines or give one like them:
+- `dimension_set` on a pattern (S156) said the same and worse: a spacing set from 20 to 5 read "instance(s) (2, 1), (3, 1) formed nothing" and
+  "Direction 1 runs off the body", with the advice to delete the pattern and make it again.
+- `feature_pattern_circular` never left out a copy that formed nothing: a pocket four round, two copies off the block, read "-166.667 mm³ (3
+  instance(s))" for -500 by one.
+- `feature_pattern_fill` with a hole: Ø8 holes 6 apart read "49 hole(s) of Ø8 mm, 1461.756 mm³ each"; a whole one is 1005.3.
+- `feature_pattern_curve`, a fill of features and `feature_mirror` give no such line; a mirror's overlap warning was right.
+Cause: a place was called empty when none of the faces its shift moves was there, which is as true of a copy hidden by its neighbours or a wall as of one off
+the body.
+Fix: a place with a face missing is looked at on the body (`ChangedNothing`): it changed material where a point of the seed's own faces, at that place, lies on
+the body now, lay on no face before the pattern (the bodies are copied before it) and lies on no earlier copy. Only a place without
+such a point is said to have formed nothing and is left out of the volume per instance, so a copy that falls wholly in what earlier ones cut is left
+out as well, and so is one off the body in a grid's other rows, which was counted before. Where that can't be read (a body of over 2000 faces, a seed of
+over 200, or a place on the body whose seed shares a face with it) no place is named and the line gives the volume over all instances, none per instance.
+`dimension_set` and the circular pattern use the same; the circular one says how many formed nothing, and which only when its sense is known. A
+fill whose holes overlap gives their volume together. The overlap and not-found warnings stay.
+Test before (live, new in `PartFeatureLiveTests`): `Linear_pattern_of_copies_that_overlap_calls_no_place_that_changed_material_empty`: "volume change per
+instance 500 mm³ (1 of 2 instance(s); place 2 formed nothing and is left out)"; now "250 mm³ (2 instance(s))". The cases of
+`Dimension_set_of_a_pattern_spacing_to_copies_that_overlap_does_not_call_them_empty`, `Circular_pattern_volume_per_instance_leaves_out_a_copy_that_formed_nothing`
+and `ModellingLiveTests.A_fill_whose_holes_overlap_gives_no_volume_per_hole` were seen failing in the probe, with the texts above.
+Tests after: these 4/4; with every other linear, circular, mirror, curve and fill test, S125's, S156's, S166's, S167's and S217's among them, a rib's
+pattern of its own pattern and a boss's mirror deleted, 37/37 live; unit tests 759/759; the LiveTests project offline 123/123 (the volume line's wording added
+to S167's); `check_repo` ok. No tool description changed.
+Made stricter: nothing.
+Known gaps: `dimension_set` knows no state before the pattern, so a place that falls on what is there already, or off the edge beside copies that
+overlap, is not named there (a count raised that changes no volume is still warned of). The volume per instance is a mean: copies that overlap in
+a grid add unequal parts.
+Met beside it, not fixed here (S329): `feature_pattern_linear` of a cut 10 wide, five at 5 mm in +x, running off the block's edge, is refused and rolled
+back ("along the requested direction the pattern produced nothing usable; only the opposite direction does"), though the copies on the block cut
+500 mm³: the sense is proven by the pattern's own faces, and there it has none.
+Decided 2026-12-24 by the run, not the owner: the volume per instance is kept where copies overlap, over the places that changed material, not dropped, because it is
+true as a mean and the overlap warning stands beside it; it is dropped only where the places can't be told, and for a fill's holes, as a hole
+wholly inside others leaves no face to count.
+Decided 2026-12-24 by the run, not the owner: `dimension_set` errs toward silence, because its warning sends the caller to delete a pattern that is right.
+Decided 2026-12-24 by the run, not the owner: the circular pattern's area and not-found warnings still count every copy, because S217's test of a copy lost in a bigger hole
+rests on them; only its volume line leaves out the empty ones.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

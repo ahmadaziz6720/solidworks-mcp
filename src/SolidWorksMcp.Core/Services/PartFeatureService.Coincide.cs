@@ -14,6 +14,8 @@ public sealed partial class PartFeatureService
 {
     private const int MaxSeedFaces = 200;       // seeds with more own faces are not compared
     private const int MaxCopyPoints = 6000;     // points looked up over all the copies (a COM call or two each)
+    private const int MaxHiddenFaces = 2000;    // bodies with more faces are not read for what a copy with a face missing changed (S326)
+    private const int MaxHiddenPoints = 30000;  // points looked up over all the copies with a face missing
 
     /// <summary>One of the seeds' own faces as it was before the pattern: its signature (null: a cone, a spline …), area and points on it.</summary>
     private sealed record OwnFace(FaceSig? Sig, double Area, List<Vec3> Points);
@@ -96,9 +98,7 @@ public sealed partial class PartFeatureService
         if (seed is null || copies.Count == 0 || d is not IPartDoc part) return false;
         try
         {
-            var faces = part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false).SelectMany(b => b.Faces()).ToList();
-            if (faces.Count > MaxSignatureFaces) return false;
-            var body = faces.Select(f => (Face: f, Sig: Signatures([f], out double area) is [var s, ..] ? s : (FaceSig?)null, Area: area)).ToList();
+            if (ReadBodyFaces(part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false), MaxSignatureFaces) is not { } body) return false;
             int perFace = Math.Max(1, MaxCopyPoints / (copies.Count * seed.Own.Count));
             if (perFace < 12) return false; // too few points to tell a clipped face
             foreach (var x in copies)
@@ -107,7 +107,7 @@ public sealed partial class PartFeatureService
                 foreach (var own in seed.Own)
                 {
                     FaceSig? at = own.Sig is { } os ? Apply(os, x) : null;
-                    var near = body.Where(b => at is { } t ? b.Sig is { } bs && Same(t, bs) : b.Sig is null).ToList();
+                    var near = Near(body, at);
                     var hit = new HashSet<int>();
                     int last = 0;
                     foreach (var p in Thin(own.Points, perFace))
@@ -124,6 +124,89 @@ public sealed partial class PartFeatureService
             return true;
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return false; }
+    }
+
+    /// <summary>A body's face with its signature (null: a cone, a spline …) and area.</summary>
+    private readonly record struct BodyFace(IFace2 Face, FaceSig? Sig, double Area);
+
+    /// <summary>The bodies' faces, null when there are more than <paramref name="max"/>.</summary>
+    private static List<BodyFace>? ReadBodyFaces(IEnumerable<IBody2> bodies, int max)
+    {
+        var faces = bodies.SelectMany(b => b.Faces()).ToList();
+        if (faces.Count > max) return null;
+        return faces.Select(f => new BodyFace(f, Signatures([f], out double area) is [var s, ..] ? s : null, area)).ToList();
+    }
+
+    /// <summary>The faces a face of signature <paramref name="at"/> can lie on.</summary>
+    private static List<BodyFace> Near(List<BodyFace> body, FaceSig? at) =>
+        body.Where(b => at is { } t ? b.Sig is { } bs && Same(t, bs) : b.Sig is null).ToList();
+
+    private static bool On(List<BodyFace> faces, Vec3 p) => faces.Any(b => Topology.DistanceToFace(b.Face, p) < PosTol);
+
+    /// <summary>Copies of the solid bodies, to read after the pattern what was there before it (S326). Null when they can't be copied or have too many faces.</summary>
+    private static List<IBody2>? CopySolidBodies(IModelDoc2 d)
+    {
+        try
+        {
+            var bodies = ((IPartDoc)d).Bodies(swBodyType_e.swSolidBody, visibleOnly: false);
+            return bodies.Sum(b => b.GetFaceCount()) > MaxHiddenFaces ? null : bodies.Select(b => (IBody2)(object)b.Copy()).ToList();
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+    }
+
+    /// <summary>
+    /// S326: which of the copies with a face missing changed nothing. Copies that overlap hide each other's end faces, so a missing
+    /// face alone says nothing. A copy changed material where a point of the seed's own faces, at the copy's place, lies on the
+    /// body now, lay on no face before the pattern, and lies on no earlier copy.
+    /// </summary>
+    /// <param name="before">The bodies before the pattern (<see cref="CopySolidBodies"/>); empty when there is no such state (an
+    /// existing pattern): then any copy with a point on the body counts as formed. Null: they could not be read.</param>
+    /// <param name="copies">Every copy looked at, in the pattern's order.</param>
+    /// <param name="missing">The copies with a face missing; Hidden: every face that tells the copy from its neighbours.</param>
+    /// <returns>The copies that changed nothing, and whether a hidden one could not be told (it is not in the list).</returns>
+    private static (List<int> Nothing, bool Unknown) ChangedNothing(IModelDoc2 d, SeedFaces? seed, List<IBody2>? before,
+        IReadOnlyList<Rigid> copies, IReadOnlyList<(int K, bool Hidden)> missing)
+    {
+        if (missing.Count == 0) return ([], false);
+        var unread = (new List<int>(), missing.Any(m => m.Hidden));
+        if (seed is null || before is null || d is not IPartDoc part) return unread;
+        try
+        {
+            var bodies = part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false);
+            if (ReadBodyFaces(bodies, MaxHiddenFaces) is not { } now || ReadBodyFaces(before, MaxHiddenFaces) is not { } was) return unread;
+            var seedWas = was.Where(b => seed.Own.Any(o => Math.Abs(o.Area - b.Area) <= 1e-6 * o.Area &&
+                (o.Sig is { } os ? b.Sig is { } bs && Same(os, bs) : b.Sig is null) && o.Points.Take(8).All(p => Topology.DistanceToFace(b.Face, p) < PosTol))).ToList();
+            int perFace = Math.Max(12, MaxHiddenPoints / (missing.Count * seed.Own.Count));
+
+            bool Changed(int k)
+            {
+                var x = copies[k];
+                var earlier = copies.Take(k).Select(c => c.Inverse()).ToList();
+                foreach (var own in seed.Own)
+                {
+                    FaceSig? at = own.Sig is { } os ? Apply(os, x) : null;
+                    if (Near(now, at) is not { Count: > 0 } nearNow) continue;
+                    var nearWas = Near(was, at);
+                    if (Thin(own.Points, perFace).Select(x.Pt).Any(p => On(nearNow, p) && !On(nearWas, p) && !earlier.Any(e => On(seedWas, e.Pt(p))))) return true;
+                }
+                return false;
+            }
+
+            // The part of a face the seed shares with the body is not known, so a copy lying on the body may have changed
+            // material there unseen; one clear of every body's box did not.
+            bool MayHave(int k)
+            {
+                if (seed.SharedCount == 0) return false;
+                var ps = seed.Own.SelectMany(o => o.Points).Select(copies[k].Pt).ToList();
+                double[] box = [ps.Min(p => p.X), ps.Min(p => p.Y), ps.Min(p => p.Z), ps.Max(p => p.X), ps.Max(p => p.Y), ps.Max(p => p.Z)];
+                return BoxOnAnyBody(box, bodies.Select(b => b.Box()).Where(b => b.Length >= 6).ToList(), [Vec3.Zero]);
+            }
+
+            var still = missing.Where(m => !Changed(m.K)).ToList();
+            var mayHave = still.Where(m => MayHave(m.K)).ToList();
+            return (still.Except(mayHave).Select(m => m.K).ToList(), mayHave.Any(m => m.Hidden));
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return unread; }
     }
 
     /// <summary>S217: the area line of copies found whole (<see cref="CopiesWhole"/>), a check in place of <see cref="AreaWarning"/>.</summary>

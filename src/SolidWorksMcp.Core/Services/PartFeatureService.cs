@@ -1408,6 +1408,7 @@ public sealed partial class PartFeatureService(SwSession session)
                 throw SwException.InvalidArgument("direction2 is parallel to direction.", "Pick two different directions, e.g. +x and +z.");
             var seedSigs = Signatures(seeds.SelectMany(FeatureFaces), out double seedArea);
             var seedFaces = ReadSeedFaces(seeds);
+            var bodiesBefore = CopySolidBodies(d);
 
             using var prefs = ctx.SystemPrefs();
             prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
@@ -1445,6 +1446,7 @@ public sealed partial class PartFeatureService(SwSession session)
 
                 Hypothesis? best = null;
                 var empty = new List<(int I, int J)>(); // S125: instances that formed nothing
+                bool untold = false; // S326: some left no face of their own, and what they changed could not be read
                 bool reversed = false;
                 (bool, bool)? other = null;
                 int instances = n1 * n2 - 1;
@@ -1485,7 +1487,9 @@ public sealed partial class PartFeatureService(SwSession session)
                                 return []; // taken back below, and that direction tried the other way
                             }
                         }
-                        if (h.Matched < h.Total) empty = EmptyInstances(seedSigs, res, h, dir1.U, s1, n1, dir2?.U, s2, n2);
+                        if (h.Matched < h.Total)
+                            (empty, untold) = EmptyInstances(d, seedFaces, bodiesBefore, seedSigs, res, h, dir1.U, s1, n1, dir2?.U, s2, n2);
+                        if (empty.Count == instances) (empty, untold) = ([], true); // the volume changed, so one of them did it
                         // S167: the area ratio is over the instances that formed, and the empty places are named in both lines.
                         string? nothing = empty.Count == 0 ? null : EmptyNote(empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1);
                         List<Rigid> Copies(bool formed) => GridSample(n1, n2).Where(ij => !formed || !empty.Contains(ij))
@@ -1549,7 +1553,8 @@ public sealed partial class PartFeatureService(SwSession session)
                     continue;
                 }
                 var actual = best is null ? dir1.U : dir1.U * best.S1;
-                var extra = new List<string> { PerInstance(o, n1 * n2 - 1, empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1) };
+                var extra = new List<string> { PerInstance(o.After.Volume - o.Before.Volume, n1 * n2 - 1, empty.Count,
+                    empty.Count == 0 ? null : EmptyNote(empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1), untold) };
                 if (final) extra.Add("the other sense of the direction was tried too: it is the requested one that leaves instances out");
                 if (flip1 != init1 || flip2 != init2) extra.Add("direction flipped (SOLIDWORKS' default ran the other way)");
                 if (one1) SingleSense(ctx, o.Main, 1, dir1, flip1, extra);
@@ -1716,6 +1721,10 @@ public sealed partial class PartFeatureService(SwSession session)
             var seedFaces = seeds.SelectMany(FeatureFaces).ToList();
             var seedSigs = Signatures(seedFaces, out double seedArea);
             var ownFaces = ReadSeedFaces(seeds);
+            var bodiesBefore = CopySolidBodies(d);
+            // S326: the copies that formed nothing (their numbers from the seed, 1-based; unnamed when the sense is not known).
+            var empty = new List<int>();
+            bool untold = false, named = false;
             // S223: where the seed lies, to name the side of the first copy, and a point in each seed face to tell the senses apart
             // when the signatures cannot (a rib's planes through the axis).
             var seedCentre = FacesCentre(seedFaces);
@@ -1761,8 +1770,13 @@ public sealed partial class PartFeatureService(SwSession session)
                         if (sense != 0 && seedCentre is Vec3 c && Radial(c - ap, au.Normalized()) is { Length: > PosTol } radial)
                             toward = Rigid.Rotate(Vec3.Zero, au, sense * step).Dir(radial);
                         int turn = sense == 0 ? best.S1 : sense;
-                        CopiesCheck(ctx, d, ownFaces, seedArea, resArea, q.Count - 1, 0,
-                            _ => Sample(q.Count).Where(k => k > 0).Select(k => Rigid.Rotate(ap, au, turn * k * step)).ToList(),
+                        var places = Sample(q.Count).Where(k => k > 0).ToList();
+                        var copies = places.Select(k => Rigid.Rotate(ap, au, turn * k * step)).ToList();
+                        (var nothing, untold) = ChangedNothing(d, ownFaces, bodiesBefore, copies, MissingFaces(seedSigs, res, copies));
+                        empty = nothing.Select(k => places[k] + 1).ToList();
+                        named = sense != 0;
+                        if (empty.Count == q.Count - 1) (empty, untold) = ([], true); // the volume changed, so one of them did it
+                        CopiesCheck(ctx, d, ownFaces, seedArea, resArea, q.Count - 1, 0, _ => copies,
                             best, checks, CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense, toward));
                         return [];
                     }, q.KeepOnFailure, api, "Instances must land on the body; check the axis, the count and the angle" +
@@ -1776,7 +1790,8 @@ public sealed partial class PartFeatureService(SwSession session)
                     flip = true;
                 }
             }
-            o = o with { Checks = [.. o.Checks, PerInstance(o, q.Count - 1), .. flip && !q.Reverse ? ["rotation sense flipped, as reverse:true (SOLIDWORKS' default missed the part)"] : Array.Empty<string>()] };
+            o = o with { Checks = [.. o.Checks, PerInstance(o.After.Volume - o.Before.Volume, q.Count - 1, empty.Count,
+                empty.Count == 0 ? null : named ? EmptyNote(empty.Select(k => (k, 1)).ToList(), false) : $"{empty.Count} formed nothing", untold), .. flip && !q.Reverse ? ["rotation sense flipped, as reverse:true (SOLIDWORKS' default missed the part)"] : Array.Empty<string>()] };
             Rename(ctx, o.Main, q.Name);
             return FeatureVerifier.Result(ctx, d, o, resolved: [axisRef.Info("axis")]);
         }, RunOptions.Write(q.Doc) with { Timeout = TimeSpan.FromSeconds(Math.Max(session.Options.DefaultTimeout.TotalSeconds, 120)) }, ct);
@@ -2167,16 +2182,20 @@ public sealed partial class PartFeatureService(SwSession session)
     internal static string EmptyNote(IReadOnlyList<(int I, int J)> places, bool grid) =>
         $"{(places.Count == 1 ? "place" : "places")} {EmptyPlaces(places, grid)} formed nothing"; // places are ints: no culture in them
 
-    /// <summary>The volume change per pattern instance (compare it with the seed's own change).</summary>
-    private static string PerInstance(FeatureOutcome o, int instances, IReadOnlyList<(int I, int J)>? empty = null, bool grid = false)
+    /// <summary>
+    /// The volume change (m³) per pattern instance (compare it with the seed's own change). S125: the <paramref name="empty"/>
+    /// instances that formed nothing are named by <paramref name="emptyNote"/> and left out of the average (places as
+    /// dimension_set's warning counts them, the seed being place 1; a grid as (i, j)). S326: none is given when some left no
+    /// face of their own and what they changed could not be read (<paramref name="untold"/>).
+    /// </summary>
+    internal static string PerInstance(double volume, int instances, int empty = 0, string? emptyNote = null, bool untold = false)
     {
-        // S125: an instance that formed nothing is named and left out of the average (places as dimension_set's warning
-        // counts them, the seed being place 1; a grid as (i, j)).
-        int formed = instances - (empty?.Count ?? 0);
-        string tail = empty is not { Count: > 0 } ? $"({instances} instance(s))"
-            : $"({formed} of {instances} instance(s)" +
-              $"; {(empty.Count == 1 ? "place" : "places")} {EmptyPlaces(empty, grid)} formed nothing and {(empty.Count == 1 ? "is" : "are")} left out)";
-        return $"volume change per instance {Units.Mm3((o.After.Volume - o.Before.Volume) / Math.Max(1, formed))} mm³ {tail}";
+        if (untold)
+            return FormattableString.Invariant($"volume change {Units.Mm3(volume)} mm³ over {instances} instance(s), none given per instance: some left no face of their own") +
+                   " (hidden by another copy or the body, or not formed)" + (emptyNote is null ? "" : $"; {emptyNote}");
+        string tail = emptyNote is null ? $"({instances} instance(s))"
+            : $"({instances - empty} of {instances} instance(s); {emptyNote} and {(empty == 1 ? "is" : "are")} left out)";
+        return FormattableString.Invariant($"volume change per instance {Units.Mm3(volume / Math.Max(1, instances - empty))} mm³ {tail}");
     }
 
     /// <summary>
@@ -2255,6 +2274,13 @@ public sealed partial class PartFeatureService(SwSession session)
             ];
             var r = new Rigid(m, Vec3.Zero);
             return new Rigid(m, c - r.Dir(c));
+        }
+
+        /// <summary>The motion back: the matrix is orthogonal (a rotation or a reflection), so its transpose undoes it.</summary>
+        public Rigid Inverse()
+        {
+            var back = new Rigid([_m[0], _m[3], _m[6], _m[1], _m[4], _m[7], _m[2], _m[5], _m[8]], Vec3.Zero);
+            return new Rigid(back._m, back.Dir(_t) * -1);
         }
 
         /// <summary>Reflection about the plane through <paramref name="q"/> with normal <paramref name="normal"/>.</summary>

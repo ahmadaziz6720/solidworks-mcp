@@ -1273,6 +1273,69 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Linear_pattern_of_copies_that_overlap_calls_no_place_that_changed_material_empty()
+    {
+        // S326: a boss 10 x 10 x 5, three at 5 mm: places 2 and 3 add 250 mm³ each. Place 2's end faces lie inside the
+        // seed and place 3, so it "formed nothing", and the 500 mm³ of the two read as one instance's.
+        string doc = await BlockAsync("lpat_overlap");
+        var seed = await RectAsync(doc, [0, 20, 0], 0, 10, -5, 5, 5);
+        var r = await Pf.LinearPatternAsync(new LinearPatternRequest { Doc = doc, Features = [seed.Feature.Name], Direction = "+x", Count = 3, SpacingMm = 5 });
+        Assert.Equal(500, r.Verified.VolumeDeltaMm3, V);
+        string all = string.Join(" | ", [.. r.Verified.Checks!, .. r.Warnings ?? []]);
+        Assert.False(all.Contains("formed nothing"), all);
+        Assert.Contains("volume change per instance 250 mm³ (2 instance(s))", r.Verified.Checks!);
+        Assert.Contains(r.Warnings ?? [], w => w.Contains("x 2 seed copies: instances overlap, merge or are clipped")); // S217's, right
+
+        // A cut running off the block (x 30 to 40, five at 5 mm), two rows: places 2 and 3 of a row remove 250 each, the second
+        // row's first 500. Place 4 (45 to 55) falls in what place 3 removed and past the edge, place 5 is off: nothing.
+        string cut = await BlockAsync("lpat_overlap_cut");
+        var pocket = await RectAsync(cut, [0, 20, 0], 30, 40, -5, 5, 5, cut: true);
+        var c = await Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = cut, Features = [pocket.Feature.Name], Direction = "+x", Count = 5, SpacingMm = 5, Direction2 = "+z", Count2 = 2, Spacing2Mm = 20,
+        });
+        Assert.Equal(-1500, c.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -300 mm³ (5 of 9 instance(s); places (4, 1), (4, 2), (5, 1), (5, 2) formed nothing and are left out)", c.Verified.Checks!);
+
+        // A boss that fills the gap between two there already: its end faces are gone, the 500 mm³ are its own.
+        string gap = await BlockAsync("lpat_gap");
+        await RectAsync(gap, [0, 20, 0], 10, 20, -5, 5, 5);
+        await RectAsync(gap, [0, 20, 0], 30, 40, -5, 5, 5);
+        var plug = await RectAsync(gap, [0, 20, 0], -20, -10, -5, 5, 5);
+        var g = await Pf.LinearPatternAsync(new LinearPatternRequest { Doc = gap, Features = [plug.Feature.Name], Direction = "+x", Count = 2, SpacingMm = 40 });
+        Assert.Contains("volume change per instance 500 mm³ (1 instance(s))", g.Verified.Checks!);
+        Assert.DoesNotContain(g.Warnings ?? [], w => w.Contains("formed nothing"));
+    }
+
+    [Fact]
+    public async Task Dimension_set_of_a_pattern_spacing_to_copies_that_overlap_does_not_call_them_empty()
+    {
+        // S326: three bosses 20 apart set to 5: places 2 and 3 "formed nothing", and direction 1 "runs off the body".
+        string doc = await BlockAsync("lpat_spacing_overlap");
+        var seed = await RectAsync(doc, [0, 20, 0], 0, 10, -5, 5, 5);
+        var r = await Pf.LinearPatternAsync(new LinearPatternRequest { Doc = doc, Features = [seed.Feature.Name], Direction = "+x", Count = 3, SpacingMm = 20 });
+        var set = await new FeatureManagementService(S).DimensionSetAsync(doc, [new DimensionValue { Name = r.Dimensions!.Single(x => x.Role == "spacing1").Name, Value = 5 }]);
+        Assert.Equal(-500, set.VolumeDeltaMm3!.Value, V);
+        Assert.True(set.Warnings is null, string.Join(" | ", set.Warnings ?? []));
+    }
+
+    [Fact]
+    public async Task Circular_pattern_volume_per_instance_leaves_out_a_copy_that_formed_nothing()
+    {
+        // S326: a pocket at radius 40 of a 100 x 60 block, four round: the two at z = 40 and -40 are off it. The check read
+        // "-166.667 mm³ (3 instance(s))".
+        string doc = await BlockAsync("cpat_per_instance");
+        await BossAsync(doc, 0, 0, 3);
+        var seed = await RectAsync(doc, [30, 20, 0], 35, 45, -5, 5, 5, cut: true);
+        var r = await Pf.CircularPatternAsync(new CircularPatternRequest
+        {
+            Doc = doc, Features = [seed.Feature.Name], Axis = new EntityRef { Type = "face", At = [3, 25, 0] }, Count = 4,
+        });
+        Assert.Equal(-500, r.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -500 mm³ (1 of 3 instance(s); 2 formed nothing and are left out)", r.Verified.Checks!);
+    }
+
+    [Fact]
     public async Task Linear_pattern_rejects_bad_input_and_rolls_back_instances_off_the_part()
     {
         string doc = await BlockAsync("lpat_bad");

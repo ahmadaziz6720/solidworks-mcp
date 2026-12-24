@@ -20,21 +20,32 @@ public sealed record LinearInstances(string Pattern, int Count1, int Count2, int
 public sealed partial class PartFeatureService
 {
     /// <summary>
-    /// The instances (0-based grid places, the seed's (0, 0) left out) whose seed faces are all missing from
-    /// <paramref name="result"/> where hypothesis <paramref name="h"/> puts them: the instances that formed nothing.
-    /// Shared by feature_pattern_linear and dimension_set's check of an existing pattern (S156). Only the faces the
-    /// instance's shift moves count (S125): a plane parallel to the shift lies where the seed's own, or another
-    /// instance's, face lies, so it is "found" for an instance off the body. A shift that moves none of them (a cut
-    /// along its own axis) falls back to all the seed's faces.
+    /// The instances (0-based grid places, the seed's (0, 0) left out) that formed nothing where hypothesis
+    /// <paramref name="h"/> puts them, and whether some could not be told. Shared by feature_pattern_linear and
+    /// dimension_set's check of an existing pattern (S156), which has no <paramref name="before"/> (an empty list).
     /// </summary>
-    private static List<(int I, int J)> EmptyInstances(List<FaceSig> seed, List<FaceSig> result, Hypothesis h, Vec3 u1, double s1, int n1,
-        Vec3? u2, double s2, int n2) =>
-        GridSample(n1, n2)
-            .Where(ij =>
+    private static (List<(int I, int J)> Empty, bool Unknown) EmptyInstances(IModelDoc2 d, SeedFaces? own, List<IBody2>? before, List<FaceSig> seed,
+        List<FaceSig> result, Hypothesis h, Vec3 u1, double s1, int n1, Vec3? u2, double s2, int n2)
+    {
+        var places = GridSample(n1, n2).ToList();
+        var copies = places.Select(ij => Rigid.Translate(u1 * (ij.I * s1 * h.S1) + (u2 ?? Vec3.Zero) * (ij.J * s2 * h.S2))).ToList();
+        var (nothing, unknown) = ChangedNothing(d, own, before, copies, MissingFaces(seed, result, copies));
+        return (nothing.Select(k => places[k]).ToList(), unknown);
+    }
+
+    /// <summary>
+    /// The copies with a seed face missing from <paramref name="result"/>: clipped, off the body, on what is there already, or run
+    /// into a copy or a wall (<see cref="ChangedNothing"/> tells them apart, S326). Hidden are those with none of the faces the
+    /// copy's motion moves (S125: a plane parallel to a shift lies where the seed's own, or another instance's, face lies, so it is
+    /// "found" for an instance off the body); a shift that moves none (a cut along its own axis) falls back to all the seed's faces.
+    /// </summary>
+    private static List<(int K, bool Hidden)> MissingFaces(List<FaceSig> seed, List<FaceSig> result, IReadOnlyList<Rigid> copies) =>
+        Enumerable.Range(0, copies.Count)
+            .Where(k => Score(seed, result, [copies[k]]).Matched < seed.Count)
+            .Select(k =>
             {
-                var x = Rigid.Translate(u1 * (ij.I * s1 * h.S1) + (u2 ?? Vec3.Zero) * (ij.J * s2 * h.S2));
-                var moved = seed.Where(s => !Same(s, Apply(s, x))).ToList();
-                return Score(moved.Count > 0 ? moved : seed, result, [x]).Matched == 0;
+                var moved = seed.Where(s => !Same(s, Apply(s, copies[k]))).ToList();
+                return (k, Score(moved.Count > 0 ? moved : seed, result, [copies[k]]).Matched == 0);
             })
             .ToList();
 
@@ -73,7 +84,8 @@ public sealed partial class PartFeatureService
             if (seedSigs.Count == 0 || faces.Count > MaxSignatureFaces) return null;
             var res = Signatures(faces, out _);
             var h = BestOf(LinearHypotheses(seedSigs, res, dir1, s1, n1, u2, s2, n2));
-            var empty = EmptyInstances(seedSigs, res, h, dir1, s1, n1, u2, s2, n2);
+            // S326: copies that overlap leave no end faces either, and are not named for it; what was there before is not known here.
+            var (empty, _) = EmptyInstances(d, ReadSeedFaces(seeds), [], seedSigs, res, h, dir1, s1, n1, u2, s2, n2);
             int sampled = GridSample(n1, n2).Count();
             // A direction is lost when every sampled instance off the seed's own row along it formed nothing.
             bool Lost(bool first) => (first ? n1 : n2) > 1 &&

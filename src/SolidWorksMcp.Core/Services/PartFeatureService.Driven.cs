@@ -210,8 +210,8 @@ public sealed partial class PartFeatureService
         }, RunOptions.Write(q.Doc) with { Timeout = TimeSpan.FromSeconds(Math.Max(session.Options.DefaultTimeout.TotalSeconds, 120)) }, ct);
 
     /// <summary>
-    /// Tier A for round-hole fills: the holes are counted by their axes and each removes the same volume (the volume
-    /// change is a whole number of holes); the count is reported.
+    /// Tier A for round-hole fills: the holes are counted by their axes; the count is reported, with the volume of each
+    /// unless they overlap.
     /// </summary>
     private static IEnumerable<string> FillIntent(IFeature main, double? holeR, Snapshot before, Snapshot after, List<string> checks)
     {
@@ -221,7 +221,11 @@ public sealed partial class PartFeatureService
         if (axes.Count == 0) { yield return $"no round holes of Ø{Units.Mm(2 * r)} mm in the pattern"; yield break; }
         double removed = before.Volume - after.Volume, each = removed / axes.Count;
         if (removed <= 0) { yield return "the holes removed no material"; yield break; }
-        checks.Add($"{axes.Count} hole(s) of Ø{Units.Mm(2 * r)} mm, {Units.Mm3(each)} mm³ each");
+        // S326: holes closer than their diameter share material, and one inside the others leaves no face to count.
+        bool overlap = Enumerable.Range(0, axes.Count).Any(i => axes.Skip(i + 1).Any(b => Radial(b.P - axes[i].P, axes[i].U).Length < 2 * r - PosTol));
+        checks.Add(overlap
+            ? FormattableString.Invariant($"{axes.Count} hole(s) of Ø{Units.Mm(2 * r)} mm found, {Units.Mm3(removed)} mm³ together; they overlap, so none is given per hole")
+            : $"{axes.Count} hole(s) of Ø{Units.Mm(2 * r)} mm, {Units.Mm3(each)} mm³ each");
     }
 
     /// <summary>Tier B for curve patterns of round seeds: (count − 1) × the seed's axes are new.</summary>

@@ -1381,6 +1381,12 @@ public class FeatureManagementLogicTests
             // S217: copies found whole read as a check, with the same figures.
             Assert.StartsWith("the new faces' area is 0.283 x 2 seed copies: faces of the copies coincide with geometry already there;", PartFeatureService.CoincideNote(0.2834, 2, 0));
             Assert.Contains("x 2 seed copies (place 4 formed nothing and is left out):", PartFeatureService.CoincideNote(0.2834, 2, 1, note));
+            // S125: the volume line over those that formed; S326: none per instance where that can't be told.
+            Assert.Equal("volume change per instance 250.5 mm³ (2 instance(s))", PartFeatureService.PerInstance(501e-9, 2));
+            Assert.Equal("volume change per instance 300 mm³ (2 of 3 instance(s); place 4 formed nothing and is left out)", PartFeatureService.PerInstance(600e-9, 3, 1, note));
+            string untold = PartFeatureService.PerInstance(500e-9, 2, untold: true);
+            Assert.StartsWith("volume change 500 mm³ over 2 instance(s), none given per instance", untold);
+            Assert.DoesNotContain("volume change per instance", untold);
             Assert.Contains("2 of 15 instance faces were not found where expected (place 4 formed nothing;",
                 PartFeatureService.NotFoundWarning(13, 15, note));
             Assert.Equal("2 of 15 instance faces were not found where expected (instances may merge with each other or the body).",
