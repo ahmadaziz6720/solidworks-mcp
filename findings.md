@@ -5499,3 +5499,5 @@ the server, as no tool makes one.
    `doc_close` of the assembly left its part open as a document of its own; before it the same close took the part along.
 10. A lesson: with every document closed an emptied scratch folder could not be removed (`Device or resource busy`); opening and closing a file elsewhere in
     SOLIDWORKS released it, so it most likely keeps the last file's folder as its working folder.
+
+Sorted into S343 (1), new; S344 (2, 9), new; S345 (3), new; S346 (4, 5), new; S347 (8), new; S7 (5), met again; S85 (6), met again; S92 (the opening lines), a line. Held: S336, S338 (2); S337, S332, S342 (the opening lines), as far as the tools reach, the rest on their own live tests; S339, S333, S325, S334, S186, S182, S326, S329, S331, S327, S330, S335, S340, S341, S323, S328, S5 (the opening lines). Not filed (7, 10): the result is true and warns, so it stands (7); a lesson on SOLIDWORKS keeping the last file's folder, no usage line of the items covers it (10).

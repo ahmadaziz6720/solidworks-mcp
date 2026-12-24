@@ -17,7 +17,13 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S343 to S347.**
+Sorted 2026-12-24, the scenario test of group 11 on build `20261224-200437` (findings 2026-12-24,
+"scenario test of group 11"): its 21 items held and closed (S325, S323, S326 to S332, S182, S333,
+S334, S186, S335 to S342), S332, S337 and S342 in part on their own live tests; S5 closed too, an
+assembly's STEP now coming in as solids; S343 to S347 new, S344 the one that can list a bad file as
+good (`model_export_all` drops the export's warnings), all decided by the run, three steps before
+its report, each its own test its proof; S7 and S85 met again, S92 a line; group 11 done.
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1389,6 +1395,23 @@ the run stands* is the order.
     typed interop (438 from `vba_run`'s late binding); then `material_set {body}` (id or
     name), read back per body, the cut list's MATERIAL with it, paid for by trimming. Not
     found: Open with the probe recorded.
+  - **S343** (default model), added 2026-12-24 by the sort of group 11's check, as the two steps
+    after it, after the last check, its own test its proof (`PropertiesService`, `OpenService`): a
+    probe whether a part just imported from STEP or Parasolid can take an equation with no save; if
+    not, the message names the save, told apart from S92's state, for `config_table`'s global column
+    too. Test: a block's STEP and `.x_t` opened and not saved, `equation_set` of `"W"` = 5.5mm
+    (fails now: refused, the restart named).
+  - **S344** (default model), added 2026-12-24, after the last check, its own test its proof
+    (`ReleaseService.cs`): `model_export_all` gives each file's warnings and checks, lists a part
+    that is not sheet metal with the reason, and leaves no part of an assembly open as a document.
+    Test: the item's three (fails now: no warning, read in the code and not run; nothing under
+    `skipped`; the part stays open).
+  - **S345, S346 and S347** (Sonnet), one step, added 2026-12-24, after the last check, its own
+    tests its proof (`RenderMaterials.cs`, `PropertiesService`, `InspectService.cs`,
+    `MeasureService.cs`, `PartFeatureService.cs`): one color per appearance in every result; bodies
+    with a material of their own named, and a table's mass with no material said; the count of faces
+    found over the places that formed. Tests: the items' (fails now: two colors for polished steel,
+    no word of the brass body, "33/75").
 - **For the owner**: nothing to prepare.
 - **Out of this run**: S4, S5, S7, S12 (wait on upstream); S10, S11, S33, S34 (parked,
   taken up when a job needs them); S60 (a) (parked, taken up when met again);
@@ -1757,7 +1780,10 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S192 (e) and (f): committed (S340: new tool appearance_list, the 167th, a row per look with what it is on, a part's or an assembly's; appearance_set takes a library appearance by name or path, several targets, an assembly's components, sets the save flag, and a color alone keeps the finish on a body or face too; S192 stays Open for (g); gaps: clear takes one target, a component's body or face can't be targeted from the assembly, a component in a subassembly, a lightweight one, a .p2m by full path and a display state per configuration not tested; appearance_set's description changed, 249.5 KB, docs/tools.md, README, DESIGN, SKILL and CHANGELOG updated; default model, 286k tokens, 24.6 min, 74 calls; 89f19a1)
 - [x] S65 (u): committed (S341: material_set {bodies} by S330's way, the part's call with the body selected, read back per body, name "" gives the part's back, the cut list's MATERIAL follows; IBody2 has no such call and its SetMaterialProperty applies nothing; S342, met on the way and mended for all callers: a selection list resumed with none suspended brought an old one back and could crash SOLIDWORKS, in released builds too; S65 stays Open; gaps: a hidden body by id only, the BOM, model_cost and config_table's $MATERIAL know the part's material only; material_set's description changed, 250.2 KB, docs/tools.md, DESIGN, SKILL and CHANGELOG updated; default model, 334k tokens, 38.7 min, 80 calls; b6efbe3)
 - [x] Group 11: full live tests and release (build: `20261224-200437`, tag build-20261224-200437 at ea411f4, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, backup `claude.json.bak-before-20261224-200437`), `CATALOG: ok`, 167 tools, release page with no files and "Scenario test: not run yet"; the 21 items of the group in Waiting name the build; done by the main session, every script of it being ready; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean): live tests on b6efbe3 started 2026-12-24 15.31 by `run-1127\group11-launch.ps1` through `Win32_Process.Create`, pid 8908, 1.8 GB free with SOLIDWORKS still up, 25 classes, the ones this group changed first, output `group11.out.txt` with an `EXIT` line, build `group11.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP11-1127 START`; limit 420 min; watched by the plugin's `watch.py`; **Live tests done**, `EXIT 0` 19:52, 4 h 21 min: Properties 44/45 (the machine's custom material library, as before), Visuals 10/10, AssemblyStructure 14/14, Assembly 169/171 (one by one after a guard stop), FeatureManagement 58/58, PartFeature 74/74, Configuration 19/19, Weldment 20/20, TopDown 23/23, Reference 58/58, SketchEdit 123/123, BodySheetMetal 69/69, Drawing 84/84, M0 47 and the 36-document test stopped for memory, AdvancedFeature 30/30, Modelling 14/14, Hardware 3/3, SurfaceShape 8/8, FaceEdit 6/6, Molding 4/4, Recognition 1/1, Simulation 17/17, SimulationExtras 3/3, Template skipped; Export stopped at 3 of 36 by the AP242 import's hang (S296); run again (`group11-rerun.ps1`): Export 35/35, the AP242 import alone 1/1, `Opening_saving_and_closing_...` alone 1/1, `A_step_assembly_s_parts_...` failed on Double2 alone on each fresh start and passed on the second run in one SOLIDWORKS (S158), the 36-document test with 16 documents, in the detached worktree, 1/1
-- [ ] Group 11: scenario test, on build `20261224-200437` (session id: 468bb02c-b478-46e1-95dd-5e142cbf785b; launcher `check11.ps1` in `run-1127` (`-Resume` to resume), output `check11.out.txt`; started 2026-12-24), its entry committed and sorted
+- [x] Group 11: scenario test, on build `20261224-200437` (session id: 468bb02c-b478-46e1-95dd-5e142cbf785b; launcher `check11.ps1` in `run-1127` (`-Resume` to resume), output `check11.out.txt`; started 2026-12-24, `EXIT 0` 20:14, 8 min, 339 calls, 22 errors (14 of them refusals under test), entry bc2f2fb; 21 held, closed (S337, S332 and S342 in part on their own tests); S5 closed with them; new S343 to S347 into steps before the report; release page updated; sort subagent default model), its entry committed and sorted
+- [ ] S343: committed
+- [ ] S344: committed
+- [ ] S345, S346 and S347: committed
 - [ ] The report
 
 ## Open
@@ -1768,97 +1794,16 @@ Upstream: issue #5.
 
 **Upstream: issue #5, open.**
 
-### S5 - `doc_open` STEP imports surfaces with 3D Interconnect forced off, reported `ok` - OPEN 2026-11-09, parked: waits on upstream
-
-Upstream: issue #2. Usage until fixed: import by File > Open and `doc_activate`, or check
-`solidBodies` after `doc_open`. Still so in builds `…-204719`, `…-215810` and `…-230924`:
-a STEP round trip gave 16 surface bodies and no solid. Again in `…-235702`,
-`…-010708`, `…-014952`, `…-024431`, `…-034022`, `…-064352`, `…-091645`, `…-115800`,
-`…-134233`, `…-144220`, `20261111-140208` and `20261112-091908` (export `solids: 1`,
-import 16 surface bodies). The usage line misses one case: a STEP that comes in as an
-assembly reads `solidBodies: 0` on a good solid (S61 b); read `model_mass` there until the
-build with S61 (b), which counts them through the components.
-Again in `20261114-024455` (findings 2026-11-14, point 5): a STEP that `model_export`
-wrote from an assembly of three 20 mm cubes and a turned cylinder brought the cubes in as
-solids where they were and the cylinder as 3 surface bodies (S52); `model_export` of that
-assembly had reported `solids: 2`, two distinct parts of four components.
-Again in `20261116-050908` (findings 2026-11-16, point 5): the shelled tray's STEP, 16
-surface bodies.
-Met again 2026-11-16 (findings 2026-11-16, build `20261116-080311`, point 10): the
-shelled tray's STEP, 16 surface bodies, as before.
-Met again 2026-11-16 (findings 2026-11-16, build `20261116-124830`, point 9): the
-shelled tray's STEP, 16 surface bodies, as before.
-Met again 2026-11-16 (findings 2026-11-16, build `20261116-205845`, point 7): the same, 16
-surface bodies.
-Met again 2026-11-17 (findings 2026-11-17, build `20261117-012659`, point 8): the same, 16
-surface bodies.
-Probed 2026-11-16 by the run (S52): the STEP of a 20 mm cube and a shaft r 5 × 30 turned
-45° about [1, 1, 0] brings the shaft in at the identity, its turn lost, as 3 surface
-bodies: the side exact (942.478 mm²), each cap a plane bounded by two spline curves from
-(0, ·, -5) to (6, ·, 5), 89.816 mm² against a Ø10 disc's 78.540.
-Met again 2026-11-18 (findings 2026-11-18, the scenario test of build `20261118-060615`,
-point 4): the shelled tray's STEP, 16 surface bodies, as before.
-Met again 2026-11-21 (findings 2026-11-21, the scenario test of build `20261121-175345`,
-point 2): the shelled tray's STEP, 16 surface bodies, as before.
-Met again 2026-11-21 (findings 2026-11-21, the scenario test of build `20261121-205309`,
-point 7): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-22 (findings 2026-11-22, the scenario test of build `20261122-002030`,
-point 7): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-22 (findings 2026-11-22, the scenario test of build `20261122-030022`,
-point 7): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-22 (findings 2026-11-22, the scenario test of build `20261122-142805`,
-point 11): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-22 (findings 2026-11-22, the scenario test of build `20261122-194424`,
-point 13): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-24 (findings 2026-11-24, the scenario test of build `20261124-174916`,
-point 15): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-27 (findings 2026-11-27, the scenario test of build `20261127-085502`,
-point 11): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-29 (findings 2026-11-29, the scenario test of build `20261129-201751`,
-point 12): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-11-30 (findings 2026-11-30, the scenario test of build `20261130-090728`,
-point 15): a STEP export opened by `doc_open`, 16 surface bodies, as before.
-Met again 2026-12-03 (findings 2026-12-03, "a multibody part's one body removed", point 1),
-build `20261130-090728`: `doc_open {path:<a STEP>, readOnly:true}` of a vendor part, 12 surface bodies
-and no solid, reported with the counts and the warning that `readOnly` applies to SOLIDWORKS
-files only; the same STEP by File > Open gave one solid of the expected volume.
-Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 11), build
-`20261217-164952`: 16 surface bodies, as before.
-
-Lead 2026-12-22 (S294's probe, 2023 SP3), a likely cause, not proven: this system's decimal comma. A STEP whose file held
-the right numbers (6.999999999999999, directions of 0.64) came in with its placements cut to whole numbers (6) and its
-turns lost. Next: the same `doc_open` with the process or the system set to a decimal point, solids and turns read.
-Added 2026-12-22 (findings 2026-12-22, "scenario test of group 8", point 17), build `20261222-182557`: the same cut met in
-a part's own geometry, a radius 2.75 in the file read as 2, the bodies all solids: S297, first in group 9 of the run of
-2026-11-27; this item's surfaces are read again with its probe.
-Read again 2026-12-22 with S297's probe and fix: a part's STEP now comes in as solids. The shelled tray's STEP, 16 surface bodies
-till now, gives one solid, 64 faces, 174 346.977 mm³; a test holds the case, `ExportLiveTests.A_step_of_a_shelled_tray_imports_as_one_solid`
-(before: "0 solid and 9 surface bodies"). The cause of both items was one: the older translator cuts each number at its decimal point.
-Left here: a STEP with an assembly structure, the turned cylinder's case, still 3 surface bodies with its turn lost, now with a warning that says
-so. 3D Interconnect brings that cylinder in as a solid, but puts every component at the origin. Possible next, not tried: the parts through 3D
-Interconnect and their places set from the file's own transformations. An AP242 STEP is left here too (S296).
-Read through the tool 2026-12-23: `asm_insert` of an assembly STEP never gave wrong places as `ok`; it failed every time, with a reason that
-was not the cause ("has no bodies: nothing usable came in"), and left the import's documents open and a file beside the STEP. It is now refused
-first, naming the lost places and the way round (S305). Seen on the way, 2026-12-22: an IGES of a part, which `doc_open` imports by the older route, was refused by SOLIDWORKS with a modal
-"Unable to read IGES file. File was truncated or contains invalid data." (the raw call with the server's options; IGES not looked into).
-Added 2026-12-23 (findings 2026-12-23, "scenario test of group 9", point 14), build `20261223-223934`: the older translator does not always cut the decimals. The same assembly
-STEP came in as two solids and two surfaces, the volume short by one part, in one SOLIDWORKS process, and right in the next (three solids, the hole
-at radius 2.75 and 10.5, 5.25, the volume the sum to 0.001), the warning given both times. The first process was in S92's state, which refuses
-every equation; the second was not. A lead, not a cause: both may be one state of the process, not the decimal separator alone. Next, when S92's
-state is met: such a STEP opened in it, and again after a restart.
-A lead 2026-12-24 (S336): after a STEP export the process reads numbers in text only up to the decimal point, which may be the state of the process meant above.
-Tried 2026-12-24 (S336, now under Waiting), with a part's STEP: exact before an export, cut after it, exact again once the state was put back. So the older translator is right in a
-process no STEP export has spoiled, or one put right. Next: `doc_open` reads the state before an import by the older translator and puts it back, its warning then only where that failed.
-Built 2026-12-24 (S337, now under Waiting): it does; the turned cylinder's assembly STEP comes in as solids, its place and turn right, no warning. The IGES refused above fits an IGES written in the state, whose decimals are commas (S337).
-
-**Upstream: issue #2, open.**
-
 ### S7 - `dimension_set` accepts a change that splits the body - OPEN 2026-11-09, parked: waits on upstream
 
 Upstream: issue #4. Usage:
 read `bodies` in the result after each `dimension_set`. A model driven by global variables
 changes through `equation_set`, whose result has no `bodies`: read `model_mass` after it
 until the build with S37 (b), then `model.bodies` in its result.
+Met again 2026-12-24 (findings 2026-12-24, "scenario test of group 11", point 5), build
+`20261224-200437`, by another tool: a `config_table` value of a global that made a bore wider than
+the block left two bodies, reported `ok` with no warning and no body count, where `equation_set`
+gives `bodies`.
 
 **Upstream: issue #4, open.**
 
@@ -2999,6 +2944,10 @@ profile sketch><2>' (absorbed by ...), which was not planned": the copy the serv
 extrude had made. Nothing was lost (the volume came back exactly). Proposed by the session:
 the extrude result names the derived copy when the sketch was already consumed, and the
 delete's dry run lists it as absorbed, not unplanned.
+Met again 2026-12-24 (findings 2026-12-24, "scenario test of group 11", point 6), build
+`20261224-200437`, on a structural member: the dry run lists its plane and profile sketch under
+`keptAbsorbed`; the real delete of the same kind of member removed both, with two warnings "which
+was not planned".
 
 ### S86 - `sketch_delete` removes a polygon's construction circle unasked, with its dimensions and relations - OPEN 2026-11-16
 
@@ -3236,6 +3185,9 @@ Whether the cases above had an export before them is not known.
 Known 2026-12-24 (S336, now under Waiting): a cause of (c) is proven. The STEP translator leaves the process's number locale at the user's decimal comma; loading an add-in of SOLIDWORKS' own puts it back
 with no restart, and `model_export` now does so after each STEP. Not explained by it: the entries with no export known before them (a user's own export in SOLIDWORKS' window leaves the state too).
 Built 2026-12-24 (S337, now under Waiting): `equation_set`, `equation_list`, `config_table` and `material_set` put that state back themselves when they meet it; a session that still gets the restart met another cause.
+A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 11", its opening lines and point 1), build `20261224-200437`: the state did not
+come up in a SOLIDWORKS started a minute before; the first equation, a plain global in a new empty part, was taken. S336 and S337 held and are closed. A
+part just imported from STEP or Parasolid and not saved refuses every equation with the same message in a good process: S343, not this state.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -4006,6 +3958,74 @@ once, not probed further. No result `ok` while wrong. Local. Not decided.
 Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan, because it is a rare name clash with a
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
+
+### S343 - `equation_set` refuses every equation in a part just imported from STEP or Parasolid and not saved, and names a restart that is not needed - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 1. `doc_open` of a part's STEP (AP203 and AP214, one
+solid each) or `.x_t`, then `equation_set` of `"W"` = 5.5mm, also 60mm: `FEATURE_FAILED`, "though the equation is valid", with the restart named. It is the
+document, not the process: new parts took the same equation just before and just after. A forced rebuild and a second configuration did not help; `doc_save
+{mode:"as"}` did, the next `equation_set` was taken (two STEP parts). An IGES import and an assembly's STEP import, unsaved too, took it at once. The
+refused ones have a title with an extension and no path (`X.SLDPRT`), the taken ones a title without (`X1`); that this is the cause is inferred only. Not
+reported `ok`. Bears on S92 (c): a session reads it as that state; and on S337 (closed), whose hint it gets. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
+again, because the message sends a session to a restart that cures nothing: first a probe whether the server can make such a part take an equation with no
+save; if not, the message names the save, told apart from S92's state. The same for `config_table`'s global column, which writes equations too.
+Test to start from: a block exported to STEP and to `.x_t`, each opened by `doc_open` and not saved, then `equation_set` of `"W"` = 5.5mm (fails now:
+refused, the restart named); the same by a `config_table` with a column for a global (expected to fail now, not run).
+
+### S344 - `model_export_all` drops `model_export`'s warnings and checks, gives no reason for a flat DXF not made, and leaves an assembly's part open - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, points 2 and 9. (a) After STEP packages of a part (twice) and
+an assembly the result has no word of the number reading being put back, where `model_export` to STEP said so each time. Read in the code, not run:
+`ReleaseService`'s `Add` keeps only `Details.Header`, so S336's warning (not put back, restart) and S338's (the file holds decimal commas) are lost as
+well, and a bad file is listed as good. The cure itself ran. (b) No reason is listed for the flat DXF of a part that is not sheet metal, though the
+description says it is; read in the code, such a part is passed over without a word. (c) After it ran on an assembly, `doc_close` of the assembly left its
+part open as a document of its own; before it the same close took the part along. The cause was not looked into. Bears on S336 and S338, both closed: their
+cure held. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
+again, because a bad file listed as good is a result reported `ok` while wrong: (a) each file's warnings and checks go into the package's result, the file
+named; (b) the part is listed under `skipped` with the reason; (c) a probe of what keeps the part open, then the documents are left as they were before the
+call.
+Test to start from: (a) a raw STEP export and no add-in to load (`TestHooks.NoNumberCure`), then `model_export_all` of a 40.5 mm block to IGES (expected to
+fail now, by the code: no warning); (b) `model_export_all {formats:["step","dxf"]}` of a plain block (fails now: nothing under `skipped`); (c) an assembly
+of one part, the package, then `doc_close` of the assembly (fails now: the part stays open).
+
+### S345 - One appearance is given two colors, one by `material_set` and one by `appearance_list`, `appearance_set` and its `clear` - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 3. `material_set` says `colorRgb` [198, 193, 188] for
+polished steel and [211, 170, 33] for polished brass; `appearance_list`, `appearance_set` and `clear`'s `shows` say [165, 158, 150] and [165, 132, 0] for
+the same ones, and `clear`'s `removed` and `material_set`'s warning give [221, 232, 255] for a satin finish listed as [229, 234, 237]. Read in the code:
+the appearance's first color in one, its second in the other. A caller comparing the two reads a change that did not happen. Bears on S335 and S340, both
+closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S346 and S347, before its report, its own live test its proof and the check
+not run again, because one server should not give one appearance two colors: every result gives the same one of the two, the one the part shows, by one
+shared reading.
+Test to start from: a part given a material whose appearance is polished steel, `material_set`'s `colorRgb` against the row of `appearance_list` (fails
+now: [198, 193, 188] and [165, 158, 150]).
+
+### S346 - `model_mass` and `model_info` say nothing of a body with a material of its own, and `config_table` gives a mass with no material with no word - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 4 and the last sentence of point 5. (a) With one body
+of three in brass, `model_mass` of the part gives `material` "AISI 1020" beside `densityKgM3` 7985.71, and `model_info` lists the bodies with no material;
+neither says that a body has its own. The mass is right (0.0559 kg). `model_mass` of a body that has the part's material gives no `material`. (b)
+`config_table` gives `massKg` of a part with no material (density 1000) with no word, S328 (b)'s kind. Bears on S341 and S328, both closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S347, before its report, its own live test its proof and the check
+not run again, because a right mass beside the wrong material's name reads as a fault: (a) both name the bodies with a material of their own, and a body's
+mass names the material it has; (b) `config_table` says what `model_mass` says, by the same check (`InspectService.CheckMaterial`).
+Test to start from: three bodies in AISI 1020, one given brass by `material_set {bodies}`, then `model_mass`, `model_info` and `model_mass` of another body
+(fails now: no word, no `material`); a `config_table` of a part with no material that gives `massKg` (fails now: no word).
+
+### S347 - A pattern's count of faces found takes in places off the block, and its warning reads "places 4, 5 formed nothing and is left out" - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 8, beside a right volume line. (a) A grid of 10 x 2
+with one copy on the block says "instance faces at the expected positions: 33/75", though that copy has five faces: most likely faces that lie in the plane
+of a place off the block are counted as found. (b) The warning reads "places 4, 5 formed nothing and is left out"; read in the code, `AreaWarning` and
+`CoincideNote` always say "is", where `PerInstance` chooses. Bears on S329 and S331, both closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S346, before its report, its own live test its proof and the check
+not run again, because a check line that finds 33 faces of a copy that has five can't be trusted: (a) the count leaves out the places that formed nothing,
+and says so; (b) the verb follows the number of places.
+Test to start from: S331's grid of 10 x 2 with one copy on the block (fails now: "33/75"; expected 5/5, the empty places named); the warning's text for one
+and for two places, a unit test (fails now for two).
 
 ## Waiting
 
@@ -4973,820 +4993,3 @@ it, and the copy loaded its parts from the pack. Not made there: a virtual part,
 gets a file of its own).
 Decided 2026-12-24 by the run, not the owner: the proof moved to the first session that packs an assembly with a virtual part, because the check could not
 make one; its live test holds it meanwhile.
-
-### S325 - `asm_structure {kind:"form"}` reports `ok` with no warning while distance mates to outside the pair break - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 1. Two components, each held by
-a distance mate to something outside the pair, parallel planes both times; `asm_mate_list` `inError` 0 before. `asm_structure {kind:"form"}` returned
-"2 component(s) moved", "part quantities unchanged" and no warning. After it both distance mates read error 51 "mate not satisfied", `inWarning` 2, and the
-new subassembly `constrained: "over"`: it is rigid, so two parallel distances to it over-define it though they agree. Met twice: mates to the assembly's own
-plane with `saveTo` (an angle mate there stayed good), and mates to a face of a fixed part with a virtual subassembly. `doc_rebuild {force:true}` and
-`model_review` name them. In the first case `asm_component_set {flexible:true}` took `constrained` back to "under". `doc_open` of a packed copy of the second
-assembly said nothing of the two mates either. Bears on S302 and S312 (the reading), S244 and S298 (other faults of the same call), all closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, as its first step, default model, because it is a result reported `ok` while wrong, which
-the run's order puts first: the result names the mates that fail after the move, by the reading `featureErrors` uses (S302, S312). It names
-`asm_component_set {flexible:true}` as the way out only if the step's probe confirms it, the mates good after it. The step also checks the other kind,
-`dissolve`, for the same silence, and whether `doc_open` should name a mate in error.
-Test to start from: an assembly with a fixed block and two plates, each held by a distance mate to the block's top (40 and 70 mm), then
-`asm_structure {kind:"form"}` of the two plates (fails now: `ok`, no warning, both mates in error 51).
-
-Probed 2026-12-24, 2023 SP3, the item's block and plates, held to the block's face and to the assembly's own plane: after the form both
-mates read 51, as warnings, under new names and ids. With `asm_component_set {flexible:true}` both read 0, also after a forced rebuild, the
-plates in place; dissolved again, from rigid or flexible, both read 0 too. So `dissolve` broke no mate in any case tried, but it is silent
-in another way: SOLIDWORKS deletes the mates to the subassembly's own planes, those inside it and those of the assembly, and the result
-said nothing (four mates went, a component that read fully constrained read under).
-Cause: `StructureAsync` checked components and quantities and read no mate after the move.
-Fix: the mates are read before and after, the assembly's and those in the subassembly's own document, and matched by type, value,
-components and place, as SOLIDWORKS names them anew. `featureErrors` lists those with an error or warning after it, by S302's reading, and
-the warnings say which the move put in error, which had the same before the call, and which are gone. Where a new one holds a part of the
-new rigid subassembly, the warning names `asm_component_set {component:'<sub>', flexible:true}`. The assembly is rebuilt first when it
-needs it, so an old fault is not called new, with SOLIDWORKS' own error box off as in the other writes.
-Tests before (live, new, `AssemblyStructureLiveTests`): `A_form_names_the_mates_it_breaks_and_the_way_that_mends_them`: "warnings: ; mates in
-error: Distance5, Distance6"; `A_mate_in_error_before_the_move_is_told_apart_from_one_the_move_broke`: "The collection did not contain any
-matching items", no warning; `A_dissolve_names_the_mates_to_the_subassembly_s_own_planes_that_go_with_it`: "The collection was empty", the two
-mates gone.
-Tests after: these 3/3, the first with the way out taken (no mate in error) and dissolved again with nothing told; every other live test that
-forms or dissolves 9/9 (`AssemblyStructureLiveTests` 8, `AssemblyLiveTests` 1); unit tests 759/759 (one new: the match); `check_repo` ok;
-`--check-catalog` ok (165 tools, 247.0 KB, no description changed). `docs/solidworks-api-notes.md` says what becomes of the mates.
-Made stricter: nothing is refused that was not before.
-Known gaps: only mates are read, not the assembly's own features (a cut, a plane on a moved part's face). A subassembly dissolved in
-another configuration than the one its document shows has its inner mates' errors read from that one. No dissolve that puts a
-mate in error was found, so that wording has no live test.
-Decided 2026-12-24 by the run, not the owner: the mates `dissolve` takes away are named too, because the step was to check it for the same
-silence and a mate gone unsaid is worse than one in error.
-Decided 2026-12-24 by the run, not the owner: the mates are named and the subassembly left rigid, not made flexible by the call, because that
-changes how the assembly solves and frees parts fixed inside it (seen in the probe: a plate fixed there moved 5 mm to its mate).
-Decided 2026-12-24 by the run, not the owner: `doc_open` does not name a mate in error, though it could (SOLIDWORKS gives the codes right
-after the open), because opening breaks nothing and its result says nothing of the model's rebuild state, for a part's features either;
-the call that breaks the mates names them now, and `asm_mate_list` and `model_review` read them in an opened file.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-S65 (v), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
-(v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
-segment", point 2), the same build: no tool edits an existing structural member's segments
-(`weldment_member` only creates). A member whose path line had been deleted (warning 51)
-took a line added to the same path sketch into its empty slot at the next rebuild, warning
-gone; reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked, while
-`.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438. Proposed: a member edit
-(segments added or removed), or a line in `weldment_member`'s description that a lost segment
-is refilled by a new line in its sketch. Local. Not decided.
-Decided 2026-12-05 by the owner: (v) a line in `weldment_member`'s description, no member edit.
-Cause: no tool edits a member, and the description did not say what SOLIDWORKS does with a new line
-in the path sketch (met once, at the next rebuild).
-Fix, text only: "A member can't be edited; a new line in its path sketch refills a lost segment."
-Paid for with S151's trim.
-Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
-`docs/tools.md` regenerated. No live test: text only.
-Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-Failed 2026-12-24: the scenario test of build `20261224-080454` (findings 2026-12-24, "scenario test of group 10", point 2): the sentence the fix added, "a new line in its path sketch refills a
-lost segment", was not true in three tries on two layouts; warning 51 and one body fewer after the loss, as it should be. (1) An L of two lines, one member
-feature: a line drawn at the lost one's end point in a second edit, 150 long, read after `sketch_finish` only. (2) The same L, the new line 200 long as the lost
-one, read after `doc_rebuild` and after `{force:true}`. (3) Two separate parallel lines: the lost one drawn again at its place in the same edit, then a third line
-added in another, a forced rebuild after each. No body came back and warning 51 stayed. A caller who follows the sentence is left with a member short of a
-body; the way that works is not known.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S325, default model, because the fix did not hold as its sentence came from one session's
-case: the step probes, at most 20 minutes, when SOLIDWORKS does refill a member's lost segment, and the description then says what is true, or the sentence goes.
-Test to start from: the L of (2) (fails now: no body back, warning 51); then the original finding's kind of member, several groups or segments.
-
-Probed 2026-12-24, 2023 SP3, 18 cases (an L, two parallel lines, four lines in two groups, a closed rectangle, a 3D L), each read after the edit and after
-a forced rebuild: a member holds its path by the segments' ids (`ISketchSegment.GetID`, the first number), and a new line refills the empty slot when,
-and only when, it gets the lost line's id. It need not lie where the lost one did (one on from the same corner, 150 long for 200, gave its body),
-but must still make a path with the others: one drawn apart from the rectangle took the slot and gave no body, warning 51 kept.
-- A line drawn with `AddToDB` on, as `sketch_add` draws, gets the next id never used while the part stays open: no refill (L, 3D L, two groups,
-  rectangle). That is why the three tries failed.
-- After the part is saved, closed and opened again the count starts after the highest id left: a new line refills the slot when the lost line was the
-  last drawn (L, 3D L, two parallel lines, two groups, rectangle), at the next forced rebuild, warning 51 gone. The rectangle's third line of four or the L's
-  first lost: no refill. The original finding fits this if its part had been opened again after the loss; that is not recorded.
-- A line drawn with `AddToDB` off takes the lowest free id, so it refilled in the same session (the L's second line, the rectangle's third and fourth). The
-  L's first line, id 0, was not refilled.
-- With the slot empty, reading the member's group (`AccessSelections`, `Groups`, `Segments`) raises 0x80010108 and the bodies then read 0.
-- The member deleted (`feature_delete`) and made again on the same sketch, the lost line redrawn: both bodies back, no warning.
-Cause: the sentence was one session's case, and `sketch_add` draws the other way.
-Fix, text only, `weldment_member`'s description: "A member can't be edited: if it lost a path line, delete it and make it again." in the sentence's place, one
-byte shorter. `docs/tools.md` regenerated; `docs/solidworks-api-notes.md` says when SOLIDWORKS refills.
-Test before: the L of try (2), as a probe on the code before the change: 1 body and warning 51 after the forced rebuild.
-Tests after: a new live test, `WeldmentLiveTests.A_member_that_lost_a_path_line_stays_short_of_it_until_it_is_deleted_and_made_again`, 1/1 (12 s; it passes
-on the code before too, as only words changed); unit tests 759/759; `ContractTests.Tool_catalog_follows_the_conventions` 1/1; `--check-catalog` ok
-(165 tools, 247.0 KB); `check_repo` ok.
-Made stricter: nothing.
-Known gap: a member deleted takes what depends on it (a trim, an end cap) with it or is refused for it; `feature_delete` lists those.
-Decided 2026-12-24 by the run, not the owner: the description gives the way that does not hang on ids, not the refill, because the refill needs the lost line to be
-the last drawn and the part closed and opened again, which a caller cannot see from a result.
-Decided 2026-12-24 by the run, not the owner: `sketch_add` goes on drawing with `AddToDB` on, because off would let SOLIDWORKS snap ends and add
-relations of its own to every sketch.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S326 - Beside a right overlap warning a pattern's check lines are wrong: a place that added material "formed nothing", two places' volume given as one's - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 3. A pattern whose copies really overlap (a seed 10 wide, 3 x 5 mm)
-warned of it rightly (1.107 x, 3 of 10 faces not found), but the lines beside it said "place 2 formed nothing and is left out" and "volume change per instance
-500 mm³ (1 of 2 instance(s))". Place 2 had added 250 mm³ and so had place 3; 500 is the two together, and by chance the seed's own volume, so that line reads
-as a clean instance. Bears on S217 (the warning itself), S125 and S167 (the instances that formed nothing), all closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S323, default model, because a check line that calls a copy missing when it is
-there sends the caller to the wrong fault: a place is said to have formed nothing only where it added nothing, and the volume per instance is over the places
-that added material, or is not given where the copies overlap.
-Test to start from: a plate with a boss 10 x 10 x 5, `feature_pattern_linear` of it, three at 5 mm along the plate (fails now: "place 2 formed nothing", "500 mm³
-(1 of 2 instance(s))"; 250 and 250 were added).
-
-Probed 2026-12-24, 2023 SP3, on the code before: a face two copies share belongs to the seed, so that pattern lists one face of its own (the last end), and
-place 2, its end faces inside the seed and place 3, lists none. The same two lines were wrong for a blind and a through cut 3 x 5, a boss
-stacked up, a 3 x 3 grid ("300 mm³ (5 of 8 ...)", all 8 had added) and a boss that fills the gap between two walls ("0 of 1 instance(s)").
-Of the others that share the lines or give one like them:
-- `dimension_set` on a pattern (S156) said the same and worse: a spacing set from 20 to 5 read "instance(s) (2, 1), (3, 1) formed nothing" and
-  "Direction 1 runs off the body", with the advice to delete the pattern and make it again.
-- `feature_pattern_circular` never left out a copy that formed nothing: a pocket four round, two copies off the block, read "-166.667 mm³ (3
-  instance(s))" for -500 by one.
-- `feature_pattern_fill` with a hole: Ø8 holes 6 apart read "49 hole(s) of Ø8 mm, 1461.756 mm³ each"; a whole one is 1005.3.
-- `feature_pattern_curve`, a fill of features and `feature_mirror` give no such line; a mirror's overlap warning was right.
-Cause: a place was called empty when none of the faces its shift moves was there, which is as true of a copy hidden by its neighbours or a wall as of one off
-the body.
-Fix: a place with a face missing is looked at on the body (`ChangedNothing`): it changed material where a point of the seed's own faces, at that place, lies on
-the body now, lay on no face before the pattern (the bodies are copied before it) and lies on no earlier copy. Only a place without
-such a point is said to have formed nothing and is left out of the volume per instance, so a copy that falls wholly in what earlier ones cut is left
-out as well, and so is one off the body in a grid's other rows, which was counted before. Where that can't be read (a body of over 2000 faces, a seed of
-over 200, or a place on the body whose seed shares a face with it) no place is named and the line gives the volume over all instances, none per instance.
-`dimension_set` and the circular pattern use the same; the circular one says how many formed nothing, and which only when its sense is known. A
-fill whose holes overlap gives their volume together. The overlap and not-found warnings stay.
-Test before (live, new in `PartFeatureLiveTests`): `Linear_pattern_of_copies_that_overlap_calls_no_place_that_changed_material_empty`: "volume change per
-instance 500 mm³ (1 of 2 instance(s); place 2 formed nothing and is left out)"; now "250 mm³ (2 instance(s))". The cases of
-`Dimension_set_of_a_pattern_spacing_to_copies_that_overlap_does_not_call_them_empty`, `Circular_pattern_volume_per_instance_leaves_out_a_copy_that_formed_nothing`
-and `ModellingLiveTests.A_fill_whose_holes_overlap_gives_no_volume_per_hole` were seen failing in the probe, with the texts above.
-Tests after: these 4/4; with every other linear, circular, mirror, curve and fill test, S125's, S156's, S166's, S167's and S217's among them, a rib's
-pattern of its own pattern and a boss's mirror deleted, 37/37 live; unit tests 759/759; the LiveTests project offline 123/123 (the volume line's wording added
-to S167's); `check_repo` ok. No tool description changed.
-Made stricter: nothing.
-Known gaps: `dimension_set` knows no state before the pattern, so a place that falls on what is there already, or off the edge beside copies that
-overlap, is not named there (a count raised that changes no volume is still warned of). The volume per instance is a mean: copies that overlap in
-a grid add unequal parts.
-Met beside it, not fixed here (S329): `feature_pattern_linear` of a cut 10 wide, five at 5 mm in +x, running off the block's edge, is refused and rolled
-back ("along the requested direction the pattern produced nothing usable; only the opposite direction does"), though the copies on the block cut
-500 mm³: the sense is proven by the pattern's own faces, and there it has none.
-Decided 2026-12-24 by the run, not the owner: the volume per instance is kept where copies overlap, over the places that changed material, not dropped, because it is
-true as a mean and the overlap warning stands beside it; it is dropped only where the places can't be told, and for a fill's holes, as a hole
-wholly inside others leaves no face to count.
-Decided 2026-12-24 by the run, not the owner: `dimension_set` errs toward silence, because its warning sends the caller to delete a pattern that is right.
-Decided 2026-12-24 by the run, not the owner: the circular pattern's area and not-found warnings still count every copy, because S217's test of a copy lost in a bigger hole
-rests on them; only its volume line leaves out the empty ones.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S327 - The side of a distance mate is told along a normal opposite to the reference plane's own - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 8, small. The side is told along [0, 0, -1] for the front plane and
-[0, -1, 0] for the top, against the server's own rule 2 (front +Z, top +Y). The vector is given, so the sentence is right, but a caller who goes by the rule
-reads the side the wrong way round. Bears on S324 and S191 (closed). Local.
-Read in the code: `AsmMateIntent.Side` and `SideAtZero` (`AssemblyMath.cs`) print the direction the server resolved for the plane; where its sign comes from
-was not traced.
-The point's second half stands as it is: a component lying on the top plane, given a distance of 30 and no `flip`, went to y -30. It had no side to keep, and
-the result says where it went.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S326, default model, because one server should not give a plane's normal two ways:
-the step probes where the sign comes from and whether other results that name a plane's normal have it; then the side is told along the plane's own normal,
-the component's place unchanged.
-Test to start from: a block in a new assembly, `asm_mate_add {type:"distance", distanceMm:30}` of its lower face to the top plane, and the same of a side face to
-the front plane (fails now: "normal [0, -1, 0]" and "[0, 0, -1]"; expected [0, 1, 0] and [0, 0, 1], the sign of the distance with it).
-
-Probed 2026-12-24, 2023 SP3: every reference plane's normal read from its displayed corners (`CornerPoints`, in order) is opposite to its frame's own
-(`IRefPlane.Transform`, row 3): the front, top and right planes, planes offset from each on either side, and two of three points, 11 in a part and 11 in an
-assembly. The frame's is the one rule 2 states and `ref_plane` reports.
-Cause: `FeatureGeo` (`AssemblyService.cs`), which reads a plane given to a mate or a component pattern, took the normal from the corners. Read in the code: all else that reads
-a plane's normal (`ref_plane`, the part patterns, the body tools, a simulation's plane) takes the frame's. With the same wrong normal were an angle mate's side
-line, the direction and the mirror plane `asm_pattern` names, and the alignment a symmetric mate of a plane and a face tries first (S254: "the
-server's normal of a reference plane can point the other way than the mate's").
-Fix: the corners still place the plane, the frame gives the sense (`AsmMath.PlaneNormal`), so all of those are told along the plane's own normal, the sign of the
-distance with it. The side kept (S191) and the side at 0 (S324) compare signs before and after, which turn together: no component goes elsewhere
-and `flip` means what it did. A symmetric mate of a plane and a face now holds at the first alignment tried; the second try stays, but no live test
-reaches it any more. An angle mate between a plane and a face tells the same turn from the plane's own normal, so its angle reads 180° less the one told before.
-Test before: `AssemblyLiveTests.A_distance_mate_s_side_is_told_along_the_reference_plane_s_own_normal` (new; a cube's face 30 mm from the top plane, above and
-below it, the front, the right, a flipped `ref_plane` offset, a tilted plane, and the top plane of a component turned 90° about z; then a mirror about the top)
-failed on all seven: "top, 30 along [0, 1, 0]: a (...) at -30 mm along the normal of b (plane 'Top Plane') [0, -1, 0]", the front "[0, 0, -1]".
-Tests after: it passes, every cube where it was inserted; 20 other live tests of mates, mirrors and patterns, S191's, S324's and S254's among them, 20/20, after
-`Symmetric_mate_takes_the_planes_of_two_components_whichever_way_they_face` was changed to expect no second try; unit tests 760/760 (one new);
-`check_repo` ok; `--check-catalog` ok (165 tools, 247.0 KB), no description changed; `docs/solidworks-api-notes.md` has the probe.
-Made stricter: nothing.
-Decided 2026-12-24 by the run, not the owner: the normal is mended where it is read, not where the side is told, because the same reading gives the angle's side, the
-pattern's direction, the mirror's plane and the symmetric alignment, and mended in the sentence alone these would still go against rule 2.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S328 - Small faults beside right results: `doc_pack`'s empty folder, `model_mass` with no material, an open chain counted 0 open, folders listed as kept - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, points 4 to 7. (a) Point 4: `doc_pack` into the Windows temp folder is refused,
-"No file was written", which is true, but the target folder it made is left behind, empty (S176, closed). (b) Point 5: `model_mass` of a part with no material
-gives `massKg` at `densityKgM3` 1000 with no warning; the words S261 (closed) added are in `model_info` only. (c) Point 6: for an open chain of lines
-`sketch_add`, `sketch_delete`, `sketch_info` and `sketch_finish` give `contours` `status: "invalid"`, `openContours: 0`, `problem: "WrongOpen"`, where
-`sketch_finish`'s refusal (S314, closed) says "1 open contour" of the same sketch. (d) Point 7: `feature_delete {dryRun}` of an inserted part's feature lists
-its own ten folders (`Surface Bodies1`, `Planes1___EndTag___` ...) under `keptAbsorbed`; the real delete of a Mirror Part's feature removed the same ten (S157,
-closed), that of the inserted one was not run. Bears on S85 (Open, the same list wrong of a sketch). Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S327, Sonnet, one step, because they are small and a build is made anyway: (a) a folder
-the call made is removed when it refuses, one that was there stays; (b) `model_mass` says what `model_info` says; (c) `openContours` counts the open chain, as
-the refusal does; (d) probed first, whether the real delete of an inserted part's feature removes the folders, as a Mirror Part's did: if so they are not
-listed as kept.
-Test to start from: (a) `doc_pack` of an assembly of one part into a new folder under the temp folder (fails now: the folder is there, empty); (b) `model_mass` of
-a new cube (fails now: no warning); (c) three sides of a rectangle, `sketch_info` (fails now: `openContours: 0`); (d) `part_derive {kind:"insert"}` of a cube into
-a new part, then `feature_delete {dryRun:true}` of its feature (fails now: ten folders under `keptAbsorbed`).
-Probed 2026-12-24, 2023 SP3 (d): the real delete of an inserted part's feature removes all ten folders its dry run listed under `keptAbsorbed`, `deleteAbsorbed`
-not given, so none of them was kept.
-Cause: (a) `doc_pack` makes the target folder while it checks the path, before any refusal. (b) `model_mass` had its own read of the material, which said only
-S30's case. (c) SOLIDWORKS' feature check counts nothing for a sketch it rejects, and the contour read took its figures; `sketch_finish`'s refusal (S314) counts
-the sketch's contours. (d) The delete plan listed a feature's own folders as absorbed sketches that stay.
-Fix: (a) `PackService` notes which folders were not there before and removes them, when empty, if the call fails; a folder that was there is not touched
-(`PathPolicy.ForWrite` takes `create: false` to check a path without making its folder). (b) `model_mass` uses `model_info`'s own check
-(`InspectService.CheckMaterial`), for the document and for a `body` that has no material of its own nor the part's. (c) `SketchContourState.Count`, which the
-refusal uses, gives `closedContours` and `openContours` wherever an open contour is there, so such a sketch reads "open" or "mixed", not "invalid"; a sketch that
-only crosses itself reads as before. (d) The plan takes a feature's folders as going with it: the dry run lists them under `removed`, as the real call does.
-Test before (all four new, each failed): `A_refused_pack_leaves_no_folder_it_made_and_touches_none_that_was_there` "the folder the call made is still there:
-(...)\s328_made"; `Model_mass_says_that_no_material_is_set_as_model_info_does` "Not found: \"No material is set: the mass assumes a density of (...)\"" in an empty
-collection; `An_open_chain_is_counted_as_one_open_contour_by_every_sketch_read` "Expected: \"open, 0 closed, 1 open\", Actual: \"invalid, 0 closed, 0 open\"";
-`A_dry_run_of_an_inserted_part_s_delete_lists_as_kept_only_what_the_delete_leaves` the ten folders under kept, "kept:" empty after the real delete.
-Tests after: the four pass; live, `doc_pack` 9/9, mass and material 7/7, sketch contours 17/17 in one run (all but S64 f, below) and 15/15 after the gate and that
-test were set right, `feature_delete` and the weldment member 22/22; unit tests 760/760; `check_repo` ok; no description changed.
-`Regions_count_the_sketchs_own_closed_regions_on_a_face_as_on_a_plane` (S64 f) expected `closedContours` 0 of a hexagon with a line across it, and now expects
-"mixed", 1 and 1, as the refusal would count it.
-Made stricter: nothing. What a feature takes as a profile is unchanged: extrude, revolve, loft, planar surface and base flange go by the feature check's own count
-(`ContourStatus.ProfileContours`, not sent), so a rectangle beside a loose line is refused as before.
-Met and left alone (S330), on the code before this fix too: after `model_mass {body}` of a part with no material, `material_set` on that part fails, "SOLIDWORKS did not
-apply 'AISI 1020' (...) the material of 'Default' reads '(none)'"; it holds after `model_mass` of the whole part, `body_list` or `model_info`. The test of (b)
-sets the material on a second part.
-Decided 2026-12-24 by the run, not the owner: `closedContours` counts beside an open contour too, because the refusal's "1 open contour beside 1 closed" is that
-count and a count of 0 closed beside a closed rectangle is not true; and the features keep going by the check's count, because nothing asked for a sketch they
-refused to be tried.
-Decided 2026-12-24 by the run, not the owner: the folders are listed under the dry run's `removed`, not only dropped from `keptAbsorbed`, because a dry run lists
-what the delete removes.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S329 - `feature_pattern_linear` refuses a cut's pattern whose copies overlap and run off the edge, though the copies on the block cut - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Met in the run of 2026-11-27, group 11, beside S326. A cut 10 wide in a block, `feature_pattern_linear` of it, five at 5 mm in +x towards the block's edge and past it:
-refused and rolled back, "along the requested direction the pattern produced nothing usable; only the opposite direction does", though by geometry the copies on
-the block cut 500 mm³. The same before S326's fix.
-Read in the code, not probed: the sense is proven by the pattern's own faces, and there it has none, as the copies hide each other's and the last ones are off
-the body. Bears on S326 (`ChangedNothing`, which tells a hidden copy from an empty one) and S125. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S328, default model, because it is a right call refused, in the group's files, and the
-means to tell it stands since S326: the sense is proven by where material changed when no face tells it, and a pattern that forms nothing the asked way
-stays refused.
-Test to start from: the block and the cut above (fails now: refused; expected 500 mm³ removed, the places that formed nothing named).
-
-Worked out by hand for a block 100 long (x -50 to 50), the cut x 30 to 40, 10 wide and 5 deep: place 2 (35 to 45) and place 3 (40 to 50) remove 250 mm³ each,
-place 4 (45 to 55) finds its part of the block cut away already, place 5 (50 to 60) is off it: 500 mm³, as the item says, by two copies.
-Probed 2026-12-24, 2023 SP3: such a pattern has no faces at all, as every face its copies leave is the seed's, grown. So it was refused before its sense was
-looked at ("was created but has no faces, so it changed no geometry", not true), made the other way, found reversed, and refused with the item's text.
-The same was refused, or worse, for:
-- cuts that join up from edge to edge: ten 10 wide at 10 mm, one groove over the block (-4500), toward +x, toward -x or along an edge; a whole top face by a grid.
-- a boss run into a wall of its own section (the item's layout: 500 by places 2 and 3). A boss past the block's edge was right: its last copy hangs over, with an end face.
-- a grid, reported `ok` while wrong: two such grooves toward -x from the right edge, 10 x 2, removed 500 mm³ of 9500. SOLIDWORKS' own sense put every copy but the
-  second row's first off the block, and that one's side walls lie where each other copy of its row would have its own, which passed for the sense asked.
-Cause: the sense was proven by the pattern's own faces only, and a pattern without any was taken to have changed nothing.
-Fix: `feature_pattern_linear` no longer asks for faces, only for a changed volume or face count. Where the faces leave the sense open, each sense's copies are laid
-on the body with S326's test (a point of the seed's faces there now, on no face before, on no earlier copy), and the sense that covers what changed is the
-one that ran (`MaterialTraces`, `SenseByMaterial`). A direction whose copies changed nothing is tried the other way, as S41 made it; a face the direction does
-not move proves its sense no more. The places that formed nothing are named as S326 names them, and a check says "no instance left a face of its own: the
-direction's sense is told by where material changed". The warnings that the faces were not found and that the copies merge stay, as they are true.
-Two seeds a multiple of the spacing apart can cover the same material both ways (cuts at 0 and 40, four at 10 mm: seen to pass the wrong way, 1500 for 3000,
-in the first form of this fix). Then the flag tells it along a model axis, as SOLIDWORKS runs a standard plane's normal + (S165); along a reference the other
-way is tried, and when that one is proven the wrong one the first is made again.
-Test before (live, new in `PartFeatureLiveTests`): `Linear_pattern_of_overlapping_cuts_that_run_off_the_edge_is_made_the_requested_way`: "along the requested
-direction the pattern produced nothing usable; only the opposite direction does. Rolled back: deleted LPattern2."; now -500, "-250 mm³ (2 of 4 instance(s); places
-4, 5 formed nothing and are left out)", and the same toward -x. `Linear_pattern_grid_whose_rows_run_off_the_edge_runs_the_requested_way`: "Expected: -9500, Actual:
--500". `Linear_pattern_whose_copies_join_from_edge_to_edge_or_wall_to_wall_is_made_and_the_wrong_way_refused` failed on a text it no longer checks; its groove was
-seen refused in the probe, its two seeds go wrong in the fix's first form, and its wall was not run on the code before.
-Tests after: these 3/3; with every other linear, circular and mirror test, S125's, S156's, S166's, S167's, S41's, S217's and S326's among them, the curve and fill
-patterns, a rib's pattern of its own pattern and a boss's mirror deleted, 39/39 live; unit tests 760/760; the LiveTests project offline 124/124, with the new
-`FeatureManagementLogicTests.A_patterns_sense_told_by_material_is_the_one_asked_unless_another_covers_clearly_more`; `check_repo` ok. No tool description changed.
-Made stricter: a grid's direction is not proven by a face it does not move, where the bodies could be read; a pattern that forms nothing the asked way is refused as
-before, one with no faces now with "changed neither volume nor faces".
-Known gaps: where the bodies can't be read (over 2000 faces, a seed of over 200 or with none of its own) the sense is told by faces alone, as before. Two seeds that
-fit both ways along a reference, with no sign given, stay refused, the message saying so. A pattern made twice over takes longer: 10 x 6 toward -x and -z, 22 s.
-Met beside it, not fixed here (S331): along a direction of more than 8 places only some are looked at (`GridSample`), and those not looked at count as formed, so the
-volume per instance is wrong when they formed nothing: one copy of a 10 x 2 grid on the block read "-100 mm³ (5 of 19 instance(s) ...)" for its 500.
-Decided 2026-12-24 by the run, not the owner: the grid that ran the wrong way is mended here too, because it is the same missing proof, and it was reported `ok`.
-Decided 2026-12-24 by the run, not the owner: where the material fits both senses the flag decides along a model axis, and nothing is guessed along a reference,
-because a pattern run the wrong way and reported `ok` is worse than one refused.
-Decided 2026-12-24 by the run, not the owner: the circular pattern and the mirror still ask for faces, because no case of theirs was met (a half groove mirrored
-to a whole one has faces and passes).
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S330 - `material_set` fails on a part with no material once `model_mass {body}` has read one of its bodies - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Met in the run of 2026-11-27, group 11, beside S328, and on the code before it too. After `model_mass {body}` of a part with no material, `material_set` on that
-part fails: "SOLIDWORKS did not apply 'AISI 1020' (...) the material of 'Default' reads '(none)'". It holds after `model_mass` of the whole part, `body_list`
-or `model_info`. A right call refused because of a read made before it. Cause not known: what the body's reading leaves behind, or what the others put
-right. Bears on S328 (b) and S192 (d) (the same tool, Open). Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S329, default model, because a read that makes the next write fail misleads the caller
-and the files are this group's: the step probes what the body's reading leaves, then mends the read, or the write where the read can't be.
-Test to start from: a new cube, `model_mass` of its body, then `material_set` "AISI 1020" (fails now with the message above).
-
-Probed 2026-12-24, 2023 SP3. `IMassProperty2.SelectedItems`, by which `model_mass` is restricted to a body, selects that body in the document and leaves it
-selected (it takes the place of what the user had selected). With a body selected `SetMaterialPropertyName2` gives the material to the body, by "" and by the
-configuration's name alike: the part reads none, the body 'AISI 1020', the density 7900. So the call called refused had changed the model. A body the user
-selected in the window does the same; a face, an edge, a feature or a plane does not. A new mass object or releasing the old one does not help; an empty
-selection or a rebuild does. `AddBodies` (the older `IMassProperty`), the body's own mass and its material name select nothing.
-Of the other reads, `model_mass` of the whole part, `body_list`, `model_measure` and `model_check` with a body leave nothing; `model_mass` of a body twice, or of
-two bodies in turn, is as once.
-Fix, both ends: `model_mass {body}` runs with the selection handling `model_measure` has (`WithSelection`), so nothing stays selected; and every write of a part's
-material (`material_set`, its rollback, a configuration table's) suspends the selection for the call (`SetMaterialName`), so the part gets it whatever the
-user has selected, and their selection is back after it. The mass those two tools check the density by is read the same way: with a body selected it counted
-that body alone (0.0316 kg for 0.9796 in the new test). The check that the material reads back is as it was, so a set SOLIDWORKS refused is still told.
-Test before (live, new in `PropertiesLiveTests`): `Material_set_applies_after_every_read_of_a_body` "model_mass {body}: SOLIDWORKS did not apply 'AISI 1020' from
-'SOLIDWORKS Materials': the material of 'Default' reads '(none)'. | model_mass {body} twice: (the same)", the other four reads right.
-`Material_set_goes_to_the_part_with_a_body_selected` (two bodies, one selected as the user would), with the read mended and the write not: the same message.
-Tests after: these 2/2, the second also setting an unknown name under a selected body, which sets nothing on part or body; with the other mass, material,
-configuration table and material library tests 19/19 live; unit tests 760/760; `check_repo` ok. S328's test sets the material on the part it read again, not on a
-second one. No tool description changed. The byte order mark at the head of `PropertiesLiveTests.cs` is gone.
-Made stricter: `model_mass {body}` answers USER_BUSY while the user is in a SOLIDWORKS command, as `model_measure` does, because its selection would land there.
-Known gap: a body that got the material by a refused call of an older build keeps it as its own, and nothing says so; the part's next `material_set` leaves it.
-The custom library's simulation test, known to fail on this machine by itself, was not run.
-Met beside it, not fixed here (S332): the other reads of a document's mass count only the body the user has selected.
-Decided 2026-12-24 by the run, not the owner: the write is mended as well as the read, because a body selected by the user gave the same false refusal and changed
-the model under it.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S331 - A pattern of more than 8 places along a direction counts the places it did not look at as formed, so its volume per instance is wrong - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Met in the run of 2026-11-27, group 11, beside S329. Along a direction of more than 8 places only some are looked at (`GridSample`), and those not looked at count as
-formed. One copy of a 10 x 2 grid on the block, the others off it, read "-100 mm³ (5 of 19 instance(s) ...)" for the 500 that one removed. Bears on S125,
-S167 (closed) and S326 (the places that formed nothing), and on `dimension_set`'s check of an existing pattern, which takes the same places. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S330, Sonnet, because it is S326's fault in a longer pattern and the files are open: where
-a place looked at formed nothing and others were not looked at, the rest are looked at too as far as the point limits allow, else the line gives the
-volume over all instances and none per instance, saying how many were looked at. No sampled place is called formed unseen.
-Test to start from: a grid 10 x 2 of a cut in a block, one copy of the 19 on it (fails now: "5 of 19 instance(s)"; expected 1 of 19, or no volume per instance).
-
-Cause: a pattern's places were looked at for what formed nothing by the sample that tells its sense (`GridSample`, `Sample`: the first four, the middle and the
-last three of a direction of more than 8), and linear patterns only where a sampled face was missing. The rest counted as formed.
-Fix: `EmptyInstances` (`feature_pattern_linear`, `dimension_set` on a pattern) and the circular pattern look at every place, up to 2500; the sense and the
-position and area lines keep their sample. The faces missing are found without a COM call, so a healthy pattern does no more work in SOLIDWORKS, and a copy
-is compared with an earlier one's seed faces only inside their box. Where the point limits don't reach every copy with a face missing (more than 30000 / 12
-per seed face, at least 64 always), or past 2500 places (then the sample), the line gives "volume change X mm³ over N instance(s), none given per instance:
-only K of them were looked at", with the empty places found.
-Test before (live, new in `PartFeatureLiveTests`):
-`Linear_pattern_of_more_than_8_places_counts_no_place_it_did_not_look_at_as_formed`: the grid, "volume change per instance -100 mm³ (5 of 19 instance(s)
-...)"; now "-500 mm³ (1 of 19 instance(s); places (2, 1), ...)". Its second case, a row of ten whose place 5 is put in a deeper pocket by `dimension_set`, had
-no warning (seen with the grid's assert off); now "instance(s) (5, 1) formed nothing".
-`Circular_pattern_of_more_than_8_copies_counts_no_copy_it_did_not_look_at_as_formed`: "-39.273 mm³ (11 instance(s))"; now "-48 mm³ (9 of 11 instance(s); 2
-formed nothing and are left out)".
-Tests after: these 2/2; with every other linear, circular, mirror, curve and fill test, S125's, S156's, S166's, S167's, S41's, S217's, S326's and S329's
-among them, `dimension_set`'s of a pattern, a rib's pattern of its own pattern and a boss's mirror deleted, 41/41 live; unit tests 760/760; the LiveTests
-project offline 124/124 (the new line's wording added to S167's); `check_repo` ok. No tool description changed.
-Timed, 2023 SP3, a 20 x 10 grid: of holes, 4.5 s before and after; of cuts that overlap along a row, 4.4 s before, 2.3 s after (the box).
-Made stricter: nothing.
-Known gaps: a pattern of over 600 new faces has no position checked and no place looked at, as before (the check line says "instance positions not checked"),
-and its volume per instance is still over all. The area and not-found lines of a large pattern stay over the sample. The "only K of them were looked at"
-wording is proven by a unit test of the line only: no live case reaches the limits.
-Decided 2026-12-24 by the run, not the owner: every place is looked at, not only where a sampled one formed nothing, because a row whose sampled places all
-formed can have an empty one among the rest, and the looking costs nothing in SOLIDWORKS where every face is found.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S332 - A document's mass counts only the body the user has selected: `model_info` gives it as the part's, `model_mass` refuses - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Met in the run of 2026-11-27, group 11, beside S330, probed on 2023 SP3. With one solid body of several selected in the window, `CreateMassProperty2` counts that
-body alone (a face, an edge, a feature, a plane or all the bodies selected: the whole part). A part of 1000 and 4000 mm³, the second selected: `model_info`
-gives volume 5000 and mass 0.004 kg for 0.005, with no warning, a result `ok` while wrong; `model_mass` is refused, "The mass properties report 4000 mm³, but the
-solid bodies hold 5000 mm³". Read in the code, not run: `model_compare`, `model_cost`, the BOM's mass, `hardware_part`, `part_derive` and the
-simulation's mass read it the same way. The object made while the selection is suspended counts the whole document, read after the resume too: S330 did so for
-`material_set` and the configuration tables (`PropertiesService.MassProps`). Bears on S330 (Waiting). Local.
-Decided 2026-12-24 by the run, not the owner: filed for group 11, after S331, Sonnet, because `model_info` is `ok` while wrong and the fix is known: one shared
-helper that makes the object with the selection suspended, used wherever the whole document's mass is read, `model_mass {body}` left as it is.
-Test to start from: a part of two bodies, one selected (`TestHooks.SelectionAsync`), `model_info` and `model_mass` (fails now: mass 0.004 for 0.005; refused).
-
-Met and fixed 2026-12-24. Cause: `CreateMassProperty2` counts only a selected body, and in an assembly only a selected component (the same fault, `model_mass`
-of two instances of a part with one selected gave 0.008 kg for 0.016, `ok` with no warning). Fix: one helper, `SwExt.MassProps` (`Com/SwExt.cs`, S330's moved
-there), makes the object with the selection suspended and resumes it, in kg and m. Changed to it, every read of a document's mass: `model_info`, `model_mass` of
-the whole part or assembly, `material_set` and the configuration tables (as before), `model_compare`, `model_cost`, the BOM's mass, `dimension_set`'s assembly
-volume (`FeatureManagementService.MassVolume`), `hardware_part`, the simulation's gravity mass (both places), `part_derive`'s file volume.
-No change needed: the readers of one body's own mass (`IBody2.GetMassProperties`: `Snapshot`, `model_info`'s and `body_list`'s bodies, weldment, top-down), which
-do not look at the selection; `model_mass {body}` (`SelectedItems` and `AddBodies`, inside `WithSelection`) as S330 left it, a second suspension there being
-why it keeps its own call.
-Test before (live, new): `PropertiesLiveTests.The_parts_mass_counts_every_body_with_one_selected` "model_info: mass 0,004 kg for 0,124 | model_mass: The mass
-properties report 4000 mm³, but the solid bodies hold 124000 mm³ (visible) / 124000 mm³ (all)."; `AssemblyLiveTests.The_assemblys_mass_counts_every_component_with_one_selected`
-"Expected: 0,016 Actual: 0,008". Tests after: these 2/2, the selection the same after the read; 24/24 more live tests of the mass, cost, compare, BOM, hardware,
-table, material, derive and gravity paths; unit tests 760/760; `check_repo` and `--check-catalog` ok. No tool description changed. The test hook that selects a
-body also selects a component.
-Not tested live with something selected: the readers other than `model_info`, `model_mass`, `material_set` and the tables, which share the helper.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S182 - No tool moves a feature in the tree - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Sorted out of the entry of 2026-11-29 ("two leftovers of a mirrored end tab", point 1), build
-`20261127-085502`. A cut appended after a part's one mirror had to go before it, so the mirror would take
-it. `vba_run` with `swDoc.Extension.ReorderFeature("<cut>", "<mirror>", 1)` returned `False`,
-and with locations `0` and `2` too; the feature list read back unchanged. The cut's sketch sat
-on the end face and converted two edges of a feature before the mirror. Workaround: a second
-mirror of the cut alone, 1 call, both copies verified; the proper route (delete, roll back,
-redraw) about 8 calls.
-
-Proposed by the session: `feature_reorder {feature, before|after}` that reports why SOLIDWORKS
-refuses (a reference to a later face the likely cause). Local, a new tool. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8: a probe of `ReorderFeature`, then a new tool `feature_reorder {feature, before|after}` (`## Run 2026-11-27`).
-
-Probed 2026-12-24 on 2023 SP3. Cause of the `False`: `swMoveLocation_e` is to the end 1, before 2, after 3, to the top 4, into a folder 5; 0 is none and 1
-takes no target, so only the session's `2` asked for the move, and that one works: a cut before a body mirror, `True`, the volume 239500 to 239000 mm³, with no
-selection and no rebuild call. Two edges converted from a feature before the mirror do not stop it. It is refused when the feature or its sketch has a feature it
-would pass as a parent: a sketch on a face the mirror made has the mirror as parent (`GetParents`), the likely state of that part (not proven, the part was not
-at hand). The answer itself proves nothing: `False` for a move that was made and took the edge off a fillet (error 51), `True` for a cut that landed after the
-folder of its target. A move leaves no undo step, in an undo object either. A cut before a mirror of features is not taken by it, only by a body mirror.
-In `docs/solidworks-api-notes.md`.
-Fix: a new tool `feature_reorder {feature, before|after}` (`FeatureManagementService.ReorderAsync`, the order's rules in `FeatureOrder.cs`). The order is read
-back from the tree; the result gives the feature's place now and before, the one after it, the target's folder when it went into it, the volume change and the
-rebuild errors (S312's reading). A refusal names the parent or child in the way and the sketch it goes through, the tree as it was. A move that breaks a feature,
-or lands elsewhere, is moved back by the reverse move, checked by the tree and the errors. Already there: `unchanged`. Refused with the reason: a folder, an
-absorbed sketch (its owner named), a standard plane, the origin, an open sketch, a rollback bar not at the end, an assembly or a drawing. `doc_undo` refuses after
-a move, as after a rename.
-Test before (new in `FeatureManagementLiveTests`): no tool, "'FeatureManagementService' does not contain a definition for 'ReorderAsync'" (CS1061).
-Tests after: `Reorder_of_a_cut_before_a_body_mirror_makes_the_mirror_take_it`, `Reorder_that_a_parent_or_child_stands_in_the_way_of_is_refused_naming_it`,
-`Reorder_that_breaks_a_feature_is_moved_back`, `Reorder_goes_into_the_target_s_folder_and_refuses_what_has_no_place_in_the_history`, `Reorder_takes_parts_only`,
-5/5 live, with the 7 of `feature_rollback` 12/12; `FeatureOrderTests` 8/8, unit tests 768/768; `ContractTests` 10/10; `check_repo` and `--check-catalog` ok (166
-tools, 247.9 KB). `docs/tools.md`, README, CHANGELOG, `docs/DESIGN.md` and the skill have the tool; `doc_undo`'s description names a reorder.
-Known gaps: the move back from a wrong place shares its code with the one after a broken feature, but no live case reached it: the one seen has the feature
-in its place already, which the tool now leaves alone. With several configurations the errors and the volume are read in the active one, and a warning says so.
-Decided 2026-12-24 by the run, not the owner: parts only, as `feature_rollback`, because an assembly's order is of components and mates, which have other calls.
-Decided 2026-12-24 by the run, not the owner: a move that breaks a feature is moved back, not told, because `dimension_set` sets back too; a new warning is told.
-Decided 2026-12-24 by the run, not the owner: refused with the rollback bar not at the end, because SOLIDWORKS makes the move but builds nothing below the bar,
-so a broken feature there would go untold.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S333 - S65 (s): `config_table` takes no column for a global variable - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-S65 (s), split out of S65 (which stays Open) in the run of 2026-11-27, group 11. A bore set per configuration (five values) could not be the global the plan
-named; the dimension it drives was configured instead, holding a derived radius and not the plan's D. Beside S252 (closed), the same need through `equation_set`.
-
-Probed 2026-12-24 on 2023 SP3 (a bore's diameter driven by a global `D`, three configurations made from the first). `config_table` makes no design table: it
-writes each cell through the API with its configuration active. For a global that is S252's `SetEquationAndConfigurationOption(i, text, 1, null)`: 6, 8 and 12 mm
-each held, the bore and the volume with them, the first configuration keeping its 10. The design table's header is `$VALUE@D@Equations`:
-`IConfigurationManager.GetConfigurationParams` lists it with `'=6mm` for a configuration that is not active, after a reopen too, the document left clean; a row
-that is one for all is not listed. `SetConfigurationParams` takes that header only (`D` and `D@equations` return false) and only a bare number (`7` becomes
-`"D" = 7`, `7mm` returns false), so it is not used to write. In `docs/solidworks-api-notes.md`.
-Cause: `config_table` read every column without a `$` as a dimension.
-Fix: a column named by the global (`D`; the design table's `$VALUE@D@equations` and `D@equations` are taken too) in `PropertiesService.ConfigTable.cs`. A number is
-written in the unit the global has (mm, deg, or none), text is one number with its unit (`"0.5in"`). After each configuration's rebuild the globals are checked as
-`equation_set` checks them: the value, and every dimension driven through other equations (S271); then every value is read again per configuration with the first
-one active again. A failure undoes the call, a global that was one equation for all made one again. Read without rows, a global whose value differs is a column,
-each configuration's value without activating it; an expression is shown as its text. `doc_undo` refuses after a table that set a global, as after `equation_set`.
-Refused before anything changes, each with its reason: a name that is no dimension and no global (the globals listed); a global worked out from an expression
-(set the one it uses); an expression in a cell (names `equation_set {configs:'this'}`); a unit of the other kind, or text without a unit for a length; a form
-SOLIDWORKS does not take (`5.5deg`, S242); a number for a global without a unit in a document not in mm.
-Test before (live, new): `ConfigurationLiveTests.A_table_sets_a_global_variable_per_configuration_and_the_bore_it_drives_follows` (10, 12, 16, 20.5 and 25 mm)
-"SolidWorksMcp.Core.SwException : No dimension named 'D'."
-Tests after: that test, each bore and volume right, the first configuration active; `A_table_of_globals_reads_back_without_activating_and_refuses_what_a_cell_cannot_hold`,
-`A_table_whose_global_gives_a_dimension_a_value_it_cannot_have_is_undone` and `An_assembly_table_sets_a_global_variable_per_configuration`, 4/4; with the other
-live tests that call `config_table` or `equation_set` in `ConfigurationLiveTests` and `ContractTests.Tool_catalog_follows_the_conventions` 19/19; unit tests
-768/768; `check_repo` and `--check-catalog` ok (166 tools, 247.9 KB). `config_table`'s description names the column, paid for by trimming its own;
-`docs/tools.md` regenerated, CHANGELOG and the skill name it.
-Not tested live: a document not in mm, a refusal by SOLIDWORKS of the write itself, a global linked to an equations file, `doc_undo` after such a table.
-Made stricter: a column without `@` or `$` that is no global is refused as "No dimension or global variable named ...", the document's globals named.
-Decided 2026-12-24 by the run, not the owner: the column is the global's bare name, as `equation_set`'s `lhs`, because the tool makes no design table and a
-dimension's name always has an `@`; the design table's header is an alias.
-Decided 2026-12-24 by the run, not the owner: an expression in a cell is refused, not written, because the table's check is a number per configuration and
-`equation_set` already sets and checks an expression in one configuration.
-Decided 2026-12-24 by the run, not the owner: a number for a global without a unit is refused in a document not in mm, because it would be read there in the
-document's unit while the tool promises mm.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S334 - S185 (b): no tool locks or unlocks a component's external references - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-S185 (b), split out of S185 (which stays Open for (d)) in the run of 2026-11-27, group 11. Sorted out of the entry of 2026-12-03 ("an assembly with in-context
-virtual parts re-mated", point 2), build `20261130-090728`. No tool listed a component's external references with their status (S310 lists a feature's and a
-sketch's), or locked them: `vba_run` `ModelDoc2.LockAllExternalReferences()` returned `False` on the virtual part, on the assembly and after `ActivateDoc3` of
-the part. The user locked them by hand, after which the same move left the part unchanged (S183 (a)).
-
-Probed 2026-12-24 on 2023 SP3. `LockAllExternalReferences` and `UnlockAllExternalReferences` on the part's document, `UpdateExternalFileReferences` with 2 and 3
-on its extension and on `IComponent2`: each locks and unlocks every reference of the part (status 3 to 1 and back), the part saved or virtual, in a window or
-not, active or not, in a subassembly too, whatever configuration option is given and in all its configurations. On the assembly's document or extension, or a
-subassembly's, they do nothing, without an error. A broken reference stays broken; one whose component is suppressed or deleted locks too.
-Why `False`: the calls return nothing, and a macro reads the empty result as `False`. On the assembly nothing happened; on the part the lock most likely held,
-its status never read. That second half is inferred from the probe, not seen in the session it was found in.
-Fix: `asm_component_set {lockExternalRefs: true|false}` (`AssemblyService.References.cs`). It locks or unlocks through the part's document and reads every
-reference back: `externalReferences` lists each with its status, held by the component named, `changed` gives the count before and after ("4 external
-reference(s): 4 in context → 4 external reference(s): 4 locked"), and a warning names the part's own document as changed and not saved (not for a virtual part, kept in the assembly's
-file). Already so: nothing is called or changed. Some broken: the rest is locked, the features that hold the broken ones named in a warning.
-Refused, with what the same call had changed put back: a part with no external reference, or with only broken ones; a suppressed or lightweight part, unless
-the same call loads it; a subassembly (its parts are named one by one); with `configs:'all'`, as the lock is for all of the part's configurations anyway; a sketch open in the
-part; a part the server does not own or opened read-only (`NOT_OWNED`, the hint names `doc_activate {allowEdit:true}`). A virtual part goes by the assembly it stands in.
-Test before (live, new, `TopDownLiveTests`): `A_part_with_its_external_references_locked_keeps_its_shape_and_unlocked_follows_again`, a cover made on a box's
-side, saved and virtual: "SolidWorksMcp.Core.SwException : Nothing to set."; the same for the other two new ones.
-Tests after: that test (the box from 12 to 16 high, a forced rebuild, the locked cover stays 12; unlocked it follows to 20; one `doc_undo` in the assembly takes a
-lock back), `Locking_reaches_every_instance_at_any_level_and_lasts_with_the_file` and `A_lock_is_refused_for_what_holds_no_reference_and_for_a_part_that_is_not_the_server_s`,
-4/4; S310's two on the statuses and the delete 2/2; the `AssemblyLiveTests` that call `asm_component_set` for each of its other options, and the one on a
-component's dimension set through the assembly, 6/6; `ContractTests.Tool_catalog_follows_the_conventions`; unit tests 769/769 (one new); `check_repo` and
-`--check-catalog` ok (166 tools, 247.9 KB). `asm_component_set`'s description names the option, paid for by trimming its own; `docs/tools.md` regenerated,
-`docs/solidworks-api-notes.md`, DESIGN and CHANGELOG name it.
-Known gaps: locked, the shape stays, but a part made on a face still moves with that face, as its place is held by the assembly's own in-place mate; the result
-does not say so. Not tested live through the tool: a derived part (its link to the base locks by the same call, probed), a lightweight part, a virtual part in
-a subassembly of the user's, a lock put back because a later change of the same call failed.
-Decided 2026-12-24 by the run, not the owner: a part with no external reference is refused, for an unlock too, because the caller believes it follows something.
-Decided 2026-12-24 by the run, not the owner: a subassembly is refused, not walked through, because SOLIDWORKS' own call does nothing on it and each part is a
-file of its own, with its own owner.
-Decided 2026-12-24 by the run, not the owner: `NOT_OWNED` for a part the server only loaded with the assembly from a file it did not write, because the lock is
-kept in that file.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S186 - No tool saves a virtual component to a file of its own - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
-swapped", points 1 and 5) and 2026-12-03 ("an assembly edited: components deleted", point 7),
-build `20261130-090728`. (a) `asm_replace` on a part inside a STEP import's subassembly was refused
-`INVALID_ARGUMENT: '<sub>-1/<part>-1' is inside subassembly '<sub>-1'. Hint: Replace it inside
-that subassembly, or replace the subassembly.`; the subassembly is virtual, with no document to
-open. Workaround, 2 calls, both held: `asm_component_set {suppressed:true}`, then `asm_insert`
-at the old part's `originMm` with its rotation as axis and angle, read back within 0.001 mm.
-(b) That part asked back to resolved, to save it: `VERIFY_FAILED ... SetSuppression2 returned
-2`; it stays suppressed with no file. (c) No tool saves a virtual part to its own file;
-`vba_run` `Component2.SaveVirtualComponent(<path>)` did, one call, the component renamed, its
-mates kept, a forced rebuild clean.
-
-Proposed by the sessions: a replace of a nested component in place, or an `asm_insert` option
-taking another component's transform; a save of a virtual component, as an option of
-`asm_component_set` or `doc_save`. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27: (a) and (b) in group 7, `asm_insert {like}` and a probe of resolving a suppressed virtual component; (c) in group 8 (`## Run 2026-11-27`). Decided 2026-12-05 in the plan, not the owner: (c) as `asm_component_set {saveAs}`, because the call acts on one component and `doc_save` acts on documents a virtual component does not have.
-(a) and (b) done in the run of 2026-11-27, group 8, split out as S294 (Waiting): an import's parts, theirs, are not virtual but in
-memory with no file; a truly virtual part does resolve after a suppress. (c) stays.
-
-(c) done in the run of 2026-11-27, group 11. Probed by the live tests on 2023 SP3: `SaveVirtualComponent` of a virtual part turns every instance of
-it into the new file's component (not virtual, named after the file), mates unchanged, and writes neither the assembly's file nor a part outside it.
-Fix: `asm_component_set {saveAs: <path>}` (`AssemblyService.SaveAs.cs`). A part is saved by `SaveVirtualComponent`, a subassembly by its document's
-`SaveAs3` (S298's way: its own file and the virtual components in it, no other part's). A path without an extension gets `.sldprt` or `.sldasm`.
-Read back: the file there, the same number of instances at their places, none virtual, the mates the same (a warning if not). `changed` lists old → new
-names of every instance, `savedTo` the file; the new file is the server's; a warning says the assembly is changed and not saved.
-Refused before anything changes: a component that is not virtual, a file already at the path, the other extension, a suppressed or lightweight
-component, any other change or `configs:'all'` in the same call, a sketch open in it, a virtual component inside a subassembly that is not the
-server's or is read-only (`NOT_OWNED`). A failure after the file was written is reported with the file left and the way back (close without saving).
-Test before (live, new, `AssemblyStructureLiveTests.A_virtual_part_is_saved_to_a_file_of_its_own_with_its_instances_and_mates`):
-"SolidWorksMcp.Core.SwException : Nothing to set."
-Tests after: that test (two instances, two mates, the assembly's file and another part's unchanged, a forced rebuild clean, saved and opened again),
-`A_virtual_subassembly_and_a_part_inside_one_are_saved_to_files_of_their_own` (a part inside a virtual subassembly, the subassembly with an unsaved
-part in it left unwritten, a part inside a saved subassembly of the server's) and `Saving_a_component_out_is_refused_before_anything_changes`, 3/3;
-of the code shared, S298's forms saved to a file 4/4 and S334's refusals 1/1; unit tests 769/769; `ContractTests.Tool_catalog_follows_the_conventions`;
-`check_repo` and `--check-catalog` ok (166 tools, 247.9 KB). `asm_component_set` has the new option, paid for by trimming `asm_insert`,
-`asm_component_move` and `asm_structure`; `asm_component_list` loses one word; `docs/tools.md` regenerated, DESIGN, CHANGELOG and the API notes name it.
-Known gaps: not tested: a failure after the save, a lightweight component, a sketch open in the part, an import's part with no file inside the
-subassembly saved; mates in a subassembly's own document are not compared.
-Decided 2026-12-24 by the run, not the owner: saveAs is the only change of its call, because a save cannot be taken back with the other changes.
-Decided 2026-12-24 by the run, not the owner: a path with a file at it is refused, with no overwrite option, the smaller change.
-Decided 2026-12-24 by the run, not the owner: every instance goes to the new file and is named, because SOLIDWORKS saves the one document they share.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S335 - S192 (a) and (d): no tool takes away the appearances set over a material's, and `material_set` of the material a part has leaves its appearance gone, reported `ok` - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-S192 (a) and (d), split out of S192 (which stays Open for (e), (f) and (g)) in the run of 2026-11-27, group 11. Sorted out of the entries named there, build
-`20261130-090728`: the colors a STEP brings stay over the material's appearance and `appearance_set` only sets a color; after a macro had removed them all,
-the material's own was gone too, and `material_set` of the same material left the default color, `ok`.
-
-Probed 2026-12-24 on 2023 SP3 (more in `docs/solidworks-api-notes.md`): a STEP's colors are render materials on the bodies and faces. Removing the part's
-takes the material's own, in every configuration, and the same material set again brings its appearance back in the default color, so neither the count nor the
-name proves anything. A different material set over one keeps the old one's color (copper shown as steel). In an assembly a component's color is the
-assembly's; written through the component's body or face it changes the part.
-Fix: `appearance_set {clear:true}` (`PropertiesService.Appearance.cs`) removes what is set over the material's in all display states, on a part, a body or a
-face, or a component of an assembly, and puts the material's own back from its library file. It answers `appearancesBefore`, `appearancesAfter`, `removed`,
-`materialAppearance` and `shows`, and fails (`VERIFY_FAILED`) when something stays or the part does not show the material's colors. `material_set` puts the
-material's appearance back when it is gone or in the previous material's color, says `unchanged: true` when nothing changed, returns `appearance` and
-`colorRgb`, and warns of colors set over it, which stay.
-For S192 (e) and (f): `RenderMaterials.Read` lists each render material once with its file, colors and entities, `RenderMaterials.Apply` puts a .p2m on the
-document or a body, `P2mFile` reads the file.
-Tests before (live, new, `VisualsLiveTests`): `Material_set_puts_a_lost_appearance_back_and_says_when_nothing_changed`, with the new step switched off: "its
-appearance gone, the same material set: the block shows [153, 158, 180] for [144, 144, 136]"; `Clear_gives_a_step_part_its_material_s_appearance`, the same
-way, stopped at the missing warning ("Assert.Contains() Failure: Filter not matched in collection"); there was no `clear` to call.
-Tests after: those two, `Clear_takes_every_kind_in_every_display_state_and_keeps_a_body_s_material` (also a part with no material) and
-`Clear_takes_a_component_s_color_and_leaves_its_part`, with the material and color tests of `PropertiesLiveTests`, 10/10 on the final code;
-`ExportLiveTests.Clear_after_a_step_export_still_gives_the_material_s_colors` 1/1; other callers of the changed code 8/8, and
-`Foreign_documents_can_be_read_but_not_changed` (extended); unit tests 772/772 (3 new); `ContractTests` 10/10; `check_repo` and `--check-catalog` ok
-(166 tools, 247.9 KB). The descriptions of `appearance_set` and `material_set` changed, paid for by their own text; `docs/tools.md` regenerated,
-DESIGN, CHANGELOG and the API notes updated.
-Made stricter: `material_set` of another material no longer leaves the previous one's color on the part.
-Known gaps: only the active configuration is cleared, the others named in a warning; `material_set` for a configuration that is not active does not look at
-the appearance. Not tested: a material without an appearance file (one made by `material_add`), a component with colors on its faces, one inside a
-subassembly. The STEP in the test is a file kept with the tests, exported once by the server, since an export spoils the process (S336).
-Decided 2026-12-24 by the run, not the owner: the material's appearance is put back from its library file, because taking the material off and setting it again
-empties the other configurations' materials.
-Decided 2026-12-24 by the run, not the owner: `clear` also takes one body or face, and in an assembly refuses to run without a component, because clearing a
-whole assembly was not asked for.
-Decided 2026-12-24 by the run, not the owner: `material_set` leaves a color the user set over the material and warns, because removing it is what `clear` is for.
-Decided 2026-12-24 by the run, not the owner: where SOLIDWORKS reads the appearance file's decimals cut (S336), its numbers are written from the file and a
-check says so, because the part would show black.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S336 - After one STEP export SOLIDWORKS refuses every equation and applies every database material at 1 kg/m³ until it is restarted - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Found by the probes of S335 in the run of 2026-11-27, group 11, on 2023 SP3 with a system set to a decimal comma. In a SOLIDWORKS just started, a
-new part took `"W" = 60mm`, `5.5mm` and AISI 1020 at 7900 kg/m³. After one `model_export` to STEP, AP203 there, AP214 next in the same
-process, a new part's `material_set` was refused (S72's message, 1 kg/m³) and both equations too (S92's message). Appearance files are read cut at the
-decimal point as well: colors, reflectivity and roughness of 0, so a material shows black. An IGES export, an STL export and a STEP import did not
-spoil the appearance files; equations and materials were not tried after those. Toggling the separator option, another export and a rebuild did not
-cure it; a restart did.
-Inferred, not proven: the STEP translator leaves the process's number locale at the user's decimal comma, so text with a decimal point is read up to the
-point. It fits S297 and S5 (the older STEP import cutting its numbers) and is one way into S92's state. Whether every case of S92 had an export before it is
-not known. Next: read the C runtime's locale in the process before and after an export; try to put it back after `model_export`; until then, a warning in the
-result of a STEP export that equations and materials need a restart. Seen on the way: tests that export a STEP leave the state to the tests after them.
-Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, as the next step, default model, before S192 (e) and (f), because an export reported `ok` spoils
-every equation and material after it, the state S92 and S72 met again and again with no cause known. The step probes at most 40 minutes: which exports (and
-imports) bring it on, and whether a call puts it back in the running process without a restart and without changing the user's settings; then the cure after
-the export, or, where none is found, a warning in the export's result that says what is spoiled and names the restart. No setting of Windows is changed.
-Test to start from: in a SOLIDWORKS just started, a new part with `"W" = 5.5mm` and AISI 1020, a STEP export, then the same on another new part (fails now: both
-refused; no word in the export's result).
-
-Probed 2026-12-24, 2023 SP3, by raw API calls on six fresh processes (all in `docs/solidworks-api-notes.md`). Cause, observed: the C runtime's locale in the SOLIDWORKS
-process, read from outside and nothing written there, has the decimal point `.` in a fresh one and `,` after a STEP export (AP203 and AP214). No other export
-or import tried brings it on; IGES import not tried (S5: it can hang on a dialog), nor AP242. Loading an add-in puts it back at once: Toolbox Library 0.5 s, Toolbox configuration 3 s,
-Simulation 7 s; equations, the material and the appearance file then read right, no restart. **It is also what S297 and S5 met**: the older STEP translator
-read a 40.5 × 20.5 × 10.5 block right in a fresh process, as 40 × 20 × 10 after a STEP export, and right again after the cure, twice.
-Fix: after a STEP export `model_export` and `model_export_all` read the state (`NumberReading.IsCut`: SOLIDWORKS reads one of its own appearance files into an object put on nothing; no
-document made or marked changed), and where it is there load and unload the Toolbox Library add-in, or the Toolbox configuration one when the user has the first loaded, and
-read again. A check in the result says so. Not put back, or not readable on a system whose separator is not a point: a warning that names what is
-spoiled and the restart (`NumberReadingText`). With numbers read right, as on a system with a decimal point, nothing is loaded and nothing said; such a
-system was not tried. The equation refusal's hint names a STEP export made outside the server as a way into the state, and a `model_export` to .step as the way out.
-Test before (live, new): `ExportLiveTests.A_step_export_leaves_equations_and_materials_as_they_were`, 203 and 214, both: "SOLIDWORKS rejected the equation "W" = 5.5mm, though the
-equation is valid: a global variable set to a number. SOLIDWORKS can come to refuse every equation, in a new part too, until it is restarted."
-Tests after, live: that test 2/2, twice; `ExportLiveTests.A_state_left_by_the_user_s_own_step_export_is_put_back_by_the_next_one` (new: a raw export, the refusal, the cure, and
-again with the user's Toolbox Library loaded, which stays loaded) 1/1, twice; other `ExportLiveTests` 7/7; `AssemblyLiveTests` that export a STEP 7/7 (two now assert the state after an
-assembly's export and after `model_export_all`), `VisualsLiveTests`, `RecognitionLiveTests` and `FaceEditLiveTests` on an imported STEP all passed. One failed first on Double2, with S158's
-values, also alone on a fresh SOLIDWORKS, and passed on the second run there, as S158 records. Unit tests 781/781 (9 new cases); `ContractTests` 10/10; `check_repo`, `--check-catalog` ok (166 tools,
-247.9 KB, no description changed).
-Changed in tests: S335's appearance test and S297's and S5's import tests now bring the state on by a raw export, as `model_export` no longer leaves it.
-Known gaps: a STEP export made in SOLIDWORKS' own window or by `vba_run` still leaves the state until the next `model_export` to STEP; `sheetmetal_export_flat` not probed; a SOLIDWORKS without
-Toolbox gets the warning; the failed cure's warning is held by unit tests only.
-Decided 2026-12-24 by the run, not the owner: an add-in of SOLIDWORKS' own is loaded for half a second in the user's session, because it is the only call found that holds every time and it leaves
-no setting, document or add-in changed; an add-in the user has loaded is never unloaded.
-Decided 2026-12-24 by the run, not the owner: `model_export_all` puts the state back after each STEP, not once at the end, because the documents it opens in between would be read in the state.
-Decided 2026-12-24 by the run, not the owner: the C runtime's locale is read from outside in the probe only, never by the server, which uses SOLIDWORKS' API.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S337 - The state that cuts numbers at the decimal point is put back after a `model_export` only: an equation, a material or an older STEP import that meets it still fails or reads wrong - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Sorted out of S336's probe in the run of 2026-11-27, group 11. S336 puts the state back after the server's own STEP export. Left by a STEP export in SOLIDWORKS' window or by
-`vba_run`, or by a cause not known (S92 (c)), it is met by `equation_set`, `equation_list` (wrong values, a warning), `material_set` (1 kg/m³, refused) and `doc_open` of a STEP
-by the older translator (S5, S297: 40.5 read as 40), which still name a restart, though half a second's cure is known. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S336, default model, because the cure is there and S92 is the state sessions met most often: where one of
-these tools meets the sign of the state (its own reading, as today, no reading added to a call that goes well), it runs `NumberReading.PutBack` once and does its work once
-more, and says so in the result; still there, today's refusal or warning stays. `doc_open` of a STEP or IGES by the older translator reads the state before the import.
-Test to start from: a raw STEP export (`TestHooks.StepExportRawAsync`), then `equation_set` of `"W" = 5.5mm`, `equation_list` of a part with `60.4mm`, `material_set` AISI 1020 and the
-older import of a 40.5 mm block, each in the state (fails now: refused, 60, refused, 40).
-
-Probed 2026-12-24, 2023 SP3 (in `docs/solidworks-api-notes.md`). In the state `60.4mm` reads 60 and a row from others 0; put back, the same rows read right at once, with no
-rebuild, the document not marked changed and its update stamp the same, so a call that only reads can cure too. A rebuild in the state, forced too, left the model as it was.
-With no document open nothing found reads the state. An IGES, Parasolid or ACIS file is read right in it.
-Fix: a call gets one cure (`NumberCure`; `NumberReading.PutBackFor`), run only where its own reading of before shows the sign.
-- `equation_set`: a misread row found before the first write, a refused row or a failed check. The reading is put back, what was written is undone (in that order: in the
-  state the old texts are refused too), and the call is done once more. A warning says so.
-- `config_table` with a global: the same, the call undone first; a check says so. `dimension_set` and `equation_delete` write no equation and judge no value: unchanged.
-- `equation_list`: the rows are read once more; a warning says so. `material_set`: a density that does not match, the material set again; a check says so.
-- `doc_open` of a STEP by the older translator reads the state before the import. With no document open it puts the reading back unread, only on a system whose separator is
-  not a point, and reads it by the import. The warning of cut numbers now comes only where they are not known to read right; the message says what was put back.
-Not cured, today's refusal or warning stays; the refusal's hint no longer names a `model_export`, but says that the state was looked for first.
-A call that goes well reads nothing more; one that fails reads one appearance file. The older import reads one more, or loads the add-in (0.5 s) with no document open.
-Test before (live, new, `ExportLiveTests`, the state brought on by a raw STEP export before each call): `Equation_set_puts_the_number_reading_back_and_takes_the_equation`: "SOLIDWORKS rejected the
-equation "W" = 5.5mm, though the equation is valid"; `Equation_list_puts_…`: 60 and 0 for 60.4 and 30.2; `Material_set_puts_…`: "the mass properties give 1 kg/m³, the database 7900 kg/m³";
-`Config_table_puts_…`: "In 'Short' SOLIDWORKS rejected the equation "g" = 5.5mm"; `The_older_step_import_puts_the_number_reading_back_first`, with a document open and with none: 8000 mm³,
-40 x 10 x 20 for 40.5 x 10.5 x 20.5; `A_wrong_equation_keeps_its_own_hint_in_the_state_and_out_of_it`: the state still there after the refusal.
-Tests after, live: these 7/7, with `Where_the_number_reading_can_not_be_put_back_the_restart_is_named_as_before` (new: no add-in to load, every tool as before) 1/1; an assembly's STEP with a turned
-shaft 1/1; the tests that call the changed code 73/73 (Properties, Configuration, Export, Assembly, Visuals, FeatureManagement and others), of which
-`A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again` failed twice on Double2 (S158) and then passed. Unit tests 788/788 (7 new cases); `ContractTests` 10/10; `check_repo`,
-`--check-catalog` ok (166 tools, 247.9 KB, no description changed).
-Changed in tests: S336's test of the user's own export no longer expects the refusal, which is now cured; the assembly test of S52 and S5, which held a shaft of 3 surface bodies with its turn lost
-and the warning, now holds a solid with its turn and no warning, and has a new name.
-Known gaps: `config_table` with `$MATERIAL`, and `material_set` where the density is not checked (another configuration, no solid), apply 1 kg/m³ in the state with no sign; a body's own material
-in the state, an assembly's equations and a system with a decimal point were not tried; a state with another cause is refused as before.
-Met on the way, not fixed here: in the state SOLIDWORKS writes IGES, a text STL and AMF with decimal commas (raw exports), files other programs refuse, so a `model_export` of these after the user's own
-STEP export is likely wrong too. `equation_set {configs:'this'}` in a part of one configuration is refused by SOLIDWORKS (-1) in a good process, and the message blames this state.
-Decided 2026-12-24 by the run, not the owner: `doc_open` does it for the older STEP translator only, not for IGES as the decision above says, because an IGES was read right in the state.
-Decided 2026-12-24 by the run, not the owner: `material_set` sets the material again without taking the first one back, because the same set writes over it, and clearing a part's material can take it from
-its other configurations too (S335).
-Decided 2026-12-24 by the run, not the owner: a warning for the equation tools and a check for `material_set` and `config_table`, because only the latter two have checks for the call as a whole.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S338 - In the state a STEP export outside the server leaves, an IGES, a text STL, a 3MF or an AMF is written with decimal commas - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Met by S337's probe in the run of 2026-11-27, group 11, by raw exports: in the state of S336, brought on by a STEP export in SOLIDWORKS' window or by a macro, SOLIDWORKS writes these
-files with a comma for the decimal point, which other programs refuse or read wrong (S5's refused IGES fits one). `model_export` and `model_export_all` most likely report such a file
-`ok`: not tried through the tools. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, one step with S339, Sonnet, because the cure is there (`NumberReading`) and the file would be reported `ok`: the state
-is read before an export of a kind that writes numbers as text, and put back, said in a check.
-Test to start from: a raw STEP export, then `model_export` of a 40.5 mm block to IGES, text STL and AMF; the file's numbers hold no decimal comma (expected to fail now: they do).
-
-Probed 2026-12-24, 2023 SP3, the state brought on by a raw STEP export, each file read (in `docs/solidworks-api-notes.md`). With commas: IGES,
-a text STL, AMF and **3MF** (not named above: `<x>-20,25</x>`-like numbers in the model XML), from `model_export` too. With points: x_t, SAT, a
-drawing's DXF and PDF. AMF and PLY are no `model_export` format; VRML was not exported (it can hang). A raw PLY export raised RPC_E_SERVERFAULT
-once, not looked into, as no tool writes PLY.
-Cause: S336's: SOLIDWORKS writes numbers with the C runtime's decimal point, and `ExportFileCheck` reads the header and, of a text STL, only the
-vertices it can parse, so the file was reported `ok`.
-Fix: before an IGES, a 3MF or a text STL `ExportService.ExportDoc` (so `model_export_all` and the release package too) runs `NumberReading.BeforeWrite`:
-S336's reading of one appearance file and, only where it is cut, the add-in loaded and unloaded. A check in the result says so; where it stays, a
-warning says that the file holds decimal commas and names the restart. Numbers read right: nothing loaded, nothing said.
-Test before (live, new): `ExportLiveTests.An_export_that_writes_numbers_as_text_puts_the_number_reading_back_first`: "Assert.Contains() Failure:
-Sub-string not found", the IGES of a 40.5 x 10.5 x 20.5 block holding no "20.25,".
-Tests after, live: that test 1/1 (IGES, text STL, 3MF, each in the state and again in a good process, and with no add-in to load); the batch below.
-Unit tests 791/791 (3 new cases); `ContractTests` 10/10; `check_repo`, `--check-catalog` ok (166 tools, 247.9 KB, no description changed).
-Made stricter: `model_export` no longer writes such a file without a word.
-Known gaps: `sheetmetal_export_flat`'s DXF was not read in the state (a drawing's DXF holds points); `model_export_all` and the release package are
-covered by sharing `ExportDoc`, with no test of their own in the state.
-Decided 2026-12-24 by the run, not the owner: 3MF is taken in, because it was written with commas and `model_export` writes it.
-Decided 2026-12-24 by the run, not the owner: where the reading can't be put back the file is kept with a warning, not refused, because S336's
-STEP does the same and the file is what was asked for in the state SOLIDWORKS is in.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S339 - `equation_set {configs:'this'}` in a part of one configuration is refused, and the message blames SOLIDWORKS' state - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Met by S337's step in the run of 2026-11-27, group 11: in a good process SOLIDWORKS refuses the add (-1) for a valid equation, and the refusal says that SOLIDWORKS can come to refuse
-every equation until it is restarted. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, one step with S338, Sonnet, because it sends a session to a restart that cures nothing: with one configuration 'this' is
-written as for all, which is the same thing there; with more it stays as it is.
-Test to start from: a new part, `equation_set` of `"W" = 5.5mm` with `configs:'this'` (fails now: refused, the restart named).
-
-Probed 2026-12-24 by the live test: in a part of one configuration a **new** equation with `configs:'this'` was taken (`Add2` takes no
-configuration); **changing** an existing one was refused, so the test to start from above passed at its first call and failed at its second.
-Cause: `SetEquationAndConfigurationOption(i, text, swThisConfiguration)` returns -1 where the part has one configuration. `config_table`'s global
-column made the same call and was refused too. `equation_delete` sets no configuration option.
-Fix: with one configuration `equation_set` takes 'this' as 'all', and `config_table` assigns the equation; the rollback of a failed `equation_set`
-does the same. `configurations` in the result names the one configuration. With several nothing changes.
-Test before (live, new): `PropertiesLiveTests.Configs_this_in_a_part_of_one_configuration_writes_as_all_does`: "SOLIDWORKS rejected the equation
-"W" = 6.5mm, though the equation is valid: a global variable set to a number. SOLIDWORKS can come to refuse every equation …"; with `equation_set`
-fixed, its `config_table` part: "In 'Default' SOLIDWORKS rejected the equation "W" = 7.5mm …".
-Tests after, live: that test 1/1; the batch: 72 names (77 cases), all passed: `ExportLiveTests` without the AP242 one, `ConfigurationLiveTests`' and
-`PropertiesLiveTests`' equation and table tests, and `AssemblyLiveTests` that set equations or export.
-Decided 2026-12-24 by the run, not the owner: the refusal's hint stays as it is, because numbers read right do not show that SOLIDWORKS takes
-equations: a state with another cause (S92) is refused the same way, and the restart is then what helps.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S340 - S192 (e) and (f): no tool lists the appearances of a part or an assembly, none sets one from SOLIDWORKS' library, and `appearance_set` takes one target a call - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-S192 (e) and (f), split out of S192 (which stays Open for (g)) in the run of 2026-11-27, group 11. Sorted out of the entries named there: colors
-checked from screenshots; 42 calls for 38 bodies; a component refused; a library appearance only by `vba_run`, its own color not kept and the save flag
-left clear.
-
-Probed 2026-12-24 on 2023 SP3, the face case again after a restart (in `docs/solidworks-api-notes.md`): one render material takes several bodies, faces
-or components, and keeps a color and transparency set before it is added. The save flag stays clear after it. SOLIDWORKS' own color call keeps the
-finish on the part and on a component and replaces it on a body; on a face that shares a library appearance with other faces, that face or another
-of them drops off the list. A new configuration shares the part's one display state, so a look set in either shows in both.
-Fix: `appearance_set {appearance}` (`PropertiesService.AppearanceSet.cs`, `RenderMaterials.Apply`): a library appearance by its name, the end of its
-path or a full .p2m path, with `colorRgb` in that color; a name not found lists the closest, one that two files have lists both. `targets` takes several
-bodies and faces, or an assembly's components (`target` too), in one call, a query among them; each is read back and its previous look returned. The save
-flag is set, after a `clear` too. A color alone keeps a library finish, on a body, face or component as on the part. New tool `appearance_list {doc,
-limit}`: a row per look (name, color, transparency) with what it is on, faces counted per body; in an assembly what is set on its components, and what
-each part shows by itself with the components that use it. At most 60 looks and `limit` (40) names a row, what is left out counted and said; it says
-when other display states or configurations can differ and which components are lightweight. It changes nothing and does not mark the document changed.
-Test before: there was no tool and no option to call. With the new steps switched off, `VisualsLiveTests`:
-`Library_appearances_go_on_several_bodies_in_one_call_are_listed_and_saved`: "the part does not read changed after a library appearance";
-`A_color_keeps_the_finish_of_a_library_appearance`, with SOLIDWORKS' own color call: the list lacks the face just colored ("color [200,0,0] 0: body
-'Boss-Extrude3', body 'Boss-Extrude4' | polished steel [9,9,9] 0: the part | satin finish aluminum [229,234,237] 0: a face of 'Boss-Extrude2', …").
-Tests after, live: those two (the first saves, closes and opens the part three times) and `Components_take_appearances_and_are_listed_with_their_parts_own`
-3/3; S335's four and `Foreign_documents_can_be_read_but_not_changed` (extended: listed, not marked changed) 5/5; the color and validation tests of
-`PropertiesLiveTests`, `Material_set_goes_to_the_part_with_a_body_selected` and `ExportLiveTests.Clear_after_a_step_export_still_gives_the_material_s_colors`
-(extended: a library appearance in S336's state) 4/4; `ContractTests` 10/10. Unit tests 804/804 (13 new cases); `check_repo` and `--check-catalog` ok
-(167 tools, 249.5 KB). `docs/tools.md` regenerated; README, DESIGN, CHANGELOG, SKILL and the API notes updated.
-Made stricter: `appearance_set` on the part warns when bodies, features or faces have appearances that hide it.
-Known gaps: `clear` takes one target; a component's body or face can't be targeted from the assembly; a feature is listed, not set. Not tested:
-a component inside a subassembly, a lightweight one, a .p2m by its full path, parts with a display state per configuration.
-Decided 2026-12-24 by the run, not the owner: a color alone keeps the finish on a body or face too, where SOLIDWORKS replaces it, because a shared
-face's appearance is lost otherwise and one rule is easier to state; `appearance:"color"` with `colorRgb` gives a plain color.
-Decided 2026-12-24 by the run, not the owner: components take a color or an appearance, because the same call does it and the refusal had been met.
-Decided 2026-12-24 by the run, not the owner: `clear` with `targets` is refused, because its result describes one target.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S341 - S65 (u): no tool gives a body of a multibody part a material of its own, so its mass is wrong and is left to the owner by hand - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-S65 (u), split out of S65 (which stays Open) in the run of 2026-11-27, group 11. Sorted out of the entry of 2026-12-03 ("a subassembly inserted into a large
-assembly", point 3), met again 2026-12-11 (aluminium and acrylic in one part, the second body's mass wrong) and 2026-12-15. `material_set` set the part's only; `vba_run`
-with `IBody2.SetMaterialPropertyName2`, `SetMaterialPropertyName` and `GetMaterialPropertyName2` raised 438 on a body.
-
-Probed 2026-12-24 on 2023 SP3 (in `docs/solidworks-api-notes.md`). `IBody2` has none of those names, hence the 438. It has `SetMaterialProperty`, which answers "no
-error" and applies nothing, after a rebuild too. The way S330 met works: with the body selected, the part's `SetMaterialPropertyName2` gives it to that body, in
-the configuration named alone, and an empty name takes it off. A body's material reads in the active configuration only.
-Fix: `material_set {bodies}` (`PropertiesService.BodyMaterial.cs`), one solid body or several, by id, name, point or query; `name:""` gives them the part's again. A
-configuration that is not active is shown for the call and the first one put back. Verified per body: the name, the density from the body's own mass (S337's cure
-once where it reads 1 kg/m³), the appearance (S335's rule: put right from the library file where it has the part's color); the part's material and the other bodies'
-unchanged. A failure puts every body back. The result lists the bodies with their previous material, mass, density and appearance, `partMaterial` and the part's
-mass, and says whether the cut list's MATERIAL follows (it does, at once: an item of two members splits). `material_set` without `bodies` warns of the bodies that
-keep a material of their own. `model_review` no longer reports a missing material when each body has one.
-Test before: there was no option to call.
-Tests after, live, new: `PropertiesLiveTests.Material_set_gives_one_body_its_own_and_takes_it_back` (three bodies, brass in steel, the mass per body and of the part to
-1e-6, saved, closed and opened again), `Material_set_on_a_body_is_refused_with_nothing_changed`, `Material_set_on_a_body_goes_to_the_configuration_named_alone`,
-`Material_set_on_a_colored_and_on_a_hidden_body`, `WeldmentLiveTests.A_member_s_own_material_shows_in_its_cut_list_row` and
-`ExportLiveTests.Material_set_on_a_body_puts_the_number_reading_back_too` 6/6 (the tests of the changed code: S342). Unit tests 804/804; `ContractTests` 10/10;
-`check_repo` and `--check-catalog` ok (167 tools, 250.2 KB).
-The description of `material_set` changed, within the budget; `docs/tools.md` regenerated; DESIGN, CHANGELOG, SKILL and the API notes updated.
-Known gaps: a hidden body is not found by its name, only by its id; the BOM and `model_cost` read the part's material only; `config_table`'s `$MATERIAL` sets the part's
-only; other configurations can show the body's new appearance (a shared display state; a check says so). `doc_undo` does not take the call back and says so.
-After a call that takes a material off, or sets one in another configuration, the user's selection is gone (the rebuild drops it).
-Decided 2026-12-24 by the run, not the owner: the option is `bodies`, a list, not `body`, because several bodies of one material are the common case and one name is enough.
-Decided 2026-12-24 by the run, not the owner: the way back is an empty `name` with `bodies`, because SOLIDWORKS' own call takes it so and it needs no new option.
-Decided 2026-12-24 by the run, not the owner: a color set on the body gives way to the material's appearance, with a warning, because SOLIDWORKS replaces it itself.
-Decided 2026-12-24 by the run, not the owner: the call counts as no undo step, because each body is a step of its own and the appearance is none.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
-
-### S342 - A selection the user has cleared comes back after a read of the mass, and SOLIDWORKS can crash - BUILT 2026-12-24, proof: the scenario test of build 20261224-200437
-
-Met in the run of 2026-11-27, group 11, in S341's first live test, which ended SOLIDWORKS (access violation in `slduiu.dll`), as it did again when repeated in a
-SOLIDWORKS just restarted. With nothing selected `SuspendSelectionList` sets nothing aside and returns 0; `ResumeSelectionList` then brings back the list of the suspension before
-it. So: something selected, a mass read, the selection cleared by the user or by a rebuild, a mass read again, and the old selection is back; clearing it, or an
-appearance added after a rebuild, ended SOLIDWORKS with whatever was not saved. The pair was in `SwExt.MassProps` (S332) and `SetMaterialName` (S330), new in this group and in no build
-yet, and in older code in builds in use: the screenshot, an image export, `model_measure` and `model_mass {body}` in a document not the server's, a round
-face's axis in an assembly.
-Fix: one helper, `SwExt.SuspendSelection`, true when something was set aside; every one of these resumes only then.
-Test before (live, new): `PropertiesLiveTests.A_selection_the_user_cleared_does_not_come_back` ended SOLIDWORKS: "SOLIDWORKS is running (pid …) but can't be reached over COM",
-the process gone. A raw probe showed the step: pick, suspend (1), resume, clear, suspend (0), resume: one entity selected; the clear after it crashed.
-Tests after, live: that test (`model_info`, `model_mass`, `material_set` for the part and a body, `view_screenshot`: the selection kept while it is there, gone once cleared) 1/1; 32/32 more of the material,
-mass, appearance, cut list, configuration, screenshot, image export, measure, round-face axis, hardware, gravity and review paths. The custom library's simulation test, known to fail on this machine by itself,
-failed as before, on the library file's text.
-No tool description changed.
-Not tested live: the image export, a document of the user's own, and the face's axis with something selected; they share the helper.
-Decided 2026-12-24 by the run, not the owner: mended with S341, all callers at once, because S341 could not run safely without it and a crash can cost the user unsaved work.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-200437`. Upstream: not yet decided.
