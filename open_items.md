@@ -1668,8 +1668,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S151, S151 (d) and (e), S65 (v), S177 (c): committed (S65 (v) as S323, S177 whole; a clause each on sketch_convert, part_derive, ref_plane, feature_delete, face_list, weldment_member, sheetmetal_edge_flange, and the cost of face_list, edge_list and vertex_list without a component on a large assembly; paid for by 'default: the target.' on 34 doc texts; catalog 247.0 KB; left: the reference face in the flange's result; docs/tools.md updated; Sonnet, one subagent with S65 (r), 181k tokens, 5.5 min, 36 calls; 0633059)
 - [x] S65 (o): probed (SOLIDWORKS takes 0 on both mates; so built, S324: asm_mate_add takes distanceMm 0, made at 0.1 mm, its side read, then set to 0, as made at 0 SOLIDWORKS drops the flip; dimension_set takes 0 on a distance or angle mate's dimension; a mate of points or edges at 0 is warned of; gaps: config_table still refuses 0 for a mate, equation_set gives no such warning, a mate that can only be made at 0 has no live test; docs/tools.md updated; default model, 275k tokens, 27 min, 57 calls; 7957bcc)
 - [x] S65 (r): committed with S151 (S322: part_derive's description gives the route in place: insert, feature_mirror {bodies}, body_delete)
-- [ ] Group 10: full live tests and release (build: ; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean, kept from group 9's release): live tests on 7957bcc started 2026-12-24 04.22 by `run-1127\group10-launch.ps1` through `Win32_Process.Create`, pid 14924, 1.8 GB free with SOLIDWORKS still up, 25 classes, the ones this group changed first, output `group10.out.txt` with an `EXIT` line, build `group10.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP10-1127 START`; limit 360 min; watched by the plugin's `watch.py`; **Live tests done**, `EXIT 0` 07:59, 3 h 37 min: Assembly 166/168 (one by one after a guard stop at 4.7 GB), AssemblyStructure 8/8, TopDown 19/19, FeatureManagement 53/53, Properties 34/35 (the machine's custom material library, as before), SketchEdit 122/122, BodySheetMetal 69/69, PartFeature 66/66 (after a guard stop), Drawing 84/84, Export 24/24, Configuration 15/15, Reference 58/58, M0 47 and the 36-document test stopped for memory, AdvancedFeature 30/30, Modelling 13/13, Hardware 3/3, SurfaceShape 8/8, Weldment 18/18, FaceEdit 6/6, Molding 4/4, Recognition 1/1, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; run again: the adoption flake passed; `A_step_assembly_s_parts_...` failed on Double2 alone on each fresh start and passed on the second run in one SOLIDWORKS (S158); the 36-document test with 16 documents, in the detached worktree, 1/1
-- [ ] Group 10: scenario test (session id: ), its entry committed and sorted
+- [x] Group 10: full live tests and release (build: `20261224-080454`, tag build-20261224-080454 at e223b96, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, backup `claude.json.bak-before-20261224-080454`), `CATALOG: ok`, 165 tools, release page with no files and "Scenario test: not run yet"; the 26 items of the group in Waiting name the build; release subagent Sonnet, 79k tokens, 1.7 min, 13 calls; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean, kept from group 9's release): live tests on 7957bcc started 2026-12-24 04.22 by `run-1127\group10-launch.ps1` through `Win32_Process.Create`, pid 14924, 1.8 GB free with SOLIDWORKS still up, 25 classes, the ones this group changed first, output `group10.out.txt` with an `EXIT` line, build `group10.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP10-1127 START`; limit 360 min; watched by the plugin's `watch.py`; **Live tests done**, `EXIT 0` 07:59, 3 h 37 min: Assembly 166/168 (one by one after a guard stop at 4.7 GB), AssemblyStructure 8/8, TopDown 19/19, FeatureManagement 53/53, Properties 34/35 (the machine's custom material library, as before), SketchEdit 122/122, BodySheetMetal 69/69, PartFeature 66/66 (after a guard stop), Drawing 84/84, Export 24/24, Configuration 15/15, Reference 58/58, M0 47 and the 36-document test stopped for memory, AdvancedFeature 30/30, Modelling 13/13, Hardware 3/3, SurfaceShape 8/8, Weldment 18/18, FaceEdit 6/6, Molding 4/4, Recognition 1/1, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; run again: the adoption flake passed; `A_step_assembly_s_parts_...` failed on Double2 alone on each fresh start and passed on the second run in one SOLIDWORKS (S158); the 36-document test with 16 documents, in the detached worktree, 1/1
+- [ ] Group 10: scenario test, on build `20261224-080454` (session id: 76c0e90a-8876-41d9-a8df-7e8209ca8c43; launcher `check10.ps1` in `run-1127` (`-Resume` to resume), output `check10.out.txt`; 3.3 GB free, SOLIDWORKS pid 15092 started from its exe, check started 2026-12-24 08.06, pid 11372), its entry committed and sorted
 - [ ] S182: probed
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
@@ -4893,7 +4893,7 @@ Sketch), by this item's rule for one.
 Decided 2026-12-23 by the run, not the owner: the proof moved to the first session that meets that question, because the check could not bring it on; its live
 tests hold it meanwhile.
 
-### S312 - `feature_rollback {to:"end"}` reports `ok` with no warning while a feature below the bar fails on the way forward - BUILT 2026-12-23, proof: the scenario test of the group 10 build
+### S312 - `feature_rollback {to:"end"}` reports `ok` with no warning while a feature below the bar fails on the way forward - BUILT 2026-12-23, proof: the scenario test of build 20261224-080454
 
 **A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 3. A notch was cut with the bar
 rolled back before a through cut; `feature_rollback {to:"end"}` then returned `volumeDeltaMm3: 0` and no warning, while the through
@@ -4927,9 +4927,9 @@ Decided 2026-12-23 by the run, not the owner: `featureErrors` lists the active f
 does, and the warnings say which are new, because the volume given lacks those as well and a fault called new must be one.
 Decided 2026-12-23 by the run, not the owner: no forced rebuild after the move, because it would rebuild the whole part at every
 move of the bar for a rare case.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S313 - A part file the server wrote reads `foreign` when a drawing's view loads it, and `doc_close` refuses it - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S313 - A part file the server wrote reads `foreign` when a drawing's view loads it, and `doc_close` refuses it - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 2. A part file the server wrote in that session, not open,
 was loaded by `drw_views_standard` into the server's own new drawing. It read `foreign`: `doc_open` "already open in SOLIDWORKS (the user's
@@ -4974,9 +4974,9 @@ Decided 2026-12-24 by the run, not the owner: the claim covers a drawing `doc_op
 route and the user's by the other.
 Decided 2026-12-24 by the run, not the owner: the closed part's flat-pattern view is left as it is, because it is no question of whose a
 document is; proposed as an item of its own.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S314 - `sketch_finish` of a used sketch whose profile was left open names only a dialog, and a discard after it blames `doc_undo` - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S314 - `sketch_finish` of a used sketch whose profile was left open names only a dialog, and a discard after it blames `doc_undo` - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 4. On a sketch a feature uses, one line of its
 profile deleted, `sketch_finish` made SOLIDWORKS show its Repair Sketch window (no buttons, "No problems found") and keep the sketch open, twice;
@@ -5017,9 +5017,9 @@ Decided 2026-12-24 by the run, not the owner: SOLIDWORKS is asked first and the 
 what it takes depends on the feature (a cut takes one open line) and a check would refuse sketches it closes.
 Decided 2026-12-24 by the run, not the owner: the loose ends are named with their points, because "1 open contour" does not say where, and a gap too
 small to see shows in them.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S315 - Small wordings: `dimension_set`'s hint after a named contour fault, `asm_structure`'s `checks`, `asm_part_new`'s references, four edges all "edge E2" - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S315 - Small wordings: `dimension_set`'s hint after a named contour fault, `asm_structure`'s `checks`, `asm_part_new`'s references, four edges all "edge E2" - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, points 5 and 8. (a) `dimension_set` refused with the
 sketch's contour fault named (S303 (c)) and the generic hint "e.g. a fillet radius smaller than the faces it joins". (b) `asm_structure {form, saveTo}`'s
@@ -5057,9 +5057,9 @@ Made stricter: a relation's model entity that is not the document's own gets no 
 Known gap: `sketch_info`, `feature_info` and `model_review` still give an unsaved assembly as `assembly: ""`.
 Decided 2026-12-24 by the run, not the owner: no id at all for another component's edge, not the other document's id,
 because an id is taken in the document the caller works in.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S264 - The over-defining refusal names no free end point when no segment is under-defined, and a model edge only as "a model entity" - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S264 - The over-defining refusal names no free end point when no segment is under-defined, and a model edge only as "a model entity" - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
 points 2 and 5; a case S143's and S205's tests never had (both held there and closed). (2) Three
@@ -5100,9 +5100,9 @@ Made stricter: nothing.
 Decided 2026-12-24 by the run, not the owner: `sketch_info` names the under-defined segments too, not only the points when
 no segment is, because a caller who reads `under` asks the same question in both cases and a list of points alone would
 read as all there is; at most 20, so that a sketch not yet dimensioned does not grow its result much.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
 uses", point 1), build `20261130-090728`; bears on S176 (`doc_pack` `VERIFY_FAILED` for right
@@ -5148,9 +5148,9 @@ Closed later that day by S176 (below), and the first test makes that call too.
 Decided 2026-12-24 by the run, not the owner: the missing files both in `missingReferences`, `doc_open`'s name for them, and in
 a warning, because the list alone does not say that the copies still point there. A virtual component's file is never called
 missing, as it lives in its assembly. S176 not touched, as its item is out of the run; a lead is written into it.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S176 - `doc_pack` reports `VERIFY_FAILED` for copies that are right - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S176 - `doc_pack` reports `VERIFY_FAILED` for copies that are right - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point
 14; bears on S18 (closed 2026-11-12, whose (1) was copies of a read-only source still
@@ -5215,9 +5215,9 @@ the originals open it is still refused, the message saying that the file could n
 Decided 2026-12-24 by the run, not the owner: the temp folder is refused rather than the copies repointed by the server,
 because the refusal is the smaller change and names a way that works; the parts are checked too, because the
 result says that every copy references only copies.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S317 - `doc_pack` of an assembly with a virtual part fails after it wrote the copies - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S317 - `doc_pack` of an assembly with a virtual part fails after it wrote the copies - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Found by S212's probe. An assembly of a part and a virtual part, saved, packed to a new folder: `VERIFY_FAILED` "Pack and Go did
 not write Copy of <part>^<assembly>.SLDPRT", the assembly and its other part copied. Pack and Go lists the virtual part's file
@@ -5241,9 +5241,9 @@ with its virtual part suppressed and packed; the rest as under S176.
 Made stricter: nothing.
 Known gap: with the originals open nothing reads what a virtual subassembly's copy references, so the check line says "what a
 virtual subassembly references was not checked".
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S218 - `asm_insert` into a new assembly not yet saved fails, the hint blaming the file - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S218 - `asm_insert` into a new assembly not yet saved fails, the hint blaming the file - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
 1), build `20261130-090728`. `asm_insert` of a saved part (not open) into an assembly just made
@@ -5279,9 +5279,9 @@ Seen on the way, not this item, not fixed, filed as S318: an unsaved assembly ti
 the insert, "VERIFY_FAILED: Could not bring '<title>' back to the front", and leaves the part's document open.
 Decided 2026-12-24 by the run, not the owner: the insert works, rather than a hint to save first, because it costs one more
 SOLIDWORKS call and no call of the session, and the title is read back unchanged.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S225 - A boss with `merge` on joins bodies beyond the one it touches, the result giving only the body count - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S225 - A boss with `merge` on joins bodies beyond the one it touches, the result giving only the body count - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-08 ("a printed drum's hub rebuilt as a body apart", point
 2), build `20261130-090728`. A tube extruded from a flange's top face, the flange a body of its
@@ -5319,9 +5319,9 @@ reproduce and the names are what the item asks for either way.
 Changed 2026-12-24 with S217: its test failed 2 of 3 runs. `IPartDoc.GetBodies2` gives the bodies in an order that differs from one part
 to the next though they are made alike (1-2-3, 2-3-1 and 3-1-2 in four parts), the same at each read of one part. The bodies joined
 are now named in the order of the tree, by the feature each is called after; the test unchanged, 4/4 runs.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entries of 2026-12-09 ("two printed parts of a fixed pair re-mounted", point
 1) and 2026-12-11 ("a symmetric printed part", points 3 and 9, part), build `20261130-090728`;
@@ -5366,9 +5366,9 @@ Decided 2026-12-24 by the run, not the owner: a hole's position is listed in `fr
 and no tool gave the places; it brings no warning, as only a delete that leaves a point warns.
 Decided 2026-12-24 by the run, not the owner: the mid point only in `sketch_info`, not in the `created` and `changed` lists of
 the editing tools, because the question was asked of a sketch read back and those lists would grow with every arc.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S319 - `sketch_add` of a centre-form arc of 270° in a 3D sketch draws 90°, and `underDefined` names a 3D arc's own inner point - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S319 - `sketch_add` of a centre-form arc of 270° in a 3D sketch draws 90°, and `underDefined` names a 3D arc's own inner point - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Found by S226's step, on 2023 SP3, not probed further. (a) In a 3D sketch `sketch_add` of an arc by centre, radius 5, from 0 to 270°, drew the
 other way round, a 90° arc (length 7.854), and threw no error; whether its result warned was not read. **Reported `ok` while wrong**, if it did
@@ -5409,9 +5409,9 @@ Decided 2026-12-24 by the run, not the owner: the shapes' other points are left 
 far as its shape, which is named, and `freePoints` (S226) leaves them out already.
 Decided 2026-12-24 by the run, not the owner: the arc's sweep is in its checks in a 2D sketch too, because the check is the same one
 and a caller who typed the angles the wrong way round reads it there.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S217 - A pattern's or mirror's area line warns of overlap where the copies coincide with geometry already there by design - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S217 - A pattern's or mirror's area line warns of overlap where the copies coincide with geometry already there by design - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entries of 2026-12-08 ("a one-lane printed part widened", point 2) and
 2026-12-10 ("(later): a part's cuts rebuilt", point 4), build `20261130-090728`; S84 and S119
@@ -5459,9 +5459,9 @@ the seed's, because the seed's own volume is known only by rolling the tree back
 match it (most of its copies were there and added nothing) while it is right.
 Decided 2026-12-24 by the run, not the owner: the line goes to the checks, not the warnings, as S84 (a) did for a mirror, because nothing is
 to be done about it.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-08 ("a small machined bracket (six features) and its A3
 drawing", point 3), build `20261130-090728`. `drw_views_standard {scale:"1:1"}` on an A3 sheet
@@ -5501,9 +5501,9 @@ left and warned.
 Decided 2026-12-24 by the run, not the owner: the iso view leaves the grid first, because it aligns with no other view.
 Decided 2026-12-24 by the run, not the owner: a view with no free place is still made, at the scale asked for, and warned, not left out or made
 smaller unasked, because the caller asked for that view at that scale.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S213 - `asm_component_move` refuses a child of a flexible subassembly, which no tool moves in the parent - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S213 - `asm_component_move` refuses a child of a flexible subassembly, which no tool moves in the parent - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
 uses", point 4), build `20261130-090728`. A part grew; a child of a flexible subassembly with
@@ -5527,9 +5527,9 @@ subassembly '…', which moves as one. Hint: Move '…' instead.".
 Tests after: it, and the tests of a subassembly child's refusal and of `asm_component_move` on a floating part, 3/3 live; unit tests 756/756;
 `check_repo` ok. No tool description changed.
 Made stricter: nothing.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S261 - `model_info` gives a mass with no material set and does not say so - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S261 - `model_info` gives a mass with no material set and does not say so - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 **A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-16 ("a
 sheet-metal console", point 20), build `20261214-135811`: the mass at density 1000 with no
@@ -5551,9 +5551,9 @@ Tests after: it, three other material tests of the class and `ConfigurationLiveT
 Made stricter: `model_info` no longer names a material the configuration's mass does not have.
 Decided 2026-12-24 by the run, not the owner: the S30 case is treated in `model_info` as `model_mass` treats it, because the item asks for its
 words and a name beside another density is not true. `model_mass` has no words for a part with no material at all, so those are new.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S157 - Results met on the in-place mirror route: an insert names no body, a body delete is named `-1`, a mirror part's delete warns of its folders - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S157 - Results met on the in-place mirror route: an insert names no body, a body delete is named `-1`, a mirror part's delete warns of its folders - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
 right one"), points 2 to 4, on build `20261124-174916`; the route is S65 (r). (a)
@@ -5597,9 +5597,9 @@ Decided 2026-12-24 by the run, not the owner: the rename sits in the verifier an
 because a tool met later is then named too; a name the caller asked for is given after it.
 Decided 2026-12-24 by the run, not the owner: the Mirror Part's `Axes`, `Sketches` and `Point` folders are left out with the three the item
 names (all seen in the test), and so is any absorbed folder, because a folder is no work of its own that a delete could lose.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S320 - A drawing tool's refusal of a view on another sheet names no call that makes that sheet current - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S320 - A drawing tool's refusal of a view on another sheet names no call that makes that sheet current - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Split out of S65 (m), sorted from the entry of 2026-11-24 ("a multi-body envelope part from a vendor drawing", point 5), on build
 `20261124-174916`: `drw_annotation_list {view}` on a view of another sheet was refused "View ... is on sheet 'Sheet1', not on the current
@@ -5616,9 +5616,9 @@ Test before: live `DrawingLiveTests.A_view_on_another_sheet_is_refused_naming_th
 Tests after: that test (refused; `drw_sheet_setup {sheet:"Sheet1"}` makes it current; the refused call then works), 5 of 5 live with
 S316's; unit tests 756/756; `check_repo` ok.
 Made stricter: none; only the hint changed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S316 - `drw_view_add` `flat_pattern` of a saved part that is not open fails, and its hint does not say the part must be open - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S316 - `drw_view_add` `flat_pattern` of a saved part that is not open fails, and its hint does not say the part must be open - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Found by S313's step. `drw_view_add {kind:"flat_pattern"}` of a sheet-metal part file that is saved and not open is refused, "SOLIDWORKS created no
 flat-pattern view", its hint naming sheet metal and the save. `CreateFlatPatternViewFromModelView3` returns null for a part that is not open and loads
@@ -5639,9 +5639,9 @@ Tests after: that test (refused, the part still not open, the same call after `d
 `Sheets_are_added_made_current_and_chosen_by_name` and `A_part_the_server_saved_is_the_server_s_when_a_drawing_s_view_loads_it`, 5 of 5
 live; unit tests 756/756; `check_repo` ok.
 Made stricter: none; only the refusal's words changed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-194424`), point
 8. The auxiliary view of S1's proof (point 5 (b)), square to a straight floor edge at 24.23°
@@ -5688,9 +5688,9 @@ lies on something, because SOLIDWORKS always draws it off the edge and a warning
 Decided 2026-12-24 by the run, not the owner: an arrow over its own parent is not warned of, because it is drawn in that view by design; the distance
 from the edge says it.
 Not done: the arrow next to its edge, left to a drag in SOLIDWORKS (that drag was not tried in the probe). The auxiliary view's label 7 mm under it was not looked at.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S321 - S149 (a): `feature_rename` took one rename a call - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S321 - S149 (a): `feature_rename` took one rename a call - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 S149 (a), split out of S149 (which stays Open for (c)'s other proposals) in the run of 2026-11-27,
 group 10. Entry of 2026-11-25 ("a printed nozzle with a tilted slot"), point 5, build
@@ -5726,9 +5726,9 @@ Decided 2026-12-24 by the run, not the owner: names may swap or pass along a cha
 through temporary names, because the list is all or none and the end state is what is checked.
 Decided 2026-12-24 by the run, not the owner: a list's result carries each row's dimensions as a
 single rename's does, because the new D1@Name is what the next call takes.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of two entries of 2026-11-25 on build `20261124-174916`; none a fault, each a line
 a session needed. (a) "a new part from a face sketch", point 3: `sketch_convert` of a whole
@@ -5789,9 +5789,9 @@ the edges'" reads "new segments, their total length against the edges'".
 Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
 `docs/tools.md` regenerated. No live test: text only.
 Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S177 - Calls sent while another runs are dropped `BUSY` after 20 s, read-only ones too - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S177 - Calls sent while another runs are dropped `BUSY` after 20 s, read-only ones too - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 2),
 2026-12-02 ("a vendor STEP assembly imported, one part cut", point 5), 2026-12-03 ("a
@@ -5864,9 +5864,9 @@ Paid for with S151's trim.
 Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
 `docs/tools.md` regenerated. No live test: text only.
 Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S322 - S65 (r): `part_derive` did not say that a part can be mirrored in its own file - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S322 - S65 (r): `part_derive` did not say that a part can be mirrored in its own file - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 S65 (r), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
 (r) Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
@@ -5886,9 +5886,9 @@ Fix, text only: "To make a part another's mirror in its own file: insert that on
 Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
 `docs/tools.md` regenerated. No live test: text only.
 Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 S65 (v), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
 (v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
@@ -5907,9 +5907,9 @@ Paid for with S151's trim.
 Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
 `docs/tools.md` regenerated. No live test: text only.
 Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S324 - S65 (o): a distance mate of 0, and 0 on an angle mate's dimension, were refused - BUILT 2026-12-24, proof: the scenario test of the group 10 build
+### S324 - S65 (o): a distance mate of 0, and 0 on an angle mate's dimension, were refused - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
 
 S65 (o), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
 (o) Sorted out of the same entry, point 4: `asm_mate_add {type:"distance"}` takes only a gap
@@ -5950,4 +5950,4 @@ Decided 2026-12-24 by the run, not the owner: a distance of 0 is made just above
 own and the component could come out on the wrong side when the variable changed.
 Decided 2026-12-24 by the run, not the owner: points and edges at 0 are taken with a warning, not refused, because the mate holds and
 only its direction can be lost.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
