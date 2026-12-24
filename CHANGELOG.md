@@ -59,7 +59,7 @@
     sheet-metal part, the BOM);
   - properties: `material_list`, `material_set`, `material_add` (custom materials), `prop_list`, `prop_set`, `prop_delete`, `equation_list`,
     `equation_set`, `equation_delete`, `config_list`, `config_add`, `config_activate`, `config_delete` (also display states),
-    `config_table` (design-table style: dimensions, suppression, properties, material and component configurations per
+    `config_table` (design-table style: dimensions, global variables, suppression, properties, material and component configurations per
     configuration, each rebuilt and read back), SpeedPak configurations, `appearance_set`;
   - simulation: `sim_static` (parts and assemblies; fixed, roller, symmetry, hinge fixtures; pressure, force, gravity
     loads; local contact sets; mesh convergence; the nonlinear solver; Word reports), `sim_run` (natural frequencies, buckling load factors, steady-state thermal), `sim_plot` (result plots as images),

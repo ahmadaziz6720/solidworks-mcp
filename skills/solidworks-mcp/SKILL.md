@@ -216,7 +216,8 @@ drawings and BOMs only need `feature_thread_cosmetic`.
 **Sizes as configurations.** One call makes a family like a design table: `config_table {rows:[{name:"M8x20",
 values:{"D1@Boss-Extrude1":20, "$PRP@PartNo":"B-0820"}}, {name:"M8x40", values:{"D1@Boss-Extrude1":40,
 "$STATE@Chamfer1":"suppressed", "$MATERIAL":"AISI 304"}}]}`. Each configuration is rebuilt and read back with its volume;
-a failure leaves nothing behind. `config_table {}` reads the table back; in assemblies `$CONFIGURATION@bolt-1` picks a
+a failure leaves nothing behind. A global variable is a column by its name (`"D":12`), the dimensions it drives with it.
+`config_table {}` reads the table back; in assemblies `$CONFIGURATION@bolt-1` picks a
 part's configuration and `$STATE@bolt-1` suppresses it.
 
 **Plastic parts and molds.** Check before tooling: `model_check {kind:"draft", pull:"+y", minDeg:1}` lists faces that

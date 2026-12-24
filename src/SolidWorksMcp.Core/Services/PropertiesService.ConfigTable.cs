@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
@@ -9,7 +10,7 @@ using SolidWorksMcp.Core.Verify;
 
 namespace SolidWorksMcp.Core.Services;
 
-/// <summary>A config_table cell: a number (a dimension, in mm or degrees) or text (a state, property value, material or configuration).</summary>
+/// <summary>A config_table cell: a number (a dimension or a global variable, in mm or degrees) or text (a state, property value, material or configuration).</summary>
 public sealed record ConfigCell(double? Number, string? Text);
 
 public sealed class ConfigTableRow
@@ -18,7 +19,8 @@ public sealed class ConfigTableRow
     public required string Name { get; init; }
     /// <summary>
     /// Column → cell, with design-table column names: a dimension (D1@Boss-Extrude1), $STATE@&lt;feature or component&gt;,
-    /// $PRP@&lt;property&gt;, $MATERIAL (parts) and $CONFIGURATION@&lt;component&gt; (assemblies).
+    /// $PRP@&lt;property&gt;, $MATERIAL (parts) and $CONFIGURATION@&lt;component&gt; (assemblies); a global variable by
+    /// its name (a design table's $VALUE@&lt;name&gt;@equations is taken too).
     /// </summary>
     public required IReadOnlyDictionary<string, ConfigCell> Values { get; init; }
 }
@@ -26,7 +28,10 @@ public sealed class ConfigTableRow
 public sealed class ConfigTableRowResult
 {
     public required string Configuration { get; init; }
-    /// <summary>Column → value: mm or degrees for dimensions, "suppressed"/"unsuppressed", text for the rest.</summary>
+    /// <summary>
+    /// Column → value: mm or degrees for dimensions and global variables (a number without a unit as it is, an expression as
+    /// its text), "suppressed"/"unsuppressed", text for the rest.
+    /// </summary>
     public required IReadOnlyDictionary<string, object?> Values { get; init; }
     /// <summary>Measured with the configuration active (rows this call changed).</summary>
     public double? VolumeMm3 { get; init; }
@@ -48,7 +53,7 @@ public sealed partial class PropertiesService
     private static readonly TimeSpan TableTimeout = TimeSpan.FromSeconds(600);
     private const int MaxAutoColumns = 60;
 
-    private enum ColKind { Dimension, State, Property, Material, ComponentConfig }
+    private enum ColKind { Dimension, State, Property, Material, ComponentConfig, Global }
 
     /// <summary>A resolved table column. Dimensions are looked up again by name after each rebuild (objects go stale).</summary>
     private sealed class TableColumn
@@ -59,6 +64,8 @@ public sealed partial class PropertiesService
         /// <summary>The feature, component or property name.</summary>
         public string Target { get; init; } = "";
         public bool IsComponent { get; init; }
+        /// <summary>A global that was one equation for every configuration before the call: its right-hand side, for the undo.</summary>
+        public string? ForAll { get; set; }
     }
 
     /// <summary>One configuration's change: the planned values and, for an existing configuration, what they were.</summary>
@@ -99,7 +106,7 @@ public sealed partial class PropertiesService
             Values = cols.ToDictionary(c => c.Name, c =>
             {
                 var v = ReadIn(d, c, n);
-                if (v is null && c.Kind == ColKind.Dimension) NotRead(unread, c.Name, n);
+                if (v is null && c.Kind is ColKind.Dimension or ColKind.Global) NotRead(unread, c.Name, n);
                 return Shown(c, v);
             }),
         }).ToList();
@@ -153,6 +160,11 @@ public sealed partial class PropertiesService
             if (s.Length == names.Length && s.Distinct().Count() > 1)
                 cols.Add(new TableColumn { Name = $"$STATE@{f.Name}", Kind = ColKind.State, Target = f.Name });
         }
+        foreach (var g in Globals(d))
+        {
+            var c = new TableColumn { Name = g.Lhs, Kind = ColKind.Global, Target = g.Lhs };
+            if (names.Select(n => ReadIn(d, c, n) as string ?? "").Where(t => t.Length > 0).DistinctBy(t => t.Replace(" ", "")).Count() > 1) cols.Add(c);
+        }
         foreach (var p in names.SelectMany(n => PropNames(PropManager(d, n))).Distinct(StringComparer.OrdinalIgnoreCase))
             cols.Add(new TableColumn { Name = $"$PRP@{p}", Kind = ColKind.Property, Target = p });
         if (d.GetType() == (int)swDocumentTypes_e.swDocPART &&
@@ -176,6 +188,7 @@ public sealed partial class PropertiesService
         var plans = Plan(ctx, d, rows, existing);
         var cols = plans.SelectMany(p => p.Values.Keys).Distinct().ToList();
         string start = ActiveConfig(d);
+        foreach (var c in cols.Where(c => c.Kind == ColKind.Global)) c.ForAll = SharedText(d, c.Name);
 
         using var prefs = ctx.SystemPrefs();
         prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
@@ -214,6 +227,8 @@ public sealed partial class PropertiesService
                     throw new SwException(ErrorCodes.VerifyFailed,
                         $"In '{p.Name}' after the rebuild: {string.Join("; ", bad.Select(kv => $"{kv.Key.Name} reads {Fmt(kv.Key, ReadActive(d, kv.Key, p.Name))} instead of {Fmt(kv.Key, kv.Value)}"))}.",
                         "An equation, a design table or a relation may drive it; check dimension_list and equation_list.");
+                if (p.Values.Where(kv => kv.Key.Kind == ColKind.Global).ToList() is { Count: > 0 } globals)
+                    checks.Add($"'{p.Name}': {CheckGlobals(ctx, d, p.Name, globals)}");
                 var broken = Errors(d).Except(baseErrors).ToList();
                 if (broken.Count > 0)
                     throw new SwException(ErrorCodes.RebuildError,
@@ -248,6 +263,7 @@ public sealed partial class PropertiesService
             throw new SwException(ErrorCodes.FeatureFailed, $"config_table failed: {ex.Message} {undone}");
         }
 
+        if (cols.Any(c => c.Kind == ColKind.Global)) ctx.NoUndoStep(); // S79 (b): an equation is no SOLIDWORKS undo step
         var colNames = cols.Select(c => c.Name).ToList();
         return new ConfigTableResult
         {
@@ -290,7 +306,7 @@ public sealed partial class PropertiesService
                 cols[key.Trim()] = c;
                 if (values.Keys.Any(x => x.Name == c.Name)) throw SwException.InvalidArgument($"Row '{name}' sets '{c.Name}' twice.");
                 if (c.Kind == ColKind.Material) cat ??= LoadCatalog(ctx);
-                values[c] = PlanCell(d, c, cell, name, cat);
+                values[c] = c.Kind == ColKind.Global ? PlanGlobal(d, c, cell, name, have ?? ActiveConfig(d)) : PlanCell(d, c, cell, name, cat);
             }
             plans.Add(new RowPlan { Name = have ?? name, Values = values, Created = have is null });
         }
@@ -350,6 +366,8 @@ public sealed partial class PropertiesService
             string arg = at < 0 ? "" : name[(at + 1)..].Trim();
             switch (head)
             {
+                case "$VALUE" when arg.EndsWith(GlobalSuffix, StringComparison.OrdinalIgnoreCase): // a design table's header for a global
+                    return GlobalColumn(d, arg) ?? throw NoGlobal(d, arg[..^GlobalSuffix.Length].Trim(), dimension: false);
                 case "$STATE":
                     if (arg.Length == 0) throw SwException.InvalidArgument("'$STATE@' needs a feature or component, e.g. $STATE@Fillet1.");
                     if (!part && Component(d, arg) is { } comp)
@@ -371,13 +389,16 @@ public sealed partial class PropertiesService
                     return new TableColumn { Name = $"$CONFIGURATION@{c.Name2}", Kind = ColKind.ComponentConfig, Target = c.Name2, IsComponent = true };
                 default:
                     throw SwException.InvalidArgument($"Unknown column '{name}'.",
-                        "Columns: a dimension (D1@Boss-Extrude1), $STATE@<feature or component>, $PRP@<property>, $MATERIAL (parts), " +
+                        "Columns: a dimension (D1@Boss-Extrude1), a global variable (its name), $STATE@<feature or component>, $PRP@<property>, $MATERIAL (parts), " +
                         "$CONFIGURATION@<component> (assemblies).");
             }
         }
+        if (GlobalColumn(d, name) is { } global) return global;
+        if (!name.Contains('@')) throw NoGlobal(d, name, dimension: true);
         var dim = d.DimensionNamed(name)
                   ?? throw new SwException(ErrorCodes.EntityNotFound, $"No dimension named '{name}'.",
-                      "dimension_list shows the names (D1@Boss-Extrude1); other columns start with $: $STATE@, $PRP@, $MATERIAL, $CONFIGURATION@.");
+                      "dimension_list shows the names (D1@Boss-Extrude1), equation_list the global variables; other columns start with $: " +
+                      "$STATE@, $PRP@, $MATERIAL, $CONFIGURATION@.");
         string full = FeatureVerifier.ShortName(dim.FullName);
         if (write && dim.DrivenState == (int)swDimensionDrivenState_e.swDimensionDriven)
             throw SwException.InvalidArgument($"'{full}' is a driven (reference) dimension; set the driving one.");
@@ -385,6 +406,137 @@ public sealed partial class PropertiesService
             throw SwException.InvalidArgument($"'{full}' is read-only (a design table or link drives it).");
         return new TableColumn { Name = full, Kind = ColKind.Dimension, DimType = dim.GetType(), Target = full };
     }
+
+    // ------------------------------------------------------------------ global variables (S65 s)
+
+    private const string GlobalSuffix = "@equations";
+
+    /// <summary>The document's global variables, as equation_list reads them in the active configuration.</summary>
+    private static List<EquationRow> Globals(IModelDoc2 d) =>
+        ReadEquations(EquationMgr(d)).Where(e => e.Global == true && !e.Lhs.Contains('@')).ToList();
+
+    /// <summary>The column of a global variable by its name (or name@equations), null when there is none.</summary>
+    private static TableColumn? GlobalColumn(IModelDoc2 d, string name)
+    {
+        string n = (name.EndsWith(GlobalSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^GlobalSuffix.Length] : name).Trim().Trim('"').Trim();
+        return n.Contains('@') || Globals(d).FirstOrDefault(e => EquationText.SameLhs(e.Lhs, n)) is not { } g ? null
+            : new TableColumn { Name = g.Lhs, Kind = ColKind.Global, Target = g.Lhs };
+    }
+
+    private static SwException NoGlobal(IModelDoc2 d, string name, bool dimension)
+    {
+        var have = Globals(d).Select(e => e.Lhs).ToList();
+        return new SwException(ErrorCodes.EntityNotFound, $"No {(dimension ? "dimension or " : "")}global variable named '{name}'.",
+            (have.Count == 0 ? "The document has no global variable; equation_set makes one. " : $"Global variables: {string.Join(", ", have.Take(12))}. ") +
+            "Other columns: a dimension (D1@Boss-Extrude1), $STATE@, $PRP@, $MATERIAL, $CONFIGURATION@.");
+    }
+
+    /// <summary>
+    /// A global's cell as the right-hand side written: a number in the unit its present value has (mm, deg, or none), or
+    /// text that is one number with its unit. A global another equation gives (an expression) and an expression in the cell
+    /// are refused, as equation_set {configs:'this'} is the way to them.
+    /// </summary>
+    private static string PlanGlobal(IModelDoc2 d, TableColumn c, ConfigCell? cell, string row, string cfg)
+    {
+        string where = $"'{c.Name}' in row '{row}'";
+        string now = ReadIn(d, c, cfg) as string ?? "";
+        if (EquationText.Literal(now) is not { } have || (have.Unit.Length > 0 && EquationText.UnitFactor(have.Unit) is null))
+            throw SwException.InvalidArgument($"{where}: in '{cfg}' \"{c.Name}\" = {now} is worked out from an expression, not set to a number.",
+                $"Set the variable it uses instead, or first give it a number in '{cfg}' with equation_set {{configs:'this'}}.");
+        var (lin, ang) = DocUnitFactors(d);
+        bool? angle = have.Unit.Length == 0 ? null : EquationText.UnitFactor(have.Unit)!.Value.Angle;
+        string text;
+        if (cell?.Number is double v)
+        {
+            if (!double.IsFinite(v)) throw SwException.InvalidArgument($"{where} needs a finite number.");
+            if (angle is null && lin != 1e-3)
+                throw SwException.InvalidArgument($"{where}: \"{c.Name}\" = {now} has no unit, so a number here would be in the document's unit, not mm.",
+                    $"Give the cell as text, with its unit (\"{F(v)}mm\") or, for a count, without (\"{F(v)}\").");
+            text = v.ToString("0.#########", CultureInfo.InvariantCulture) + (angle switch { null => "", true => "deg", false => "mm" });
+        }
+        else
+        {
+            text = cell?.Text?.Trim() ?? "";
+            if (EquationText.Literal(text) is not { } lit || (lit.Unit.Length > 0 && EquationText.UnitFactor(lit.Unit) is null))
+                throw SwException.InvalidArgument($"{where} needs a number (mm or deg), or text of one number with its unit such as \"0.5in\" (got '{text}').",
+                    $"An expression for one configuration: config_activate it, then equation_set {{lhs:'{c.Name}', expression, configs:'this'}}.");
+            if (angle is bool a && (lit.Unit.Length == 0 ? !a : EquationText.UnitFactor(lit.Unit)!.Value.Angle != a))
+                throw SwException.InvalidArgument($"{where}: \"{c.Name}\" = {now} is {(a ? "an angle" : "a length")}, '{text}' is not.",
+                    a ? "Write degrees, e.g. \"30deg\"." : "Write the unit, e.g. \"12mm\", or give a number (mm).");
+        }
+        if (EquationRefusal.FormHint(text, ang) is { } form) throw SwException.InvalidArgument($"{where}: SOLIDWORKS does not take '{text}'.", form);
+        return text;
+    }
+
+    /// <summary>
+    /// A global's right-hand side in a named configuration, without activating it: for a row with a value per configuration
+    /// GetConfigurationParams lists it as $VALUE@name@Equations = '=6mm (VERIFIED, S65 s), a row for all reads the same everywhere.
+    /// </summary>
+    private static string? GlobalIn(IModelDoc2 d, string name, string cfg)
+    {
+        if (cfg == ActiveConfig(d) || SharedText(d, name) is not null)
+            return Globals(d).FirstOrDefault(e => EquationText.SameLhs(e.Lhs, name)) is { } row ? EquationReadback.Rhs(row.Text) : null;
+        try
+        {
+            if (!d.ConfigurationManager.GetConfigurationParams(cfg, out object names, out object values)) return null;
+            string[] n = ComArgs.Strings(names), v = ComArgs.Strings(values);
+            int i = Array.FindIndex(n, x => x.Equals($"$VALUE@{name}{GlobalSuffix}", StringComparison.OrdinalIgnoreCase));
+            return i < 0 || i >= v.Length ? null : v[i].Trim().TrimStart('\'').TrimStart('=').Trim();
+        }
+        catch (COMException ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+    }
+
+    /// <summary>The right-hand side of a global that is one equation for every configuration, null for one set per configuration.</summary>
+    private static string? SharedText(IModelDoc2 d, string name)
+    {
+        var em = EquationMgr(d);
+        int at = IndexOfEquation(em, name);
+        return at < 0 || em.GetConfigurationOption(at) == (int)swInConfigurationOpts_e.swThisConfiguration ? null : EquationReadback.Rhs(em.Equation[at] ?? "");
+    }
+
+    /// <summary>
+    /// The globals a row set, checked with its configuration active as equation_set checks them: each evaluates to its number
+    /// and every dimension it drives took the value (S271). Returns the check line; a failure throws, and the call is undone.
+    /// </summary>
+    private static string CheckGlobals(SwContext ctx, IModelDoc2 d, string cfg, IReadOnlyList<KeyValuePair<TableColumn, object>> globals)
+    {
+        var plan = globals.Select(kv => new EquationPlan(kv.Key.Name, (string)kv.Value)).ToList();
+        var (lin, ang) = DocUnitFactors(d);
+        List<EquationRow> now = [];
+        var found = Verify();
+        if (found.Any(c => c.Problems.Count > 0))
+        {
+            d.ForceRebuild3(false);
+            found = Verify();
+        }
+        var problems = found.SelectMany(c => c.Problems).ToList();
+        if (problems.Count > 0)
+        {
+            var (message, hint) = EquationReadback.VerifyFailed($"In '{cfg}': {string.Join("; ", problems)}", "", Misreads(d, now, lin, ang),
+                SwStarted(ctx), OtherServers(), "Use a value every dimension it drives can take (equation_list shows what uses it).");
+            throw new SwException(ErrorCodes.VerifyFailed, message.TrimEnd(), hint);
+        }
+        return string.Join(", ", plan.Select(p => p.Text)) +
+               (found.SelectMany(c => c.Checks).Any(c => c.Contains("it drives")) ? ", the dimensions driven read back" : "");
+
+        List<EquationCheck> Verify()
+        {
+            now = ReadEquations(EquationMgr(d));
+            return plan.Select(p =>
+            {
+                var check = VerifyEquation(d, now, p, null, lin, ang, false, []);
+                if (check.Row is not null) CheckDriven(d, now, plan, p, check, lin, ang);
+                return check;
+            }).ToList();
+        }
+    }
+
+    /// <summary>A global's number as the table shows it: mm, degrees, or as written without a unit; the text of an expression.</summary>
+    private static object? ShownGlobal(string text) =>
+        EquationText.Literal(text) is not { } lit ? text
+        : lit.Unit.Length == 0 ? lit.Value
+        : EquationText.UnitFactor(lit.Unit) is not { } u ? text
+        : Units.R(lit.Value * u.Factor / (u.Angle ? Math.PI / 180 : 1e-3));
 
     // ------------------------------------------------------------------ cells
 
@@ -424,6 +576,18 @@ public sealed partial class PropertiesService
             case ColKind.ComponentConfig:
                 var cc = Component(d, c.Target) ?? throw new SwException(ErrorCodes.EntityNotFound, $"Component '{c.Target}' is gone.");
                 cc.ReferencedConfiguration = (string)v;
+                break;
+            case ColKind.Global:
+                var em = EquationMgr(d); // taken now: one from before a configuration was shown keeps that one's texts
+                int at = IndexOfEquation(em, c.Name);
+                if (at < 0) throw new SwException(ErrorCodes.EntityNotFound, $"Global variable '{c.Name}' is gone.");
+                string eq = EquationText.Build(c.Name, (string)v);
+                if (em.SetEquationAndConfigurationOption(at, eq, (int)swInConfigurationOpts_e.swThisConfiguration, null) < 0 &&
+                    !EquationText.SameText(em.Equation[at] ?? "", eq))
+                {
+                    var (why, hint) = EquationText.Refused(c.Name, (string)v, false, SwStarted(ctx), OtherServers(), DocUnitFactors(d).Angular);
+                    throw new SwException(ErrorCodes.FeatureFailed, $"In '{cfg}' SOLIDWORKS rejected the equation {eq}{why}", hint);
+                }
                 break;
         }
     }
@@ -491,6 +655,8 @@ public sealed partial class PropertiesService
             case ColKind.Property:
                 var mgr = PropManager(d, cfg);
                 return FindProp(PropNames(mgr), c.Target) is { } p ? ReadProp(mgr, p)?.Value : null;
+            case ColKind.Global:
+                return GlobalIn(d, c.Name, cfg);
             case ColKind.Material:
                 string m = ((IPartDoc)d).GetMaterialPropertyName2(cfg, out string db) ?? "";
                 return m.Length == 0 ? null : hint is MaterialCatalog.Entry e && e.Name == m ? e : new MaterialCatalog.Entry(m, "", db ?? "", null);
@@ -507,6 +673,7 @@ public sealed partial class PropertiesService
         (ColKind.Dimension, double a, double e) => FeatureManagementLogic.SameApi(c.DimType, a, e),
         (ColKind.State, bool a, bool e) => a == e,
         (ColKind.Material, MaterialCatalog.Entry a, MaterialCatalog.Entry e) => a.Name == e.Name,
+        (ColKind.Global, string a, string e) => EquationText.SameText(a, e),
         (ColKind.Property or ColKind.ComponentConfig, string a, string e) => string.Equals(a.Trim(), e.Trim(), StringComparison.OrdinalIgnoreCase),
         _ => false,
     };
@@ -517,11 +684,12 @@ public sealed partial class PropertiesService
         (ColKind.Dimension, double a) => FeatureManagementLogic.FromApi(c.DimType, a),
         (ColKind.State, bool s) => s ? "suppressed" : "unsuppressed",
         (ColKind.Material, MaterialCatalog.Entry e) => e.Name,
+        (ColKind.Global, string t) => ShownGlobal(t),
         (_, null) => null,
         _ => v.ToString(),
     };
 
-    private static string Fmt(TableColumn c, object? v) => Shown(c, v) switch
+    private static string Fmt(TableColumn c, object? v) => c.Kind == ColKind.Global ? v as string ?? "(none)" : Shown(c, v) switch
     {
         null => "(none)",
         double x => $"{F(x)} {FeatureManagementLogic.UnitOf(c.DimType)}",
@@ -610,6 +778,13 @@ public sealed partial class PropertiesService
                 d.EditRebuild3();
             }
             catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { problems.Add($"'{p.Name}' was not fully restored ({ex.Message})"); }
+        }
+        // A global that was one equation for every configuration is made one again.
+        foreach (var c in plans.SelectMany(p => p.Values.Keys).Distinct().Where(c => c.ForAll is not null))
+        {
+            var em = EquationMgr(d);
+            if (IndexOfEquation(em, c.Name) is var at and >= 0) em.Equation[at] = EquationText.Build(c.Name, c.ForAll!);
+            if (SharedText(d, c.Name) is not { } t || !EquationText.SameText(t, c.ForAll!)) problems.Add($"\"{c.Name}\" was not put back to {c.ForAll}");
         }
         try { Activate(d, start); d.EditRebuild3(); }
         catch (SwException) { problems.Add($"'{start}' could not be activated again"); }

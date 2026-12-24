@@ -1730,8 +1730,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S330: committed (IMassProperty2.SelectedItems left the body selected, and with a body selected SetMaterialPropertyName2 gives the material to that body, so the refused call had changed the model; model_mass {body} leaves nothing selected now, and every write of a part's material, and the mass it is checked by, suspends the selection and gives it back; model_mass {body} answers USER_BUSY in a command, as model_measure does; S332 filed, other reads of a document's mass count only a selected body, ok while wrong, into this group after S331; no tool description changed; default model, 191k tokens, 18.5 min, 51 calls; ad5e635)
 - [x] S331: committed (every place of a linear or circular pattern, up to 2500, is looked at for what formed nothing, dimension_set's too, not the sample that tells the sense; past the point limits the line gives no volume per instance and says how many were looked at, unit-tested only; a 20 x 10 grid of holes 4.5 s as before, of overlapping cuts 4.4 to 2.3 s; gap: over 600 new faces nothing is looked at and the volume is still given per instance, beside 'instance positions not checked'; no tool description changed; Sonnet, 170k tokens, 18 min, 37 calls; d9c0e8e)
 - [x] S332: committed (CreateMassProperty2 counts only a selected body, and in an assembly only a selected component, model_mass 0.008 kg for 0.016 there, ok with no warning; one helper, SwExt.MassProps, suspends the selection for every read of a document's mass: model_info, model_mass, material_set, the configuration tables, model_compare, model_cost, the BOM, dimension_set, hardware_part, the simulation's gravity and part_derive; the readers beside model_info, model_mass, material_set and the tables not tested live with something selected; no tool description changed; Sonnet, 138k tokens, 10.5 min, 32 calls; 395b1b3)
-- [x] S182: probed and built (swMoveLocation_e is before 2, after 3, and the call then works; refused when the feature or its sketch has a feature it would pass as a parent, the likely cause of the finding's False, not proven; its answer proves nothing, so the new tool feature_reorder {feature, before|after} reads the tree back, moves a breaking or misplaced move back and names the parent or child in the way; only a body mirror takes a cut moved before it; parts only, refused with the rollback bar not at the end; doc_undo's description names a reorder; 166 tools, 247.9 KB, docs/tools.md, README, CHANGELOG, DESIGN and the skill updated; default model, 235k tokens, 17.5 min, 53 calls)
-- [ ] S65 (s): probed
+- [x] S182: probed and built (swMoveLocation_e is before 2, after 3, and the call then works; refused when the feature or its sketch has a feature it would pass as a parent, the likely cause of the finding's False, not proven; its answer proves nothing, so the new tool feature_reorder {feature, before|after} reads the tree back, moves a breaking or misplaced move back and names the parent or child in the way; only a body mirror takes a cut moved before it; parts only, refused with the rollback bar not at the end; doc_undo's description names a reorder; 166 tools, 247.9 KB, docs/tools.md, README, CHANGELOG, DESIGN and the skill updated; default model, 235k tokens, 17.5 min, 53 calls; 799b627)
+- [x] S65 (s): probed and built (S333: config_table makes no design table, so S252's SetEquationAndConfigurationOption per configuration is the direct route; the column is the global's bare name, the design table's header an alias; each value and the dimensions it drives checked per configuration and read back without activating, by GetConfigurationParams; a global set by an expression, an expression in a cell and a wrong unit refused with the way; gaps: a document not in mm and a global linked to an equations file not tested live; config_table's description changed, paid for by its own text, docs/tools.md, CHANGELOG and the skill updated; default model, 237k tokens, 13.5 min, 46 calls)
 - [ ] S185 (b): probed
 - [ ] S186 (c): committed
 - [ ] S192 (a) and (d): committed
@@ -2710,6 +2710,7 @@ plates. Held once added.
 (p) done in the run of 2026-11-27, group 4, split out as S200 (Waiting).
 (q) done in the run of 2026-11-27, group 4, split out as S201 (Waiting).
 (r) done in the run of 2026-11-27, group 10, split out as S322 (Waiting).
+(s) done in the run of 2026-11-27, group 11, split out as S333 (Waiting).
 (s) Sorted out of the entry of 2026-11-26 ("two printed parts from a written plan", point
 1), the same build: `config_table` takes a dimension, `$STATE`, `$PRP`, `$MATERIAL` and
 `$CONFIGURATION` columns, but no global variable (SOLIDWORKS' `$VALUE@<name>@equations`). A
@@ -5402,4 +5403,41 @@ Decided 2026-12-24 by the run, not the owner: parts only, as `feature_rollback`,
 Decided 2026-12-24 by the run, not the owner: a move that breaks a feature is moved back, not told, because `dimension_set` sets back too; a new warning is told.
 Decided 2026-12-24 by the run, not the owner: refused with the rollback bar not at the end, because SOLIDWORKS makes the move but builds nothing below the bar,
 so a broken feature there would go untold.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S333 - S65 (s): `config_table` takes no column for a global variable - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+S65 (s), split out of S65 (which stays Open) in the run of 2026-11-27, group 11. A bore set per configuration (five values) could not be the global the plan
+named; the dimension it drives was configured instead, holding a derived radius and not the plan's D. Beside S252 (closed), the same need through `equation_set`.
+
+Probed 2026-12-24 on 2023 SP3 (a bore's diameter driven by a global `D`, three configurations made from the first). `config_table` makes no design table: it
+writes each cell through the API with its configuration active. For a global that is S252's `SetEquationAndConfigurationOption(i, text, 1, null)`: 6, 8 and 12 mm
+each held, the bore and the volume with them, the first configuration keeping its 10. The design table's header is `$VALUE@D@Equations`:
+`IConfigurationManager.GetConfigurationParams` lists it with `'=6mm` for a configuration that is not active, after a reopen too, the document left clean; a row
+that is one for all is not listed. `SetConfigurationParams` takes that header only (`D` and `D@equations` return false) and only a bare number (`7` becomes
+`"D" = 7`, `7mm` returns false), so it is not used to write. In `docs/solidworks-api-notes.md`.
+Cause: `config_table` read every column without a `$` as a dimension.
+Fix: a column named by the global (`D`; the design table's `$VALUE@D@equations` and `D@equations` are taken too) in `PropertiesService.ConfigTable.cs`. A number is
+written in the unit the global has (mm, deg, or none), text is one number with its unit (`"0.5in"`). After each configuration's rebuild the globals are checked as
+`equation_set` checks them: the value, and every dimension driven through other equations (S271); then every value is read again per configuration with the first
+one active again. A failure undoes the call, a global that was one equation for all made one again. Read without rows, a global whose value differs is a column,
+each configuration's value without activating it; an expression is shown as its text. `doc_undo` refuses after a table that set a global, as after `equation_set`.
+Refused before anything changes, each with its reason: a name that is no dimension and no global (the globals listed); a global worked out from an expression
+(set the one it uses); an expression in a cell (names `equation_set {configs:'this'}`); a unit of the other kind, or text without a unit for a length; a form
+SOLIDWORKS does not take (`5.5deg`, S242); a number for a global without a unit in a document not in mm.
+Test before (live, new): `ConfigurationLiveTests.A_table_sets_a_global_variable_per_configuration_and_the_bore_it_drives_follows` (10, 12, 16, 20.5 and 25 mm)
+"SolidWorksMcp.Core.SwException : No dimension named 'D'."
+Tests after: that test, each bore and volume right, the first configuration active; `A_table_of_globals_reads_back_without_activating_and_refuses_what_a_cell_cannot_hold`,
+`A_table_whose_global_gives_a_dimension_a_value_it_cannot_have_is_undone` and `An_assembly_table_sets_a_global_variable_per_configuration`, 4/4; with the other
+live tests that call `config_table` or `equation_set` in `ConfigurationLiveTests` and `ContractTests.Tool_catalog_follows_the_conventions` 19/19; unit tests
+768/768; `check_repo` and `--check-catalog` ok (166 tools, 247.9 KB). `config_table`'s description names the column, paid for by trimming its own;
+`docs/tools.md` regenerated, CHANGELOG and the skill name it.
+Not tested live: a document not in mm, a refusal by SOLIDWORKS of the write itself, a global linked to an equations file, `doc_undo` after such a table.
+Made stricter: a column without `@` or `$` that is no global is refused as "No dimension or global variable named ...", the document's globals named.
+Decided 2026-12-24 by the run, not the owner: the column is the global's bare name, as `equation_set`'s `lhs`, because the tool makes no design table and a
+dimension's name always has an `@`; the design table's header is an alias.
+Decided 2026-12-24 by the run, not the owner: an expression in a cell is refused, not written, because the table's check is a number per configuration and
+`equation_set` already sets and checks an expression in one configuration.
+Decided 2026-12-24 by the run, not the owner: a number for a global without a unit is refused in a document not in mm, because it would be read there in the
+document's unit while the tool promises mm.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

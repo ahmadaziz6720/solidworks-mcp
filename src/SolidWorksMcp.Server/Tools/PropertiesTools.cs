@@ -203,10 +203,10 @@ public sealed class PropertiesTools(SwSession session)
 
     [McpServerTool(Name = "config_table", Title = "Configuration table", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Design table without Excel: each row names a configuration (created from the active one when missing) and its values. " +
-                 "Columns: a dimension 'D1@Boss-Extrude1' (mm or deg), '$STATE@Fillet1' or a component ('suppressed'/'unsuppressed'), " +
-                 "'$PRP@PartNo' (text), '$MATERIAL' (parts), '$CONFIGURATION@bolt-1' (assemblies). Each configuration is activated, rebuilt " +
-                 "and read back with its volume and mass; a failure undoes the call. Without rows it reads the table: the given columns, or " +
-                 "those that differ between configurations.")]
+                 "Columns: a dimension 'D1@Boss-Extrude1' or global variable 'W' (mm or deg), '$STATE@Fillet1' or a component ('suppressed'/'unsuppressed'), " +
+                 "'$PRP@PartNo' (text), '$MATERIAL' (parts), '$CONFIGURATION@bolt-1' (assemblies). Each is activated, rebuilt " +
+                 "and read back with volume and mass; a failure undoes the call. Without rows it reads the table: the given columns, or " +
+                 "those that differ.")]
     public Task<string> ConfigTable(
         IProgress<ProgressNotificationValue> progress,
         [Description("[{name:'Long', values:{'D1@Boss-Extrude1':40, '$STATE@Fillet1':'suppressed', '$PRP@PartNo':'P-40'}}]; omit to read.")]
@@ -249,7 +249,7 @@ public sealed class ConfigTableRowArg
     [Description("Configuration name.")]
     public string Name { get; set; } = "";
 
-    [Description("Column → value: a number for dimensions (mm or deg), text for the $ columns.")]
+    [Description("Column → value: a number (mm or deg), text for the $ columns.")]
     public Dictionary<string, JsonElement> Values { get; set; } = [];
 
     internal ConfigTableRow ToRow() => new()

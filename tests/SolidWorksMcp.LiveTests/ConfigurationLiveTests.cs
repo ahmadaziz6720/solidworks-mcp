@@ -363,6 +363,134 @@ public class ConfigurationLiveTests(LiveFixture fx) : LiveTest(fx)
         return (await P.EquationListAsync(doc)).Equations.Single(e => e.Lhs == name).Value;
     }
 
+    /// <summary>The 100 × 60 × 20 block, its through hole's diameter (D1@Sketch2) driven by the global D, 10 mm.</summary>
+    private async Task<(string Doc, string Start)> BoreByGlobalAsync(string name)
+    {
+        string doc = await NewPartAsync(name);
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        await Sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        var c = await Sk.AddAsync(doc, [new SketchEntity { Kind = "circle", Center = [0, 0], DiameterMm = 10 }]);
+        var dia = await new SketchEditService(S).DimensionAddAsync(doc, [new EntityRef { Name = c.Entities[0].Segments[0] }], "diameter", valueMm: 10);
+        Assert.Equal("D1@Sketch2", dia.Dimension.Name);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, Cut = true, End = "through_all" });
+        await P.EquationSetAsync(doc, "D", "10mm");
+        await P.EquationSetAsync(doc, "D1@Sketch2", "\"D\"");
+        return (doc, (await P.ConfigListAsync(doc)).Active);
+    }
+
+    private static double Bored(double dia) => (100 * 60 - Math.PI * dia * dia / 4) * 20;
+
+    [Fact]
+    public async Task A_table_of_globals_reads_back_without_activating_and_refuses_what_a_cell_cannot_hold()
+    {
+        // S65 (s): the values read per configuration after a reopen too, and each refusal before anything is changed.
+        var (part, start) = await BoreByGlobalAsync("cfg_globals");
+        await P.EquationSetManyAsync(part, [new EquationInput { Lhs = "H", Expression = "20mm" }, new EquationInput { Lhs = "N", Expression = "4" },
+            new EquationInput { Lhs = "A", Expression = "30deg" }, new EquationInput { Lhs = "R", Expression = "\"D\" / 2" },
+            new EquationInput { Lhs = "D1@Boss-Extrude1", Expression = "\"H\"" }]);
+
+        async Task Refused(string code, string says, string column, object cell)
+        {
+            var e = await Assert.ThrowsAsync<SwException>(() => P.ConfigTableAsync(part, [Row("X", ("D", 12), (column, cell))]));
+            Assert.True(e.Code == code && $"{e.Message} {e.Hint}".Contains(says), $"{column} = {cell}: {e.Code}: {e.Message} {e.Hint}");
+        }
+        await Refused(ErrorCodes.EntityNotFound, "No dimension or global variable named 'Q'", "Q", 5);
+        await Refused(ErrorCodes.EntityNotFound, "Global variables: D, H, N, A, R", "$VALUE@Q@equations", 5);
+        await Refused(ErrorCodes.InvalidArgument, "worked out from an expression", "R", 5);
+        await Refused(ErrorCodes.InvalidArgument, "equation_set {lhs:'H'", "H", "\"D\" * 2");
+        await Refused(ErrorCodes.InvalidArgument, "is a length", "H", "30deg");
+        await Refused(ErrorCodes.InvalidArgument, "is a length", "H", "12");
+        await Refused(ErrorCodes.InvalidArgument, "write the bare number", "A", 5.5);
+        Assert.Equal([start], (await P.ConfigListAsync(part)).Configurations);
+
+        // A design table's own header, inches, a count, an angle, and a dimension beside them.
+        var r = await P.ConfigTableAsync(part, [Row("Inch", ("$VALUE@D@equations", "0.5in"), ("h", 30), ("N", 6), ("A", 45)),
+            Row("Prop", ("D", 14), ("$PRP@PartNo", "P-14"))]);
+        Assert.Equal(["D", "H", "N", "A", "$PRP@PartNo"], r.Columns);
+        Assert.Equal(12.7, r.Rows[0].Values["D"]);
+        Assert.Equal((100 * 60 - Math.PI * 12.7 * 12.7 / 4) * 30, r.Rows[0].VolumeMm3!.Value, 1e-2);
+
+        Directory.CreateDirectory(_dir);
+        string path = (await Docs.SaveAsync(part, "as", Path.Combine(_dir, $"cfg_globals_{_tag}.sldprt"), false)).SavedTo!;
+        await Docs.CloseAsync(part, save: false, discard: true);
+        string doc = (await new OpenService(S).OpenAsync(path, false, null)).Document.Handle;
+        Track(doc);
+        var t = await P.ConfigTableAsync(doc, null);
+        foreach (string c in new[] { "D", "H", "N", "A" }) Assert.Contains(c, t.Columns);
+        Assert.DoesNotContain("R", t.Columns); // one equation for all
+        var by = t.Rows.ToDictionary(x => x.Configuration, x => x.Values);
+        Assert.Equal([10.0, 20.0, 4.0, 30.0], new[] { "D", "H", "N", "A" }.Select(c => by[start][c]));
+        Assert.Equal([12.7, 30.0, 6.0, 45.0], new[] { "D", "H", "N", "A" }.Select(c => by["Inch"][c]));
+        Assert.Equal([14.0, 20.0, 4.0, 30.0], new[] { "D", "H", "N", "A" }.Select(c => by["Prop"][c]));
+        var named = await P.ConfigTableAsync(doc, null, ["R", "D"]);
+        Assert.All(named.Rows, x => Assert.Equal("\"D\" / 2", x.Values["R"]));
+        Assert.Equal(start, named.Active);
+        Assert.False(Assert.Single((await Docs.ListAsync()).Documents, x => x.Handle == doc).Dirty);
+    }
+
+    [Fact]
+    public async Task A_table_whose_global_gives_a_dimension_a_value_it_cannot_have_is_undone()
+    {
+        // S65 (s) with S271: a depth of 0 is refused in silence, the global's row reading 0; and the undo makes the global
+        // one equation for every configuration again.
+        var (doc, start) = await BoreByGlobalAsync("cfg_global_undo");
+        await P.EquationSetAsync(doc, "H", "20mm");
+        await P.EquationSetAsync(doc, "D1@Boss-Extrude1", "\"H\"");
+        await P.ConfigAddAsync(doc, "Second", activate: true);
+        await P.ConfigActivateAsync(doc, start);
+        var e = await Assert.ThrowsAsync<SwException>(() => P.ConfigTableAsync(doc, [Row("Second", ("H", 25), ("D", 12)), Row("Flat", ("H", 0))]));
+        Assert.True(e.Code == ErrorCodes.VerifyFailed && e.Message.Contains("In 'Flat'") && e.Message.Contains("Nothing was kept"), $"{e.Code}: {e.Message}");
+        var list = await P.ConfigListAsync(doc);
+        Assert.Equal(start, list.Active);
+        Assert.Equal([start, "Second"], list.Configurations.Order(StringComparer.Ordinal));
+        foreach (string c in new[] { start, "Second" })
+        {
+            Assert.Equal(20.0, await GlobalInAsync(doc, c, "H"));
+            Assert.Equal(10.0, await GlobalInAsync(doc, c, "D"));
+            Assert.Equal(Bored(10), (await new MeasureService(S).MassAsync(doc, null)).VolumeMm3, 1e-2);
+        }
+        var all = await P.EquationSetAsync(doc, "H", "22mm"); // one for all again: nothing of its own to overwrite
+        Assert.DoesNotContain(all.Warnings ?? [], w => w.Contains("overwr"));
+    }
+
+    [Fact]
+    public async Task An_assembly_table_sets_a_global_variable_per_configuration()
+    {
+        string asm = (await Docs.NewAsync("assembly", "mmgs", null, $"cfg_gasm_{_tag}")).Document.Handle;
+        _asms.Add(asm);
+        await P.EquationSetAsync(asm, "Gap", "5mm");
+        string start = (await P.ConfigListAsync(asm)).Active;
+        var r = await P.ConfigTableAsync(asm, [Row("Wide", ("Gap", 12.5))]);
+        Assert.Equal(12.5, r.Rows[0].Values["Gap"]);
+        var t = (await P.ConfigTableAsync(asm, null)).Rows.ToDictionary(x => x.Configuration, x => x.Values["Gap"]);
+        Assert.Equal(5.0, t[start]);
+        Assert.Equal(12.5, t["Wide"]);
+    }
+
+    [Fact]
+    public async Task A_table_sets_a_global_variable_per_configuration_and_the_bore_it_drives_follows()
+    {
+        // S65 (s): config_table took no global variable, so a plan's bore D could not be the configured value.
+        var (doc, start) = await BoreByGlobalAsync("cfg_global");
+        var sizes = new (string Name, double D)[] { (start, 10), ("D12", 12), ("D16", 16), ("D20.5", 20.5), ("D25", 25) };
+        var r = await P.ConfigTableAsync(doc, sizes.Select(x => Row(x.Name, ("D", x.D))).ToList());
+        Assert.Equal(["D"], r.Columns);
+        Assert.Equal(start, r.Active);
+        Assert.Equal(4, r.Created!.Count);
+        foreach (var (row, x) in r.Rows.Zip(sizes))
+        {
+            Assert.Equal(x.D, Assert.IsType<double>(row.Values["D"]), 1e-6);
+            Assert.Equal(Bored(x.D), row.VolumeMm3!.Value, 1e-2);
+        }
+        foreach (var x in sizes)
+        {
+            Assert.Equal(x.D, (await GlobalInAsync(doc, x.Name, "D"))!.Value, 1e-6);
+            Assert.Equal(Bored(x.D), (await new MeasureService(S).MassAsync(doc, null)).VolumeMm3, 1e-2);
+        }
+    }
+
     [Fact]
     public async Task Equation_set_writes_the_active_configuration_only_with_this_and_names_what_all_overwrites()
     {

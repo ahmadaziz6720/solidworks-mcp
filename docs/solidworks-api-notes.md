@@ -1133,8 +1133,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     active configuration's only (option 1 after, from a row for all too), 2 = all, as the assignment; 3 with a `string[]`
     of names returned -1 and changed nothing. It **returns the row's index** when done (0 only for the first row), -1
     when refused (a bad text, an index past the last), the row then unchanged (VERIFIED 2026-12-19). Another
-    configuration's text reads only with it shown (`ShowConfiguration2`), from a manager taken **after** that: one
-    taken before keeps the texts it was taken with;
+    configuration's text reads from the manager only with it shown (`ShowConfiguration2`), from one taken **after** that:
+    one taken before keeps the texts it was taken with. Without showing it (VERIFIED 2026-12-24, 2023 SP3; after a reopen
+    too, the document left clean): `IConfigurationManager.GetConfigurationParams(cfg, out names, out values)` lists a row
+    with a value per configuration under the design table's header, `$VALUE@D@Equations` = `'=6mm`; a row for all is not
+    listed. `SetConfigurationParams` takes that header only (`D` and `D@equations` return false) and only a bare number:
+    `7` is written as `"D" = 7`, `7mm` returns false. `IModelDoc2.Parameter` finds a global under none of these names;
   - `GlobalVariable(i)`, `Value(i)`, `Delete(i)`, `GetCount()`;
   - write the unit on a length, since bare numbers are document units;
   - forms (VERIFIED 2026-12-23 on 2023 SP3, a system with a decimal comma): the square root is `sqr()`, `sqrt()` is refused; an angle
@@ -1148,7 +1152,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Configuration tables** (VERIFIED, config_table). Per configuration, with it active:
   `IDimension.SetSystemValue3(v, swSetValue_InThisConfiguration = 1, null)`, `IFeature.SetSuppression2(action,
   swThisConfiguration = 1, null)`, `IComponent2.SetSuppression2` / `ReferencedConfiguration`, a per-configuration
-  `CustomPropertyManager[name]`, `IPartDoc.SetMaterialPropertyName2(name, db, material)`; the other configurations keep
+  `CustomPropertyManager[name]`, `IPartDoc.SetMaterialPropertyName2(name, db, material)`, a global variable by
+  `SetEquationAndConfigurationOption(i, text, 1, null)` (Equations, above; S65 (s)); the other configurations keep
   their values. Read without activating: `IDimension.GetSystemValue3(swSpecifyConfiguration = 3, string[] names)` gives one
   value per name (after a reopen too), except for a dimension an equation drives (a global set per configuration): 0 for
   every configuration but the active one, `GetValue3` the active one's value, rebuilt or not; only activating reads it,
