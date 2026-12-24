@@ -107,6 +107,8 @@ public sealed record AsmComponentSetRequest
     public string? Configs { get; init; }
     /// <summary>A part: true locks its external references (it stops following other parts), false unlocks them (S185).</summary>
     public bool? LockExternalRefs { get; init; }
+    /// <summary>A virtual component: save it to this file of its own (S186 c); the only change of its call.</summary>
+    public string? SaveAs { get; init; }
 }
 
 /// <summary>asm_component_move options.</summary>
@@ -299,6 +301,8 @@ public sealed class AsmComponentSetResult : ToolResult
     public IReadOnlyList<string>? Configurations { get; init; }
     /// <summary>With lockExternalRefs: every external reference of the part, read after the change (S185).</summary>
     public IReadOnlyList<ExternalReferenceInfo>? ExternalReferences { get; init; }
+    /// <summary>With saveAs: the file written (S186).</summary>
+    public string? SavedTo { get; init; }
 }
 
 public sealed class AsmMoveResult : ToolResult
@@ -1552,14 +1556,18 @@ public sealed partial class AssemblyService(SwSession session)
         if (string.IsNullOrWhiteSpace(q.Component))
             throw SwException.InvalidArgument("'component' is required, e.g. \"bracket-1\" (asm_component_list shows the names).");
         if (q.Fixed is null && q.Suppressed is null && q.Resolved is null && q.Visible is null && Clean(q.Configuration) is null && q.Flexible is null &&
-            q.LockExternalRefs is null)
-            throw SwException.InvalidArgument("Nothing to set.", "Pass fixed, suppressed, resolved, visible, configuration, flexible and/or lockExternalRefs.");
+            q.LockExternalRefs is null && Clean(q.SaveAs) is null)
+            throw SwException.InvalidArgument("Nothing to set.", "Pass fixed, suppressed, resolved, visible, configuration, flexible, lockExternalRefs and/or saveAs.");
         if (q.Suppressed == true && q.Resolved == true)
             throw SwException.InvalidArgument("suppressed=true and resolved=true contradict each other.");
         bool all = FeatureManagementLogic.ParseConfigs(q.Configs) == (int)swInConfigurationOpts_e.swAllConfiguration;
         if (all && (q.Fixed is not null || q.Resolved is not null || q.Visible is not null || q.Flexible is not null || q.LockExternalRefs is not null))
             throw SwException.InvalidArgument("configs 'all' sets configuration and suppressed only.",
                 "Set fixed, resolved, visible, flexible and lockExternalRefs in another call, with configs 'this'.");
+        if (Clean(q.SaveAs) is not null && (all || q.Fixed is not null || q.Suppressed is not null || q.Resolved is not null || q.Visible is not null ||
+                                            Clean(q.Configuration) is not null || q.Flexible is not null || q.LockExternalRefs is not null))
+            throw SwException.InvalidArgument("saveAs can't be taken back, so it is the only change of its call, with configs 'this'.",
+                "Set the rest in another call.");
         return session.RunAsync("asm_component_set", ctx => ComponentSet(ctx, q, all), RunOptions.Write(q.Doc) with { Timeout = Long(all ? 300 : 90) }, ct);
     }
 
@@ -1570,6 +1578,12 @@ public sealed partial class AssemblyService(SwSession session)
         NoOpenSketch(d);
         var c = EntityResolver.Component(asm, q.Component!);
         string name = c.Name2;
+        if (Clean(q.SaveAs) is { } file)
+        {
+            using var quiet = ctx.SystemPrefs();
+            quiet.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false);
+            return SaveOut(ctx, d, asm, c, file);
+        }
         if (q.Flexible is not null && !IsSubassembly(c))
             throw SwException.InvalidArgument($"'{name}' is a part: only a subassembly is solved as flexible or rigid.",
                 "Pass flexible for a subassembly component (asm_component_list shows its children).");

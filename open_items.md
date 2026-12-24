@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1732,8 +1732,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S332: committed (CreateMassProperty2 counts only a selected body, and in an assembly only a selected component, model_mass 0.008 kg for 0.016 there, ok with no warning; one helper, SwExt.MassProps, suspends the selection for every read of a document's mass: model_info, model_mass, material_set, the configuration tables, model_compare, model_cost, the BOM, dimension_set, hardware_part, the simulation's gravity and part_derive; the readers beside model_info, model_mass, material_set and the tables not tested live with something selected; no tool description changed; Sonnet, 138k tokens, 10.5 min, 32 calls; 395b1b3)
 - [x] S182: probed and built (swMoveLocation_e is before 2, after 3, and the call then works; refused when the feature or its sketch has a feature it would pass as a parent, the likely cause of the finding's False, not proven; its answer proves nothing, so the new tool feature_reorder {feature, before|after} reads the tree back, moves a breaking or misplaced move back and names the parent or child in the way; only a body mirror takes a cut moved before it; parts only, refused with the rollback bar not at the end; doc_undo's description names a reorder; 166 tools, 247.9 KB, docs/tools.md, README, CHANGELOG, DESIGN and the skill updated; default model, 235k tokens, 17.5 min, 53 calls; 799b627)
 - [x] S65 (s): probed and built (S333: config_table makes no design table, so S252's SetEquationAndConfigurationOption per configuration is the direct route; the column is the global's bare name, the design table's header an alias; each value and the dimensions it drives checked per configuration and read back without activating, by GetConfigurationParams; a global set by an expression, an expression in a cell and a wrong unit refused with the way; gaps: a document not in mm and a global linked to an equations file not tested live; config_table's description changed, paid for by its own text, docs/tools.md, CHANGELOG and the skill updated; default model, 237k tokens, 13.5 min, 46 calls; e0a6e2b)
-- [x] S185 (b): probed and built (S334: the lock calls return nothing, which a macro reads as False, and do nothing on an assembly's document, so the finding's lock may have held, not proven; asm_component_set {lockExternalRefs} locks or unlocks through the part's own document, saved or virtual, in all its configurations, each reference's status read back; locked, the shape stays through a forced rebuild, unlocked it follows again; refused with a reason: no or only broken references, a subassembly, a part not owned; gap: a locked part made on a face still moves with it by its in-place mate, not said; asm_component_set's description changed, paid for by its own text, docs/tools.md, DESIGN and CHANGELOG updated; default model, 265k tokens, 19 min, 51 calls)
-- [ ] S186 (c): committed
+- [x] S185 (b): probed and built (S334: the lock calls return nothing, which a macro reads as False, and do nothing on an assembly's document, so the finding's lock may have held, not proven; asm_component_set {lockExternalRefs} locks or unlocks through the part's own document, saved or virtual, in all its configurations, each reference's status read back; locked, the shape stays through a forced rebuild, unlocked it follows again; refused with a reason: no or only broken references, a subassembly, a part not owned; gap: a locked part made on a face still moves with it by its in-place mate, not said; asm_component_set's description changed, paid for by its own text, docs/tools.md, DESIGN and CHANGELOG updated; default model, 265k tokens, 19 min, 51 calls; ee1e7f2)
+- [x] S186 (c): committed (S186 whole: asm_component_set {saveAs} saves a virtual part by SaveVirtualComponent and a virtual subassembly by S298's SaveAs3, every instance with it and named, places and mates read back; the only change of its call, a file at the path refused; gaps: a failure after the save, a lightweight component and an open sketch not tested, mates in a subassembly's own document not compared; asm_component_set's description changed, asm_insert, asm_component_move, asm_component_list and asm_structure trimmed to pay, docs/tools.md, DESIGN and CHANGELOG updated; Sonnet, 182k tokens, 11.5 min, 44 calls)
 - [ ] S192 (a) and (d): committed
 - [ ] S192 (e) and (f): committed
 - [ ] S65 (u): probed
@@ -3642,27 +3642,6 @@ Decided 2026-12-05 by the owner: (a) and (c) taken into the run of 2026-11-27, g
 (a) and (c) done in the run of 2026-11-27, group 9, split out as S310 (Waiting).
 (b) done in the run of 2026-11-27, group 11, split out as S334 (Waiting). Open for (d) alone, which the owner left out of the run.
 
-### S186 - No tool saves a virtual component to a file of its own - OPEN 2026-12-05
-
-Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
-swapped", points 1 and 5) and 2026-12-03 ("an assembly edited: components deleted", point 7),
-build `20261130-090728`. (a) `asm_replace` on a part inside a STEP import's subassembly was refused
-`INVALID_ARGUMENT: '<sub>-1/<part>-1' is inside subassembly '<sub>-1'. Hint: Replace it inside
-that subassembly, or replace the subassembly.`; the subassembly is virtual, with no document to
-open. Workaround, 2 calls, both held: `asm_component_set {suppressed:true}`, then `asm_insert`
-at the old part's `originMm` with its rotation as axis and angle, read back within 0.001 mm.
-(b) That part asked back to resolved, to save it: `VERIFY_FAILED ... SetSuppression2 returned
-2`; it stays suppressed with no file. (c) No tool saves a virtual part to its own file;
-`vba_run` `Component2.SaveVirtualComponent(<path>)` did, one call, the component renamed, its
-mates kept, a forced rebuild clean.
-
-Proposed by the sessions: a replace of a nested component in place, or an `asm_insert` option
-taking another component's transform; a save of a virtual component, as an option of
-`asm_component_set` or `doc_save`. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27: (a) and (b) in group 7, `asm_insert {like}` and a probe of resolving a suppressed virtual component; (c) in group 8 (`## Run 2026-11-27`). Decided 2026-12-05 in the plan, not the owner: (c) as `asm_component_set {saveAs}`, because the call acts on one component and `doc_save` acts on documents a virtual component does not have.
-(a) and (b) done in the run of 2026-11-27, group 8, split out as S294 (Waiting): an import's parts, theirs, are not virtual but in
-memory with no file; a truly virtual part does resolve after a suppress. (c) stays.
-
 ### S188 - A call that outlives its caller: a cancelled launch still started SOLIDWORKS, an import past its limit stopped on a dialog and completed with no document listed - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
@@ -5473,4 +5452,49 @@ Decided 2026-12-24 by the run, not the owner: a subassembly is refused, not walk
 file of its own, with its own owner.
 Decided 2026-12-24 by the run, not the owner: `NOT_OWNED` for a part the server only loaded with the assembly from a file it did not write, because the lock is
 kept in that file.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S186 - No tool saves a virtual component to a file of its own - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Sorted out of the entries of 2026-12-01 ("a vendor STEP assembly imported, one nested part
+swapped", points 1 and 5) and 2026-12-03 ("an assembly edited: components deleted", point 7),
+build `20261130-090728`. (a) `asm_replace` on a part inside a STEP import's subassembly was refused
+`INVALID_ARGUMENT: '<sub>-1/<part>-1' is inside subassembly '<sub>-1'. Hint: Replace it inside
+that subassembly, or replace the subassembly.`; the subassembly is virtual, with no document to
+open. Workaround, 2 calls, both held: `asm_component_set {suppressed:true}`, then `asm_insert`
+at the old part's `originMm` with its rotation as axis and angle, read back within 0.001 mm.
+(b) That part asked back to resolved, to save it: `VERIFY_FAILED ... SetSuppression2 returned
+2`; it stays suppressed with no file. (c) No tool saves a virtual part to its own file;
+`vba_run` `Component2.SaveVirtualComponent(<path>)` did, one call, the component renamed, its
+mates kept, a forced rebuild clean.
+
+Proposed by the sessions: a replace of a nested component in place, or an `asm_insert` option
+taking another component's transform; a save of a virtual component, as an option of
+`asm_component_set` or `doc_save`. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27: (a) and (b) in group 7, `asm_insert {like}` and a probe of resolving a suppressed virtual component; (c) in group 8 (`## Run 2026-11-27`). Decided 2026-12-05 in the plan, not the owner: (c) as `asm_component_set {saveAs}`, because the call acts on one component and `doc_save` acts on documents a virtual component does not have.
+(a) and (b) done in the run of 2026-11-27, group 8, split out as S294 (Waiting): an import's parts, theirs, are not virtual but in
+memory with no file; a truly virtual part does resolve after a suppress. (c) stays.
+
+(c) done in the run of 2026-11-27, group 11. Probed by the live tests on 2023 SP3: `SaveVirtualComponent` of a virtual part turns every instance of
+it into the new file's component (not virtual, named after the file), mates unchanged, and writes neither the assembly's file nor a part outside it.
+Fix: `asm_component_set {saveAs: <path>}` (`AssemblyService.SaveAs.cs`). A part is saved by `SaveVirtualComponent`, a subassembly by its document's
+`SaveAs3` (S298's way: its own file and the virtual components in it, no other part's). A path without an extension gets `.sldprt` or `.sldasm`.
+Read back: the file there, the same number of instances at their places, none virtual, the mates the same (a warning if not). `changed` lists old → new
+names of every instance, `savedTo` the file; the new file is the server's; a warning says the assembly is changed and not saved.
+Refused before anything changes: a component that is not virtual, a file already at the path, the other extension, a suppressed or lightweight
+component, any other change or `configs:'all'` in the same call, a sketch open in it, a virtual component inside a subassembly that is not the
+server's or is read-only (`NOT_OWNED`). A failure after the file was written is reported with the file left and the way back (close without saving).
+Test before (live, new, `AssemblyStructureLiveTests.A_virtual_part_is_saved_to_a_file_of_its_own_with_its_instances_and_mates`):
+"SolidWorksMcp.Core.SwException : Nothing to set."
+Tests after: that test (two instances, two mates, the assembly's file and another part's unchanged, a forced rebuild clean, saved and opened again),
+`A_virtual_subassembly_and_a_part_inside_one_are_saved_to_files_of_their_own` (a part inside a virtual subassembly, the subassembly with an unsaved
+part in it left unwritten, a part inside a saved subassembly of the server's) and `Saving_a_component_out_is_refused_before_anything_changes`, 3/3;
+of the code shared, S298's forms saved to a file 4/4 and S334's refusals 1/1; unit tests 769/769; `ContractTests.Tool_catalog_follows_the_conventions`;
+`check_repo` and `--check-catalog` ok (166 tools, 247.9 KB). `asm_component_set` has the new option, paid for by trimming `asm_insert`,
+`asm_component_move` and `asm_structure`; `asm_component_list` loses one word; `docs/tools.md` regenerated, DESIGN, CHANGELOG and the API notes name it.
+Known gaps: not tested: a failure after the save, a lightweight component, a sketch open in the part, an import's part with no file inside the
+subassembly saved; mates in a subassembly's own document are not compared.
+Decided 2026-12-24 by the run, not the owner: saveAs is the only change of its call, because a save cannot be taken back with the other changes.
+Decided 2026-12-24 by the run, not the owner: a path with a file at it is refused, with no overwrite option, the smaller change.
+Decided 2026-12-24 by the run, not the owner: every instance goes to the new file and is named, because SOLIDWORKS saves the one document they share.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

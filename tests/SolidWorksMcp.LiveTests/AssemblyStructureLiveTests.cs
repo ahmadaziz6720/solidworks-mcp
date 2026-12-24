@@ -394,6 +394,156 @@ public class AssemblyStructureLiveTests(LiveFixture fx) : LiveTest(fx)
         await Usable([.. d.Moved.OrderBy(m => m.Contains("nvirt", StringComparison.Ordinal))]);
     }
 
+    private Task<AsmComponentSetResult> SaveOutAsync(string asm, string component, string file) =>
+        Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = component, SaveAs = file });
+
+    private async Task<string> MatesAsync(string asm) => string.Join("; ", (await Asm.MateListAsync(asm)).Mates
+        .Select(m => $"{m.Name} {m.Type} {m.Error} {m.DistanceMm}").Order(StringComparer.Ordinal));
+
+    [Fact]
+    public async Task A_virtual_part_is_saved_to_a_file_of_its_own_with_its_instances_and_mates()
+    {
+        // S186 (c): no tool did it; vba_run's Component2.SaveVirtualComponent did.
+        string small = await BoxAsync("st_sv_small", 20), virt = await BoxAsync("st_sv_virt", 20);
+        var (asm, n) = await AssemblyAsync((small, 0), (virt, 50));
+        await TestHooks.MakeVirtualAsync(S, asm, n[1]);
+        async Task<List<AsmComponentInfo>> All() => [.. (await Asm.ComponentListAsync(asm, true, 100, 0)).Components];
+        var first = (await All()).Single(c => c.Name.Contains('^'));
+        // A second instance of the virtual part, free, mated to the first.
+        var second = (await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = first.Path!, OriginMm = [100, 0, 0] })).Component.Name;
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "coincident", A = Plane(first.Name, "top"), B = Plane(second, "top") });
+        await Asm.MateAddAsync(new AsmMateRequest { Doc = asm, Type = "distance", A = Plane(first.Name, "right"), B = Plane(second, "right"), DistanceMm = 50 });
+        string top = (await Docs.SaveAsync(asm, "inPlace", null, false)).SavedTo!;
+        string mates = await MatesAsync(asm);
+        var before = await All();
+        Assert.Equal(2, before.Count(c => c.Name.Contains('^')));
+        byte[] assembly = Bytes(top), other = Bytes(small);
+
+        string file = Path.Combine(_dir, $"st_saved_{_tag}.sldprt");
+        var r = await SaveOutAsync(asm, first.Name, Path.ChangeExtension(file, null));
+        TestContext.Current.SendDiagnosticMessage(System.Text.Json.JsonSerializer.Serialize(r));
+        Assert.True(File.Exists(file));
+        Assert.Equal(assembly, Bytes(top));
+        Assert.Equal(other, Bytes(small));
+        var after = await All();
+        var saved = after.Where(c => string.Equals(c.Path, file, StringComparison.OrdinalIgnoreCase)).ToList();
+        Assert.Equal(2, saved.Count);
+        Assert.DoesNotContain(after, c => c.Name.Contains('^'));
+        foreach (var c in saved) Assert.Contains(before, b => Math.Abs(b.OriginMm![0] - c.OriginMm![0]) < 1e-3);
+        Assert.Contains(r.Component.Name, saved.Select(c => c.Name));
+        Assert.Equal(mates, await MatesAsync(asm));
+        Assert.Contains(r.Warnings ?? [], w => w.Contains("not saved", StringComparison.Ordinal));
+        var rebuilt = await new FeatureManagementService(S).RebuildAsync(asm, force: true);
+        Assert.Empty(rebuilt.Errors);
+        Assert.Null(rebuilt.FeatureWarnings);
+        Assert.Contains((await Docs.ListAsync()).Documents, d => d.Title.StartsWith($"st_saved_{_tag}", StringComparison.OrdinalIgnoreCase) && d.Access == "owned");
+        // What was written is whole: saved, closed and opened again.
+        await Docs.SaveAsync(asm, "inPlace", null, false);
+        await CloseAllRawAsync();
+        asm = (await new OpenService(S).OpenAsync(top, false, null)).Document.Handle;
+        _asms.Add(asm);
+        Assert.Equal(mates, await MatesAsync(asm));
+        Assert.Equal(2, (await All()).Count(c => string.Equals(c.Path, file, StringComparison.OrdinalIgnoreCase)));
+        await CloseAllRawAsync();
+    }
+
+    [Fact]
+    public async Task A_virtual_subassembly_and_a_part_inside_one_are_saved_to_files_of_their_own()
+    {
+        string own = await BoxAsync("st_sv_own", 20), virt = await BoxAsync("st_sv_in", 20), deep = await BoxAsync("st_sv_deep", 20);
+        var (asm, n) = await AssemblyAsync((own, 0), (virt, 50), (deep, 100));
+        await TestHooks.MakeVirtualAsync(S, asm, n[1]);
+        await TestHooks.MakeVirtualAsync(S, asm, n[2]);
+        async Task<List<AsmComponentInfo>> All() => [.. (await Asm.ComponentListAsync(asm, true, 100, 0)).Components];
+        string At(List<AsmComponentInfo> all, double x) => all.Single(c => Math.Abs(c.OriginMm![0] - x) < 1e-3 && !c.Name.EndsWith("-sub", StringComparison.Ordinal) && c.Path!.EndsWith(".sldprt", StringComparison.OrdinalIgnoreCase)).Name;
+        var all = await All();
+        var f = await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = [n[0], At(all, 100)] });
+        try
+        {
+            var mine = await LoadedAsync(own);
+            await TestHooks.SetDimensionRawAsync(S, mine.Handle, "D1@Boss-Extrude1", 15);
+            byte[] was = Bytes(own);
+
+            // A virtual part inside a virtual subassembly.
+            string inner = At(await All(), 100);
+            Assert.Contains('/', inner);
+            string part = Path.Combine(_dir, $"st_inner_{_tag}.sldprt");
+            var p = await SaveOutAsync(asm, inner, part);
+            TestContext.Current.SendDiagnosticMessage(System.Text.Json.JsonSerializer.Serialize(p));
+            Assert.True(File.Exists(part));
+            Assert.StartsWith(f.Subassembly + "/", p.Component.Name);
+            Assert.Equal(100, p.Component.OriginMm![0], 3);
+            Assert.Equal(was, Bytes(own));
+
+            // The virtual subassembly itself: its own file only, not the unsaved part inside it (S298).
+            string sub = Path.Combine(_dir, $"st_vsub_{_tag}.sldasm");
+            var r = await SaveOutAsync(asm, f.Subassembly, sub);
+            TestContext.Current.SendDiagnosticMessage(System.Text.Json.JsonSerializer.Serialize(r));
+            Assert.True(File.Exists(sub));
+            Assert.Equal(was, Bytes(own));
+            Assert.Equal(sub, r.SavedTo, ignoreCase: true);
+            Assert.Contains(r.Changed, c => c.Contains("unsaved", StringComparison.Ordinal));
+            var after = await All();
+            Assert.Equal(sub, after.Single(c => c.Name == r.Component.Name).Path, ignoreCase: true);
+            Assert.DoesNotContain('^', r.Component.Name);
+            Assert.Contains(after, c => c.Name.StartsWith(r.Component.Name + "/", StringComparison.Ordinal) && string.Equals(c.Path, part, StringComparison.OrdinalIgnoreCase));
+
+            // A virtual part inside a subassembly with a file of the server's.
+            string nested = after.Single(c => Math.Abs(c.OriginMm![0] - 50) < 1e-3 && c.Name.Contains('^')).Name;
+            await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = [nested] });
+            var formed = (await All()).Single(c => Math.Abs(c.OriginMm![0] - 50) < 1e-3 && c.Path!.EndsWith(".sldprt", StringComparison.OrdinalIgnoreCase));
+            var again = await SaveOutAsync(asm, formed.Name, Path.Combine(_dir, $"st_formed_{_tag}.sldprt"));
+            Assert.DoesNotContain('^', again.Component.Name.Split('/')[^1]);
+            var rebuilt = await new FeatureManagementService(S).RebuildAsync(asm, force: true);
+            Assert.Empty(rebuilt.Errors);
+        }
+        finally { await CloseAllRawAsync(); }
+    }
+
+    [Fact]
+    public async Task Saving_a_component_out_is_refused_before_anything_changes()
+    {
+        string small = await BoxAsync("st_rf_small", 20), virt = await BoxAsync("st_rf_virt", 20);
+        var (asm, n) = await AssemblyAsync((small, 0), (virt, 50));
+        await TestHooks.MakeVirtualAsync(S, asm, n[1]);
+        async Task<List<AsmComponentInfo>> All() => [.. (await Asm.ComponentListAsync(asm, true, 100, 0)).Components];
+        string v = (await All()).Single(c => c.Name.Contains('^')).Name;
+        string file = Path.Combine(_dir, $"st_rf_{_tag}.sldprt");
+        async Task Refused(string component, string to, string code, string said)
+        {
+            var e = await Assert.ThrowsAsync<SwException>(() => SaveOutAsync(asm, component, to));
+            Assert.True(e.Code == code && e.ToAgentText().Contains(said, StringComparison.Ordinal), e.ToAgentText());
+        }
+
+        await Refused(n[0], file, ErrorCodes.InvalidArgument, "not a virtual component");
+        byte[] was = Bytes(small);
+        await Refused(v, small, ErrorCodes.IoError, "replaces no file");
+        Assert.Equal(was, Bytes(small));
+        await Refused(v, Path.ChangeExtension(file, ".sldasm"), ErrorCodes.InvalidArgument, ".sldprt path");
+        foreach (var q in new AsmComponentSetRequest[] { new() { Configs = "all" }, new() { Visible = false } })
+        {
+            var e = await Assert.ThrowsAsync<SwException>(() => Asm.ComponentSetAsync(q with { Doc = asm, Component = v, SaveAs = file }));
+            Assert.True(e.Code == ErrorCodes.InvalidArgument && e.Message.Contains("only change", StringComparison.Ordinal), e.Message);
+        }
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = v, Suppressed = true });
+        await Refused(v, file, ErrorCodes.InvalidArgument, "suppressed");
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = v, Suppressed = false });
+        Assert.False(File.Exists(file));
+
+        // Inside a subassembly that is not the server's: the component is renamed in that file.
+        await Asm.StructureAsync(new AsmStructureRequest { Doc = asm, Kind = "form", Components = [v], SaveTo = Path.Combine(_dir, $"st_rf_sub_{_tag}.sldasm") });
+        string users = Path.Combine(_dir, $"st_rf_users_{_tag}.sldasm");
+        File.Copy(Path.Combine(_dir, $"st_rf_sub_{_tag}.sldasm"), users);
+        var (top, _) = (await Docs.NewAsync("assembly", "mmgs", null, $"struct_top_{_tag}"), 0);
+        _asms.Add(top.Document.Handle);
+        asm = top.Document.Handle;
+        await Asm.InsertAsync(new AsmInsertRequest { Doc = asm, Path = users });
+        string nested = (await All()).Single(c => c.Name.Contains('/')).Name;
+        await Refused(nested, file, ErrorCodes.NotOwned, "renamed in that file");
+        Assert.False(File.Exists(file));
+        await CloseAllRawAsync();
+    }
+
     [Fact]
     public async Task A_speedpak_configuration_is_added_to_a_saved_assembly()
     {

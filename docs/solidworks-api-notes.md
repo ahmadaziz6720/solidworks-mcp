@@ -1500,6 +1500,8 @@ The plan that uses them is DESIGN §7.2.
   Save it with `SaveAs3` of its document (`Silent`): that writes its own file, the virtual components with it, and makes it
   no longer virtual. `IComponent2.SaveVirtualComponent` also writes the file of every component inside, at any level,
   whose document is marked unsaved, the user's and those only a rebuild marked too (VERIFIED, 2023, S298).
+  A virtual **part** is saved with `IComponent2.SaveVirtualComponent(path)`: every instance then points at the new file, not virtual
+  and named after it, mates unchanged; the assembly's file is not written (VERIFIED 2026-12-24, 2023 SP3, S186).
   SpeedPak: `IConfigurationManager.AddSpeedPak2(1, 1.0)`,
   checked with `IConfiguration.IsSpeedPak()`.
 - **Contact sets** (VERIFIED). `ICWContactManager.CreateContactSet2(swsContactSetTypeStaticNonLinearNoPenetration 0,

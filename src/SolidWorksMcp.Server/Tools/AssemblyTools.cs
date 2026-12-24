@@ -21,15 +21,15 @@ public sealed class AssemblyTools(SwSession session)
 
     [McpServerTool(Name = "asm_insert", Title = "Insert component", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Insert / add a component (part or subassembly) at originMm, turned by rotation, or placed like another. " +
-                 "SOLIDWORKS fixes the first one (reported). Verified: one more component, the placement " +
-                 "read back (origin within 1 µm, axes), else removed. Returns its name (bracket-1), place, box, fixed.")]
+                 "SOLIDWORKS fixes the first one (reported). Verified: one more component, placement " +
+                 "read back (1 µm, axes), else removed. Returns name (bracket-1), place, box, fixed.")]
     public Task<string> AsmInsert(
         IProgress<ProgressNotificationValue> progress,
         [Description("A saved .sldprt/.sldasm or a .step (relative: the output folder), or an open saved document (handle D2 or title).")] string path,
         [Description("The component's origin, [x,y,z] assembly mm (default [0,0,0]).")] double[]? originMm = null,
         [Description("{axis:[x,y,z], angleDeg}: right-hand, about its origin.")] AsmRotation? rotation = null,
         [Description("Take this component's place instead (nested or suppressed too).")] string? like = null,
-        [Description("Configuration of the file to use (default: its active one).")] string? configuration = null,
+        [Description("The file's configuration (default: its active one).")] string? configuration = null,
         [Description("true fixes, false floats; default: SOLIDWORKS' choice.")] bool? @fixed = null,
         [Description(KeepDesc)] bool keepOnFailure = false,
         [Description(DocDesc)] string? doc = null,
@@ -87,7 +87,7 @@ public sealed class AssemblyTools(SwSession session)
 
     [McpServerTool(Name = "asm_component_list", Title = "List components", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("List components: name, path, configuration, fixed, suppression, visible, " +
-                 "placement (originMm; rotation rows: assembly = R·part + origin), assembly box, constrained status, mate count, children.")]
+                 "placement (originMm; rotation rows: assembly = R·part + origin), assembly box, constrained, mate count, children.")]
     public Task<string> AsmComponentList(
         [Description("Also components inside subassemblies (named sub-1/part-1).")] bool allLevels = false,
         [Description("Only names starting with this (sub-1/: its children).")] string? name = null,
@@ -111,23 +111,23 @@ public sealed class AssemblyTools(SwSession session)
         [Description("Subassembly: true solves it flexible, false rigid.")] bool? flexible = null,
         [Description("this (the active configuration) | all: configuration, suppressed")] string configs = "this",
         [Description("Part: lock its external references (its shape stops following others).")] bool? lockExternalRefs = null,
+        [Description("Save a virtual component to this new file; alone.")] string? saveAs = null,
         [Description(DocDesc)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.ComponentSetAsync(new AsmComponentSetRequest
         {
             Doc = doc, Component = component, Fixed = @fixed, Suppressed = suppressed, Resolved = resolved, Visible = visible,
-            Configuration = configuration, Flexible = flexible, Configs = configs, LockExternalRefs = lockExternalRefs,
+            Configuration = configuration, Flexible = flexible, Configs = configs, LockExternalRefs = lockExternalRefs, SaveAs = saveAs,
         }, cancellationToken), progress, "asm_component_set");
 
     [McpServerTool(Name = "asm_component_move", Title = "Move component", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Move / rotate a floating component: translateMm and/or rotation about pointMm (default: its origin); " +
-                 "absolute=true makes them the new origin and orientation. A fixed one is refused (float it first). Verified: " +
-                 "the placement read back. Its mates pull it back at the next rebuild (warned).")]
+    [Description("Move / rotate a floating component: translateMm and/or rotation about pointMm (default: its origin). " +
+                 "A fixed one is refused (float it first). Verified: placement read back. Its mates pull it back at the next rebuild (warned).")]
     public Task<string> AsmComponentMove(
         [Description(CompDesc)] string component,
-        [Description("Offset [dx,dy,dz] mm (absolute: the new origin).")] double[]? translateMm = null,
-        [Description("{axis:[x,y,z], angleDeg, pointMm?}, assembly axes, right-hand rule.")] AsmRotation? rotation = null,
-        [Description("Set the placement instead of moving by it.")] bool absolute = false,
+        [Description("Offset [dx,dy,dz] mm.")] double[]? translateMm = null,
+        [Description("{axis:[x,y,z], angleDeg, pointMm?}, assembly axes, right-hand.")] AsmRotation? rotation = null,
+        [Description("true: they are its new origin and orientation.")] bool absolute = false,
         [Description(DocDesc)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Json(_svc.MoveAsync(new AsmMoveRequest
@@ -228,9 +228,9 @@ public sealed class AssemblyTools(SwSession session)
     private static async Task<string> Json<T>(Task<T> task) where T : ToolResult => ResultJson.Serialize(await task.ConfigureAwait(false));
 
     [McpServerTool(Name = "asm_structure", Title = "Form or dissolve subassembly", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Restructures an assembly. form: moves top-level components into a new subassembly (virtual, or saved with saveTo). " +
-                 "dissolve: moves a subassembly's components up and removes it. Verified: the components are where expected and every " +
-                 "part's quantity in the tree is unchanged.")]
+    [Description("form: moves top-level components into a new subassembly (virtual, or saved with saveTo). " +
+                 "dissolve: moves a subassembly's components up and removes it. Verified: components where expected, every " +
+                 "part's quantity unchanged.")]
     public Task<string> AsmStructure(
         IProgress<ProgressNotificationValue> progress,
         [Description("form | dissolve")] string kind,

@@ -20,7 +20,7 @@ public sealed partial class AssemblyService
         if (!IsResolved(c.GetSuppression2()) || c.AsmModelDoc() is not { } part)
             throw SwException.InvalidArgument($"'{name}' is {AsmParse.SuppressionName(c.GetSuppression2())}, so its external references can't be read.",
                 "Load it in the same call: suppressed:false or resolved:true.");
-        RequirePartEditable(ctx, d, c, part);
+        RequirePartEditable(ctx, d, c, part, "The lock is kept in that file.");
         if (part.SketchManager.ActiveSketch is IFeature open)
             throw new SwException(ErrorCodes.SketchState, $"Sketch '{open.Name}' is open in '{ctx.Title(part)}'.", "Finish it first (sketch_finish).");
         var was = ExternalReferences.Of(part);
@@ -66,7 +66,7 @@ public sealed partial class AssemblyService
     /// The part's own file is what changes, so NOT_OWNED unless it is the server's or adopted. A virtual part is in the file of the
     /// assembly it stands in: the bound one, checked at the bind, or a subassembly's.
     /// </summary>
-    private static void RequirePartEditable(SwContext ctx, IModelDoc2 d, IComponent2 c, IModelDoc2 part)
+    private static void RequirePartEditable(SwContext ctx, IModelDoc2 d, IComponent2 c, IModelDoc2 part, string why)
     {
         var owner = part;
         for (IComponent2? at = c; at is not null && Safe(() => at.IsVirtual, false);)
@@ -79,7 +79,7 @@ public sealed partial class AssemblyService
         var e = ctx.Documents.Track(owner);
         if (e.Class == DocClass.Foreign)
             throw new SwException(ErrorCodes.NotOwned, OwnerWording.NotOwned(e.Title, e.Handle, e.ReopenedOutsideFrom),
-                $"The lock is kept in that file. If the user asked for it, call doc_activate {{doc:'{e.Handle}', allowEdit:true}} first (a backup copy is made), then target the assembly again.");
+                $"{why} If the user asked for it, call doc_activate {{doc:'{e.Handle}', allowEdit:true}} first (a backup copy is made), then target the assembly again.");
         if (e.ReadOnly)
             throw new SwException(ErrorCodes.NotOwned, $"'{e.Title}' ({e.Handle}) was opened with readOnly, so this server won't modify it.", SwContext.ReadOnlyWayBack);
     }

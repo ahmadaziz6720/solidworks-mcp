@@ -95,7 +95,7 @@ public sealed partial class AssemblyService
                 try
                 {
                     var given = Form(ctx, asm, newSub, comps);
-                    if (path is not null) SaveFormed(ctx, newSub, path, checks);
+                    if (path is not null) SaveFormed(ctx, newSub, path, checks, "asm_structure");
                     // After the save, which names the subassembly anew, and with it a virtual component inside.
                     sub = newSub.Name2;
                     checks.Insert(0, $"{given.Count} component(s) moved into {sub}");
@@ -223,12 +223,12 @@ public sealed partial class AssemblyService
     }
 
     /// <summary>
-    /// S298: saves the new subassembly to <paramref name="path"/> by its document's SaveAs3, which writes that file and the
+    /// S298: saves a virtual subassembly to <paramref name="path"/> by its document's SaveAs3, which writes that file and the
     /// virtual components in it. Not by IComponent2.SaveVirtualComponent: that one also writes the file of every component
     /// inside, at any level, whose document is marked unsaved, the user's too (VERIFIED 2026-12-23 on 2023 SP3). An import's
     /// part that has no file yet is written first, as doc_save does, and named; what stays unsaved is told in the checks.
     /// </summary>
-    private static void SaveFormed(SwContext ctx, IComponent2 newSub, string path, List<string> checks)
+    private static void SaveFormed(SwContext ctx, IComponent2 newSub, string path, List<string> checks, string tool)
     {
         var m = (object?)newSub.GetModelDoc2() as IModelDoc2
                 ?? throw new SwException(ErrorCodes.IoError, $"The subassembly was not saved to '{path}': SOLIDWORKS gives no document for it.");
@@ -241,7 +241,7 @@ public sealed partial class AssemblyService
                     null, null, ref errors, ref warnings) || errors != 0 || !File.Exists(path))
                 throw new SwException(ErrorCodes.IoError, $"The subassembly was not saved to '{path}' ({DocumentService.SaveErrors(errors)}).");
             ctx.Paths.RecordWritten(path);
-            ctx.Documents.SetClass(m, DocClass.Owned, "asm_structure");
+            ctx.Documents.SetClass(m, DocClass.Owned, tool);
             wrote = DocumentService.CheckComponentFiles(ctx, m, path, wrote);
             ctx.Documents.RememberFiles(); // S306
         }
