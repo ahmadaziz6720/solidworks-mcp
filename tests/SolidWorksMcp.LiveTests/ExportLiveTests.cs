@@ -405,6 +405,82 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         finally { TestHooks.NoNumberCure(false); }
     }
 
+    /// <summary>
+    /// S343: a part just imported from STEP or Parasolid and not saved refused every equation, with a restart named that cured
+    /// nothing: SOLIDWORKS takes none in an unsaved document with a dot in its title ("X.SLDPRT").
+    /// </summary>
+    [Theory]
+    [InlineData("step")]
+    [InlineData("x_t")]
+    public async Task An_imported_part_not_saved_takes_equations(string format)
+    {
+        string file = (await Export(await BlockAsync("import_equations"), $"taken.{format}")).Path;
+        var p = new PropertiesService(S);
+        var first = (await Open(file)).Document;
+        var one = await p.EquationSetAsync(first.Handle, "W", "5.5mm");
+        Assert.Equal(5.5, one.Equation.Value!.Value, 1e-9);
+        Assert.Equal("taken", one.Doc);
+        Assert.Contains($"so '{first.Title}' is titled 'taken' now", Assert.Single(one.Warnings!));
+        Assert.Null((await p.EquationSetAsync(first.Handle, "W", "6.5mm")).Warnings); // told once
+
+        string second = (await Open(file)).Document.Handle; // the same file again, the first still open; a batch
+        var batch = await p.EquationSetManyAsync(second, [Eq("g", "4.5mm"), Eq("h", "\"g\" * 2")]);
+        Assert.Equal([4.5, 9], batch.Equations.Select(e => e.Equation.Value!.Value));
+        var r = await p.ConfigTableAsync(second, [new ConfigTableRow { Name = "Short", Values = new Dictionary<string, ConfigCell> { ["g"] = new ConfigCell(5.5, null) } }]);
+        Assert.Equal(5.5, Convert.ToDouble(r.Rows.Single().Values["g"], CultureInfo.InvariantCulture));
+        Assert.Equal(6.5, (await p.EquationListAsync(first.Handle)).Equations.Single().Value!.Value, 1e-9);
+    }
+
+    /// <summary>
+    /// S343: the same in any unsaved document with a dot in its title: one doc_new names "v1.2", an assembly, one with equations
+    /// already (config_table), one in the state of S336 too. A wrong expression keeps its own hint, and the document its title.
+    /// </summary>
+    [Fact]
+    public async Task A_dot_in_an_unsaved_document_s_title_keeps_no_equation_out()
+    {
+        var p = new PropertiesService(S);
+        string id = Guid.NewGuid().ToString("N")[..6];
+        string doc = await NewPartAsync("dot v1.2");
+        string dotted = await TitleOf(doc);
+        Assert.Contains("v1.2", dotted);
+        var wrong = await Assert.ThrowsAsync<SwException>(() => p.EquationSetAsync(doc, "r", "sqrt(2.5)"));
+        Assert.Contains("sqr(", wrong.Hint);
+        Assert.Equal(dotted, await TitleOf(doc));
+
+        var set = await p.EquationSetAsync(doc, "g", "4.5mm");
+        Assert.Equal(dotted.Replace('.', '_'), set.Doc);
+        Assert.Equal(set.Doc, await TitleOf(doc));
+        using (var later = new SwSession(SwOptions.FromEnvironment())) // a later server process knows it as the server's still
+            Assert.Equal("owned", (await new DocumentService(later).ListAsync()).Documents.Single(d => d.Title == set.Doc).Access);
+
+        // Rows there, the title dotted after: a change in place, for every configuration and for one, and a table's column.
+        await TestHooks.SetTitleAsync(S, doc, $"b{id}.SLDPRT");
+        Assert.Equal(5.5, (await p.EquationSetAsync(doc, "g", "5.5mm")).Equation.Value!.Value, 1e-9);
+        Assert.Equal($"b{id}", await TitleOf(doc));
+        await p.ConfigAddAsync(doc, "Second");
+        await TestHooks.SetTitleAsync(S, doc, $"c{id}.SLDPRT");
+        Assert.Equal(6.5, (await p.EquationSetAsync(doc, "g", "6.5mm", "this")).Equation.Value!.Value, 1e-9);
+        await TestHooks.SetTitleAsync(S, doc, $"d{id}.SLDPRT");
+        var table = await p.ConfigTableAsync(doc, [new ConfigTableRow { Name = "Third", Values = new Dictionary<string, ConfigCell> { ["g"] = new ConfigCell(7.5, null) } }]);
+        Assert.Equal(7.5, Convert.ToDouble(table.Rows.Single().Values["g"], CultureInfo.InvariantCulture));
+        Assert.Equal($"d{id}", table.Doc);
+        Assert.Contains(table.Checks!, c => c.Contains($"is titled 'd{id}' now"));
+
+        var asm = (await new DocumentService(S).NewAsync("assembly", "mmgs", null, $"asm{id}.x")).Document;
+        _opened.Add(asm.Handle);
+        Assert.Equal($"asm{id}_x", (await p.EquationSetAsync(asm.Handle, "W", "5.5mm")).Doc);
+
+        await TestHooks.SetTitleAsync(S, doc, $"e{id}.SLDPRT");
+        await CutAsync(doc);
+        var both = await p.EquationSetAsync(doc, "k", "8.5mm");
+        Assert.Equal(8.5, both.Equation.Value!.Value, 1e-9);
+        Assert.Equal($"e{id}", both.Doc);
+        Assert.Contains(both.Warnings!, w => w.Contains("put back"));
+        Assert.Contains(both.Warnings!, w => w.Contains("is titled"));
+
+        async Task<string> TitleOf(string handle) => (await new DocumentService(S).ListAsync()).Documents.Single(d => d.Handle == handle).Title;
+    }
+
     /// <summary>S337: the document's STEP with the word doc_open looks for, in a comment, so that the older translator reads it (S297).</summary>
     private async Task<string> OlderStepAsync(string doc)
     {

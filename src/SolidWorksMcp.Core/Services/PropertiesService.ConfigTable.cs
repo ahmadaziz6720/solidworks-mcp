@@ -182,18 +182,27 @@ public sealed partial class PropertiesService
 
     private ConfigTableResult WriteTable(SwContext ctx, IReadOnlyList<ConfigTableRow> rows)
     {
-        var cure = new NumberCure(ctx);
+        var cure = new EquationCure(ctx);
         int warned = ctx.Op.Warnings.Count;
-        if (WriteTable(ctx, rows, cure) is { } done) return done;
-        ctx.Op.KeepWarnings(warned); // those of the try that was undone
-        return WriteTable(ctx, rows, cure)!; // the cure runs once: no second null
+        try
+        {
+            ConfigTableResult? done;
+            while ((done = WriteTable(ctx, rows, cure)) is null) // each cure runs once, so no endless round
+                ctx.Op.KeepWarnings(warned); // those of the try that was undone go
+            return done;
+        }
+        catch
+        {
+            cure.TitleBack(ctx.Doc);
+            throw;
+        }
     }
 
     /// <summary>
-    /// Null when a global's equation failed, <paramref name="cure"/> put the number reading back (S337) and the call is undone: to be
-    /// done once more.
+    /// Null when a global's equation failed, <paramref name="cure"/> mended the reason (S337, S343) and the call is undone: to be done
+    /// once more.
     /// </summary>
-    private ConfigTableResult? WriteTable(SwContext ctx, IReadOnlyList<ConfigTableRow> rows, NumberCure cure)
+    private ConfigTableResult? WriteTable(SwContext ctx, IReadOnlyList<ConfigTableRow> rows, EquationCure cure)
     {
         var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
         NoOpenSketch(ctx, d, "config_table");
@@ -268,7 +277,7 @@ public sealed partial class PropertiesService
                 }
             checks.Add($"each of {plans.Count} configuration(s) activated, rebuilt without new errors and read back");
             checks.Add($"every value read again per configuration with '{start}' active");
-            if (cure.Note is { } note) checks.Add($"{note}; the rows were set after that");
+            foreach (var note in cure.Notes(d)) checks.Add($"{note}; the rows were set after that");
         }
         catch (Exception ex) when (ex is SwException || (ex is not OperationCanceledException && !ComArgs.IsDisconnect(ex)))
         {
@@ -605,7 +614,7 @@ public sealed partial class PropertiesService
                 else if (em.SetEquationAndConfigurationOption(at, eq, (int)swInConfigurationOpts_e.swThisConfiguration, null) < 0 &&
                     !EquationText.SameText(em.Equation[at] ?? "", eq))
                 {
-                    var (why, hint) = EquationText.Refused(c.Name, (string)v, false, SwStarted(ctx), OtherServers(), DocUnitFactors(d).Angular);
+                    var (why, hint) = EquationText.Refused(c.Name, (string)v, false, SwStarted(ctx), OtherServers(), DocUnitFactors(d).Angular, DottedTitle(ctx, d));
                     throw new SwException(ErrorCodes.FeatureFailed, $"In '{cfg}' SOLIDWORKS rejected the equation {eq}{why}", hint);
                 }
                 break;

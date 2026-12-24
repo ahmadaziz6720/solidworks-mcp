@@ -1170,6 +1170,12 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     written: one that gives a depth of 0 is refused though a row written after it would change that (S227).
   - In a part of one configuration `SetEquationAndConfigurationOption(i, text, 1, null)` is refused (-1), while `Add2` and `Equation(i) =` work (VERIFIED
     2026-12-24, S339).
+  - **In a document with no path and a dot in its title no equation is taken** (VERIFIED 2026-12-24 on 2023 SP3, S343): `Add2` and
+    `SetEquationAndConfigurationOption` give -1, `Equation(i) =` keeps the old text, silently. Part or assembly, imported or new: `a.SLDPRT`, `v1.2`,
+    `n1.x`. The rows there still read, and follow a dimension at a rebuild. Taken at once after `SetTitle2` of a title with no dot, or a save.
+    A rebuild, `SetSaveFlag` and `BreakAllExternalFileReferences2` change nothing. The import's route matters by the title it gives only:
+    Parasolid `a.sldprt`; STEP, IGES and ACIS `a.SLDPRT` through 3D Interconnect, `a` without. A virtual or an imported component has a path, so takes them.
+    `SetTitle2("a")` of the document titled `a.SLDPRT` gives `a1`; with another title set between, `a`.
 - **Configurations.** `IConfigurationManager.AddConfiguration2(...)` / `IModelDoc2.AddConfiguration3(name, "", "", 0)`
   creates **and activates** one. `ShowConfiguration2(name)` activates; `GetConfigurationNames()` lists them.
   On a document opened read-only it activates too: an assembly then reads changed (its update stamp can go back to an

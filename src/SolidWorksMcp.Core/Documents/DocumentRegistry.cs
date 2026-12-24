@@ -212,10 +212,13 @@ internal sealed class DocumentRegistry(Files.PathPolicy paths)
         }
         if (e is not null)
         {
+            string was = e.Title;
             e.Doc = doc;
             e.Title = SafeTitle(doc);
             e.Path = SafePath(doc);
             Remember(e);
+            // S343: a later server process finds an unsaved document by its title.
+            if (e.Path.Length == 0 && e.Class != DocClass.Foreign && !string.Equals(was, e.Title, StringComparison.Ordinal)) Persist();
             return e;
         }
         e = Seen(doc, $"D{++_next}", SafePath(doc), loaders);

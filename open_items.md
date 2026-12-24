@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S343 to S347.**
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S344 to S347.**
 Sorted 2026-12-24, the scenario test of group 11 on build `20261224-200437` (findings 2026-12-24,
 "scenario test of group 11"): its 21 items held and closed (S325, S323, S326 to S332, S182, S333,
 S334, S186, S335 to S342), S332, S337 and S342 in part on their own live tests; S5 closed too, an
@@ -1781,7 +1781,7 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S65 (u): committed (S341: material_set {bodies} by S330's way, the part's call with the body selected, read back per body, name "" gives the part's back, the cut list's MATERIAL follows; IBody2 has no such call and its SetMaterialProperty applies nothing; S342, met on the way and mended for all callers: a selection list resumed with none suspended brought an old one back and could crash SOLIDWORKS, in released builds too; S65 stays Open; gaps: a hidden body by id only, the BOM, model_cost and config_table's $MATERIAL know the part's material only; material_set's description changed, 250.2 KB, docs/tools.md, DESIGN, SKILL and CHANGELOG updated; default model, 334k tokens, 38.7 min, 80 calls; b6efbe3)
 - [x] Group 11: full live tests and release (build: `20261224-200437`, tag build-20261224-200437 at ea411f4, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, backup `claude.json.bak-before-20261224-200437`), `CATALOG: ok`, 167 tools, release page with no files and "Scenario test: not run yet"; the 21 items of the group in Waiting name the build; done by the main session, every script of it being ready; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean): live tests on b6efbe3 started 2026-12-24 15.31 by `run-1127\group11-launch.ps1` through `Win32_Process.Create`, pid 8908, 1.8 GB free with SOLIDWORKS still up, 25 classes, the ones this group changed first, output `group11.out.txt` with an `EXIT` line, build `group11.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP11-1127 START`; limit 420 min; watched by the plugin's `watch.py`; **Live tests done**, `EXIT 0` 19:52, 4 h 21 min: Properties 44/45 (the machine's custom material library, as before), Visuals 10/10, AssemblyStructure 14/14, Assembly 169/171 (one by one after a guard stop), FeatureManagement 58/58, PartFeature 74/74, Configuration 19/19, Weldment 20/20, TopDown 23/23, Reference 58/58, SketchEdit 123/123, BodySheetMetal 69/69, Drawing 84/84, M0 47 and the 36-document test stopped for memory, AdvancedFeature 30/30, Modelling 14/14, Hardware 3/3, SurfaceShape 8/8, FaceEdit 6/6, Molding 4/4, Recognition 1/1, Simulation 17/17, SimulationExtras 3/3, Template skipped; Export stopped at 3 of 36 by the AP242 import's hang (S296); run again (`group11-rerun.ps1`): Export 35/35, the AP242 import alone 1/1, `Opening_saving_and_closing_...` alone 1/1, `A_step_assembly_s_parts_...` failed on Double2 alone on each fresh start and passed on the second run in one SOLIDWORKS (S158), the 36-document test with 16 documents, in the detached worktree, 1/1
 - [x] Group 11: scenario test, on build `20261224-200437` (session id: 468bb02c-b478-46e1-95dd-5e142cbf785b; launcher `check11.ps1` in `run-1127` (`-Resume` to resume), output `check11.out.txt`; started 2026-12-24, `EXIT 0` 20:14, 8 min, 339 calls, 22 errors (14 of them refusals under test), entry bc2f2fb; 21 held, closed (S337, S332 and S342 in part on their own tests); S5 closed with them; new S343 to S347 into steps before the report; release page updated; sort subagent default model), its entry committed and sorted
-- [ ] S343: committed
+- [x] S343: committed (an unsaved document with a dot in its title takes no equation, an import's "X.SLDPRT" or a new "v1.2"; equation_set and config_table title it anew once, say so, and give the old title back when the call fails all the same; where the title can't be changed the refusal names the save; gaps: doc_open still gives the title with the extension, VDA not tried, the title given back after config_table's failure has no test; no tool description changed, DESIGN and API notes updated; default model, 244k tokens, 24 min, 57 calls)
 - [ ] S344: committed
 - [ ] S345, S346 and S347: committed
 - [ ] The report
@@ -3188,6 +3188,7 @@ Built 2026-12-24 (S337, now under Waiting): `equation_set`, `equation_list`, `co
 A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 11", its opening lines and point 1), build `20261224-200437`: the state did not
 come up in a SOLIDWORKS started a minute before; the first equation, a plain global in a new empty part, was taken. S336 and S337 held and are closed. A
 part just imported from STEP or Parasolid and not saved refuses every equation with the same message in a good process: S343, not this state.
+Known 2026-12-24 (S343, now under Waiting): that refusal comes of a dot in an unsaved document's title, in any process; `equation_set` and `config_table` change the title themselves.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -3958,20 +3959,6 @@ once, not probed further. No result `ok` while wrong. Local. Not decided.
 Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan, because it is a rare name clash with a
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
-
-### S343 - `equation_set` refuses every equation in a part just imported from STEP or Parasolid and not saved, and names a restart that is not needed - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 1. `doc_open` of a part's STEP (AP203 and AP214, one
-solid each) or `.x_t`, then `equation_set` of `"W"` = 5.5mm, also 60mm: `FEATURE_FAILED`, "though the equation is valid", with the restart named. It is the
-document, not the process: new parts took the same equation just before and just after. A forced rebuild and a second configuration did not help; `doc_save
-{mode:"as"}` did, the next `equation_set` was taken (two STEP parts). An IGES import and an assembly's STEP import, unsaved too, took it at once. The
-refused ones have a title with an extension and no path (`X.SLDPRT`), the taken ones a title without (`X1`); that this is the cause is inferred only. Not
-reported `ok`. Bears on S92 (c): a session reads it as that state; and on S337 (closed), whose hint it gets. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
-again, because the message sends a session to a restart that cures nothing: first a probe whether the server can make such a part take an equation with no
-save; if not, the message names the save, told apart from S92's state. The same for `config_table`'s global column, which writes equations too.
-Test to start from: a block exported to STEP and to `.x_t`, each opened by `doc_open` and not saved, then `equation_set` of `"W"` = 5.5mm (fails now:
-refused, the restart named); the same by a `config_table` with a column for a global (expected to fail now, not run).
 
 ### S344 - `model_export_all` drops `model_export`'s warnings and checks, gives no reason for a flat DXF not made, and leaves an assembly's part open - OPEN 2026-12-24
 
@@ -4993,3 +4980,45 @@ it, and the copy loaded its parts from the pack. Not made there: a virtual part,
 gets a file of its own).
 Decided 2026-12-24 by the run, not the owner: the proof moved to the first session that packs an assembly with a virtual part, because the check could not
 make one; its live test holds it meanwhile.
+
+### S343 - `equation_set` refuses every equation in a part just imported from STEP or Parasolid and not saved, and names a restart that is not needed - BUILT 2026-12-24, proof: its own live tests, in the next build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 1. `doc_open` of a part's STEP (AP203 and AP214, one
+solid each) or `.x_t`, then `equation_set` of `"W"` = 5.5mm, also 60mm: `FEATURE_FAILED`, "though the equation is valid", with the restart named. It is the
+document, not the process: new parts took the same equation just before and just after. A forced rebuild and a second configuration did not help; `doc_save
+{mode:"as"}` did, the next `equation_set` was taken (two STEP parts). An IGES import and an assembly's STEP import, unsaved too, took it at once. The
+refused ones have a title with an extension and no path (`X.SLDPRT`), the taken ones a title without (`X1`); that this is the cause is inferred only. Not
+reported `ok`. Bears on S92 (c): a session reads it as that state; and on S337 (closed), whose hint it gets. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
+again, because the message sends a session to a restart that cures nothing: first a probe whether the server can make such a part take an equation with no
+save; if not, the message names the save, told apart from S92's state. The same for `config_table`'s global column, which writes equations too.
+Test to start from: a block exported to STEP and to `.x_t`, each opened by `doc_open` and not saved, then `equation_set` of `"W"` = 5.5mm (fails now:
+refused, the restart named); the same by a `config_table` with a column for a global (expected to fail now, not run).
+
+Probed 2026-12-24, 2023 SP3, by raw calls (in `docs/solidworks-api-notes.md`). Cause: SOLIDWORKS takes no new or changed equation in a document that has no
+file yet and a dot in its title. The title is all of it: a new part titled `n1.SLDPRT`, `n1.x` or `q.r` refuses, an assembly `x.SLDASM` too, and each takes the
+same equation at once with a title without a dot. An IGES or ACIS import refuses as well when it comes through 3D Interconnect, which titles it `a.SLDPRT`,
+and a STEP is taken when the older translator titles it `a`. A rebuild, the save flag and breaking external references change nothing; a save cures it by
+the path it gives. Rows already there keep reading right and follow a dimension at a rebuild. An imported assembly's parts and virtual parts have a path and took it.
+Fix: `equation_set`, and `config_table` with a global, where SOLIDWORKS refuses an equation or keeps the old one: an unsaved document with a dot in its title is
+titled anew once (`UnsavedTitle`, `EquationCure`: no extension, any other dot as `_`, so "X.SLDPRT" becomes "X"), what the call wrote is undone, and the call is done
+once more. A warning (`config_table`: a check) names both titles. S337's cure comes after it, both in one call where both are there. When the call fails all
+the same, the document gets its title back, and a wrong expression keeps its own hint. Where SOLIDWORKS does not take the title, the refusal names `doc_save
+{mode:'as'}` and no restart. The registry writes an unsaved document's new title to its file, so that a later server process still knows the document as the
+server's; that holds for the name `doc_new` gives too.
+Test before (live, new, `ExportLiveTests`): `An_imported_part_not_saved_takes_equations`, step and x_t, both: "SOLIDWORKS rejected the equation "W" = 5.5mm, though the
+equation is valid: a global variable set to a number. SOLIDWORKS can come to refuse every equation, in a new part too, until it is restarted."
+`A_dot_in_an_unsaved_document_s_title_keeps_no_equation_out`, with the fix switched off: the same of "g" = 4.5mm in a new part named "v1.2".
+Tests after, live: these 3/3, three times (the last also: a change in place, one for one configuration, a table's new configuration, an assembly, the title and S336's state
+together); S336's and S337's own and others of `ExportLiveTests` 14/14; `ConfigurationLiveTests` 18/18; the equation tests of `PropertiesLiveTests` 16/16; ownership and
+imports in `AssemblyLiveTests` and `M0LiveTests` 10/10. Unit tests 815/815 (11 new cases); `check_repo`, `--check-catalog` ok (167 tools, 250.2 KB, no description changed).
+Made stricter: nothing.
+Known gaps: `doc_open` still gives the title with the extension, and SOLIDWORKS' own equation window most likely refuses until the title is changed or the part saved (not tried);
+the refusal where the title can not be changed is held by unit tests of its text only, `config_table`'s
+title set back after a failure by none; there a change of a row that is there already still gets the general hint;
+other SOLIDWORKS versions were not tried.
+Decided 2026-12-24 by the run, not the owner: at the refused equation, not in the import, because a new document named with a dot and the user's own import are refused alike, and an
+import nobody gives an equation keeps the title SOLIDWORKS gave it.
+Decided 2026-12-24 by the run, not the owner: the new title stays, not set back after the call, because the next equation, the user's too, would be refused again; the handle is the
+same, no file is written, and the result names both titles.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -740,6 +740,10 @@ internal static class TestHooks
             return Services.NumberReading.IsCut(ctx, ctx.Doc);
         }, RunOptions.Read(doc));
 
+    /// <summary>S343: titles an unsaved document past the server, as a macro does.</summary>
+    public static Task<bool> SetTitleAsync(SwSession s, string doc, string title) =>
+        s.RunAsync("test_set_title", ctx => ctx.Doc.SetTitle2(title), RunOptions.Write(doc));
+
     /// <summary>S337: with true, no add-in is loaded to put the number reading back, as where SOLIDWORKS has none of them.</summary>
     public static void NoNumberCure(bool off) => Services.NumberReading.NoAddins = off;
 

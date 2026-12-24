@@ -614,7 +614,9 @@ the schema, and returns the path actually written. A STEP export leaves SOLIDWOR
 point where the system's separator is a comma; it puts that back by loading and unloading one of SOLIDWORKS' own add-ins,
 or warns (S336). A tool that meets the state another export left (`equation_set`, `equation_list`, `config_table` with a
 global, `material_set`, `doc_open` of a STEP by the older translator) puts it back once, does its work once more and says
-so; where it stays, the refusal or warning names the restart (S337).
+so; where it stays, the refusal or warning names the restart (S337). `equation_set` and `config_table` do the same for an
+unsaved document with a dot in its title (an import's "X.SLDPRT"), in which SOLIDWORKS takes no equation: it is titled anew
+("X"), and gets its title back when the call fails all the same (S343).
 
 ### 4.12 Properties, materials, equations, configurations, appearance (toolset `properties`) — M1
 `material_list`, `material_set` (validated against the installed databases, density read back), `prop_list`, `prop_set`,

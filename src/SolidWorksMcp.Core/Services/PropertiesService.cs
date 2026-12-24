@@ -5,6 +5,7 @@ using System.Xml;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
+using SolidWorksMcp.Core.Documents;
 using SolidWorksMcp.Core.Geometry;
 using SolidWorksMcp.Core.Model;
 using SolidWorksMcp.Core.Prefs;
@@ -884,29 +885,34 @@ public sealed partial class PropertiesService(SwSession session)
 
     /// <summary>
     /// equation_set's work. Where SOLIDWORKS refuses it, or misreads what is there, because it reads numbers only up to the decimal
-    /// point (S336), that is put back once and the work, undone, done once more (S337).
+    /// point (S336), that is put back once and the work, undone, done once more (S337); the same for an unsaved document's title (S343).
     /// </summary>
     private static EquationRun SetEquations(SwContext ctx, IReadOnlyList<EquationPlan> plan, int cfg)
     {
-        var cure = new NumberCure(ctx);
+        var cure = new EquationCure(ctx);
         int warned = ctx.Op.Warnings.Count;
-        var run = SetEquations(ctx, plan, cfg, cure);
-        if (run is null)
+        try
         {
-            ctx.Op.KeepWarnings(warned); // those of the try that was undone
-            run = SetEquations(ctx, plan, cfg, cure)!; // the cure runs once: no second null
+            EquationRun? run;
+            while ((run = SetEquations(ctx, plan, cfg, cure)) is null) // each cure runs once, so no endless round
+                ctx.Op.KeepWarnings(warned); // those of the try that was undone go
+            foreach (var note in cure.Notes(ctx.Doc)) ctx.Warn($"{note}. The equations were written after that.");
+            return run;
         }
-        if (cure.Note is { } note) ctx.Warn($"{note}. The equations were written after that.");
-        return run;
+        catch
+        {
+            cure.TitleBack(ctx.Doc);
+            throw;
+        }
     }
 
     /// <summary>
     /// equation_set's work, for one equation or a batch: every row checked before the first change, the rows written so that
     /// a variable comes before the equations that use it, one rebuild, each row verified, and all of them put back when one
     /// fails. For a part the volume and the bodies are read before and after, as dimension_set does. Null when it failed,
-    /// <paramref name="cure"/> put the number reading back and every row is as it was before: to be done once more.
+    /// <paramref name="cure"/> mended the reason and every row is as it was before: to be done once more.
     /// </summary>
-    private static EquationRun? SetEquations(SwContext ctx, IReadOnlyList<EquationPlan> plan, int cfg, NumberCure cure)
+    private static EquationRun? SetEquations(SwContext ctx, IReadOnlyList<EquationPlan> plan, int cfg, EquationCure cure)
     {
         var d = ctx.DocOfType(swDocumentTypes_e.swDocPART, swDocumentTypes_e.swDocASSEMBLY);
         NoOpenSketch(ctx, d, "equation_set");
@@ -924,7 +930,7 @@ public sealed partial class PropertiesService(SwSession session)
         var before = ReadEquations(em);
         var (lin, ang) = DocUnitFactors(d);
         var misreadBefore = Misreads(d, before, lin, ang); // S92: the sign of S58 (b)'s state, read before the first write
-        if (misreadBefore.Count > 0 && cure.Try(d))
+        if (misreadBefore.Count > 0 && cure.Numbers.Try(d))
         {
             before = ReadEquations(em = EquationMgr(d));
             misreadBefore = Misreads(d, before, lin, ang);
@@ -963,8 +969,8 @@ public sealed partial class PropertiesService(SwSession session)
             {
                 if (cure.Try(d) && Undone()) return null; // put back first: in the state the old texts are refused too
                 var p = plan[i];
-                var (why, hint) = EquationText.Refused(p.Key, p.Expr, p.IsDim, SwStarted(ctx), OtherServers(), ang);
-                bool state = EquationText.IsPlainGlobal(p.Key, p.Expr); // S92: refused though valid
+                var (why, hint) = EquationText.Refused(p.Key, p.Expr, p.IsDim, SwStarted(ctx), OtherServers(), ang, DottedTitle(ctx, d));
+                bool state = EquationText.IsPlainGlobal(p.Key, p.Expr) || DottedTitle(ctx, d) is not null; // S92, S343: refused though valid
                 if (misreadBefore.Count > 0 && !why.Contains("SOLIDWORKS function")) // S92: the state, not the expression
                 {
                     state = true;
@@ -1191,6 +1197,10 @@ public sealed partial class PropertiesService(SwSession session)
             }
         }
     }
+
+    /// <summary>The title that makes SOLIDWORKS refuse every equation in this unsaved document (S343), or null.</summary>
+    private static string? DottedTitle(SwContext ctx, IModelDoc2 d) =>
+        ctx.Title(d) is var title && UnsavedTitle.RefusesEquations(DocumentRegistry.SafePath(d), title) ? title : null;
 
     /// <summary>The time a refused batch's rows are tried one by one for, in seconds (S227).</summary>
     private const int ApartSeconds = 20;
@@ -2356,13 +2366,15 @@ internal static class EquationText
     /// <summary>
     /// Why IEquationMgr.Add2 refused an equation, as the rest of the message after its text, and the hint (S58 b). A global
     /// set to a plain number is valid unless its name is a function's; SOLIDWORKS can come to refuse every equation, in a
-    /// new part too, until it is restarted, and that is the likelier cause then.
+    /// new part too, until it is restarted, and that is the likelier cause then. <paramref name="dottedTitle"/>: the title of an
+    /// unsaved document that is the cause (S343), where it could not be changed.
     /// </summary>
     public static (string Why, string Hint) Refused(string lhs, string expression, bool dimension,
-        DateTime? swStarted = null, IReadOnlyList<int>? otherServerPids = null, double ang = Math.PI / 180)
+        DateTime? swStarted = null, IReadOnlyList<int>? otherServerPids = null, double ang = Math.PI / 180, string? dottedTitle = null)
     {
         if (Cause(lhs, expression, dimension, ang) is { } cause)
             return (IsFunctionName(lhs, dimension) ? $": \"{lhs}\" is the name of a SOLIDWORKS function, which it refuses as a variable name." : ".", cause);
+        if (dottedTitle is not null) return UnsavedTitle.Refused(dottedTitle);
         if (!dimension && IsPlainGlobal(lhs, expression))
             return (", though the equation is valid: a global variable set to a number. SOLIDWORKS can come to refuse every " +
                     "equation, in a new part too, until it is restarted." + EquationReadback.StartedClause(swStarted),

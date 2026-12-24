@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
+using SolidWorksMcp.Core.Documents;
 using SolidWorksMcp.Core.Win32;
 
 namespace SolidWorksMcp.Core.Services;
@@ -149,5 +150,53 @@ internal sealed class NumberCure(SwContext ctx)
         if (_tried) return false;
         _tried = true;
         return (Note = NumberReading.PutBackFor(ctx, d)) is not null;
+    }
+}
+
+/// <summary>
+/// What a tool that writes equations may mend when SOLIDWORKS refuses one, each once: an unsaved document's title with a dot
+/// (S343, <see cref="UnsavedTitle"/>), then the number reading (S337). The tool undoes what it wrote after it, as in either the old
+/// equations are refused too, and does its work once more.
+/// </summary>
+internal sealed class EquationCure(SwContext ctx)
+{
+    private string? _was;
+    private bool _titleTried;
+
+    public NumberCure Numbers { get; } = new(ctx);
+
+    /// <summary>What the result says of what was mended; empty while nothing was.</summary>
+    public List<string> Notes(IModelDoc2 d) =>
+        new[] { _was is null ? null : UnsavedTitle.Note(_was, ctx.Title(d)), Numbers.Note }.OfType<string>().ToList();
+
+    /// <summary>True when something was mended: the work is worth doing once more. At most twice in a call.</summary>
+    public bool Try(IModelDoc2 d) => Retitled(d) || Numbers.Try(d);
+
+    private bool Retitled(IModelDoc2 d)
+    {
+        if (_titleTried) return false;
+        _titleTried = true;
+        string own = ctx.Title(d);
+        if (!UnsavedTitle.RefusesEquations(DocumentRegistry.SafePath(d), own)) return false;
+        // Another title between: SOLIDWORKS takes "a" for taken while the document itself is "a.SLDPRT", and makes it "a1".
+        if (!d.SetTitle2(Guid.NewGuid().ToString("N"))) return false;
+        bool plain = d.SetTitle2(UnsavedTitle.Plain(own)) && !UnsavedTitle.RefusesEquations("", ctx.Title(d));
+        _was = own;
+        if (!plain) TitleBack(d);
+        ctx.Documents.Track(d); // an unsaved document is known by its title
+        return plain;
+    }
+
+    /// <summary>For a call that fails all the same: the document has the title it had before it.</summary>
+    public void TitleBack(IModelDoc2 d)
+    {
+        if (_was is not { } own) return;
+        _was = null;
+        try
+        {
+            if (!d.SetTitle2(own)) ctx.Warn($"The document's title was changed to '{ctx.Title(d)}', and SOLIDWORKS did not take '{own}' back.");
+            ctx.Documents.Track(d);
+        }
+        catch (COMException) { /* the call's own error is the one to tell */ }
     }
 }
