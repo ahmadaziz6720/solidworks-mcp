@@ -5455,3 +5455,47 @@ own). **Did not hold: S323 (point 2).**
     a message, none dropped `BUSY`, as each takes 2 s or less on small parts.
 
 Sorted into S325 (1), new; S323 (2), failed; S326 (3), new; S328 (4, 5, 6, 7), new; S327 (8), new; S317 (the opening lines), checked, held in part; S92 (the opening lines), a line. Held: S129, S221 (9); S312, S313, S314, S315, S264, S212, S176, S218, S225, S226, S319, S217, S213, S261, S157, S320, S316, S321, S324, S151, S322, S177 (the opening lines). Not filed (10): a lesson on sending calls together, no usage line of the items covers it.
+
+**2026-12-24: scenario test of group 11 (S336, S339, S333, S325, S334, S186, S182, S326, S329, S331, S327, S330, S332, S335, S340, S341, S323, S328, S337, S338, S342)**
+
+Build `0.1.0-sw2023-20261224-200437` (`ea411f4`), SOLIDWORKS 2023 SP3, one process started a minute before the first call, a system with a decimal comma. Small
+parts and assemblies made for it, the numbers worked out by hand first. The first equation, `"W"` = 5.5mm in a new empty part, was taken (S92).
+
+Held as each fix says: S336, S339, S333, S325, S334, S186, S182, S326, S329, S331, S327, S330, S335, S340, S341, S323, S328 (a) to (d), S338. Held as far as the
+tools reach: S337 (equations, a table, a material and the older STEP import of decimal sizes read right after STEP exports, a wrong equation refused with its
+own hint; the state itself was not made), S332 (the whole document's mass right after readings by body; a body selected by the user was not made), S342 (no
+crash, no selection seen; nothing selected by hand). S186's virtual part, two instances with four mates, was made by one raw `MakeVirtual` call from outside
+the server, as no tool makes one.
+
+1. **`equation_set` refuses every equation in a part just imported from STEP or Parasolid and not saved, and the message sends the caller to a restart that is
+   not needed.** `doc_open` of a part's STEP (AP203 and AP214, one solid each) or `.x_t`, then `"W"` = 5.5mm, also 60mm: `FEATURE_FAILED` "though the equation is
+   valid ... SOLIDWORKS can come to refuse every equation, in a new part too, until it is restarted ... The state a STEP export leaves was looked for first ...
+   it is not what is here, or it stayed". It is the document, not the process: new parts took the same equation just before and just after, in the same process.
+   A forced rebuild and a second configuration did not help; `doc_save {mode:"as"}` did, the next `equation_set` was taken (two STEP parts, one of them with only
+   an export between the import and the save). An IGES import and an assembly's STEP import, both unsaved too, took it at once. What sets them apart in the
+   results: the refused ones have a title with an extension and no path (`X.SLDPRT`), the taken ones a title without (`X1`); that this is the cause is inferred.
+   Bears on S92 (c): a session that imports a part and writes an equation reads it as that state. Wanted: the message names the save, or the import's result does.
+2. **`model_export_all` drops what the export says of the number reading, a warning too.** After STEP packages of a part (twice) and an assembly the result has no
+   word of the state being put back, where `model_export` to STEP said so each time; equations and the material held after it, so the cure ran. Read in
+   the code, not run: `ReleaseService`'s `Add` keeps only `Details.Header`, so S336's warning (not put back, restart) and S338's (the file holds decimal commas)
+   would be lost as well, and a bad file listed as good. S338's note counts the package as covered by sharing `ExportDoc`: the cure is, the words are not.
+3. One appearance is given two colors. `material_set` says `colorRgb` [198, 193, 188] for polished steel and [211, 170, 33] for polished brass;
+   `appearance_list`, `appearance_set` and `clear`'s `shows` say [165, 158, 150] and [165, 132, 0] for the same ones, and `clear`'s `removed` and `material_set`'s
+   warning give [221, 232, 255] for a satin finish listed as [229, 234, 237]. Read in the code: the appearance's first color in one, its second in the other.
+   A caller comparing the two reads a change that did not happen.
+4. S341, small: with one body of three in brass, `model_mass` of the part gives `material` "AISI 1020" beside `densityKgM3` 7985.71, and `model_info` lists the
+   bodies with no material, no word in either that a body has its own. The mass is right (0.0559 kg). `model_mass` of a body that has the part's material gives
+   no `material`.
+5. S7, met again by another tool: a `config_table` value of a global that made a bore wider than the block left two bodies, reported `ok` with no warning and no
+   body count; `equation_set` gives `bodies` in its result. The table also gives `massKg` of a part with no material (density 1000) with no word (S328 (b)'s kind).
+6. S85, met again on a member: `feature_delete {dryRun}` of a structural member lists its plane and profile sketch under `keptAbsorbed`; the real delete of the
+   same kind of member removed both, with two warnings "which was not planned".
+7. A part imported from Parasolid with no material reads a density of 1 kg/m³ (8.718E-06 kg for 8717.6 mm³), where STEP and IGES imports and a new part read
+   1000. The warning gives the number, so the result is true; it looks like S72's state and is not (AISI 1020 then applied at 7900).
+8. S331 / S329, small, beside a right volume line: a grid of 10 x 2 with one copy on the block says "instance faces at the expected positions: 33/75", though that
+   copy has five faces: most likely faces that lie in the plane of a place off the block are counted as found. The warning's text reads "places 4, 5 formed
+   nothing and is left out".
+9. Small: `model_export_all` lists no reason for the flat DXF of a part that is not sheet metal, though its description says it does. After it ran on an assembly,
+   `doc_close` of the assembly left its part open as a document of its own; before it the same close took the part along.
+10. A lesson: with every document closed an emptied scratch folder could not be removed (`Device or resource busy`); opening and closing a file elsewhere in
+    SOLIDWORKS released it, so it most likely keeps the last file's folder as its working folder.
