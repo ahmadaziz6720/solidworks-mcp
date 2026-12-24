@@ -62,6 +62,7 @@ public class SaveFlagTests
         string by = SaveFlag.Switch("config_activate", "a.SLDASM");
         Assert.Contains("config_activate", by);
         Assert.Contains("read-only", by);
+        Assert.DoesNotContain("read-only", SaveFlag.Switch("model_export_all", "a.SLDASM", readOnly: false)); // S344
         // Clean before it: named by the stamp it left, which the switch itself moved.
         Assert.Equal((by, 110), SaveFlag.AfterSwitch(null, held: false, dirtyBefore: false, 106, dirty: true, 110, by));
         Assert.Null(SaveFlag.AfterSwitch(null, false, false, 106, dirty: false, 110, by));

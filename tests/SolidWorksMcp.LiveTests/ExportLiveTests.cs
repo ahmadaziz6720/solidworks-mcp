@@ -210,6 +210,53 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         finally { TestHooks.NoNumberCure(false); }
     }
 
+    /// <summary>
+    /// S344: a release package said nothing of a file's checks and named no file with its warning, so a file with decimal
+    /// commas was listed as good: each line names its files, one line for all it holds for, and the file is marked.
+    /// </summary>
+    [Fact]
+    public async Task A_release_package_names_the_files_a_warning_or_a_check_is_of()
+    {
+        string doc = await BlockAsync("package");
+        await new DocumentService(S).SaveAsync(doc, "as", Path.Combine(_dir, "package.sldprt"), false);
+        Task<ExportAllResult> Package(string folder, params string[] formats) =>
+            new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = doc, Folder = Path.Combine(_dir, folder), Formats = formats });
+
+        await CutAsync(doc);
+        TestHooks.NoNumberCure(true);
+        try
+        {
+            var left = await Package("left", "iges", "3mf", "parasolid");
+            Assert.Equal(3, left.Files.Count);
+            string line = Assert.Single(left.Warnings!); // one line for both files
+            Assert.StartsWith("package.igs, package.3mf: The file holds numbers with a decimal comma", line);
+            Assert.DoesNotContain(left.Checks, c => c.Contains("put back"));
+            foreach (var f in left.Files) Assert.Equal(f.Format != "parasolid", ResultJson.Serialize(f).Contains("\"warned\":true"));
+        }
+        finally { TestHooks.NoNumberCure(false); }
+
+        var cured = await Package("cured", "iges", "step");
+        Assert.Contains(cured.Checks, c => c.StartsWith("package.igs: ", StringComparison.Ordinal) && c.Contains("IGES terminate section"));
+        Assert.Contains(cured.Checks, c => c.StartsWith("package.step: ", StringComparison.Ordinal) && c.Contains("AP214"));
+        Assert.Equal(2, cured.Checks.Count(c => c.Contains("put back"))); // before the IGES, after the STEP: two texts
+        Assert.Null(cured.Warnings);
+        Assert.DoesNotContain("warned", ResultJson.Serialize(cured));
+    }
+
+    /// <summary>S344: a part that is not sheet metal was passed over with no word when its flat DXF was asked for.</summary>
+    [Fact]
+    public async Task A_release_package_says_why_a_plain_part_has_no_flat_dxf()
+    {
+        string doc = await BlockAsync("plain");
+        await new DocumentService(S).SaveAsync(doc, "as", Path.Combine(_dir, "plain.sldprt"), false);
+        var r = await new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = doc, Folder = Path.Combine(_dir, "plain"), Formats = ["step", "dxf"] });
+        Assert.Equal("step", Assert.Single(r.Files).Format);
+        Assert.NotNull(r.Skipped);
+        var skip = Assert.Single(r.Skipped);
+        Assert.Equal(("plain.sldprt", "dxf"), (skip.Source.ToLowerInvariant(), skip.Format));
+        Assert.Contains("not sheet metal", skip.Why);
+    }
+
     /// <summary>S337: equation_set met the state (the user's own STEP export) and named a restart: it puts it back and writes once more.</summary>
     [Fact]
     public async Task Equation_set_puts_the_number_reading_back_and_takes_the_equation()

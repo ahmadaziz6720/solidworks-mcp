@@ -1013,15 +1013,16 @@ public sealed class ExportService(SwSession session)
 
     /// <summary>
     /// SaveAs3 with the document active (images and PDFs render its window; the user's active document and selection are
-    /// restored afterwards).
+    /// restored afterwards, and a document that had no window has none again: S344).
     /// </summary>
     private static bool Save(SwContext ctx, IModelDoc2 d, string full, ExportFormat f, ExportDocs kind, ref int errors, ref int warnings)
     {
         bool image = f.Name is "png" or "jpg";
         var previous = ctx.ActiveDocOrNull;
-        bool switched = false;
+        bool switched = false, hidden = false;
         if (previous is null || !DocLocator.SameDoc(previous, d))
         {
+            hidden = !d.Visible;
             int e = ctx.ActivateDoc(d, ctx.Title(d));
             switched = true;
             var now = ctx.ActiveDocOrNull;
@@ -1057,11 +1058,7 @@ public sealed class ExportService(SwSession session)
             {
                 if (suspended) sel!.ResumeSelectionList();
                 if (image) d.GraphicsRedraw2();
-                if (switched && previous is not null)
-                {
-                    int e = 0;
-                    ctx.App.ActivateDoc3(ctx.Title(previous), false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref e);
-                }
+                if (switched) ctx.Back(d, previous, hidden);
             }
             catch (COMException ex)
             {

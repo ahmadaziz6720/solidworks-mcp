@@ -36,6 +36,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   On 2023 SP3, activating a document with no window of its own (`Visible` false: a part an assembly loaded) writes the
   rebuild option into the system preference `RebuildOnActivation` (230), 0 -> 1; a visible document leaves it alone
   (VERIFIED 2026-11-14). `SwContext.ActivateDoc` holds it in a `PreferenceScope` for such a document.
+  The document gets a window by it and keeps it when another is activated, so it stays open when its assembly closes.
+  `IModelDoc2.Visible = false`, another document active, takes the window back: unsaved changes, save flag and update stamp
+  stay, the assembly's too, and the part closes with the assembly again (VERIFIED 2026-12-24 on 2023 SP3, S344).
 - **Pack and Go** (VERIFIED 2026-10-31). `IModelDocExtension.GetPackAndGo()` → `IPackAndGo`: as SOLIDWORKS' example does it,
   set `IncludeDrawings`, read `GetDocumentNames` and `GetDocumentSaveToNames`, then `SetSaveToName(true, folder)`,
   `FlattenToSingleFolder`, `AddPrefix`/`AddSuffix`, read the targets again, and `SavePackAndGo(pg)` (0 = success per file).
@@ -645,6 +648,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   false, 1 + 4 /*geometry + bend lines*/, null)`. Without a layer map everything is on layer `0`: the outline is
   `Continuous` and each **bend line is a `HIDDEN` LINE** (VERIFIED on an 80 x 40 blank with one sketched bend: 5 LINEs,
   extents exactly 80 x 40 with K = 0.5).
+  It brings the part to the front, moves its update stamp and sets its save flag, and the flag of an open assembly that uses it;
+  for a part with no window the first call returns false, writes nothing and only gives it one (VERIFIED 2026-12-24 on 2023 SP3, S344).
 - **Edge flange.** `InsertSheetMetalEdgeFlange2(edges[], null, 129, π/2, r, 1, 0, 1, 0.5, 0, 0, 1, null)` with edges alone
   returned null. Profile sketches are needed: the server makes them with `IModelDoc2.InsertSketchForEdgeFlange` and passes
   them to `InsertSheetMetalEdgeFlange2` (the live tests pass; the result's `method` names the variant that worked).

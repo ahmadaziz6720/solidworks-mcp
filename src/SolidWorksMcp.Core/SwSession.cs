@@ -41,9 +41,9 @@ public sealed record RunOptions
 
     /// <summary>
     /// The call only switches what is shown (config_activate, sheetmetal_flatten, both with <see cref="ReadOnlyOk"/>), or
-    /// SOLIDWORKS does so inside it and back (sheetmetal_export_flat, a read) (S250). On a document opened read-only the
-    /// save flags it sets, there and in the parts under it, are named as this call's (<see cref="SaveFlag.AfterSwitch"/>),
-    /// as nobody edited anything.
+    /// SOLIDWORKS does so inside it and back (sheetmetal_export_flat and model_export_all, reads) (S250). On a document opened
+    /// read-only, and by a read on any (S344), the save flags it sets, there and in the parts under it, are named as this
+    /// call's (<see cref="SaveFlag.AfterSwitch"/>), as nobody edited anything.
     /// </summary>
     public bool SwitchesView { get; init; }
 

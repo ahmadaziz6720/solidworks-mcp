@@ -45,9 +45,12 @@ internal static class SaveFlag
         return held ? record : null;
     }
 
-    /// <summary>S250: what a switch of the view on <paramref name="title"/>, a document opened read-only, records.</summary>
-    public static string Switch(string call, string title) =>
-        $"this server's {call} on '{title}' (opened read-only: it switches what is shown, and nothing was edited)";
+    /// <summary>
+    /// S250: what a switch of the view on <paramref name="title"/> records: on a document opened read-only, or inside a read that
+    /// switches it back (S344: the flat pattern's export).
+    /// </summary>
+    public static string Switch(string call, string title, bool readOnly = true) =>
+        $"this server's {call} on '{title}' ({(readOnly ? "opened read-only: " : "")}it switches what is shown, and nothing was edited)";
 
     /// <summary>
     /// The record after a switch of the view on a document opened read-only (S250), for it and for each document open with it:

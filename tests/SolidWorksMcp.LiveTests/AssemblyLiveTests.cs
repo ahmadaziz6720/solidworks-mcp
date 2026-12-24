@@ -4432,6 +4432,70 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         // Again without overwrite: every file exists, so nothing is written and each is reported.
         var again = await Assert.ThrowsAsync<SwException>(() => new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = asm, Folder = folder, Formats = ["step"] }));
         Assert.Equal(ErrorCodes.FeatureFailed, again.Code);
+        // S344: what the BOM leaves out is named, as asm_bom does.
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = $"{block.Name}-1", Suppressed = true });
+        var less = await new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = asm, Folder = folder, Formats = ["bom"], Overwrite = true });
+        Assert.Contains($"{block.Name}-1: suppressed", Assert.Single(less.Skipped!).Why);
+        Assert.Contains(less.Checks, c => c.Contains("1 left out"));
+    }
+
+    /// <summary>
+    /// S344: each part the package exported got a window of its own and stayed open when the assembly closed. The documents end as
+    /// they were: a part with no window has none, one in a window keeps it, the active document stays active.
+    /// </summary>
+    [Fact]
+    public async Task A_release_package_leaves_every_document_as_it_was()
+    {
+        string bracket = await NewPartAsync("win_bracket");
+        await Sk.StartAsync(bracket, new EntityRef { Name = "top" }, false);
+        await Sk.AddAsync(bracket, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 80, HeightMm = 40 }]);
+        await new SheetMetalService(S).BaseFlangeAsync(new BaseFlangeRequest { Doc = bracket, ThicknessMm = 2, BendRadiusMm = 2 });
+        var br = await SaveAsync(bracket, "win_bracket");
+        var box = await BoxAsync("win_box");
+        var cube = await CubeAsync("win_cube");
+        var dr = await Docs.NewAsync("drawing", "mmgs", null, $"win_drw_{_tag}");
+        await new DrawingService(S).ViewsStandardAsync(box.Path, ["front"], null, dr.Document.Handle);
+        await Docs.SaveAsync(dr.Document.Handle, "as", Path.ChangeExtension(box.Path, ".slddrw"), false);
+        await Docs.CloseAsync(dr.Document.Handle, save: false, discard: true);
+        string made = await NewAssemblyAsync("win_asm");
+        await InsertAsync(made, br.Path, [0, 0, 0]);
+        await InsertAsync(made, box.Path, [100, 0, 0], fixedState: false);
+        await InsertAsync(made, cube.Path, [200, 0, 0], fixedState: false);
+        string file = (await Docs.SaveAsync(made, "as", Path.Combine(_dir, $"win_asm_{_tag}.sldasm"), false)).SavedTo!;
+        await Docs.CloseAsync(made, save: false, discard: true);
+        foreach (var p in new[] { br, box, cube }) await Docs.CloseAsync(p.Doc, save: false, discard: true);
+        Assert.Empty(await TestHooks.WindowsAsync(S));
+
+        string asm = (await new OpenService(S).OpenAsync(file, false, null)).Document.Handle;
+        _asms.Add(asm);
+        Track((await Docs.ActivateAsync(cube.Name, allowEdit: false)).Document.Handle); // the one part in a window of its own
+        await Docs.ActivateAsync(asm, allowEdit: false);
+        var before = await TestHooks.WindowsAsync(S);
+        Assert.Equal(2, before.Count(w => w.Contains("hidden")));
+
+        var r = await new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = asm, Folder = Path.Combine(_dir, "win"), Formats = ["parasolid", "stl", "pdf", "bom"] });
+        Assert.Equal(4 + 4 + 1 + 1, r.Files.Count);
+        Assert.Equal(before, await TestHooks.WindowsAsync(S));
+        Assert.Contains(r.Checks, c => c.StartsWith("each of 4 parasolid: ", StringComparison.Ordinal));
+
+        // The flat DXF marks the part and the assembly changed (SOLIDWORKS flattens the part and folds it back): said, as only a save clears it.
+        r = await new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = asm, Folder = Path.Combine(_dir, "win"), Formats = ["dxf"] });
+        Assert.Single(r.Files);
+        Assert.Contains(r.Checks, c => c.Contains("_flat.dxf: ", StringComparison.Ordinal) && c.Contains("= the flat blank"));
+        var after = await TestHooks.WindowsAsync(S);
+        Assert.Equal(before, after.Select(w => w.Replace("dirty", "clean")));
+        Assert.Equal(2, after.Count(w => w.Contains("dirty")));
+        Assert.All((await Docs.ListAsync()).Documents.Where(x => x.Dirty), x => Assert.Contains("model_export_all", x.DirtyOnlyFrom));
+        var skip = Assert.Single(r.Skipped!, s => s.Format == "dxf"); // one line for the two parts that are not sheet metal
+        Assert.Contains("win_box", skip.Source, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("win_cube", skip.Source, StringComparison.OrdinalIgnoreCase);
+
+        // model_export of a part with no window does the same.
+        await new ExportService(S).ExportAsync(new ExportRequest { Doc = Path.GetFileName(box.Path), Path = Path.Combine(_dir, "one.x_t") });
+        Assert.Equal(after, await TestHooks.WindowsAsync(S));
+
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        Assert.StartsWith("win_cube", Assert.Single(await TestHooks.WindowsAsync(S)), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -100,6 +100,7 @@
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\AppearanceLibrary.cs" Link="Core\Services\AppearanceLibrary.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\NumberReadingText.cs" Link="Core\Services\NumberReadingText.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\UnsavedTitle.cs" Link="Core\Services\UnsavedTitle.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Services\ReleaseNotes.cs" Link="Core\Services\ReleaseNotes.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\OpenOutcome.cs" Link="Core\Services\OpenOutcome.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\StepSchema.cs" Link="Core\Services\StepSchema.cs" />
   </ItemGroup>

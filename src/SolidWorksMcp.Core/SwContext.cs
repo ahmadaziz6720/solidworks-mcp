@@ -117,7 +117,8 @@ internal sealed class SwContext
             "Create one with doc_new or open one with doc_open.");
 
         var entry = Documents.Track(doc);
-        if (entry.ReadOnly && options.SwitchesView) _switchAtBind = FlagsNow(open); // before a re-activation, which can set a flag
+        // Before a re-activation, which can set a flag. A read that switches the view and back edits nothing in any document (S344).
+        if (options.SwitchesView && (entry.ReadOnly || Access == DocAccess.Read)) _switchAtBind = FlagsNow(open);
         if (Access == DocAccess.Write)
         {
             if (entry.Class == DocClass.Foreign)
@@ -272,14 +273,14 @@ internal sealed class SwContext
     }
 
     /// <summary>
-    /// S250: after a switch of the view on a document opened read-only, done or failed: the save flags it set, in that document,
-    /// the other models open and those the switch loaded, are named as this call's (<see cref="SaveFlag.AfterSwitch"/>). Not a
+    /// S250: after a switch of the view on a document opened read-only, or by a read (S344), done or failed: the save flags it
+    /// set, in that document, the other models open and those the switch loaded, are named as this call's (<see cref="SaveFlag.AfterSwitch"/>). Not a
     /// drawing's: an edit of it leaves its update stamp as it was (S139), so one made later would go under that name.
     /// </summary>
     private void NoteSwitch()
     {
         if (_doc is null || _switchAtBind is not { } before) return;
-        string by = SaveFlag.Switch(Op.Name, DocumentRegistry.SafeTitle(_doc));
+        string by = SaveFlag.Switch(Op.Name, DocumentRegistry.SafeTitle(_doc), Documents.Find(_doc)?.ReadOnly == true);
         try
         {
             foreach (var d in App.Documents().Where(d => d.GetType() != (int)swDocumentTypes_e.swDocDRAWING))
@@ -478,6 +479,33 @@ internal sealed class SwContext
             entry.NoteServersChanges(only);
         }
         return err;
+    }
+
+    /// <summary>
+    /// S344: after a call's work in <paramref name="doc"/>, which had to be active: <paramref name="previous"/> is active again, and a
+    /// document that was <paramref name="hidden"/> (a part an assembly loaded) loses the window it got. With one it stays open
+    /// when the assembly closes. Its unsaved changes, save flag and stamp stay as they are, and the assembly's (VERIFIED
+    /// 2026-12-24 on 2023 SP3).
+    /// </summary>
+    public void Back(IModelDoc2 doc, IModelDoc2? previous, bool hidden)
+    {
+        if (previous is null || DocLocator.SameDoc(previous, doc)) return;
+        try
+        {
+            int err = 0;
+            App.ActivateDoc3(Title(previous), false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref err);
+            if (!hidden || !doc.Visible) return;
+            var entry = Documents.Find(doc);
+            bool only = entry?.OnlyServersChanges() == true;
+            doc.Visible = false;
+            if (entry is null) return;
+            entry.WindowByServer = false;
+            entry.NoteServersChanges(only);
+        }
+        catch (System.Runtime.InteropServices.COMException ex) when (!ComArgs.IsDisconnect(ex))
+        {
+            Warn($"'{Title(previous)}' could not be brought back to the front as it was: {ex.Message}");
+        }
     }
 
     public void Warn(string warning) => Op.AddWarning(warning);

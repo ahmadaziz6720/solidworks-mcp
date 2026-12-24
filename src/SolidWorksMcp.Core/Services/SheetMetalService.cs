@@ -989,8 +989,14 @@ public sealed partial class SheetMetalService(SwSession session)
         var start = DateTime.UtcNow;
         string? written = null;
         bool keep = false;
+        // S344: the export brings the part to the front, and with no window of its own it fails on the first try and gets one.
+        var front = ctx.ActiveDocOrNull;
+        bool hidden = !d.Visible;
+        var entry = ctx.Documents.Track(d);
+        bool only = entry.OnlyServersChanges(); // S306: the change the export makes is this server's
         try
         {
+            if (front is null || !DocLocator.SameDoc(front, d)) ctx.ActivateDoc(d, ctx.Title(d));
             bool ok = false;
             // VERIFIED call shape; the "no alignment / no views" VARIANTs are tried as VT_DISPATCH null, then VT_EMPTY.
             foreach (var none in new[] { ComArgs.Nothing, ComArgs.Empty })
@@ -1039,6 +1045,8 @@ public sealed partial class SheetMetalService(SwSession session)
         }
         finally
         {
+            entry.NoteServersChanges(only);
+            ctx.Back(d, front, hidden);
             if (keep)
             {
                 if (aside is not null) TryDelete(aside);

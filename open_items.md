@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S344 to S347.**
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S345 to S349.**
 Sorted 2026-12-24, the scenario test of group 11 on build `20261224-200437` (findings 2026-12-24,
 "scenario test of group 11"): its 21 items held and closed (S325, S323, S326 to S332, S182, S333,
 S334, S186, S335 to S342), S332, S337 and S342 in part on their own live tests; S5 closed too, an
@@ -1781,8 +1781,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S65 (u): committed (S341: material_set {bodies} by S330's way, the part's call with the body selected, read back per body, name "" gives the part's back, the cut list's MATERIAL follows; IBody2 has no such call and its SetMaterialProperty applies nothing; S342, met on the way and mended for all callers: a selection list resumed with none suspended brought an old one back and could crash SOLIDWORKS, in released builds too; S65 stays Open; gaps: a hidden body by id only, the BOM, model_cost and config_table's $MATERIAL know the part's material only; material_set's description changed, 250.2 KB, docs/tools.md, DESIGN, SKILL and CHANGELOG updated; default model, 334k tokens, 38.7 min, 80 calls; b6efbe3)
 - [x] Group 11: full live tests and release (build: `20261224-200437`, tag build-20261224-200437 at ea411f4, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, backup `claude.json.bak-before-20261224-200437`), `CATALOG: ok`, 167 tools, release page with no files and "Scenario test: not run yet"; the 21 items of the group in Waiting name the build; done by the main session, every script of it being ready; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean): live tests on b6efbe3 started 2026-12-24 15.31 by `run-1127\group11-launch.ps1` through `Win32_Process.Create`, pid 8908, 1.8 GB free with SOLIDWORKS still up, 25 classes, the ones this group changed first, output `group11.out.txt` with an `EXIT` line, build `group11.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP11-1127 START`; limit 420 min; watched by the plugin's `watch.py`; **Live tests done**, `EXIT 0` 19:52, 4 h 21 min: Properties 44/45 (the machine's custom material library, as before), Visuals 10/10, AssemblyStructure 14/14, Assembly 169/171 (one by one after a guard stop), FeatureManagement 58/58, PartFeature 74/74, Configuration 19/19, Weldment 20/20, TopDown 23/23, Reference 58/58, SketchEdit 123/123, BodySheetMetal 69/69, Drawing 84/84, M0 47 and the 36-document test stopped for memory, AdvancedFeature 30/30, Modelling 14/14, Hardware 3/3, SurfaceShape 8/8, FaceEdit 6/6, Molding 4/4, Recognition 1/1, Simulation 17/17, SimulationExtras 3/3, Template skipped; Export stopped at 3 of 36 by the AP242 import's hang (S296); run again (`group11-rerun.ps1`): Export 35/35, the AP242 import alone 1/1, `Opening_saving_and_closing_...` alone 1/1, `A_step_assembly_s_parts_...` failed on Double2 alone on each fresh start and passed on the second run in one SOLIDWORKS (S158), the 36-document test with 16 documents, in the detached worktree, 1/1
 - [x] Group 11: scenario test, on build `20261224-200437` (session id: 468bb02c-b478-46e1-95dd-5e142cbf785b; launcher `check11.ps1` in `run-1127` (`-Resume` to resume), output `check11.out.txt`; started 2026-12-24, `EXIT 0` 20:14, 8 min, 339 calls, 22 errors (14 of them refusals under test), entry bc2f2fb; 21 held, closed (S337, S332 and S342 in part on their own tests); S5 closed with them; new S343 to S347 into steps before the report; release page updated; sort subagent default model), its entry committed and sorted
-- [x] S343: committed (an unsaved document with a dot in its title takes no equation, an import's "X.SLDPRT" or a new "v1.2"; equation_set and config_table title it anew once, say so, and give the old title back when the call fails all the same; where the title can't be changed the refusal names the save; gaps: doc_open still gives the title with the extension, VDA not tried, the title given back after config_table's failure has no test; no tool description changed, DESIGN and API notes updated; default model, 244k tokens, 24 min, 57 calls)
-- [ ] S344: committed
+- [x] S343: committed (an unsaved document with a dot in its title takes no equation, an import's "X.SLDPRT" or a new "v1.2"; equation_set and config_table title it anew once, say so, and give the old title back when the call fails all the same; where the title can't be changed the refusal names the save; gaps: doc_open still gives the title with the extension, VDA not tried, the title given back after config_table's failure has no test; no tool description changed, DESIGN and API notes updated; default model, 244k tokens, 24 min, 57 calls; 73811f0)
+- [x] S344: committed (the warnings did reach the package, once a file with no file named, the checks did not: each line now names its files, once for all it holds for, a file with a warning is marked, and what the BOM leaves out and a replaced file's backup are told; plain parts under skipped in one line; an export gave a component's part a window it kept, taken back after each, and the active document active again; gaps: a flat DXF still marks the part changed, named as the call's, so doc_close asks for discard, a drawing's load notes and backupPath have no live test; S348 and S349 filed, not in this run; no tool description changed, DESIGN and API notes updated; default model, 320k tokens, 31.3 min, 70 calls)
 - [ ] S345, S346 and S347: committed
 - [ ] The report
 
@@ -3960,23 +3960,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S344 - `model_export_all` drops `model_export`'s warnings and checks, gives no reason for a flat DXF not made, and leaves an assembly's part open - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, points 2 and 9. (a) After STEP packages of a part (twice) and
-an assembly the result has no word of the number reading being put back, where `model_export` to STEP said so each time. Read in the code, not run:
-`ReleaseService`'s `Add` keeps only `Details.Header`, so S336's warning (not put back, restart) and S338's (the file holds decimal commas) are lost as
-well, and a bad file is listed as good. The cure itself ran. (b) No reason is listed for the flat DXF of a part that is not sheet metal, though the
-description says it is; read in the code, such a part is passed over without a word. (c) After it ran on an assembly, `doc_close` of the assembly left its
-part open as a document of its own; before it the same close took the part along. The cause was not looked into. Bears on S336 and S338, both closed: their
-cure held. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
-again, because a bad file listed as good is a result reported `ok` while wrong: (a) each file's warnings and checks go into the package's result, the file
-named; (b) the part is listed under `skipped` with the reason; (c) a probe of what keeps the part open, then the documents are left as they were before the
-call.
-Test to start from: (a) a raw STEP export and no add-in to load (`TestHooks.NoNumberCure`), then `model_export_all` of a 40.5 mm block to IGES (expected to
-fail now, by the code: no warning); (b) `model_export_all {formats:["step","dxf"]}` of a plain block (fails now: nothing under `skipped`); (c) an assembly
-of one part, the package, then `doc_close` of the assembly (fails now: the part stays open).
-
 ### S345 - One appearance is given two colors, one by `material_set` and one by `appearance_list`, `appearance_set` and its `clear` - OPEN 2026-12-24
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 3. `material_set` says `colorRgb` [198, 193, 188] for
@@ -4013,6 +3996,29 @@ not run again, because a check line that finds 33 faces of a copy that has five 
 and says so; (b) the verb follows the number of places.
 Test to start from: S331's grid of 10 x 2 with one copy on the block (fails now: "33/75"; expected 5/5, the empty places named); the warning's text for one
 and for two places, a unit test (fails now for two).
+
+### S348 - `model_export_all` writes a part and an assembly of one base name to the same file, both listed as good - OPEN 2026-12-24
+
+Found by the run of 2026-11-27 on S344's step, read in the code (`ReleaseService.cs`), not run: a
+file of the package is named after its model's base name, so a part `X.SLDPRT` inside an
+assembly `X.SLDASM`, or two parts of one name from two folders, give the same `X.step`. With
+`overwrite` the second replaces the first and the result lists both as written; without it
+the second should be refused as an existing file and listed under `skipped`. Reported `ok`
+while wrong, if it is so. Local.
+Test to start from: an assembly of one part saved under the assembly's own name,
+`model_export_all {formats:["step"], overwrite:true}` (expected to fail now, by the code: two
+files listed, one on the disk). A way: the second name told apart (`X_asm.step`, `X_2.step`),
+with a line that says so.
+
+### S349 - `view_screenshot` and `doc_pack` leave a component's part a window of its own, so it stays open when the assembly closes - OPEN 2026-12-24
+
+Found by the run of 2026-11-27 on S344's step, read in the code, not run: both activate a
+document that an assembly loaded, which gives it a window it keeps, as `model_export_all` did
+before S344 (Waiting). `doc_close` of the assembly then leaves the part open as a document of
+its own. Local.
+Test to start from: an assembly of one part, `view_screenshot` of the part by its handle and,
+apart from it, `doc_pack` of the assembly, then `doc_close` of the assembly (expected to fail
+now: the part stays open). The way is there: `SwContext.Back`, which S344 added.
 
 ## Waiting
 
@@ -5021,4 +5027,50 @@ Decided 2026-12-24 by the run, not the owner: at the refused equation, not in th
 import nobody gives an equation keeps the title SOLIDWORKS gave it.
 Decided 2026-12-24 by the run, not the owner: the new title stays, not set back after the call, because the next equation, the user's too, would be refused again; the handle is the
 same, no file is written, and the result names both titles.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S344 - `model_export_all` drops `model_export`'s warnings and checks, gives no reason for a flat DXF not made, and leaves an assembly's part open - BUILT 2026-12-24, proof: its own live tests, in the next build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, points 2 and 9. (a) After STEP packages of a part (twice) and
+an assembly the result has no word of the number reading being put back, where `model_export` to STEP said so each time. Read in the code, not run:
+`ReleaseService`'s `Add` keeps only `Details.Header`, so S336's warning (not put back, restart) and S338's (the file holds decimal commas) are lost as
+well, and a bad file is listed as good. The cure itself ran. (b) No reason is listed for the flat DXF of a part that is not sheet metal, though the
+description says it is; read in the code, such a part is passed over without a word. (c) After it ran on an assembly, `doc_close` of the assembly left its
+part open as a document of its own; before it the same close took the part along. The cause was not looked into. Bears on S336 and S338, both closed: their
+cure held. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
+again, because a bad file listed as good is a result reported `ok` while wrong: (a) each file's warnings and checks go into the package's result, the file
+named; (b) the part is listed under `skipped` with the reason; (c) a probe of what keeps the part open, then the documents are left as they were before the
+call.
+Test to start from: (a) a raw STEP export and no add-in to load (`TestHooks.NoNumberCure`), then `model_export_all` of a 40.5 mm block to IGES (expected to
+fail now, by the code: no warning); (b) `model_export_all {formats:["step","dxf"]}` of a plain block (fails now: nothing under `skipped`); (c) an assembly
+of one part, the package, then `doc_close` of the assembly (fails now: the part stays open).
+
+Seen in the test before: (a) is half as read. The warnings did reach the package's result, through the call's own list, but once per file, word for word the
+same and with no file named; the checks were lost, and so were `asm_bom`'s list of what it leaves out, the path of a replaced file's backup, and what SOLIDWORKS
+says when it opens a drawing for its PDF.
+(c) probed 2026-12-24, 2023 SP3, by raw calls (in `docs/solidworks-api-notes.md`). Cause: a part an assembly loaded has no window. Each export activates its
+document, which gives the part one, and it keeps it when the assembly is active again; a document with a window stays open when the assembly closes. An export with
+no activation leaves it without one. `Visible = false`, the assembly active, takes the window back: the part's unsaved changes, save flag and update stamp stay,
+the assembly's too, and the part closes with the assembly again. The flat DXF (`ExportToDWG2`) activates the part itself and left it active; it also marks
+the part and the assembly changed, as it flattens the part and folds it back.
+Fix: (a) `ReleaseNotes`: each line with its files, once for all it holds for ("each of 3 step: ..."), the checks of the same files on one line; checks that
+differ in their numbers only are one, those numbers as "…"; a warning is word for word, and its file is marked `warned`. The BOM's left-out components are under
+`skipped`, a file has its `backupPath`, a drawing's load notes are a warning. (b) One `skipped` line for all parts that are not sheet metal, the first names and a count.
+(c) `SwContext.Back`, after each export and each flat DXF, so `model_export` and `sheetmetal_export_flat` of such a part too: the document that was active is
+active again, and a part that had no window has none. The save flags the flat DXF sets are named as the call's (`dirtyOnlyFrom`), as S250 does on a read-only document.
+Test before (live, new): `ExportLiveTests.A_release_package_names_the_files_a_warning_or_a_check_is_of`: "Assert.Single() Failure: The collection contained 2 items" (the
+same warning twice); `ExportLiveTests.A_release_package_says_why_a_plain_part_has_no_flat_dxf`: "Assert.NotNull() Failure: Value is null" (nothing skipped);
+`AssemblyLiveTests.A_release_package_leaves_every_document_as_it_was`: "Expected: "win_asm.SLDASM, shown, clean, active" Actual: "win_asm.SLDASM, shown, dirty"", two parts left open after it.
+Tests after, live: these 3/3 and the package's older test (extended: a component the BOM leaves out) 1/1, twice in their last form; `sheetmetal_export_flat` 3/3, twice; before a last small change to that export's record, others of
+`ExportLiveTests` 13/13; flatten, BOM and a drawing's export 10/10; the read-only switches and Pack and Go with them, all passed. Unit tests 820/820 (5 new cases); `ContractTests` 10/10; `check_repo`,
+`--check-catalog` ok (167 tools, 250.2 KB, no description changed: `model_export_all`'s was right).
+Made stricter: nothing.
+Known gaps: a flat DXF still leaves the part and its assembly marked changed, so `doc_close` asks for `discard`, naming the call; a skipped file gives the refusal without its
+hint; the drawing's load notes and the `backupPath` have no live test. Read in the code, not run: other calls that activate a part with no window (`view_screenshot`, `doc_pack`) leave it
+its window; a part and an assembly of one base name write the same file, and with `overwrite` the second replaces the first, both listed.
+Decided 2026-12-24 by the run, not the owner: the export still activates its document and the window is taken back after, not left out for model files, because the images and PDFs need
+it and every check so far ran that way.
+Decided 2026-12-24 by the run, not the owner: the flags of the flat DXF are named, not cleared by a save, because a save in a read call would write the owner's model files.
+Decided 2026-12-24 by the run, not the owner: numbers that differ between files are left out of the shared check, because 60 meshes would be 60 lines and each file's size is in its entry.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

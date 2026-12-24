@@ -311,7 +311,8 @@ call. They come back in `warnings[]`.
   closed at shutdown.
 - **A switch of the view on a read-only document (S250)** sets the save flag, and may in the parts under it. Those that were
   clean before it, or whose flag was named already, are named as the call's (`dirtyOnlyFrom`), and `doc_close` closes the
-  document with no word of changes lost. The parts a configuration loads are recorded as loaded by the server (S306);
+  document with no word of changes lost. The same names go to any document after a read that switches the view and back:
+  `sheetmetal_export_flat` and the flat DXF of `model_export_all` (S344). The parts a configuration loads are recorded as loaded by the server (S306);
   so is the model `drw_views_standard` loads, with what is under it (S313).
 - **A save flag set by no change.** SOLIDWORKS marks an assembly changed when its interference check ends, and opens an
   assembly with a component file missing as changed. The flag is never cleared (only a save clears it, and a wrong clear
@@ -835,6 +836,9 @@ UTF-8 mark instead of XLSX, since Excel opens it; every column is always written
   `ITableAnnotation.SaveAsText2` for BOMs in drawings; the existing export recipes.
 - Oracle: quantities against `asm_component_list`; every file written by this call, its header checked as
   `model_export` does; nothing overwritten.
+- What the inner calls say of a file is in the package's result with the file named (S344, `ReleaseNotes`): a check once for
+  all files it holds for ("each of 3 step: …"), a warning word for word, its file marked `warned`. The documents end as they
+  were: the active one active, a component's part without the window its export gave it (`SwContext.Back`).
 
 **WP4 · Fabrication data** (M, ✅ 2026-10-31: `model_cut_list` for weldment and sheet-metal items; `weldment_finish`
 {trim, end_cap, gusset, bead}. Beads are cosmetic weld beads: the solid fillet bead (`InsertFilletBeadFeature3`) makes only an

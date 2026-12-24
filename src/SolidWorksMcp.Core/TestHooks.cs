@@ -486,6 +486,15 @@ internal static class TestHooks
     public static Task<List<string>> OpenTitlesAsync(SwSession s) =>
         s.RunAsync("test_titles", ctx => ctx.App.Documents().Select(ctx.Title).ToList());
 
+    /// <summary>S344: every open document as "title, shown|hidden, dirty|clean", the active one marked, in title order.</summary>
+    public static Task<List<string>> WindowsAsync(SwSession s) =>
+        s.RunAsync("test_windows", ctx =>
+        {
+            string? active = ctx.ActiveDocOrNull is { } a ? ctx.Title(a) : null;
+            return ctx.App.Documents().Select(d => $"{ctx.Title(d)}, {(d.Visible ? "shown" : "hidden")}, {(d.GetSaveFlag() ? "dirty" : "clean")}" +
+                (ctx.Title(d) == active ? ", active" : "")).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        });
+
     /// <summary>Opens a part or an assembly through the raw API, bypassing the registry, as the user would from File &gt; Open.</summary>
     public static Task<string> OpenRawAsync(SwSession s, string path, bool readOnly = false) =>
         s.RunAsync("test_open_raw", ctx =>
