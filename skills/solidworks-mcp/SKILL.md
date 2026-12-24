@@ -234,7 +234,8 @@ depthMm:0.5}`, `{kind:"dome", faces:[top], depthMm:5}`, `{kind:"indent", body, t
 **Imported parts.** After `doc_open` of a STEP, `feature_recognize {kinds:["extrude","holes","fillets"]}` turns the
 dumb body into features you can change with `dimension_set`.
 
-**Materials.** `material_set {name:"6061 Alloy"}` (material_list shows the installed ones). A material that isn't installed (a
+**Materials.** `material_set {name:"6061 Alloy"}` (material_list shows the installed ones); one body of several:
+`{name:"Brass", bodies:[{name:"Boss-Extrude2"}]}`, and `name:""` with `bodies` gives it the part's again. A material that isn't installed (a
 supplier's grade): `material_add {name:"S355J2", densityKgM3:7850, elasticModulusGpa:210, poissonRatio:0.3, yieldMpa:355,
 tensileMpa:510}` (into SOLIDWORKS' own "Custom Materials"), then `material_set {name:"S355J2", database:"Custom Materials"}`;
 simulations use its values. An `IO_ERROR` that a library "does not parse" means SOLIDWORKS rewrote it: tell the user, who

@@ -100,7 +100,7 @@ public sealed class HardwareService(SwSession session)
         {
             await BuildAsync(doc, spec, ct);
             var props = new PropertiesService(session);
-            await props.MaterialSetAsync(doc, HardwareCatalog.Material, null, null, ct);
+            await props.MaterialSetAsync(doc, HardwareCatalog.Material, ct: ct);
             foreach (var (name, value) in spec.Properties) await props.PropSetAsync(doc, name, value, null, "text", ct);
             var mass = await new MeasureService(session).MassAsync(doc, null, ct);
             if (Math.Abs(mass.VolumeMm3 - spec.VolumeMm3) > 1e-6 * spec.VolumeMm3 + 1e-3)

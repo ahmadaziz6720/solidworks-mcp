@@ -401,7 +401,7 @@ public sealed partial class SimulationService(SwSession session)
                 // Runs inline on this STA thread (the dispatcher is re-entrant), so the task is already complete.
                 var set = new PropertiesService(session).MaterialSetAsync(entry.Handle, material).GetAwaiter().GetResult();
                 previousMaterial = set.Previous;
-                currentMaterial = set.Material;
+                currentMaterial = set.Material!;
                 assigned = true;
                 checks.Add($"material '{set.Material}' assigned and read back (was {(set.Previous is null ? "none" : $"'{set.Previous}'")})");
             }

@@ -660,7 +660,7 @@ internal static class TestHooks
             return line is null ? throw new SwException(ErrorCodes.FeatureFailed, "No line drawn.") : true;
         }, RunOptions.Write(doc));
 
-    /// <summary>S330: what is selected in the document (swSelectType_e names), a body (in an assembly, a component) selected first, as the user would, when one is named.</summary>
+    /// <summary>S330: what is selected in the document (swSelectType_e names), a body (in an assembly, a component) selected first, as the user would, when one is named; "" clears it.</summary>
     public static Task<string> SelectionAsync(SwSession s, string doc, string? body = null) =>
         s.RunAsync("test_selection", ctx =>
         {
@@ -668,6 +668,7 @@ internal static class TestHooks
             if (body is not null)
             {
                 d.ClearSelection2(true);
+                if (body.Length == 0) return "";
                 bool selected = d is SolidWorks.Interop.sldworks.IAssemblyDoc asm
                     ? ComArgs.Objects<SolidWorks.Interop.sldworks.IComponent2>((object?)asm.GetComponents(true)).Single(x => x.Name2 == body).Select4(false, null, false)
                     : ctx.Part().Bodies(swBodyType_e.swSolidBody, visibleOnly: false).Single(x => x.Name == body).Select2(false, null);

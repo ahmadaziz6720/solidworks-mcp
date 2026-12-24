@@ -377,7 +377,8 @@ call. They come back in `warnings[]`.
   its edges. For edges, the mid-parameter point. A pick point always resolves back to the same id (live test).
 - **Selection** goes through `Select4`/`Select2` with `SelectData.Mark`, and is read back. Owned documents are cleared
   before and after each tool. In other documents the user's selection is preserved
-  (`SuspendSelectionList`/`ResumeSelectionList`).
+  (`SuspendSelectionList`/`ResumeSelectionList`, always through `SwExt.SuspendSelection`: resumed only when something was
+  suspended, since a resume without that brings back an older list and can end SOLIDWORKS, S342).
 
 ### 3.9 Sketch coordinates and directions
 - SolidWorks is **Y-up**:
@@ -625,6 +626,10 @@ the render materials through `RenderMaterials` and the library file through `P2m
 library appearance by name (`AppearanceLibrary`, a miss lists the closest) or a .p2m path, in a color of its own with
 `colorRgb`; a color alone keeps the finish that is there. `targets` takes several bodies and faces, or an assembly's
 components, in one render material, read back on each. `appearance_list` groups by look and changes nothing (S340).
+`material_set {bodies}` gives solid bodies a material of their own, or with an empty name the part's back
+(`PropertiesService.BodyMaterial.cs`): set with the body selected, in the configuration asked for, shown for the call; name,
+density and appearance are read back per body, the part's material and the other bodies' must not have changed, and a
+weldment's cut-list MATERIAL is compared. `material_set` for the part names the bodies that keep their own (S341).
 
 ### 4.13 Simulation (toolset `simulation`) — M5
 `sim_static` (an explicit material; fixtures, loads and mesh; it reports progress; max URES, a stress band and FOS; an

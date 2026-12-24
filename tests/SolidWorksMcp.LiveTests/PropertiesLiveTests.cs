@@ -373,6 +373,158 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal("6061 Alloy||", await TestHooks.MaterialNamesAsync(S, doc));
     }
 
+    /// <summary>S341: three bodies of 20 x 10 x 10, 40 x 10 x 10 and 60 x 10 x 10 mm along x; their names, smallest first.</summary>
+    private async Task<(string Doc, string[] Bodies)> ThreeBodiesAsync(string name)
+    {
+        string doc = await NewPartAsync(name);
+        var sk = new SketchService(S);
+        for (int i = 1; i <= 3; i++)
+        {
+            await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+            await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [i * 100, 0], WidthMm = i * 20, HeightMm = 10 }]);
+            await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10, Merge = false });
+        }
+        return (doc, [.. (await new MeasureService(S).BodyListAsync(doc)).Bodies.OrderBy(b => b.VolumeMm3).Select(b => b.Name)]);
+    }
+
+    /// <summary>The mass of each of the three bodies and of the part, against density x volume.</summary>
+    private async Task AssertMassesAsync(string doc, string[] bodies, params double[] densities)
+    {
+        var measure = new MeasureService(S);
+        double sum = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            double expected = densities[i] * 2000e-9 * (i + 1);
+            sum += expected;
+            Assert.Equal(expected, (await measure.MassAsync(doc, new EntityRef { Type = "body", Name = bodies[i] })).MassKg, 1e-6);
+        }
+        Assert.Equal(sum, (await measure.MassAsync(doc, null)).MassKg, 1e-6);
+    }
+
+    [Fact]
+    public async Task Material_set_gives_one_body_its_own_and_takes_it_back()
+    {
+        // S341 (S65 u): brass 8500 on the middle body of a steel part.
+        var (doc, b) = await ThreeBodiesAsync("body_material");
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        await AssertMassesAsync(doc, b, 7900, 7900, 7900);
+        Assert.Equal("swSelSOLIDBODIES", await TestHooks.SelectionAsync(S, doc, b[0])); // the user has another body selected
+        var set = await P.MaterialSetAsync(doc, "Brass", bodies: [new EntityRef { Name = b[1] }]);
+        var row = Assert.Single(set.Bodies!);
+        Assert.Equal((b[1], (string?)null, "Brass", "AISI 1020"), (row.Body, row.Previous, set.Material, set.PartMaterial));
+        Assert.Equal(8500, row.DensityKgM3!.Value, 1e-3);
+        Assert.Equal(8500 * 4000e-9, row.MassKg!.Value, 1e-6);
+        Assert.Equal(("polished brass", true), (row.Appearance, row.ColorRgb is [211, 170, 33])); // not in the steel's color
+        Assert.Equal((7900 * 8000 + 8500 * 4000) * 1e-9, set.MassKg!.Value, 1e-6);
+        Assert.Equal("swSelSOLIDBODIES", await TestHooks.SelectionAsync(S, doc)); // as it was
+        await AssertMassesAsync(doc, b, 7900, 8500, 7900);
+        Assert.True((await P.MaterialSetAsync(doc, "brass", bodies: [new EntityRef { Name = b[1] }])).Unchanged);
+
+        // Saved, closed and opened again.
+        string file = Path.Combine(Directory.CreateTempSubdirectory("swmcp_bodymat").FullName, $"body_material_{Guid.NewGuid().ToString("N")[..6]}.sldprt");
+        await new DocumentService(S).SaveAsync(doc, "as", file, false);
+        await new DocumentService(S).CloseAsync(doc, false, false);
+        string again = (await new OpenService(S).OpenAsync(file, false, null)).Document.Handle;
+        Track(again);
+        Assert.Equal("AISI 1020", (await new InspectService(S).ModelInfoAsync(again)).Material);
+        Assert.Equal("Brass", (await new MeasureService(S).MassAsync(again, new EntityRef { Type = "body", Name = b[1] })).Material);
+        await AssertMassesAsync(again, b, 7900, 8500, 7900);
+
+        // The part's own next material leaves it, and says so; two bodies at once, one back on the part's.
+        var part = await P.MaterialSetAsync(again, "6061 Alloy");
+        Assert.Contains(part.Warnings ?? [], w => w.Contains($"'{b[1]}' (Brass)"));
+        await AssertMassesAsync(again, b, 2700, 8500, 2700);
+        var two = await P.MaterialSetAsync(again, "Copper", bodies: [new EntityRef { Name = b[0] }, new EntityRef { At = [200, 10, 0] }]);
+        Assert.Equal([(b[0], null), (b[1], "Brass")], two.Bodies!.Select(x => (x.Body, x.Previous)));
+        await AssertMassesAsync(again, b, 8900, 8900, 2700);
+        var back = await P.MaterialSetAsync(again, "", bodies: [new EntityRef { Name = b[0] }, new EntityRef { Name = b[1] }]);
+        Assert.Equal(("6061 Alloy", "6061 Alloy"), (back.Material, back.PartMaterial));
+        Assert.All(back.Bodies!, x => Assert.Equal(("Copper", null), (x.Previous, x.Appearance)));
+        Assert.Equal(2700 * 12000e-9, back.MassKg!.Value, 1e-6);
+        await AssertMassesAsync(again, b, 2700, 2700, 2700);
+    }
+
+    [Fact]
+    public async Task Material_set_on_a_body_is_refused_with_nothing_changed()
+    {
+        var (doc, b) = await ThreeBodiesAsync("body_material_bad");
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        Assert.Equal(ErrorCodes.EntityNotFound, await Code(() => P.MaterialSetAsync(doc, "Brass", bodies: [new EntityRef { Name = b[0] }, new EntityRef { Name = "No such body" }])));
+        Assert.Equal(ErrorCodes.EntityNotFound, await Code(() => P.MaterialSetAsync(doc, "PLA", bodies: [new EntityRef { Name = b[0] }])));
+        Assert.Equal(ErrorCodes.InvalidArgument, await Code(() => P.MaterialSetAsync(doc, "Brass", bodies: [])));
+        Assert.Equal(ErrorCodes.InvalidArgument, await Code(() => P.MaterialSetAsync(doc, ""))); // the part's is not taken off so
+        Assert.Equal("AISI 1020|||", await TestHooks.MaterialNamesAsync(S, doc));
+        await AssertMassesAsync(doc, b, 7900, 7900, 7900);
+    }
+
+    [Fact]
+    public async Task Material_set_on_a_colored_and_on_a_hidden_body()
+    {
+        var (doc, b) = await ThreeBodiesAsync("body_material_look");
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        await P.AppearanceSetAsync(doc, [255, 0, 0], null, new EntityRef { Name = b[1] });
+        await P.AppearanceSetAsync(doc, [0, 0, 255], null, new EntityRef { At = [100, 10, 0] }); // the top face of the small one
+        var set = await P.MaterialSetAsync(doc, "Copper", bodies: [new EntityRef { Name = b[0] }, new EntityRef { Name = b[1] }]);
+        Assert.All(set.Bodies!, x => Assert.Equal("polished copper", x.Appearance));
+        Assert.Contains(set.Warnings ?? [], w => w.StartsWith($"The appearance set on body '{b[1]}', 'color' [255, 0, 0], is gone", StringComparison.Ordinal));
+        Assert.Contains(set.Warnings ?? [], w => w.StartsWith($"Colors set on faces of '{b[0]}' hide", StringComparison.Ordinal));
+        Assert.DoesNotContain(await P.MaterialSetAsync(doc, "Brass", bodies: [new EntityRef { Name = b[1] }]) is { Warnings: { } w2 } ? w2 : [], w => w.Contains("is gone"));
+
+        string id = (await new MeasureService(S).BodyListAsync(doc)).Bodies.Single(x => x.Name == b[2]).Id;
+        Assert.Equal(2, await TestHooks.HideLastBodyRawAsync(S, doc)); // the largest
+        var hidden = await P.MaterialSetAsync(doc, "Brass", bodies: [new EntityRef { Id = id }]);
+        Assert.Equal(8500 * 6000e-9, Assert.Single(hidden.Bodies!).MassKg!.Value, 1e-6);
+        Assert.Equal(["AISI 1020", "Brass", "Brass", "Copper"], (await TestHooks.MaterialNamesAsync(S, doc)).Split('|').Order());
+    }
+
+    [Fact]
+    public async Task Material_set_on_a_body_goes_to_the_configuration_named_alone()
+    {
+        var (doc, b) = await ThreeBodiesAsync("body_material_cfg");
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        await P.ConfigAddAsync(doc, "Second");
+        await P.ConfigActivateAsync(doc, "Default");
+        var other = await P.MaterialSetAsync(doc, "Brass", configuration: "Second", bodies: [new EntityRef { Name = b[1] }]);
+        Assert.Equal("Second", other.Configuration);
+        Assert.Equal((7900 * 8000 + 8500 * 4000) * 1e-9, other.MassKg!.Value, 1e-6);
+        await AssertMassesAsync(doc, b, 7900, 7900, 7900); // 'Default' is active again, and unchanged
+        await P.MaterialSetAsync(doc, "Copper", bodies: [new EntityRef { Name = b[2] }]); // the active one
+        await AssertMassesAsync(doc, b, 7900, 7900, 8900);
+        await P.ConfigActivateAsync(doc, "Second");
+        await AssertMassesAsync(doc, b, 7900, 8500, 7900);
+        await P.MaterialSetAsync(doc, "", configuration: "Default", bodies: [new EntityRef { Name = b[2] }]);
+        await AssertMassesAsync(doc, b, 7900, 8500, 7900);
+        await P.ConfigActivateAsync(doc, "Default");
+        await AssertMassesAsync(doc, b, 7900, 7900, 7900);
+    }
+
+    [Fact]
+    public async Task A_selection_the_user_cleared_does_not_come_back()
+    {
+        // S342: with nothing selected SOLIDWORKS suspends nothing, and a resume brought back the list of the suspension
+        // before it; clearing that one, or a rebuild and an appearance, ended SOLIDWORKS.
+        var (doc, b) = await ThreeBodiesAsync("selection_stale");
+        var measure = new MeasureService(S);
+        var calls = new (string Name, Func<Task> Run)[]
+        {
+            ("model_info", () => new InspectService(S).ModelInfoAsync(doc)),
+            ("model_mass", () => measure.MassAsync(doc, null)),
+            ("material_set", () => P.MaterialSetAsync(doc, "AISI 1020")),
+            ("material_set {bodies}", () => P.MaterialSetAsync(doc, "Brass", bodies: [new EntityRef { Name = b[1] }])),
+            ("view_screenshot", () => new ViewService(S).ScreenshotAsync(doc, "iso", true, "shaded_edges", true, true, 400, null, false)),
+        };
+        foreach (var (name, run) in calls)
+        {
+            Assert.Equal("swSelSOLIDBODIES", await TestHooks.SelectionAsync(S, doc, b[0]));
+            await run();
+            Assert.Equal((name, "swSelSOLIDBODIES"), (name, await TestHooks.SelectionAsync(S, doc)));
+            await TestHooks.SelectionAsync(S, doc, ""); // the user clears it
+            await run();
+            Assert.Equal((name, ""), (name, await TestHooks.SelectionAsync(S, doc)));
+            await TestHooks.SelectionAsync(S, doc, "");
+        }
+    }
+
     [Fact]
     public async Task The_parts_mass_counts_every_body_with_one_selected()
     {

@@ -228,6 +228,30 @@ public class WeldmentLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_member_s_own_material_shows_in_its_cut_list_row()
+    {
+        // S341: one of the two 340 mm members in brass: its item splits, and joins again when it has the part's back.
+        string doc = await RectangleAsync("wm_bodymaterial");
+        await Wm.MemberAsync(new WeldmentMemberRequest { Doc = doc, Type = "square tube", Size = "40x40x4" });
+        var p = new PropertiesService(S);
+        await p.MaterialSetAsync(doc, "AISI 1020");
+        async Task<(string Material, string[] Bodies)[]> RowsAsync() => [.. (await new CutListService(S).CutListAsync(doc, false)).Items
+            .Select(i => (i.Properties.First(x => x.Key.Equals("MATERIAL", StringComparison.OrdinalIgnoreCase)).Value, i.Bodies.ToArray()))];
+        var before = await RowsAsync();
+        Assert.Equal(["AISI 1020", "AISI 1020"], before.Select(r => r.Material));
+        string member = before[1].Bodies[0];
+
+        var set = await p.MaterialSetAsync(doc, "Brass", bodies: [new EntityRef { Name = member }]);
+        Assert.Contains(set.Checks, c => c.StartsWith("the cut list's MATERIAL follows", StringComparison.Ordinal));
+        var rows = await RowsAsync();
+        Assert.Equal(3, rows.Length);
+        Assert.Equal([member], Assert.Single(rows, r => r.Material == "Brass").Bodies);
+
+        await p.MaterialSetAsync(doc, "", bodies: [new EntityRef { Name = member }]);
+        Assert.Equal(["AISI 1020", "AISI 1020"], (await RowsAsync()).Select(r => r.Material));
+    }
+
+    [Fact]
     public async Task Square_tube_on_a_rectangle_makes_four_mitered_members_of_one_section()
     {
         string doc = await RectangleAsync("wm_miter");

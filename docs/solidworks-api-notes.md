@@ -1119,6 +1119,18 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   an edge, a feature or a plane selected does no harm. `IMassProperty2.SelectedItems` leaves its body selected (`AddBodies` of
   `IMassProperty` does not), and `CreateMassProperty2` counts only the one body selected. `SuspendSelectionList` before and
   `ResumeSelectionList` after mend all three and keep the user's selection (VERIFIED 2026-12-24 on 2023 SP3, S330).
+  `SuspendSelectionList` returns how many it set aside. **At 0 don't resume**: the list of an earlier suspension comes back, and
+  clearing it, or adding an appearance after a rebuild, ended SOLIDWORKS (access violation in `slduiu.dll`, VERIFIED 2026-12-24, S342).
+- **A body's own material** (VERIFIED 2026-12-24 on 2023 SP3, S341). `IBody2` has no `SetMaterialPropertyName2`.
+  `IBody2.SetMaterialProperty(cfg, db, name)` returns 1 (no error) with the configuration's name and **applies nothing**, after a
+  rebuild too; "" gives 5 (invalid configuration), an unknown material 6. What works is `IPartDoc.SetMaterialPropertyName2(cfg, db,
+  name)` with that one body selected: in the configuration named only, active or not; `(cfg, "", "")` takes it off again.
+  - `IBody2.GetMaterialPropertyName(cfg, out db)` reads the **active** configuration's whatever `cfg` is, "" for a body on the part's.
+  - The document's mass keeps a material taken off, or set in a configuration not shown, until `EditRebuild3`, which also drops
+    the selection; the body's own mass (`SelectedItems`) is right at once.
+  - The body gets the material's appearance in place of a color set on it, in the color of the part's material when the part has
+    one, and loses it with the material. The display state is shared, so other configurations show it too.
+  - A weldment's cut list follows at once: an item of two equal members splits when one has another material, and joins again.
 - **Custom materials** (VERIFIED 2026-10-31). A library is a .sldmat file in a configured material folder (here
   `ProgramData\SolidWorks\SOLIDWORKS 2025\Custom Materials`): UTF-16 XML, `<classification name>` holding `<material name>`
   with `<physicalproperties>`: EX, NUXY, GXY, ALPX, DENS, KX, C, SIGXT, SIGYLD (`displayname` and `value` in SI). A new

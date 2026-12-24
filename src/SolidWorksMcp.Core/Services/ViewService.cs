@@ -111,7 +111,7 @@ public sealed class ViewService(SwSession session)
             bool suspended = false;
             try
             {
-                try { sel.SuspendSelectionList(); suspended = true; } catch { /* nothing selected */ }
+                try { suspended = sel.SuspendSelection(); } catch { /* nothing selected */ }
                 if (hidePlanes && planes) d.Extension.SetUserPreferenceToggle((int)swUserPreferenceToggle_e.swDisplayPlanes, 0, false);
                 if (hideSketches && sketches) d.Extension.SetUserPreferenceToggle((int)swUserPreferenceToggle_e.swDisplaySketches, 0, false);
                 if (hideAxes && axes) d.Extension.SetUserPreferenceToggle((int)swUserPreferenceToggle_e.swDisplayAxes, 0, false);

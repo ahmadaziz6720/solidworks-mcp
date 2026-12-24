@@ -98,6 +98,19 @@ public sealed class CutListService(SwSession session)
             };
         }, update ? RunOptions.Write(doc) : RunOptions.Read(doc), ct);
 
+    /// <summary>The MATERIAL of each cut-list item that has one, as it stands (S341).</summary>
+    internal static List<(string Item, List<string> Bodies, string Material)> Materials(IModelDoc2 d)
+    {
+        var rows = new List<(string, List<string>, string)>();
+        foreach (var f in Tree.Walk(d).Where(f => f.GetTypeName2() == "CutListFolder"))
+        {
+            if (f.GetSpecificFeature2() is not IBodyFolder bf || (Try(() => bf.GetBodyCount()) ?? 0) == 0) continue;
+            if (Props(f).FirstOrDefault(p => p.Key.Equals("MATERIAL", StringComparison.OrdinalIgnoreCase)) is { Key: not null } m)
+                rows.Add((f.Name, ComArgs.Objects<IBody2>((object?)bf.GetBodies()).Select(b => b.Name ?? "").ToList(), m.Value));
+        }
+        return rows;
+    }
+
     /// <summary>The folder's custom properties with their evaluated values (GetAll3).</summary>
     private static Dictionary<string, string> Props(IFeature f)
     {

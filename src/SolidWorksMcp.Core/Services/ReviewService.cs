@@ -149,7 +149,9 @@ public sealed class ReviewService(SwSession session)
             if (!assembly)
             {
                 var part = (IPartDoc)d;
-                if ((Safe(() => part.GetMaterialPropertyName2("", out _), "") ?? "").Length == 0)
+                if ((Safe(() => part.GetMaterialPropertyName2("", out _), "") ?? "").Length == 0 &&
+                    !Safe(() => part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false) is { Count: > 0 } all && // each its own (S341)
+                                all.All(b => (b.GetMaterialPropertyName("", out _) ?? "").Length > 0), false))
                     Add("warning", "no_material", ctx.Title(d), "no material: mass, cost and simulation need one (material_set)");
                 var solids = part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false);
                 var surfaces = part.Bodies(swBodyType_e.swSheetBody, visibleOnly: false);

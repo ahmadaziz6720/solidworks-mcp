@@ -57,7 +57,7 @@
     `drw_annotation_list`, `drw_annotation_edit` (move or delete a dimension, note or symbol, change a note's text);
   - export: `model_export`, `model_export_all` (release package: a STEP per model, a PDF per drawing, a flat DXF per
     sheet-metal part, the BOM);
-  - properties: `material_list`, `material_set`, `material_add` (custom materials), `prop_list`, `prop_set`, `prop_delete`, `equation_list`,
+  - properties: `material_list`, `material_set` (the part, or bodies of it), `material_add` (custom materials), `prop_list`, `prop_set`, `prop_delete`, `equation_list`,
     `equation_set`, `equation_delete`, `config_list`, `config_add`, `config_activate`, `config_delete` (also display states),
     `config_table` (design-table style: dimensions, global variables, suppression, properties, material and component configurations per
     configuration, each rebuilt and read back), SpeedPak configurations, `appearance_set`

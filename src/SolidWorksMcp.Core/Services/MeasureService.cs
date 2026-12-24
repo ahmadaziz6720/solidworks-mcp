@@ -695,7 +695,7 @@ public sealed partial class MeasureService(SwSession session)
         ctx.CheckUserCommand();
         var sel = d.Sel();
         bool suspend = ctx.DocEntry.Class != DocClass.Owned;
-        if (suspend) sel.SuspendSelectionList();
+        if (suspend) suspend = sel.SuspendSelection();
         else d.ClearSelection2(true);
         try
         {
@@ -936,6 +936,13 @@ public sealed partial class MeasureService(SwSession session)
         throw new SwException(ErrorCodes.VerifyFailed,
             $"Could not restrict the mass properties to {label} ({Units.Mm3(volume)} mm³); got {string.Join("; ", tried)}.",
             "Omit 'body' for the whole part; body_list gives each body's volume.");
+    }
+
+    /// <summary>Mass (kg) and density (kg/m³) of one body, for a caller that has set the selection aside (S330).</summary>
+    internal static (double Mass, double Density) MassOfOne(IModelDoc2 d, IBody2 body)
+    {
+        var m = BodyMass(d, body, $"body '{body.Name}'", []);
+        return (m.Mass, m.Density);
     }
 
     private static double VolumeOf(IBody2 b)

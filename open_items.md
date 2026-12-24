@@ -1754,8 +1754,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S336: committed (cured: only a STEP export of those tried brings the state on, the process's C locale at the decimal comma; model_export and model_export_all read it by an appearance file and put it back by loading and unloading the Toolbox Library add-in, 0.5 s, or the Toolbox configuration one, and say so, or warn; the refusal's hint names a model_export to .step as a way out; it is also what S5 and S297 met; gaps: IGES import, AP242 and a system with a decimal point not tried, the failed cure held by unit tests only; S337 filed, the next step; no tool description changed, DESIGN and API notes updated; default model, 276k tokens, 28.8 min, 69 calls; 7b51936)
 - [x] S337: committed (one cure a call where the tool's own reading shows the state, then the work once more: equation_set, equation_list, config_table with a global, material_set, and before an older STEP import; a warning or a check says so; not cured, today's refusal stays; S5 may close after the check, its assembly STEP comes in solid; S92 (c) stays Open for causes other than an export; gaps: config_table's $MATERIAL and a material whose density is not checked have no sign, a body's own material and an assembly's equations not tried in the state; S338 and S339 filed, the next step; no tool description changed, DESIGN and API notes updated; default model, 328k tokens, 37.7 min, 94 calls; b10463f)
 - [x] S338 and S339: committed (S338: before an IGES, a 3MF or a text STL model_export reads the state and puts it back, 3MF taken in as it was written with commas too, AMF and PLY are no format of the tool; not cured, the file stays with a warning; S339: with one configuration 'this' is written as for all by equation_set, its rollback and config_table's global; gaps: sheetmetal_export_flat's DXF not read in the state, model_export_all covered by the shared code only; no tool description changed, API notes updated; Sonnet, 189k tokens, 21.8 min, 49 calls; 29fec58)
-- [x] S192 (e) and (f): committed (S340: new tool appearance_list, the 167th, a row per look with what it is on, a part's or an assembly's; appearance_set takes a library appearance by name or path, several targets, an assembly's components, sets the save flag, and a color alone keeps the finish on a body or face too; S192 stays Open for (g); gaps: clear takes one target, a component's body or face can't be targeted from the assembly, a component in a subassembly, a lightweight one, a .p2m by full path and a display state per configuration not tested; appearance_set's description changed, 249.5 KB, docs/tools.md, README, DESIGN, SKILL and CHANGELOG updated; default model, 286k tokens, 24.6 min, 74 calls)
-- [ ] S65 (u): probed
+- [x] S192 (e) and (f): committed (S340: new tool appearance_list, the 167th, a row per look with what it is on, a part's or an assembly's; appearance_set takes a library appearance by name or path, several targets, an assembly's components, sets the save flag, and a color alone keeps the finish on a body or face too; S192 stays Open for (g); gaps: clear takes one target, a component's body or face can't be targeted from the assembly, a component in a subassembly, a lightweight one, a .p2m by full path and a display state per configuration not tested; appearance_set's description changed, 249.5 KB, docs/tools.md, README, DESIGN, SKILL and CHANGELOG updated; default model, 286k tokens, 24.6 min, 74 calls; 89f19a1)
+- [x] S65 (u): committed (S341: material_set {bodies} by S330's way, the part's call with the body selected, read back per body, name "" gives the part's back, the cut list's MATERIAL follows; IBody2 has no such call and its SetMaterialProperty applies nothing; S342, met on the way and mended for all callers: a selection list resumed with none suspended brought an old one back and could crash SOLIDWORKS, in released builds too; S65 stays Open; gaps: a hidden body by id only, the BOM, model_cost and config_table's $MATERIAL know the part's material only; material_set's description changed, 250.2 KB, docs/tools.md, DESIGN, SKILL and CHANGELOG updated; default model, 334k tokens, 38.7 min, 80 calls)
 - [ ] Group 11: full live tests and release (build: )
 - [ ] Group 11: scenario test (session id: ), its entry committed and sorted
 - [ ] The report
@@ -2749,13 +2749,7 @@ plane: `dimension_set` refused "the value must be > 0 mm (got 0)"; `vba_run` on
 session: `startOffsetMm: 0` in an extrude edit meaning from the sketch plane, or
 `dimension_set` turning 0 there into that.
 (t) done in the run of 2026-11-27, group 4, split out as S207 (Waiting).
-(u) Sorted out of the entry of 2026-12-03 ("a subassembly inserted into a large assembly",
-point 3), the same build: no material per body in a multibody part. `material_set` sets the
-part's only; `vba_run` `IBody2.SetMaterialPropertyName2(cfg, "SOLIDWORKS Materials",
-"5052-H32")`, `SetMaterialPropertyName` and `GetMaterialPropertyName2` raise 438 "Object
-doesn't support this property or method" on a body from `GetBodies2` and from a face's
-`GetBody` alike. Left to the owner by hand. Proposed by the session: `material_set {body}`
-(id or name), read back per body, the cut list's MATERIAL with it. Local. Not decided.
+(u) done in the run of 2026-11-27, group 11, split out as S341 (Waiting).
 (v) done in the run of 2026-11-27, group 10, split out as S323 (Waiting).
 Decided 2026-12-05 by the owner: (t) taken into the run of 2026-11-27, group 4, a probe of a discard, then `sketch_finish {discard}`; (u) group 8, a probe, then `material_set {body}`; (v) a line in `weldment_member`'s description, on S151's step in group 6, no member edit (`## Run 2026-11-27`). (i)'s start offset of 0, met again 2026-12-03, not in it.
 Met again 2026-12-08 and 12-11 (findings 2026-12-08, "an assembly copied to a new folder with
@@ -5745,4 +5739,54 @@ Decided 2026-12-24 by the run, not the owner: a color alone keeps the finish on 
 face's appearance is lost otherwise and one rule is easier to state; `appearance:"color"` with `colorRgb` gives a plain color.
 Decided 2026-12-24 by the run, not the owner: components take a color or an appearance, because the same call does it and the refusal had been met.
 Decided 2026-12-24 by the run, not the owner: `clear` with `targets` is refused, because its result describes one target.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S341 - S65 (u): no tool gives a body of a multibody part a material of its own, so its mass is wrong and is left to the owner by hand - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+S65 (u), split out of S65 (which stays Open) in the run of 2026-11-27, group 11. Sorted out of the entry of 2026-12-03 ("a subassembly inserted into a large
+assembly", point 3), met again 2026-12-11 (aluminium and acrylic in one part, the second body's mass wrong) and 2026-12-15. `material_set` set the part's only; `vba_run`
+with `IBody2.SetMaterialPropertyName2`, `SetMaterialPropertyName` and `GetMaterialPropertyName2` raised 438 on a body.
+
+Probed 2026-12-24 on 2023 SP3 (in `docs/solidworks-api-notes.md`). `IBody2` has none of those names, hence the 438. It has `SetMaterialProperty`, which answers "no
+error" and applies nothing, after a rebuild too. The way S330 met works: with the body selected, the part's `SetMaterialPropertyName2` gives it to that body, in
+the configuration named alone, and an empty name takes it off. A body's material reads in the active configuration only.
+Fix: `material_set {bodies}` (`PropertiesService.BodyMaterial.cs`), one solid body or several, by id, name, point or query; `name:""` gives them the part's again. A
+configuration that is not active is shown for the call and the first one put back. Verified per body: the name, the density from the body's own mass (S337's cure
+once where it reads 1 kg/m³), the appearance (S335's rule: put right from the library file where it has the part's color); the part's material and the other bodies'
+unchanged. A failure puts every body back. The result lists the bodies with their previous material, mass, density and appearance, `partMaterial` and the part's
+mass, and says whether the cut list's MATERIAL follows (it does, at once: an item of two members splits). `material_set` without `bodies` warns of the bodies that
+keep a material of their own. `model_review` no longer reports a missing material when each body has one.
+Test before: there was no option to call.
+Tests after, live, new: `PropertiesLiveTests.Material_set_gives_one_body_its_own_and_takes_it_back` (three bodies, brass in steel, the mass per body and of the part to
+1e-6, saved, closed and opened again), `Material_set_on_a_body_is_refused_with_nothing_changed`, `Material_set_on_a_body_goes_to_the_configuration_named_alone`,
+`Material_set_on_a_colored_and_on_a_hidden_body`, `WeldmentLiveTests.A_member_s_own_material_shows_in_its_cut_list_row` and
+`ExportLiveTests.Material_set_on_a_body_puts_the_number_reading_back_too` 6/6 (the tests of the changed code: S342). Unit tests 804/804; `ContractTests` 10/10;
+`check_repo` and `--check-catalog` ok (167 tools, 250.2 KB).
+The description of `material_set` changed, within the budget; `docs/tools.md` regenerated; DESIGN, CHANGELOG, SKILL and the API notes updated.
+Known gaps: a hidden body is not found by its name, only by its id; the BOM and `model_cost` read the part's material only; `config_table`'s `$MATERIAL` sets the part's
+only; other configurations can show the body's new appearance (a shared display state; a check says so). `doc_undo` does not take the call back and says so.
+After a call that takes a material off, or sets one in another configuration, the user's selection is gone (the rebuild drops it).
+Decided 2026-12-24 by the run, not the owner: the option is `bodies`, a list, not `body`, because several bodies of one material are the common case and one name is enough.
+Decided 2026-12-24 by the run, not the owner: the way back is an empty `name` with `bodies`, because SOLIDWORKS' own call takes it so and it needs no new option.
+Decided 2026-12-24 by the run, not the owner: a color set on the body gives way to the material's appearance, with a warning, because SOLIDWORKS replaces it itself.
+Decided 2026-12-24 by the run, not the owner: the call counts as no undo step, because each body is a step of its own and the appearance is none.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S342 - A selection the user has cleared comes back after a read of the mass, and SOLIDWORKS can crash - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Met in the run of 2026-11-27, group 11, in S341's first live test, which ended SOLIDWORKS (access violation in `slduiu.dll`), as it did again when repeated in a
+SOLIDWORKS just restarted. With nothing selected `SuspendSelectionList` sets nothing aside and returns 0; `ResumeSelectionList` then brings back the list of the suspension before
+it. So: something selected, a mass read, the selection cleared by the user or by a rebuild, a mass read again, and the old selection is back; clearing it, or an
+appearance added after a rebuild, ended SOLIDWORKS with whatever was not saved. The pair was in `SwExt.MassProps` (S332) and `SetMaterialName` (S330), new in this group and in no build
+yet, and in older code in builds in use: the screenshot, an image export, `model_measure` and `model_mass {body}` in a document not the server's, a round
+face's axis in an assembly.
+Fix: one helper, `SwExt.SuspendSelection`, true when something was set aside; every one of these resumes only then.
+Test before (live, new): `PropertiesLiveTests.A_selection_the_user_cleared_does_not_come_back` ended SOLIDWORKS: "SOLIDWORKS is running (pid …) but can't be reached over COM",
+the process gone. A raw probe showed the step: pick, suspend (1), resume, clear, suspend (0), resume: one entity selected; the clear after it crashed.
+Tests after, live: that test (`model_info`, `model_mass`, `material_set` for the part and a body, `view_screenshot`: the selection kept while it is there, gone once cleared) 1/1; 32/32 more of the material,
+mass, appearance, cut list, configuration, screenshot, image export, measure, round-face axis, hardware, gravity and review paths. The custom library's simulation test, known to fail on this machine by itself,
+failed as before, on the library file's text.
+No tool description changed.
+Not tested live: the image export, a document of the user's own, and the face's axis with something selected; they share the helper.
+Decided 2026-12-24 by the run, not the owner: mended with S341, all callers at once, because S341 could not run safely without it and a crash can cost the user unsaved work.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

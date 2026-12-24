@@ -28,17 +28,18 @@ public sealed class PropertiesTools(SwSession session)
         ResultJson.Serialize(await _svc.MaterialListAsync(filter, limit, offset, cancellationToken));
 
     [McpServerTool(Name = "material_set", Title = "Set material", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Assigns a material to the part, e.g. \"AISI 1020\", \"6061 Alloy\", \"ABS\". The name is checked against the installed " +
-                 "databases first (a miss lists the closest ones). Verified: the material reads back, the mass has its density and the part " +
-                 "its appearance; colors set over that stay, with a warning. Returns the previous one and the mass.")]
+    [Description("Assigns a material to the part, or to some of its bodies, e.g. \"AISI 1020\", \"6061 Alloy\", \"ABS\". The name is checked against " +
+                 "the installed databases first (a miss lists the closest ones). Verified: the material reads back, the mass has its density and the part " +
+                 "or body its appearance; colors set over the part's stay, with a warning. Returns the previous one and the mass.")]
     public Task<string> MaterialSet(
         IProgress<ProgressNotificationValue> progress,
         [Description("Name from material_list.")] string name,
         [Description("Its database (default: the one that has the name).")] string? database = null,
         [Description("Configuration (default: the active one). A named one is set alone: the others keep their material, or none.")] string? configuration = null,
+        [Description("Only these solid bodies, whatever the part's material, now or set later; name \"\" gives them the part's again.")] EntityRef[]? bodies = null,
         [Description(DocArg)] string? doc = null,
         CancellationToken cancellationToken = default) =>
-        Output.Json(_svc.MaterialSetAsync(doc, name, database, configuration, cancellationToken), progress, "material_set");
+        Output.Json(_svc.MaterialSetAsync(doc, name, database, configuration, bodies, cancellationToken), progress, "material_set");
 
     [McpServerTool(Name = "material_add", Title = "Add a custom material", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Adds a custom material (density, E, ν; optionally G, yield and tensile strength, thermal properties) to SOLIDWORKS' " +

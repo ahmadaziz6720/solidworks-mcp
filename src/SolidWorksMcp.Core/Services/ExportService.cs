@@ -1036,8 +1036,7 @@ public sealed class ExportService(SwSession session)
                 try
                 {
                     sel = d.Sel();
-                    sel.SuspendSelectionList(); // selected entities would render highlighted
-                    suspended = true;
+                    suspended = sel.SuspendSelection(); // selected entities would render highlighted
                 }
                 catch (COMException) { /* nothing selected */ }
                 d.GraphicsRedraw2();

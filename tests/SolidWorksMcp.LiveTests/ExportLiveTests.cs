@@ -282,6 +282,23 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
 
     /// <summary>S337: material_set refused every database material at 1 kg/m³ (S72): it puts the reading back and applies it, its look too.</summary>
     [Fact]
+    public async Task Material_set_on_a_body_puts_the_number_reading_back_too()
+    {
+        // S341: the same state (S337), met by a body's own material.
+        string doc = await BlockAsync("cure_body_material");
+        string body = (await new MeasureService(S).BodyListAsync(doc)).Bodies.Single().Name;
+        await CutAsync(doc);
+        var r = await new PropertiesService(S).MaterialSetAsync(doc, "AISI 1020", bodies: [new EntityRef { Name = body }]);
+        var row = Assert.Single(r.Bodies!);
+        Assert.Equal(7900, row.DensityKgM3!.Value, 1e-3);
+        Assert.Equal("polished steel", row.Appearance);
+        Assert.Contains(r.Checks, c => c.Contains("put back"));
+        Assert.Null(r.PartMaterial);
+        Assert.DoesNotContain((await new ReviewService(S).ReviewAsync(doc)).Issues, i => i.Kind == "no_material"); // each body has its own
+        Assert.False(await TestHooks.NumbersCutAsync(S, doc));
+    }
+
+    [Fact]
     public async Task Material_set_puts_the_number_reading_back_and_applies_the_material()
     {
         string doc = await BlockAsync("cure_material");

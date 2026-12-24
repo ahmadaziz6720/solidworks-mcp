@@ -111,7 +111,7 @@ internal sealed record FaceAxis(ISldWorks App, IFace2 Face, Vec3 Mid, Vec3 Dir, 
     private bool ThroughPart(IModelDoc2 doc, IModelDoc2 part, IComponent2 component, bool append, int mark)
     {
         var sel = part.Sel();
-        sel.SuspendSelectionList();
+        bool suspended = sel.SuspendSelection();
         try
         {
             if (!PickIn(part, Xform.Identity, null, false, 0) || Picked(part) is not { } own ||
@@ -125,7 +125,7 @@ internal sealed record FaceAxis(ISldWorks App, IFace2 Face, Vec3 Mid, Vec3 Dir, 
         finally
         {
             part.ClearSelection2(true);
-            sel.ResumeSelectionList();
+            if (suspended) sel.ResumeSelectionList();
         }
     }
 

@@ -17,6 +17,13 @@ internal static partial class SwExt
     public static IFeature? LastFeat(this IModelDoc2 doc) => (object?)doc.FeatureByPositionReverse(0) as IFeature;
 
     /// <summary>
+    /// Sets the user's selection aside; ResumeSelectionList only when this is true. With nothing selected SOLIDWORKS suspends
+    /// nothing, and a resume then brings back the list of an earlier suspension, whose entities may be gone: clearing it, or an
+    /// appearance added after a rebuild, ends SOLIDWORKS (S342).
+    /// </summary>
+    public static bool SuspendSelection(this ISelectionMgr sel) => sel.SuspendSelectionList() > 0;
+
+    /// <summary>
     /// The whole document's mass properties, in kg and m. Made with one body or component selected they count that one
     /// alone (S332); made with the selection suspended, the whole document, read after it is resumed too (S330). Every
     /// read of a document's mass goes through here, not while the selection is already suspended.
@@ -25,9 +32,9 @@ internal static partial class SwExt
     {
         var sel = doc.Sel();
         IMassProperty2? mp;
-        sel.SuspendSelectionList();
+        bool suspended = sel.SuspendSelection();
         try { mp = (object?)doc.Extension.CreateMassProperty2() as IMassProperty2; }
-        finally { sel.ResumeSelectionList(); }
+        finally { if (suspended) sel.ResumeSelectionList(); }
         if (mp is null) return null;
         mp.UseSystemUnits = true; // whatever the document units
         return mp;

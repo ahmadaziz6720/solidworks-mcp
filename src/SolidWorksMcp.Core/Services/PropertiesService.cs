@@ -42,7 +42,8 @@ public sealed class MaterialListResult : ToolResult
 
 public sealed class MaterialSetResult : ToolResult
 {
-    public required string Material { get; init; }
+    /// <summary>The part's material, or with 'bodies' the one they have now (null = none, theirs or the part's).</summary>
+    public required string? Material { get; init; }
     public string? Database { get; init; }
     public string? Classification { get; init; }
     /// <summary>The configuration the material was set in.</summary>
@@ -59,6 +60,10 @@ public sealed class MaterialSetResult : ToolResult
     /// <summary>The appearance the part has now, by its library name, and its color.</summary>
     public string? Appearance { get; init; }
     public int[]? ColorRgb { get; init; }
+    /// <summary>S341, with 'bodies': the part's own material, which stays.</summary>
+    public string? PartMaterial { get; init; }
+    /// <summary>S341: the bodies set, each with what it had.</summary>
+    public IReadOnlyList<BodyMaterialRow>? Bodies { get; init; }
     public required IReadOnlyList<string> Checks { get; init; }
 }
 
@@ -338,10 +343,11 @@ public sealed partial class PropertiesService(SwSession session)
     // ------------------------------------------------------------------ material_set
 
     public Task<MaterialSetResult> MaterialSetAsync(string? doc, string name, string? database = null, string? configuration = null,
-        CancellationToken ct = default) =>
+        IReadOnlyList<EntityRef>? bodies = null, CancellationToken ct = default) =>
         session.RunAsync("material_set", ctx =>
         {
             string want = (name ?? "").Trim();
+            if (bodies is not null) return SetBodyMaterials(ctx, want, database, configuration, bodies);
             if (want.Length == 0)
                 throw SwException.InvalidArgument("'name' is required, e.g. \"AISI 1020\".", "material_list shows the installed materials.");
             var d = ctx.Doc;
@@ -401,8 +407,10 @@ public sealed partial class PropertiesService(SwSession session)
                 ctx.Warn($"SOLIDWORKS reports the database as '{nowDb}' (requested '{db}').");
 
             double? density = null, mass = null;
+            string? keep = null; // the bodies with a material of their own, which reads in the active configuration only
+            if (string.Equals(cfgName, active, StringComparison.OrdinalIgnoreCase)) keep = KeepTheirOwn(part, now);
             if (!string.Equals(cfgName, active, StringComparison.OrdinalIgnoreCase))
-                checks.Add($"density not checked ('{cfgName}' is not the active configuration)");
+                checks.Add($"density not checked ('{cfgName}' is not the active configuration), nor bodies with a material of their own");
             else if (d.SketchManager?.ActiveSketch is not null)
                 ctx.Warn("A sketch is open, so mass properties read zero: the density was not checked (sketch_finish, then model_info).");
             else if (d.MassProps() is { } mp && mp.Volume > 1e-15)
@@ -417,7 +425,11 @@ public sealed partial class PropertiesService(SwSession session)
                     // same set again writes over the first; taking it back first would take it from other configurations too (S335).
                     if (judged.Verdict != DensityVerdict.Matches && cure.Try(d)) goto Apply;
                     if (judged.Verdict == DensityVerdict.Matches) checks.Add(judged.Text);
-                    else if (judged.Verdict == DensityVerdict.Warn) ctx.Warn(judged.Text);
+                    else if (judged.Verdict == DensityVerdict.Warn)
+                    {
+                        ctx.Warn(keep is null ? judged.Text : $"{judged.Text} {keep}");
+                        keep = null;
+                    }
                     else
                     {
                         if (cfg.Length > 0) SetMaterialIn(ctx, d, cfg, prevDb ?? "", prev);
@@ -430,6 +442,7 @@ public sealed partial class PropertiesService(SwSession session)
                 }
             }
             else checks.Add("density not checked (no solid volume)");
+            if (keep is not null) ctx.Warn(keep);
             if (cure.Note is { } note) checks.Add($"{note}; the material was applied again after that");
 
             var (look, lookApplied) = looks
@@ -469,9 +482,9 @@ public sealed partial class PropertiesService(SwSession session)
     internal static void SetMaterialName(IPartDoc part, string configuration, string database, string name)
     {
         var sel = ((IModelDoc2)part).Sel();
-        sel.SuspendSelectionList();
+        bool suspended = sel.SuspendSelection();
         try { part.SetMaterialPropertyName2(configuration, database, name); }
-        finally { sel.ResumeSelectionList(); }
+        finally { if (suspended) sel.ResumeSelectionList(); }
     }
 
     /// <summary>Exact name, then case-insensitive; a miss lists the closest names (ENTITY_NOT_FOUND).</summary>
