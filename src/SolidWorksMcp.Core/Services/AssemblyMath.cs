@@ -505,6 +505,19 @@ internal static class AsmMath
             : (false, "fully");
     }
 
+    /// <summary>
+    /// S327: a reference plane's unit normal: square to its displayed corners, in the sense of its own frame's normal
+    /// <paramref name="own"/> (front +Z, top +Y, right +X). The corners alone turn the other way round, for every
+    /// plane probed (VERIFIED). Null without three corners off one line.
+    /// </summary>
+    public static Vec3? PlaneNormal(IReadOnlyList<Vec3> corners, Vec3? own)
+    {
+        if (corners.Count < 3) return null;
+        var n = (corners[1] - corners[0]).Cross(corners[2] - corners[0]);
+        if (n.Length <= 1e-12) return null;
+        return own is Vec3 z && n.Dot(z) < 0 ? -n.Normalized() : n.Normalized();
+    }
+
     /// <summary>Signed distance of <paramref name="q"/> from the plane through <paramref name="p"/> with unit normal <paramref name="n"/>.</summary>
     public static double PointToPlane(Vec3 p, Vec3 n, Vec3 q) => n.Dot(q - p);
 

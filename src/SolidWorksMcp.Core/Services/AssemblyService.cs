@@ -1261,7 +1261,7 @@ public sealed partial class AssemblyService(SwSession session)
                 bool turned = got == Ok && closest && Turned();
                 if (closest && got != 0 && (got != Ok || turned))
                 {
-                    // The server's normal of a reference plane can point the other way than the mate's: the other alignment, once.
+                    // The alignment they stand in did not hold: the other, once. Met while a plane's normal was read against its own (S327).
                     int other = align == Aligned ? Anti : Aligned;
                     string first = AsmParse.AlignmentName(align), why = turned ? "turned a component round" : $"gave {AsmParse.MateStatus(got)}";
                     if (Change(other) == Ok && !Turned())
@@ -3212,11 +3212,11 @@ public sealed partial class AssemblyService(SwSession session)
         {
             case IRefPlane rp:
             {
-                var cs = rp.RefPlaneCorners();
-                if (cs.Count >= 3 && (cs[1] - cs[0]).Cross(cs[2] - cs[0]) is var nrm && nrm.Length > 1e-12)
-                    return new AsmGeo('p', cs[0], nrm.Normalized(), 0, "plane");
                 var t = rp.RefPlaneXform();
-                if (t.Length >= 12) return new AsmGeo('p', new Vec3(t[9], t[10], t[11]), new Vec3(t[6], t[7], t[8]).Normalized(), 0, "plane");
+                Vec3? sense = t.Length >= 12 ? new Vec3(t[6], t[7], t[8]) : null;
+                var cs = rp.RefPlaneCorners();
+                if (AsmMath.PlaneNormal(cs, sense) is Vec3 n) return new AsmGeo('p', cs[0], n, 0, "plane");
+                if (sense is Vec3 z) return new AsmGeo('p', new Vec3(t[9], t[10], t[11]), z.Normalized(), 0, "plane");
                 break;
             }
             case IRefAxis ra:

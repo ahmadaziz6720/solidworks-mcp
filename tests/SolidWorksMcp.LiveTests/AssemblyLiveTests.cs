@@ -2328,6 +2328,53 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_distance_mate_s_side_is_told_along_the_reference_plane_s_own_normal()
+    {
+        // S327: the side was told along [0, -1, 0] for the top plane and [0, 0, -1] for the front (the turn of the displayed
+        // corners), against the planes' own normals (+Y, +Z, +X) and the frame ref_plane gives.
+        var cube = await CubeAsync("s327");
+        string asm = await NewAssemblyAsync("asm_s327");
+        var refs = new ReferenceService(S);
+        var own = await refs.PlaneAsync(new RefPlaneRequest { Doc = asm, Kind = "offset", Base = new EntityRef { Name = "top" }, OffsetMm = 100, Flip = true, Name = "Own" });
+        var tilted = await refs.PlaneAsync(new RefPlaneRequest
+        {
+            Doc = asm, Kind = "three_points", Points = [[300, 0, 0], [300, 0, 10], [310, 10, 0]], Name = "Tilted",
+        });
+        string held = (await InsertAsync(asm, cube.Path, [0, 0, 500], Rot([0, 0, 1], 90), fixedState: true)).Component.Name;
+        var bad = new List<string>();
+        async Task Check(string what, EntityRef plane, double[] normal, double[] onPlane, double[] face, AsmRotation? turn, double side)
+        {
+            // The cube's centre 40 mm off the plane on that side, the face toward the plane 30 mm: the mate keeps it there.
+            var at = onPlane.Zip(normal, (p, n) => p + side * n * 40).ToArray();
+            string name = (await InsertAsync(asm, cube.Path, at, turn, fixedState: false)).Component.Name;
+            var m = await Mate(asm, "distance", Face(name, face[0], face[1], face[2]), plane, distanceMm: 30);
+            AssertPoint(at, m.Components.Single(c => c.Name == name).OriginMm);
+            string line = Assert.Single(m.Verified, v => v.Contains("mm along the normal of"));
+            string dir = string.Join(", ", normal.Select(x => (Math.Round(x, 3) + 0.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
+            if (!line.Contains($"at {(side > 0 ? "30" : "-30")} mm along the normal of b ") || !line.EndsWith($"[{dir}]"))
+                bad.Add($"{what}, {side * 30} along [{dir}]: {line}");
+        }
+        EntityRef Own(string name) => new() { Name = name };
+        await Check("top", Own("top"), [0, 1, 0], [100, 0, 0], [0, -10, 0], null, 1);
+        await Check("top, below it", Own("top"), [0, 1, 0], [150, 0, 0], [0, 10, 0], null, -1);
+        await Check("front", Own("front"), [0, 0, 1], [200, 50, 0], [0, 0, -10], null, 1);
+        await Check("right", Own("right"), [1, 0, 0], [0, 50, 200], [-10, 0, 0], null, 1);
+        var on = own.Frame.Normal!;
+        await Check("ref_plane's", Own("Own"), on, [0, -100, -100], [0, on[1] > 0 ? -10 : 10, 0], null, 1);
+        // Turned 90° about z, a component's top plane faces -X in the assembly.
+        await Check("a turned component's top", Plane(held, "top"), [-1, 0, 0], [0, 80, 500], [10, 0, 0], null, 1);
+        // Tilted 45° about z, the cube turned with it.
+        var tn = tilted.Frame.Normal!;
+        await Check("a tilted plane", Own("Tilted"), tn, [300, 0, 60], [0, tn[1] > 0 ? -10 : 10, 0], Rot([0, 0, 1], 45), 1);
+        Assert.True(bad.Count == 0, string.Join("\n", bad));
+
+        // The same normal where a mirror names its plane.
+        string seed = (await InsertAsync(asm, cube.Path, [-100, 60, 100])).Component.Name;
+        var mir = await Pattern(new() { Doc = asm, Kind = "mirror", Components = [seed], Plane = Own("top") });
+        Assert.Contains(mir.Verified, v => v.Contains("[0, 1, 0]"));
+    }
+
+    [Fact]
     public async Task A_distance_mate_with_flip_that_crosses_says_so_as_asked()
     {
         // S83: a cube inserted at x +80, a distance mate of 80 (aligned) took it to -80, warned (S50); the mate deleted and
@@ -4897,9 +4944,9 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
             Assert.Equal(par.Mate.Alignment, (await Asm.MateListAsync(asm)).Mates.Single(x => x.Name == par.Mate.Name).Alignment);
         }
 
-        // A plane beside a face: B's -x face mirrors A's right plane, no component turned, and the second try is said, the
-        // first having turned B round when it was free and been refused when it was held square.
-        foreach (var (held, why) in new[] { (false, "turned"), (true, "gave an over-defined assembly") })
+        // A plane beside a face: B's -x face mirrors A's right plane, no component turned, held square or free. The first
+        // alignment tried is the right one since the plane's normal is read as its own (S327); before, the second was.
+        foreach (bool held in new[] { false, true })
         {
             z += 60;
             string na = (await InsertAsync(asm, cube.Path, [-30, 0, z], fixedState: true)).Component.Name;
@@ -4907,7 +4954,7 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
             if (held) await Mate(asm, "parallel", Plane(nb, "right"), right);
             var m = await MateQ(new() { Doc = asm, Type = "symmetric", A = Plane(na, "right"), B = Face(nb, -10, 0, 0), Plane = right });
             Assert.Equal("aligned", m.Mate.Alignment);
-            Assert.Contains(m.Verified, v => v.StartsWith($"alignment aligned, the second tried (anti_aligned {why}", StringComparison.Ordinal));
+            Assert.DoesNotContain(m.Verified, v => v.Contains("tried"));
             var b = m.Components.Single(c => c.Name == nb);
             AssertPoint([40, 7, z], b.OriginMm);
             Assert.Equal(1, b.Rotation![0][0], 1e-6);

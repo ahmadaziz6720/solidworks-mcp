@@ -485,6 +485,18 @@ public class AssemblyMateIntentTests
         Plane(Vec3.Zero, new Vec3(Math.Sin(deg * Math.PI / 180), 0, Math.Cos(deg * Math.PI / 180)));
 
     [Fact]
+    public void A_reference_plane_s_normal_is_its_frame_s_own_not_the_turn_of_its_corners()
+    {
+        // S327: the top plane's displayed corners turn about -Y; its frame's normal is +Y.
+        Vec3[] top = [new(-1, 0, -1), new(1, 0, -1), new(1, 0, 1), new(-1, 0, 1)];
+        Assert.Equal(new Vec3(0, -1, 0), AsmMath.PlaneNormal(top, null));
+        Assert.Equal(new Vec3(0, 1, 0), AsmMath.PlaneNormal(top, new Vec3(0, 1, 0)));
+        Assert.Equal(new Vec3(0, -1, 0), AsmMath.PlaneNormal(top, new Vec3(0, -1, 0)));
+        Assert.Null(AsmMath.PlaneNormal([new(0, 0, 0), new(1, 0, 0), new(2, 0, 0)], new Vec3(0, 1, 0)));
+        Assert.Null(AsmMath.PlaneNormal([], new Vec3(0, 1, 0)));
+    }
+
+    [Fact]
     public void An_angle_mate_s_sense_is_the_signed_angle_about_the_axis_it_had_and_a_turn_to_the_other_side_is_crossed()
     {
         // S191: a component's front turned +10° about y from the assembly's front, an angle mate of 30°: at +30° or 150°

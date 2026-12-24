@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S327 to S329.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S328, S329.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1712,8 +1712,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - Handed over 2026-12-24 after group 10's sort (the owner's rule: a new session per group). In the `run-1127` folder for group 11: `step-brief-g11.md`, the brief every step's subagent reads first; `tick.py`, `step.sh` and `newitem.py`, the commit cycle; `group10.ps1` with `group10-launch.ps1`, `register10.py`, `mark10.py`, `notes-20261224-080454.md` and `check10.ps1`, the models for its live tests, release and check. `findings.md` holds five entries of other sessions (2026-12-21 to 12-23), uncommitted, for the owner's word: every commit stages around them (`git-workflow`'s `hunks.py`), and the release is published from the detached worktree. For the report: S151's leftover, the reference face in the edge flange's result, and S324's gaps (`config_table` refuses 0 for a mate, `equation_set` gives no warning for points and edges) are in no open item yet.
 - [x] S325: committed (featureErrors lists the mates in error after a form or a dissolve; warnings tell those the move broke, those so before it and those gone, matched by what they are, as SOLIDWORKS makes them anew; asm_component_set {flexible:true} named as the way out, confirmed live; dissolve broke none but deleted the mates to the subassembly's own planes unsaid, named now; doc_open left as it is; gap: only mates are read, not the assembly's own features; no tool description changed; default model, 254k tokens, 18.5 min, 38 calls; e02ce7e)
 - [x] S323 again: committed (18 cases: a member holds its path by the segments' ids and a new line refills the slot only with the lost id, which sketch_add's never gets in the same session, and after a reopen only where the lost line was the last drawn; weldment_member's description now says to delete the member and make it again, checked live, docs/tools.md updated; default model, 166k tokens, 10 min, 34 calls; ae120ff)
-- [x] S326: committed (a place with a face missing is looked at on the body, against copies of the bodies from before the pattern: empty only where it changed nothing, so the volume per instance is a mean over the places that changed material, or not given where that can't be read; the same in dimension_set, worse there, and the circular pattern, and a fill whose holes overlap gives their volume together; gap: dimension_set knows no state before the pattern and errs to silence; three of the four new live tests not run on the old code, the probe showed their cases; S329 filed, into this group after S328; no tool description changed; default model, 227k tokens, 22 min, 44 calls)
-- [ ] S327: committed
+- [x] S326: committed (a place with a face missing is looked at on the body, against copies of the bodies from before the pattern: empty only where it changed nothing, so the volume per instance is a mean over the places that changed material, or not given where that can't be read; the same in dimension_set, worse there, and the circular pattern, and a fill whose holes overlap gives their volume together; gap: dimension_set knows no state before the pattern and errs to silence; three of the four new live tests not run on the old code, the probe showed their cases; S329 filed, into this group after S328; no tool description changed; default model, 227k tokens, 22 min, 44 calls; 674a286)
+- [x] S327: committed (the normal was worked out from the plane's displayed corners, which turn about its opposite in all 22 planes read; its frame gives the sense now, mended where it is read, so an angle mate's side, the direction and mirror plane asm_pattern names and a symmetric mate's first alignment are right too; flip and the components' places unchanged; an angle mate of a plane and a face reads 180° less the old figure; one test changed, as a symmetric mate needs no second try now; gap: a plane-to-face angle and asm_pattern's directionRef on a plane have no live test; no tool description changed; default model, 203k tokens, 13.5 min, 38 calls)
 - [ ] S328: committed
 - [ ] S329: committed
 - [ ] S182: probed
@@ -4006,21 +4006,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S327 - The side of a distance mate is told along a normal opposite to the reference plane's own - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 8, small. The side is told along [0, 0, -1] for the front plane and
-[0, -1, 0] for the top, against the server's own rule 2 (front +Z, top +Y). The vector is given, so the sentence is right, but a caller who goes by the rule
-reads the side the wrong way round. Bears on S324 and S191 (closed). Local.
-Read in the code: `AsmMateIntent.Side` and `SideAtZero` (`AssemblyMath.cs`) print the direction the server resolved for the plane; where its sign comes from
-was not traced.
-The point's second half stands as it is: a component lying on the top plane, given a distance of 30 and no `flip`, went to y -30. It had no side to keep, and
-the result says where it went.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S326, default model, because one server should not give a plane's normal two ways:
-the step probes where the sign comes from and whether other results that name a plane's normal have it; then the side is told along the plane's own normal,
-the component's place unchanged.
-Test to start from: a block in a new assembly, `asm_mate_add {type:"distance", distanceMm:30}` of its lower face to the top plane, and the same of a side face to
-the front plane (fails now: "normal [0, -1, 0]" and "[0, 0, -1]"; expected [0, 1, 0] and [0, 0, 1], the sign of the distance with it).
-
 ### S328 - Small faults beside right results: `doc_pack`'s empty folder, `model_mass` with no material, an open chain counted 0 open, folders listed as kept - OPEN 2026-12-24
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, points 4 to 7. (a) Point 4: `doc_pack` into the Windows temp folder is refused,
@@ -5174,4 +5159,41 @@ wholly inside others leaves no face to count.
 Decided 2026-12-24 by the run, not the owner: `dimension_set` errs toward silence, because its warning sends the caller to delete a pattern that is right.
 Decided 2026-12-24 by the run, not the owner: the circular pattern's area and not-found warnings still count every copy, because S217's test of a copy lost in a bigger hole
 rests on them; only its volume line leaves out the empty ones.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S327 - The side of a distance mate is told along a normal opposite to the reference plane's own - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 8, small. The side is told along [0, 0, -1] for the front plane and
+[0, -1, 0] for the top, against the server's own rule 2 (front +Z, top +Y). The vector is given, so the sentence is right, but a caller who goes by the rule
+reads the side the wrong way round. Bears on S324 and S191 (closed). Local.
+Read in the code: `AsmMateIntent.Side` and `SideAtZero` (`AssemblyMath.cs`) print the direction the server resolved for the plane; where its sign comes from
+was not traced.
+The point's second half stands as it is: a component lying on the top plane, given a distance of 30 and no `flip`, went to y -30. It had no side to keep, and
+the result says where it went.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S326, default model, because one server should not give a plane's normal two ways:
+the step probes where the sign comes from and whether other results that name a plane's normal have it; then the side is told along the plane's own normal,
+the component's place unchanged.
+Test to start from: a block in a new assembly, `asm_mate_add {type:"distance", distanceMm:30}` of its lower face to the top plane, and the same of a side face to
+the front plane (fails now: "normal [0, -1, 0]" and "[0, 0, -1]"; expected [0, 1, 0] and [0, 0, 1], the sign of the distance with it).
+
+Probed 2026-12-24, 2023 SP3: every reference plane's normal read from its displayed corners (`CornerPoints`, in order) is opposite to its frame's own
+(`IRefPlane.Transform`, row 3): the front, top and right planes, planes offset from each on either side, and two of three points, 11 in a part and 11 in an
+assembly. The frame's is the one rule 2 states and `ref_plane` reports.
+Cause: `FeatureGeo` (`AssemblyService.cs`), which reads a plane given to a mate or a component pattern, took the normal from the corners. Read in the code: all else that reads
+a plane's normal (`ref_plane`, the part patterns, the body tools, a simulation's plane) takes the frame's. With the same wrong normal were an angle mate's side
+line, the direction and the mirror plane `asm_pattern` names, and the alignment a symmetric mate of a plane and a face tries first (S254: "the
+server's normal of a reference plane can point the other way than the mate's").
+Fix: the corners still place the plane, the frame gives the sense (`AsmMath.PlaneNormal`), so all of those are told along the plane's own normal, the sign of the
+distance with it. The side kept (S191) and the side at 0 (S324) compare signs before and after, which turn together: no component goes elsewhere
+and `flip` means what it did. A symmetric mate of a plane and a face now holds at the first alignment tried; the second try stays, but no live test
+reaches it any more. An angle mate between a plane and a face tells the same turn from the plane's own normal, so its angle reads 180° less the one told before.
+Test before: `AssemblyLiveTests.A_distance_mate_s_side_is_told_along_the_reference_plane_s_own_normal` (new; a cube's face 30 mm from the top plane, above and
+below it, the front, the right, a flipped `ref_plane` offset, a tilted plane, and the top plane of a component turned 90° about z; then a mirror about the top)
+failed on all seven: "top, 30 along [0, 1, 0]: a (...) at -30 mm along the normal of b (plane 'Top Plane') [0, -1, 0]", the front "[0, 0, -1]".
+Tests after: it passes, every cube where it was inserted; 20 other live tests of mates, mirrors and patterns, S191's, S324's and S254's among them, 20/20, after
+`Symmetric_mate_takes_the_planes_of_two_components_whichever_way_they_face` was changed to expect no second try; unit tests 760/760 (one new);
+`check_repo` ok; `--check-catalog` ok (165 tools, 247.0 KB), no description changed; `docs/solidworks-api-notes.md` has the probe.
+Made stricter: nothing.
+Decided 2026-12-24 by the run, not the owner: the normal is mended where it is read, not where the side is told, because the same reading gives the angle's side, the
+pattern's direction, the mirror's plane and the symmetric alignment, and mended in the sentence alone these would still go against rule 2.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

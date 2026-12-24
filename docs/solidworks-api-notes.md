@@ -494,7 +494,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   VERIFIED. Select it later with type `AXIS`.
 - **Point at XYZ.** Open a 3D sketch, `CreatePoint(x, y, z)`, close it, select `EXTSKETCHPOINT` at XYZ, then
   `IFeatureManager.InsertReferencePoint(7 /*swRefPointSketchPoint*/, 0, 0, 1)`, which returns an `object[]`. VERIFIED.
-- **Plane frame.** `IRefPlane.Transform` for a reference plane; for standard planes the frames are known.
+- **Plane frame.** `IRefPlane.Transform` for a reference plane; for standard planes the frames are known. Row 3 is the
+  plane's own normal (front +Z, top +Y, right +X). `CornerPoints`, taken in order, turn about the opposite direction: so
+  for the three standard planes and for offset (flipped too) and three-point planes, in a part and in an assembly
+  (VERIFIED 2026-12-24, 2023 SP3). A normal worked out from the corners needs the transform's sense (S327).
 
 ## 6. Bodies and surfaces
 - **Body names** come from `IBody2.Name`, which is the name of the last feature that modified the body. List with
@@ -716,9 +719,8 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   tells it (S219). The assembly's own plane or origin has its feature or sketch point as `Reference`.
 - **The side a distance or angle mate solves to** (VERIFIED 2026-12-18, 2023 SP3). `AddMate5` with flip false puts the
   component on one side of b whatever side it is on: a subassembly at x +75 and one at -75, each mated 75 mm from the
-  assembly's Right Plane (its normal read [-1, 0, 0]), both landed at -75, the positive side of that normal; flip true
-  gives the other. An angle mate of 30°, anti-aligned, turned a component set at +10° about y to 210°, not 150°; aligned
-  it kept the sense. So neither value keeps the side by itself: `asm_mate_add` reads it after the solve and makes the
+  assembly's Right Plane, both landed at -75, against that plane's own normal; flip true gives the other. An angle
+  mate of 30°, anti-aligned, turned a component set at +10° about y to 210°, not 150°; aligned it kept the sense. So neither value keeps the side by itself: `asm_mate_add` reads it after the solve and makes the
   mate again flipped when flip is not given (S191).
 - **A distance or angle mate of 0** (VERIFIED 2026-12-24, 2023 SP3). `AddMate5` and `CreateMate` take a distance of 0 and
   `SetSystemValue3` takes 0 on either mate's dimension, no error, and an equation drives it there and away. But made at 0 the
