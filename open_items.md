@@ -18,6 +18,28 @@ item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
 **Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S348 to S351.**
+**Next, 2026-12-24: the release of S343 to S347** (73811f0, 838b525, 737f1c4; the owner: in a session of
+its own), all in Waiting, each with its own live tests passed, no full live test run on them. By
+`CLAUDE.md`'s *Build, release and run*; the grants of the run of 2026-11-27 ended with it, so step 4's
+question (tag and registration, the three projects, now on `20261224-200437`) was asked again.
+The owner, 2026-12-24, before it started: S348 (a package file overwritten and both listed as good)
+and S349 fixed first, one commit each, so one full test run covers them too; then, that run passed,
+without another question: the tag and its push, the registration in the three projects, the release
+page, the headless scenario test, its entry committed and pushed, the items that held closed, SOLIDWORKS
+restarted when it hangs. A test that fails by the code stops it.
+- Full live tests, all 25 classes, since `SwContext.cs` and `SwSession.cs` changed: 4 h 21 min the last
+  time. Scripts to copy, in `%LOCALAPPDATA%\solidworks-mcp\livetest\run-1127\`: `group11.ps1` with
+  `group11-launch.ps1`, then `group11-rerun.ps1` for what the machine stops (Export without the AP242
+  import, that import alone; S158's test twice in one SOLIDWORKS is run by hand, as the script restarts
+  between the two). Started by `Win32_Process.Create` with `powershell.exe`, not `pwsh`, or the memory
+  guard is off. The lessons are in the run's section, `### Lessons`, at the end of `closed_items.md`.
+- M0's 36-document test needs a detached worktree with 16 documents (34 to 14 and 36 to 16 in
+  `M0LiveTests.cs`, not committed); the publish needs a clean one too, as `findings.md` holds other
+  sessions' entries. The run's worktree is removed.
+- Forms for the rest, in the same folder: `register11.py` (old and new stamp, `stamp11.txt`),
+  `mark11.py` (it looks for the group 11 build's words; these five say "its own live tests, in the next
+  build"), `notes-20261224-200437.md`, and `check11.ps1` (its prompt names group 11's items; write its
+  id's file and read it back before the launcher starts).
 Sorted 2026-12-24, the scenario test of group 11 on build `20261224-200437` (findings 2026-12-24,
 "scenario test of group 11"): its 21 items held and closed (S325, S323, S326 to S332, S182, S333,
 S334, S186, S335 to S342), S332, S337 and S342 in part on their own live tests; S5 closed too, an
