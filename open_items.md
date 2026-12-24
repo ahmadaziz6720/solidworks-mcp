@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S328, S329.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S329, S330.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1329,6 +1329,10 @@ the run stands* is the order.
     pattern whose copies overlap and run off the edge is proven by where material changed when
     no face tells it. Test: a cut 10 wide, five at 5 mm past the block's edge (fails now: refused,
     "only the opposite direction does").
+  - **S330** (default model), added 2026-12-24 by the run, met in S328 (`MeasureService.cs`,
+    `PropertiesService.cs`): what `model_mass {body}` leaves behind that makes `material_set` fail on
+    a part with no material, probed, then mended. Test: a cube, `model_mass` of its body, then
+    `material_set` (fails now: "reads '(none)'").
   - **S182**, a probe (default model): why `ReorderFeature` returned `False` (its arguments,
     `swMoveLocation_e`, the feature's references to later faces); then a new tool
     `feature_reorder {feature, before|after}`, its refusal naming why SOLIDWORKS refuses.
@@ -1713,9 +1717,10 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S325: committed (featureErrors lists the mates in error after a form or a dissolve; warnings tell those the move broke, those so before it and those gone, matched by what they are, as SOLIDWORKS makes them anew; asm_component_set {flexible:true} named as the way out, confirmed live; dissolve broke none but deleted the mates to the subassembly's own planes unsaid, named now; doc_open left as it is; gap: only mates are read, not the assembly's own features; no tool description changed; default model, 254k tokens, 18.5 min, 38 calls; e02ce7e)
 - [x] S323 again: committed (18 cases: a member holds its path by the segments' ids and a new line refills the slot only with the lost id, which sketch_add's never gets in the same session, and after a reopen only where the lost line was the last drawn; weldment_member's description now says to delete the member and make it again, checked live, docs/tools.md updated; default model, 166k tokens, 10 min, 34 calls; ae120ff)
 - [x] S326: committed (a place with a face missing is looked at on the body, against copies of the bodies from before the pattern: empty only where it changed nothing, so the volume per instance is a mean over the places that changed material, or not given where that can't be read; the same in dimension_set, worse there, and the circular pattern, and a fill whose holes overlap gives their volume together; gap: dimension_set knows no state before the pattern and errs to silence; three of the four new live tests not run on the old code, the probe showed their cases; S329 filed, into this group after S328; no tool description changed; default model, 227k tokens, 22 min, 44 calls; 674a286)
-- [x] S327: committed (the normal was worked out from the plane's displayed corners, which turn about its opposite in all 22 planes read; its frame gives the sense now, mended where it is read, so an angle mate's side, the direction and mirror plane asm_pattern names and a symmetric mate's first alignment are right too; flip and the components' places unchanged; an angle mate of a plane and a face reads 180° less the old figure; one test changed, as a symmetric mate needs no second try now; gap: a plane-to-face angle and asm_pattern's directionRef on a plane have no live test; no tool description changed; default model, 203k tokens, 13.5 min, 38 calls)
-- [ ] S328: committed
+- [x] S327: committed (the normal was worked out from the plane's displayed corners, which turn about its opposite in all 22 planes read; its frame gives the sense now, mended where it is read, so an angle mate's side, the direction and mirror plane asm_pattern names and a symmetric mate's first alignment are right too; flip and the components' places unchanged; an angle mate of a plane and a face reads 180° less the old figure; one test changed, as a symmetric mate needs no second try now; gap: a plane-to-face angle and asm_pattern's directionRef on a plane have no live test; no tool description changed; default model, 203k tokens, 13.5 min, 38 calls; 94f5b7a)
+- [x] S328: committed ((a) a refused doc_pack removes the folders it made, one that was there stays; (b) model_mass says no material is set by model_info's own check, for a body too; (c) an open chain counts as open, and closed ones beside it as closed, in every contours result, 'open' or 'mixed' for 'invalid', while the features go by the old count for a profile; (d) the real delete removes the ten folders, so the dry run lists them under removed; one test of S64 (f) changed with (c); S330 filed, met before the fix too, into this group after S329; no tool description changed; Sonnet, 197k tokens, 21 min, 47 calls)
 - [ ] S329: committed
+- [ ] S330: committed
 - [ ] S182: probed
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
@@ -4006,23 +4011,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S328 - Small faults beside right results: `doc_pack`'s empty folder, `model_mass` with no material, an open chain counted 0 open, folders listed as kept - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, points 4 to 7. (a) Point 4: `doc_pack` into the Windows temp folder is refused,
-"No file was written", which is true, but the target folder it made is left behind, empty (S176, closed). (b) Point 5: `model_mass` of a part with no material
-gives `massKg` at `densityKgM3` 1000 with no warning; the words S261 (closed) added are in `model_info` only. (c) Point 6: for an open chain of lines
-`sketch_add`, `sketch_delete`, `sketch_info` and `sketch_finish` give `contours` `status: "invalid"`, `openContours: 0`, `problem: "WrongOpen"`, where
-`sketch_finish`'s refusal (S314, closed) says "1 open contour" of the same sketch. (d) Point 7: `feature_delete {dryRun}` of an inserted part's feature lists
-its own ten folders (`Surface Bodies1`, `Planes1___EndTag___` ...) under `keptAbsorbed`; the real delete of a Mirror Part's feature removed the same ten (S157,
-closed), that of the inserted one was not run. Bears on S85 (Open, the same list wrong of a sketch). Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S327, Sonnet, one step, because they are small and a build is made anyway: (a) a folder
-the call made is removed when it refuses, one that was there stays; (b) `model_mass` says what `model_info` says; (c) `openContours` counts the open chain, as
-the refusal does; (d) probed first, whether the real delete of an inserted part's feature removes the folders, as a Mirror Part's did: if so they are not
-listed as kept.
-Test to start from: (a) `doc_pack` of an assembly of one part into a new folder under the temp folder (fails now: the folder is there, empty); (b) `model_mass` of
-a new cube (fails now: no warning); (c) three sides of a rectangle, `sketch_info` (fails now: `openContours: 0`); (d) `part_derive {kind:"insert"}` of a cube into
-a new part, then `feature_delete {dryRun:true}` of its feature (fails now: ten folders under `keptAbsorbed`).
-
 ### S329 - `feature_pattern_linear` refuses a cut's pattern whose copies overlap and run off the edge, though the copies on the block cut - OPEN 2026-12-24
 
 Met in the run of 2026-11-27, group 11, beside S326. A cut 10 wide in a block, `feature_pattern_linear` of it, five at 5 mm in +x towards the block's edge and past it:
@@ -4034,6 +4022,16 @@ Decided 2026-12-24 by the run, not the owner: taken into group 11, after S328, d
 means to tell it stands since S326: the sense is proven by where material changed when no face tells it, and a pattern that forms nothing the asked way
 stays refused.
 Test to start from: the block and the cut above (fails now: refused; expected 500 mm³ removed, the places that formed nothing named).
+
+### S330 - `material_set` fails on a part with no material once `model_mass {body}` has read one of its bodies - OPEN 2026-12-24
+
+Met in the run of 2026-11-27, group 11, beside S328, and on the code before it too. After `model_mass {body}` of a part with no material, `material_set` on that
+part fails: "SOLIDWORKS did not apply 'AISI 1020' (...) the material of 'Default' reads '(none)'". It holds after `model_mass` of the whole part, `body_list`
+or `model_info`. A right call refused because of a read made before it. Cause not known: what the body's reading leaves behind, or what the others put
+right. Bears on S328 (b) and S192 (d) (the same tool, Open). Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S329, default model, because a read that makes the next write fail misleads the caller
+and the files are this group's: the step probes what the body's reading leaves, then mends the read, or the write where the read can't be.
+Test to start from: a new cube, `model_mass` of its body, then `material_set` "AISI 1020" (fails now with the message above).
 
 ## Waiting
 
@@ -5196,4 +5194,50 @@ Tests after: it passes, every cube where it was inserted; 20 other live tests of
 Made stricter: nothing.
 Decided 2026-12-24 by the run, not the owner: the normal is mended where it is read, not where the side is told, because the same reading gives the angle's side, the
 pattern's direction, the mirror's plane and the symmetric alignment, and mended in the sentence alone these would still go against rule 2.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S328 - Small faults beside right results: `doc_pack`'s empty folder, `model_mass` with no material, an open chain counted 0 open, folders listed as kept - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, points 4 to 7. (a) Point 4: `doc_pack` into the Windows temp folder is refused,
+"No file was written", which is true, but the target folder it made is left behind, empty (S176, closed). (b) Point 5: `model_mass` of a part with no material
+gives `massKg` at `densityKgM3` 1000 with no warning; the words S261 (closed) added are in `model_info` only. (c) Point 6: for an open chain of lines
+`sketch_add`, `sketch_delete`, `sketch_info` and `sketch_finish` give `contours` `status: "invalid"`, `openContours: 0`, `problem: "WrongOpen"`, where
+`sketch_finish`'s refusal (S314, closed) says "1 open contour" of the same sketch. (d) Point 7: `feature_delete {dryRun}` of an inserted part's feature lists
+its own ten folders (`Surface Bodies1`, `Planes1___EndTag___` ...) under `keptAbsorbed`; the real delete of a Mirror Part's feature removed the same ten (S157,
+closed), that of the inserted one was not run. Bears on S85 (Open, the same list wrong of a sketch). Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S327, Sonnet, one step, because they are small and a build is made anyway: (a) a folder
+the call made is removed when it refuses, one that was there stays; (b) `model_mass` says what `model_info` says; (c) `openContours` counts the open chain, as
+the refusal does; (d) probed first, whether the real delete of an inserted part's feature removes the folders, as a Mirror Part's did: if so they are not
+listed as kept.
+Test to start from: (a) `doc_pack` of an assembly of one part into a new folder under the temp folder (fails now: the folder is there, empty); (b) `model_mass` of
+a new cube (fails now: no warning); (c) three sides of a rectangle, `sketch_info` (fails now: `openContours: 0`); (d) `part_derive {kind:"insert"}` of a cube into
+a new part, then `feature_delete {dryRun:true}` of its feature (fails now: ten folders under `keptAbsorbed`).
+Probed 2026-12-24, 2023 SP3 (d): the real delete of an inserted part's feature removes all ten folders its dry run listed under `keptAbsorbed`, `deleteAbsorbed`
+not given, so none of them was kept.
+Cause: (a) `doc_pack` makes the target folder while it checks the path, before any refusal. (b) `model_mass` had its own read of the material, which said only
+S30's case. (c) SOLIDWORKS' feature check counts nothing for a sketch it rejects, and the contour read took its figures; `sketch_finish`'s refusal (S314) counts
+the sketch's contours. (d) The delete plan listed a feature's own folders as absorbed sketches that stay.
+Fix: (a) `PackService` notes which folders were not there before and removes them, when empty, if the call fails; a folder that was there is not touched
+(`PathPolicy.ForWrite` takes `create: false` to check a path without making its folder). (b) `model_mass` uses `model_info`'s own check
+(`InspectService.CheckMaterial`), for the document and for a `body` that has no material of its own nor the part's. (c) `SketchContourState.Count`, which the
+refusal uses, gives `closedContours` and `openContours` wherever an open contour is there, so such a sketch reads "open" or "mixed", not "invalid"; a sketch that
+only crosses itself reads as before. (d) The plan takes a feature's folders as going with it: the dry run lists them under `removed`, as the real call does.
+Test before (all four new, each failed): `A_refused_pack_leaves_no_folder_it_made_and_touches_none_that_was_there` "the folder the call made is still there:
+(...)\s328_made"; `Model_mass_says_that_no_material_is_set_as_model_info_does` "Not found: \"No material is set: the mass assumes a density of (...)\"" in an empty
+collection; `An_open_chain_is_counted_as_one_open_contour_by_every_sketch_read` "Expected: \"open, 0 closed, 1 open\", Actual: \"invalid, 0 closed, 0 open\"";
+`A_dry_run_of_an_inserted_part_s_delete_lists_as_kept_only_what_the_delete_leaves` the ten folders under kept, "kept:" empty after the real delete.
+Tests after: the four pass; live, `doc_pack` 9/9, mass and material 7/7, sketch contours 17/17 in one run (all but S64 f, below) and 15/15 after the gate and that
+test were set right, `feature_delete` and the weldment member 22/22; unit tests 760/760; `check_repo` ok; no description changed.
+`Regions_count_the_sketchs_own_closed_regions_on_a_face_as_on_a_plane` (S64 f) expected `closedContours` 0 of a hexagon with a line across it, and now expects
+"mixed", 1 and 1, as the refusal would count it.
+Made stricter: nothing. What a feature takes as a profile is unchanged: extrude, revolve, loft, planar surface and base flange go by the feature check's own count
+(`ContourStatus.ProfileContours`, not sent), so a rectangle beside a loose line is refused as before.
+Met and left alone (S330), on the code before this fix too: after `model_mass {body}` of a part with no material, `material_set` on that part fails, "SOLIDWORKS did not
+apply 'AISI 1020' (...) the material of 'Default' reads '(none)'"; it holds after `model_mass` of the whole part, `body_list` or `model_info`. The test of (b)
+sets the material on a second part.
+Decided 2026-12-24 by the run, not the owner: `closedContours` counts beside an open contour too, because the refusal's "1 open contour beside 1 closed" is that
+count and a count of 0 closed beside a closed rectangle is not true; and the features keep going by the check's count, because nothing asked for a sketch they
+refused to be tried.
+Decided 2026-12-24 by the run, not the owner: the folders are listed under the dry run's `removed`, not only dropped from `keptAbsorbed`, because a dry run lists
+what the delete removes.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

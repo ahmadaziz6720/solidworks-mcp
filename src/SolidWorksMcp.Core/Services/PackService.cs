@@ -104,8 +104,34 @@ public sealed class PackService(SwSession session)
         if (d.GetSaveFlag())
             ctx.Warn($"'{ctx.Title(d)}' has unsaved changes; Pack and Go copies what is saved (doc_save first to include them).");
         string folderArg = q.Folder ?? $"{Path.GetFileNameWithoutExtension(src)}_pack";
-        string dir = Path.GetDirectoryName(ctx.Paths.ForWrite(Path.Combine(folderArg, "pack.probe"), overwrite: true, out _, "folder"))!;
+        // S328: ForWrite makes the folder, so what was not there before it is told first, and goes again when the call fails.
+        var absent = new List<string>();
+        string probe = ctx.Paths.ForWrite(Path.Combine(folderArg, "pack.probe"), overwrite: true, out _, "folder", create: false);
+        for (var p = Path.GetDirectoryName(probe); p is not null && !Directory.Exists(p); p = Path.GetDirectoryName(p)) absent.Add(p);
+        string dir = Path.GetDirectoryName(ctx.Paths.ForWrite(probe, overwrite: true, out _, "folder"))!;
+        try
+        {
+            return PackInto(ctx, q, d, src, dir);
+        }
+        catch
+        {
+            RemoveEmpty(absent);
+            throw;
+        }
+    }
 
+    /// <summary>Removes the folders the call made (deepest first) that hold nothing; one with a file in it stays.</summary>
+    private static void RemoveEmpty(IReadOnlyList<string> made)
+    {
+        foreach (var folder in made)
+        {
+            try { Directory.Delete(folder, recursive: false); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* not empty, or gone: the refusal is told */ }
+        }
+    }
+
+    private static DocPackResult PackInto(SwContext ctx, DocPackRequest q, IModelDoc2 d, string src, string dir)
+    {
         // SOLIDWORKS' own order (its "Pack and Go an Assembly" example): the options, the document list, then the folder,
         // flattening and names, and the targets read again before saving.
         var pg = d.Extension.GetPackAndGo() ?? throw new SwException(ErrorCodes.FeatureFailed, "SOLIDWORKS offered no Pack and Go for this document.");

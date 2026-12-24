@@ -824,7 +824,9 @@ public sealed partial class FeatureManagementService(SwSession session)
             foreach (var x in dependents) AbsorbedOf(x.Feature, childSketches);
             plan.AddRange(childSketches);
         }
-        if (deleteAbsorbed) plan.AddRange(absorbed);
+        // S328: a feature's own folders (an inserted or mirrored part's bodies, planes and sketches) go with it, so none is kept.
+        var folders = absorbed.Where(a => SafeType(a.Feature).EndsWith("Folder", StringComparison.Ordinal)).ToList();
+        plan.AddRange(deleteAbsorbed ? absorbed : folders);
         // S215: a base flange takes the Sheet-Metal feature with it when nothing else is made on that one.
         var going = plan.Select(p => p.Id).ToHashSet();
         foreach (var flange in plan.Where(p => SafeType(p.Feature) == "SMBaseFlange").ToList())
@@ -834,7 +836,7 @@ public sealed partial class FeatureManagementService(SwSession session)
                     going.Add(id);
                     plan.Add(new Planned(sheet, id, $"goes with {flange.Feature.Name}"));
                 }
-        kept = deleteAbsorbed ? [] : absorbed;
+        kept = deleteAbsorbed ? [] : absorbed.Except(folders).ToList();
         return plan;
     }
 

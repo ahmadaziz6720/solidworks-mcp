@@ -55,7 +55,7 @@ public sealed partial class FeatureService(SwSession session)
             // The profile: the server's open sketch (closed first), else the named one, else the last one finished.
             var (sketchFeat, sketch) = ProfileSketch(ctx, d, q.Sketch);
             var contours = SketchService.Contours(sketch);
-            if (contours.ClosedContours == 0)
+            if (contours.ProfileContours == 0)
                 throw SwException.InvalidArgument($"Sketch '{sketchFeat.Name}' has no closed contour ({contours.Status}{(contours.Problem is null ? "" : ", " + contours.Problem)}).",
                     "Close the profile (rectangle, circle, closed polyline) before extruding.");
 

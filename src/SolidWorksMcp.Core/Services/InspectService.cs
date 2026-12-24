@@ -166,9 +166,10 @@ public sealed class InspectService(SwSession session)
 
     /// <summary>
     /// What the mass beside it stands on: a material SOLIDWORKS names and does not apply is none, with model_mass's
-    /// words (S30); none set on a solid body is said, with the density its mass has (S261). The material to report.
+    /// words (S30); none set on a solid body (of <paramref name="measured"/>, default all of them) is said, with the density its
+    /// mass has (S261). The material to report. model_mass says it with this too (S328).
     /// </summary>
-    private static string? CheckMaterial(SwContext ctx, IPartDoc part, string? material, double densityKgM3)
+    internal static string? CheckMaterial(SwContext ctx, IPartDoc part, string? material, double densityKgM3, IReadOnlyList<IBody2>? measured = null)
     {
         string cfg = ((IModelDoc2)part).ConfigurationManager?.ActiveConfiguration?.Name ?? "";
         if (material is not null)
@@ -178,7 +179,7 @@ public sealed class InspectService(SwSession session)
             ctx.Warn($"{notApplied} material_set \"{material}\" with configuration '{cfg}' applies it again.");
             return null;
         }
-        var solids = part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false).ToList();
+        var solids = measured ?? part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false).ToList();
         var bare = solids.Where(b => string.IsNullOrEmpty(b.GetMaterialPropertyName("", out _))).ToList();
         if (bare.Count == 0) return null;
         ctx.Warn(bare.Count == solids.Count

@@ -55,7 +55,7 @@ public sealed class PathPolicy
     /// <paramref name="overwrite"/>, and, when overwriting a file that is not as this server wrote it in this session
     /// (<see cref="IsAsWritten"/>, S307), copies the old file to the backup folder first (returned in <paramref name="backupPath"/>).
     /// </summary>
-    public string ForWrite(string path, bool overwrite, out string? backupPath, string argName = "path")
+    public string ForWrite(string path, bool overwrite, out string? backupPath, string argName = "path", bool create = true)
     {
         backupPath = null;
         string full = Normalize(path, argName);
@@ -75,7 +75,7 @@ public sealed class PathPolicy
                 File.Copy(full, backupPath, overwrite: true);
             }
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        if (create) Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         return full;
     }
 

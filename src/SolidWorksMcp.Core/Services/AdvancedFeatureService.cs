@@ -378,7 +378,7 @@ public sealed class AdvancedFeatureService(SwSession session)
         if (sk.Is3D())
             throw SwException.InvalidArgument($"'{arg}' ({r.Label}) is a 3D sketch; a profile must be planar.", "Draw it with sketch_start on a plane or a planar face.");
         var contours = SketchService.Contours(sk);
-        if (contours.ClosedContours == 0 || contours.OpenContours > 0)
+        if (contours.ProfileContours == 0 || contours.OpenContours > 0)
             throw SwException.InvalidArgument(
                 $"'{arg}' ({r.Label}) is not a closed profile ({contours.Status}{(contours.Problem is null ? "" : ", " + contours.Problem)}).",
                 "A profile is closed (circle, rectangle, closed polyline) without loose segments; make helper lines construction.");
@@ -539,7 +539,7 @@ public sealed class AdvancedFeatureService(SwSession session)
             case IFeature f when r.Kind == EntityKind.Sketch && f.Specific() is ISketch sk:
             {
                 var contours = SketchService.Contours(sk);
-                if (contours.ClosedContours == 0)
+                if (contours.ProfileContours == 0)
                     throw SwException.InvalidArgument($"'{arg}' ({r.Label}) is not a closed profile ({contours.Status}).",
                         "Loft profiles are closed sketches or faces; open curves go in 'guides'.");
                 var xf = sk.Is3D() ? Xform.Identity : SketchService.SketchToModel(sk);

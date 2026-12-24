@@ -4722,6 +4722,37 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_refused_pack_leaves_no_folder_it_made_and_touches_none_that_was_there()
+    {
+        // S328 (a): refused into the temp folder, doc_pack left the folder it had made, empty.
+        List<PartFile> parts = [];
+        await InDocumentsAsync("packfold", parts, async dir =>
+        {
+            var a = await BlockInAsync(dir, "pf_a", 40);
+            parts.Add(a);
+            string top = await NewAssemblyAsync("pf_top");
+            await InsertAsync(top, a.Path, [0, 0, 0]);
+            await SaveAsmInAsync(dir, top, "pf_top");
+            Task<DocPackResult> Pack(string to) => new PackService(S).PackAsync(new DocPackRequest { Doc = top, Folder = to, Suffix = " s328" });
+
+            string made = Path.Combine(_dir, "s328_made");
+            var refused = await Assert.ThrowsAsync<SwException>(() => Pack(Path.Combine(made, "inner")));
+            Assert.Contains("under the Windows temp folder", refused.Message, StringComparison.Ordinal);
+            Assert.False(Directory.Exists(made), $"the folder the call made is still there: {made}");
+
+            string there = Directory.CreateDirectory(Path.Combine(_dir, "s328_there")).FullName;
+            string kept = Path.Combine(there, "kept.txt");
+            File.WriteAllText(kept, "mine");
+            await Assert.ThrowsAsync<SwException>(() => Pack(there));
+            Assert.Equal("mine", File.ReadAllText(kept));
+            Assert.Equal([kept], Directory.GetFileSystemEntries(there));
+            string empty = Directory.CreateDirectory(Path.Combine(_dir, "s328_empty")).FullName;
+            await Assert.ThrowsAsync<SwException>(() => Pack(empty));
+            Assert.True(Directory.Exists(empty), "an empty folder that was there before is gone");
+        });
+    }
+
+    [Fact]
     public async Task Pack_and_go_of_an_assembly_with_virtual_components_writes_no_file_for_them_and_takes_their_parts_along()
     {
         // S317: VERIFY_FAILED "did not write Copy of ...": a virtual component is inside its assembly's file.

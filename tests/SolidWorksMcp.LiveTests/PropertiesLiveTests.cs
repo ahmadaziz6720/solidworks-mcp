@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using SolidWorksMcp.Core;
 using SolidWorksMcp.Core.Model;
 using SolidWorksMcp.Core.Services;
@@ -236,6 +236,30 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal("SOLIDWORKS Materials", none.Databases[0].Name);
         // and no database twice (S104): one path each
         Assert.Equal(all.Databases.Count, all.Databases.Select(d => d.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public async Task Model_mass_says_that_no_material_is_set_as_model_info_does()
+    {
+        // S328 (b): model_mass gave the mass at the document's default density with nothing saying no material is set.
+        var (doc, _) = await BlockAsync("mass_nomaterial");
+        var info = await new InspectService(S).ModelInfoAsync(doc);
+        string said = Assert.Single(info.Warnings ?? [], w => w.StartsWith("No material is set", StringComparison.Ordinal));
+        var measure = new MeasureService(S);
+        var bare = await measure.MassAsync(doc, null);
+        Assert.Contains(said, bare.Warnings ?? []);
+        string body = (await measure.BodyListAsync(doc)).Bodies.Single().Name;
+        var one = await measure.MassAsync(doc, new EntityRef { Type = "body", Name = body });
+        Assert.Contains(said, one.Warnings ?? []);
+
+        // A part of its own from here: after a body's mass, material_set on that part was refused in this process.
+        (doc, _) = await BlockAsync("mass_material");
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        var set = await measure.MassAsync(doc, null);
+        Assert.Equal("AISI 1020", set.Material);
+        Assert.DoesNotContain(set.Warnings ?? [], w => w.Contains("material", StringComparison.OrdinalIgnoreCase));
+        var oneSet = await measure.MassAsync(doc, new EntityRef { Type = "body", Name = (await measure.BodyListAsync(doc)).Bodies.Single().Name });
+        Assert.DoesNotContain(oneSet.Warnings ?? [], w => w.Contains("material", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

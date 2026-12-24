@@ -1425,6 +1425,28 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task An_open_chain_is_counted_as_one_open_contour_by_every_sketch_read()
+    {
+        // S328 (c): three sides of a rectangle read "invalid" with openContours 0, where sketch_finish's refusal says 1.
+        static string Said(ContourStatus c) => $"{c.Status}, {c.ClosedContours} closed, {c.OpenContours} open";
+        var (doc, _, added) = await SketchAsync("s328c", "front",
+            new SketchEntity { Kind = "polyline", Points = [[0, 0], [40, 0], [40, 20], [0, 20]] });
+        Assert.Equal("open, 0 closed, 1 open", Said(added.Contours));
+        Assert.Equal("open, 0 closed, 1 open", Said((await Ed.InfoAsync(doc, null)).Contours!));
+        var two = await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [80, 10], WidthMm = 20, HeightMm = 20 },
+            Line([0, 40], [30, 40])]);
+        Assert.Equal("mixed, 1 closed, 2 open", Said(two.Contours));
+        var less = await Ed.DeleteAsync(doc, [new EntityRef { Name = two.Entities[1].Segments[0] }]);
+        Assert.Equal("mixed, 1 closed, 1 open", Said(less.Contours!));
+        var finished = await Sk.FinishAsync(doc);
+        Assert.Equal("mixed, 1 closed, 1 open", Said(finished.Contours));
+        // Counting them does not make the sketch a profile: the extrude refuses it as before.
+        var refused = await Assert.ThrowsAsync<SwException>(() => new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5 }));
+        Assert.Equal(ErrorCodes.InvalidArgument, refused.Code);
+        Assert.Contains("has no closed contour (mixed", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Sketch_add_merges_an_arc_drawn_on_a_polyline_s_ends_into_one_closed_contour()
     {
         // S65 (e): a polyline and a separate arc drawn on its two ends left those ends unmerged ("ManyOpen"), and no
@@ -1691,7 +1713,8 @@ public class SketchEditLiveTests(LiveFixture fx) : LiveTest(fx)
         // and the two halves the line splits the hexagon into, all of whose edges are the sketch's, are kept. (Before
         // S64 (l)'s refresh this read 1, SOLIDWORKS' regions from before the line.)
         var across = await Sk.AddAsync(planeDoc, [Line([0, -20], [0, 20])]);
-        Assert.Equal(0, across.Contours.ClosedContours);
+        // S328: the hexagon and the line are counted as the contours they are, beside the open one.
+        Assert.Equal(("mixed", 1, 1), (across.Contours.Status, across.Contours.ClosedContours, across.Contours.OpenContours));
         Assert.Equal(2, across.Contours.Regions);
 
         string doc = await NewPartAsync("s64_regions_face");

@@ -172,7 +172,7 @@ public sealed partial class SheetMetalService(SwSession session)
             // VERIFIED: the sketch must be closed (not in edit mode) and selected.
             var (sketchFeat, sketch, _) = BodyKit.ProfileSketch(ctx, d, q.Sketch, "make a base flange");
             var contours = SketchService.Contours(sketch);
-            if (contours.ClosedContours == 0 || contours.OpenContours > 0)
+            if (contours.ProfileContours == 0 || contours.OpenContours > 0)
                 throw SwException.InvalidArgument($"Sketch '{sketchFeat.Name}' must hold closed profiles only ({contours.Status}).",
                     "A base flange here is a flat plate from a closed profile (rectangle, circle, closed polyline).");
             var (origin, normal) = BodyKit.SketchPlane(sketch);

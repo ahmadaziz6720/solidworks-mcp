@@ -367,7 +367,7 @@ public sealed partial class SurfaceService(SwSession session)
             {
                 var (sf, sk, _) = BodyKit.ProfileSketch(ctx, d, sketch, "make a planar surface");
                 var contours = SketchService.Contours(sk);
-                if (contours.ClosedContours == 0)
+                if (contours.ProfileContours == 0)
                     throw SwException.InvalidArgument($"Sketch '{sf.Name}' has no closed contour ({contours.Status}).", "A planar surface needs a closed profile.");
                 sketchFeat = sf;
                 (q0, n) = BodyKit.SketchPlane(sk);

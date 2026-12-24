@@ -307,6 +307,25 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_dry_run_of_an_inserted_part_s_delete_lists_as_kept_only_what_the_delete_leaves()
+    {
+        // S328 (d): the dry run listed the inserted feature's own ten folders under keptAbsorbed.
+        string source = await NewPartAsync("td_fold_src");
+        await Block(source, [[0, -10], [40, 10]], 10);
+        string path = await SaveAsync(source, "td_fold_src");
+        string host = await NewPartAsync("td_fold_host");
+        await Block(host, [[-30, -5], [-20, 5]], 5);
+        var ins = await Td.DeriveAsync(new PartDeriveRequest { Doc = host, Kind = "insert", Path = path });
+        var fm = new FeatureManagementService(S);
+        var dry = await fm.DeleteAsync(host, [ins.Feature], dryRun: true);
+        var real = await fm.DeleteAsync(host, [ins.Feature]);
+        string said = $"dry run kept: {string.Join(", ", dry.KeptAbsorbed ?? [])}; removed: {string.Join(", ", real.Removed.Select(x => $"{x.Name} ({x.Type}, {x.Why})"))}; " +
+                      $"kept: {string.Join(", ", real.KeptAbsorbed ?? [])}";
+        Assert.True((dry.KeptAbsorbed ?? []).SequenceEqual(real.KeptAbsorbed ?? []), said);
+        Assert.DoesNotContain(real.Warnings ?? [], w => w.Contains("was not planned"));
+    }
+
+    [Fact]
     public async Task Deleting_a_mirrored_part_s_feature_warns_of_none_of_its_folders()
     {
         string doc = await NewPartAsync("td_fold");

@@ -33,12 +33,18 @@ internal sealed record SketchContourState(int Closed, int Open, string? Problem,
         int status = Check(s, out int open, out int closed);
         if (status == (int)swSketchCheckFeatureStatus_e.swSketchCheckFeatureStatus_EmptySketch) return null;
         if (status == (int)swSketchCheckFeatureStatus_e.swSketchCheckFeatureStatus_OK) return new(closed, open, null, []);
-        // The check counts nothing when it fails: the contours tell, each closed or not.
-        var contours = ComArgs.Objects<ISketchContour>((object?)s.GetSketchContours());
-        closed = contours.Count(c => c.IsClosed());
+        (closed, open) = Count(s);
         string problem = Enum.IsDefined(typeof(swSketchCheckFeatureStatus_e), status)
             ? ((swSketchCheckFeatureStatus_e)status).ToString().Replace("swSketchCheckFeatureStatus_", "") : $"status {status}";
-        return new(closed, contours.Count - closed, problem, SketchLoops.Gained(LoopSegments(s)));
+        return new(closed, open, problem, SketchLoops.Gained(LoopSegments(s)));
+    }
+
+    /// <summary>The check counts nothing when it fails: the sketch's contours tell, each closed or not.</summary>
+    public static (int Closed, int Open) Count(ISketch s)
+    {
+        var contours = ComArgs.Objects<ISketchContour>((object?)s.GetSketchContours());
+        int closed = contours.Count(c => c.IsClosed());
+        return (closed, contours.Count - closed);
     }
 
     private static List<LoopSegment> LoopSegments(ISketch s) =>

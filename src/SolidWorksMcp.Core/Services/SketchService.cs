@@ -23,6 +23,12 @@ public sealed class ContourStatus
     public required string Status { get; init; }
     public int ClosedContours { get; init; }
     public int OpenContours { get; init; }
+    /// <summary>
+    /// The closed contours SOLIDWORKS' feature check counted, none for a sketch it rejects: what a feature that needs a profile
+    /// goes by. <see cref="ClosedContours"/> counts the sketch's contours beside an open one (S328).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int ProfileContours { get; init; }
     public int Regions { get; init; }
     public int Segments { get; init; }
     public string? Problem { get; init; }
@@ -1154,17 +1160,21 @@ public sealed class SketchService(SwSession session)
         if (segs == 0)
             return texts == 0
                 ? new ContourStatus { Status = "empty", Segments = 0 }
-                : new ContourStatus { Status = "closed", ClosedContours = texts, Segments = 0, Problem = $"{texts} text(s): their outlines are the profiles" };
+                : new ContourStatus { Status = "closed", ClosedContours = texts, ProfileContours = texts, Segments = 0, Problem = $"{texts} text(s): their outlines are the profiles" };
         if (editing) RefreshRegions(s);
         int open = 0, closed = 0;
         int status = s.CheckFeatureUse((int)swSketchCheckFeatureProfileUsage_e.swSketchCheckFeature_BASEEXTRUDE, ref open, ref closed);
+        int profile = closed;
+        // S328: an open chain reads 0 closed and 0 open from a check that failed; counted as sketch_finish's refusal counts it.
+        // A sketch with no open contour (one that crosses itself) keeps the check's figures and reads "invalid".
+        if (status != 0 && !s.Is3D() && SketchContourState.Count(s) is { Open: > 0 } counted) (closed, open) = counted;
         int regions = 0;
         try { regions = s.GetSketchRegionCount(); } catch { /* 3D sketch */ }
-        if (regions > closed) regions = OwnRegions(s, regions);
+        if (regions > profile) regions = OwnRegions(s, regions);
         string st = open == 0 && closed > 0 ? "closed" : closed == 0 && open > 0 ? "open" : open > 0 && closed > 0 ? "mixed" : "invalid";
         string? problem = status == 0 ? null : Enum.IsDefined(typeof(swSketchCheckFeatureStatus_e), status)
             ? ((swSketchCheckFeatureStatus_e)status).ToString().Replace("swSketchCheckFeatureStatus_", "") : $"status {status}";
-        return new ContourStatus { Status = st, ClosedContours = closed, OpenContours = open, Regions = regions, Segments = segs, Problem = problem };
+        return new ContourStatus { Status = st, ClosedContours = closed, OpenContours = open, ProfileContours = profile, Regions = regions, Segments = segs, Problem = problem };
     }
 
     /// <summary>

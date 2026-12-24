@@ -199,7 +199,7 @@ public sealed partial class PartFeatureService(SwSession session)
 
             var (sketchFeat, sketch) = ProfileSketch(ctx, d, q.Sketch);
             var contours = SketchService.Contours(sketch);
-            if (contours.ClosedContours == 0)
+            if (contours.ProfileContours == 0)
                 throw SwException.InvalidArgument($"Sketch '{sketchFeat.Name}' has no closed contour ({contours.Status}{(contours.Problem is null ? "" : ", " + contours.Problem)}).",
                     "Close the profile (rectangle, circle, closed polyline) before revolving; the axis is a centerline.");
 
