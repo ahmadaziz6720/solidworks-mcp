@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S345 to S349.**
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S348, S349.**
 Sorted 2026-12-24, the scenario test of group 11 on build `20261224-200437` (findings 2026-12-24,
 "scenario test of group 11"): its 21 items held and closed (S325, S323, S326 to S332, S182, S333,
 S334, S186, S335 to S342), S332, S337 and S342 in part on their own live tests; S5 closed too, an
@@ -1782,8 +1782,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 11: full live tests and release (build: `20261224-200437`, tag build-20261224-200437 at ea411f4, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, backup `claude.json.bak-before-20261224-200437`), `CATALOG: ok`, 167 tools, release page with no files and "Scenario test: not run yet"; the 21 items of the group in Waiting name the build; done by the main session, every script of it being ready; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean): live tests on b6efbe3 started 2026-12-24 15.31 by `run-1127\group11-launch.ps1` through `Win32_Process.Create`, pid 8908, 1.8 GB free with SOLIDWORKS still up, 25 classes, the ones this group changed first, output `group11.out.txt` with an `EXIT` line, build `group11.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP11-1127 START`; limit 420 min; watched by the plugin's `watch.py`; **Live tests done**, `EXIT 0` 19:52, 4 h 21 min: Properties 44/45 (the machine's custom material library, as before), Visuals 10/10, AssemblyStructure 14/14, Assembly 169/171 (one by one after a guard stop), FeatureManagement 58/58, PartFeature 74/74, Configuration 19/19, Weldment 20/20, TopDown 23/23, Reference 58/58, SketchEdit 123/123, BodySheetMetal 69/69, Drawing 84/84, M0 47 and the 36-document test stopped for memory, AdvancedFeature 30/30, Modelling 14/14, Hardware 3/3, SurfaceShape 8/8, FaceEdit 6/6, Molding 4/4, Recognition 1/1, Simulation 17/17, SimulationExtras 3/3, Template skipped; Export stopped at 3 of 36 by the AP242 import's hang (S296); run again (`group11-rerun.ps1`): Export 35/35, the AP242 import alone 1/1, `Opening_saving_and_closing_...` alone 1/1, `A_step_assembly_s_parts_...` failed on Double2 alone on each fresh start and passed on the second run in one SOLIDWORKS (S158), the 36-document test with 16 documents, in the detached worktree, 1/1
 - [x] Group 11: scenario test, on build `20261224-200437` (session id: 468bb02c-b478-46e1-95dd-5e142cbf785b; launcher `check11.ps1` in `run-1127` (`-Resume` to resume), output `check11.out.txt`; started 2026-12-24, `EXIT 0` 20:14, 8 min, 339 calls, 22 errors (14 of them refusals under test), entry bc2f2fb; 21 held, closed (S337, S332 and S342 in part on their own tests); S5 closed with them; new S343 to S347 into steps before the report; release page updated; sort subagent default model), its entry committed and sorted
 - [x] S343: committed (an unsaved document with a dot in its title takes no equation, an import's "X.SLDPRT" or a new "v1.2"; equation_set and config_table title it anew once, say so, and give the old title back when the call fails all the same; where the title can't be changed the refusal names the save; gaps: doc_open still gives the title with the extension, VDA not tried, the title given back after config_table's failure has no test; no tool description changed, DESIGN and API notes updated; default model, 244k tokens, 24 min, 57 calls; 73811f0)
-- [x] S344: committed (the warnings did reach the package, once a file with no file named, the checks did not: each line now names its files, once for all it holds for, a file with a warning is marked, and what the BOM leaves out and a replaced file's backup are told; plain parts under skipped in one line; an export gave a component's part a window it kept, taken back after each, and the active document active again; gaps: a flat DXF still marks the part changed, named as the call's, so doc_close asks for discard, a drawing's load notes and backupPath have no live test; S348 and S349 filed, not in this run; no tool description changed, DESIGN and API notes updated; default model, 320k tokens, 31.3 min, 70 calls)
-- [ ] S345, S346 and S347: committed
+- [x] S344: committed (the warnings did reach the package, once a file with no file named, the checks did not: each line now names its files, once for all it holds for, a file with a warning is marked, and what the BOM leaves out and a replaced file's backup are told; plain parts under skipped in one line; an export gave a component's part a window it kept, taken back after each, and the active document active again; gaps: a flat DXF still marks the part changed, named as the call's, so doc_close asks for discard, a drawing's load notes and backupPath have no live test; S348 and S349 filed, not in this run; no tool description changed, DESIGN and API notes updated; default model, 320k tokens, 31.3 min, 70 calls; 838b525)
+- [x] S345, S346 and S347: committed (S345: the part shows an appearance's first color, read off the screen, and every result gives it; S346: a body's own material on its row in model_info, in a line of model_mass, and a body's mass names its material, config_table says once that a mass stands on no material; S347: faces counted over the places that formed, circular patterns too, is and are by the number; an assert of S331's test left commented out in d9c0e8e put back, it passes; gaps: the satin finish not looked at on the screen, two appearances of one second color can't be told apart in the legacy values, config_table's line for some rows only has no test; no tool description changed, API notes updated; Sonnet, 254k tokens, 26.4 min, 74 calls)
 - [ ] The report
 
 ## Open
@@ -3960,43 +3960,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S345 - One appearance is given two colors, one by `material_set` and one by `appearance_list`, `appearance_set` and its `clear` - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 3. `material_set` says `colorRgb` [198, 193, 188] for
-polished steel and [211, 170, 33] for polished brass; `appearance_list`, `appearance_set` and `clear`'s `shows` say [165, 158, 150] and [165, 132, 0] for
-the same ones, and `clear`'s `removed` and `material_set`'s warning give [221, 232, 255] for a satin finish listed as [229, 234, 237]. Read in the code:
-the appearance's first color in one, its second in the other. A caller comparing the two reads a change that did not happen. Bears on S335 and S340, both
-closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S346 and S347, before its report, its own live test its proof and the check
-not run again, because one server should not give one appearance two colors: every result gives the same one of the two, the one the part shows, by one
-shared reading.
-Test to start from: a part given a material whose appearance is polished steel, `material_set`'s `colorRgb` against the row of `appearance_list` (fails
-now: [198, 193, 188] and [165, 158, 150]).
-
-### S346 - `model_mass` and `model_info` say nothing of a body with a material of its own, and `config_table` gives a mass with no material with no word - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 4 and the last sentence of point 5. (a) With one body
-of three in brass, `model_mass` of the part gives `material` "AISI 1020" beside `densityKgM3` 7985.71, and `model_info` lists the bodies with no material;
-neither says that a body has its own. The mass is right (0.0559 kg). `model_mass` of a body that has the part's material gives no `material`. (b)
-`config_table` gives `massKg` of a part with no material (density 1000) with no word, S328 (b)'s kind. Bears on S341 and S328, both closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S347, before its report, its own live test its proof and the check
-not run again, because a right mass beside the wrong material's name reads as a fault: (a) both name the bodies with a material of their own, and a body's
-mass names the material it has; (b) `config_table` says what `model_mass` says, by the same check (`InspectService.CheckMaterial`).
-Test to start from: three bodies in AISI 1020, one given brass by `material_set {bodies}`, then `model_mass`, `model_info` and `model_mass` of another body
-(fails now: no word, no `material`); a `config_table` of a part with no material that gives `massKg` (fails now: no word).
-
-### S347 - A pattern's count of faces found takes in places off the block, and its warning reads "places 4, 5 formed nothing and is left out" - OPEN 2026-12-24
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 8, beside a right volume line. (a) A grid of 10 x 2
-with one copy on the block says "instance faces at the expected positions: 33/75", though that copy has five faces: most likely faces that lie in the plane
-of a place off the block are counted as found. (b) The warning reads "places 4, 5 formed nothing and is left out"; read in the code, `AreaWarning` and
-`CoincideNote` always say "is", where `PerInstance` chooses. Bears on S329 and S331, both closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S346, before its report, its own live test its proof and the check
-not run again, because a check line that finds 33 faces of a copy that has five can't be trusted: (a) the count leaves out the places that formed nothing,
-and says so; (b) the verb follows the number of places.
-Test to start from: S331's grid of 10 x 2 with one copy on the block (fails now: "33/75"; expected 5/5, the empty places named); the warning's text for one
-and for two places, a unit test (fails now for two).
-
 ### S348 - `model_export_all` writes a part and an assembly of one base name to the same file, both listed as good - OPEN 2026-12-24
 
 Found by the run of 2026-11-27 on S344's step, read in the code (`ReleaseService.cs`), not run: a
@@ -5073,4 +5036,97 @@ Decided 2026-12-24 by the run, not the owner: the export still activates its doc
 it and every check so far ran that way.
 Decided 2026-12-24 by the run, not the owner: the flags of the flat DXF are named, not cleared by a save, because a save in a read call would write the owner's model files.
 Decided 2026-12-24 by the run, not the owner: numbers that differ between files are left out of the shared check, because 60 meshes would be 60 lines and each file's size is in its entry.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S345 - One appearance is given two colors, one by `material_set` and one by `appearance_list`, `appearance_set` and its `clear` - BUILT 2026-12-24, proof: its own live tests, in the next build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 3. `material_set` says `colorRgb` [198, 193, 188] for
+polished steel and [211, 170, 33] for polished brass; `appearance_list`, `appearance_set` and `clear`'s `shows` say [165, 158, 150] and [165, 132, 0] for
+the same ones, and `clear`'s `removed` and `material_set`'s warning give [221, 232, 255] for a satin finish listed as [229, 234, 237]. Read in the code:
+the appearance's first color in one, its second in the other. A caller comparing the two reads a change that did not happen. Bears on S335 and S340, both
+closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S346 and S347, before its report, its own live test its proof and the check
+not run again, because one server should not give one appearance two colors: every result gives the same one of the two, the one the part shows, by one
+shared reading.
+Test to start from: a part given a material whose appearance is polished steel, `material_set`'s `colorRgb` against the row of `appearance_list` (fails
+now: [198, 193, 188] and [165, 158, 150]).
+
+Cause: an appearance has two colours, and the legacy material values (`MaterialPropertyValues`) read the second. `material_set`, its body rows, its warning
+and `clear`'s `removed` gave the render material's first; `appearance_list`, `appearance_set`'s library result and every row made from the legacy values gave
+the second.
+What the part shows: the first. Looked at, not guessed: from above, AISI 1020's polished steel is [144, 144, 136] on screen, 0.73 of [198, 193, 188] in each
+channel (a pure 255 shows as 184), and copper [160, 88, 72] against its first [214, 119, 94]; the second ([165, 158, 150], [137, 89, 86]) fits neither.
+Fix: every result gives the first. The list and the library result take it from the render material; `Previous`, `Shows` and a plain colour's result go
+through one reading (`PropertiesService.Look`), which finds the appearance whose second colour the legacy values are (the target's own first) and gives its
+first.
+Test before (live, new): `VisualsLiveTests.Every_result_gives_an_appearance_the_color_the_part_shows`: "Expected: [198, 193, 188] Actual: [165, 158, 150]".
+Tests after, live: it, and the appearance, material and clear tests of `VisualsLiveTests`, `PropertiesLiveTests` and `ExportLiveTests`, all passed; the old
+second colours in them corrected to the first (polished steel, copper, satin finish).
+Made stricter: nothing.
+Known gaps: two appearances with one second colour and different first ones can't be told apart by the legacy values (the target's own is taken); the satin
+finish's colour was not looked at, only steel's and copper's.
+Decided 2026-12-24 by the run, not the owner: the first colour is the one, because it is what the screenshot shows.
+Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
+`check_repo` ok; no tool description changed.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S346 - `model_mass` and `model_info` say nothing of a body with a material of its own, and `config_table` gives a mass with no material with no word - BUILT 2026-12-24, proof: its own live tests, in the next build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 4 and the last sentence of point 5. (a) With one body
+of three in brass, `model_mass` of the part gives `material` "AISI 1020" beside `densityKgM3` 7985.71, and `model_info` lists the bodies with no material;
+neither says that a body has its own. The mass is right (0.0559 kg). `model_mass` of a body that has the part's material gives no `material`. (b)
+`config_table` gives `massKg` of a part with no material (density 1000) with no word, S328 (b)'s kind. Bears on S341 and S328, both closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S347, before its report, its own live test its proof and the check
+not run again, because a right mass beside the wrong material's name reads as a fault: (a) both name the bodies with a material of their own, and a body's
+mass names the material it has; (b) `config_table` says what `model_mass` says, by the same check (`InspectService.CheckMaterial`).
+Test to start from: three bodies in AISI 1020, one given brass by `material_set {bodies}`, then `model_mass`, `model_info` and `model_mass` of another body
+(fails now: no word, no `material`); a `config_table` of a part with no material that gives `massKg` (fails now: no word).
+
+Cause: `model_mass` and `model_info` read the part's material only; a body's mass read only the body's own, so one on the part's material named none.
+`config_table` measured each row's mass without the check `model_mass` makes.
+Fix: both read what `material_set {bodies}` reads back (`OwnMaterials`): `model_mass` of the part adds a check line "bodies with a material of their own:
+'X' (Brass)" (five named), `model_info` gives `material` on such a body's row. A body's mass names its own material, else the part's (by
+`InspectService.CheckMaterial`, so one named and not applied reads as none). `config_table` runs that check on each row it writes and keeps one warning; where
+only some rows have none, a second line names them. Nothing is added where no body has its own.
+Test before (live, new, `PropertiesLiveTests`): `Bodies_with_a_material_of_their_own_are_named_beside_the_part_s`: "Assert.Contains() Failure: Item not
+found in collection" (no check line; `model_info`'s row had no field); `Config_table_says_once_that_its_masses_have_no_material`: "Assert.Single() Failure:
+The collection did not contain any matching items".
+Tests after, live: these 2/2, and the model_mass, model_info, body material and config_table tests of `PropertiesLiveTests` and `ConfigurationLiveTests`, all
+passed.
+Made stricter: nothing.
+Known gaps: the line for rows of which only some have no material has no test; `config_table` reading a table gives no mass, so no word.
+Decided 2026-12-24 by the run, not the owner: a field on `model_info`'s body rows rather than a line of its own, because the rows are there and it is shortest.
+Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
+`check_repo` ok; no tool description changed.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S347 - A pattern's count of faces found takes in places off the block, and its warning reads "places 4, 5 formed nothing and is left out" - BUILT 2026-12-24, proof: its own live tests, in the next build
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 8, beside a right volume line. (a) A grid of 10 x 2
+with one copy on the block says "instance faces at the expected positions: 33/75", though that copy has five faces: most likely faces that lie in the plane
+of a place off the block are counted as found. (b) The warning reads "places 4, 5 formed nothing and is left out"; read in the code, `AreaWarning` and
+`CoincideNote` always say "is", where `PerInstance` chooses. Bears on S329 and S331, both closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S346, before its report, its own live test its proof and the check
+not run again, because a check line that finds 33 faces of a copy that has five can't be trusted: (a) the count leaves out the places that formed nothing,
+and says so; (b) the verb follows the number of places.
+Test to start from: S331's grid of 10 x 2 with one copy on the block (fails now: "33/75"; expected 5/5, the empty places named); the warning's text for one
+and for two places, a unit test (fails now for two).
+
+Cause: (a) the positions were counted over a sample of all places, so a copy off the block "had" every face lying in a plane it shares with one on it; a
+circular pattern's likewise, and its area line was read over all copies. (b) `AreaWarning` and `CoincideNote` always said "is".
+Fix: (a) where places formed nothing, `feature_pattern_linear` and `feature_pattern_circular` count the faces over those that formed, and the line ends
+"places that formed nothing left out"; the circular area line leaves them out too. Where the others' faces are all found, the places are still warned of
+("place 4 formed nothing (off the body, or what they would make is there already)."), as the not-found warning that named them is gone. A pattern where every
+place formed keeps its line. Curve and fill patterns have no such count, and a mirror one copy. (b) `LeftOut` gives "is" or "are" by the number of places.
+Test before (live): the two S331/S326 grid and circle tests with the count asserted: "33/75" and "7/15" (the grid's volume-line assert, left commented out
+since S331, put back and passing); `A_linear_patterns_area_and_not_found_lines_name_an_instance_that_formed_nothing`: not found "(places 4, 5 formed nothing
+and are left out)".
+Tests after, live: these 3/3, and every pattern and mirror test of `PartFeatureLiveTests` and `FeatureManagementLiveTests`, all passed; two of them now
+expect the place warning alone, their not-found faces having been the empty place's.
+Made stricter: nothing.
+Known gaps: a warning for a place that formed nothing no longer counts faces not found.
+Decided 2026-12-24 by the run, not the owner: the warning stays where the count now reads whole, because a pattern that left places out must not come back
+with no warning.
+Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
+`check_repo` ok; no tool description changed.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

@@ -171,7 +171,7 @@ public sealed partial class PropertiesService
     }
 
     /// <summary>The material each solid body has of its own in the active configuration, by the body's name; "" for the part's.</summary>
-    private static Dictionary<string, (string Name, string Database)> OwnMaterials(IPartDoc part)
+    internal static Dictionary<string, (string Name, string Database)> OwnMaterials(IPartDoc part)
     {
         var map = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
         foreach (var b in part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false))
@@ -187,10 +187,23 @@ public sealed partial class PropertiesService
     {
         try
         {
-            var own = OwnMaterials(part).Where(x => x.Value.Name.Length > 0 && x.Value.Name != name).Select(x => $"'{x.Key}' ({x.Value.Name})").ToList();
+            var own = OwnMaterials(part).Where(x => x.Value.Name.Length > 0 && x.Value.Name != name).ToList();
             return own.Count == 0 ? null
-                : $"{own.Count} bod(ies) keep a material of their own: {string.Join(", ", own.Take(5))}{(own.Count > 5 ? ", …" : "")}. " +
-                  "material_set with name \"\" and those 'bodies' gives them the part's.";
+                : $"{own.Count} bod(ies) keep a material of their own: {Named(own)}. material_set with name \"\" and those 'bodies' gives them the part's.";
+        }
+        catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
+    }
+
+    private static string Named(IReadOnlyList<KeyValuePair<string, (string Name, string Database)>> own) =>
+        string.Join(", ", own.Take(5).Select(x => $"'{x.Key}' ({x.Value.Name})")) + (own.Count > 5 ? ", …" : "");
+
+    /// <summary>S346: the bodies with a material of their own, named; null when there are none, or they can't be read.</summary>
+    internal static string? BodiesOfTheirOwn(IPartDoc part)
+    {
+        try
+        {
+            var own = OwnMaterials(part).Where(x => x.Value.Name.Length > 0).ToList();
+            return own.Count == 0 ? null : $"bodies with a material of their own: {Named(own)}";
         }
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return null; }
     }

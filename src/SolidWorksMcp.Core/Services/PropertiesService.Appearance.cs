@@ -131,7 +131,7 @@ public sealed partial class PropertiesService
             Removed = over.Count == 0 ? null : [.. over.Take(20).Select(Described)],
             Material = material.Length == 0 ? null : material,
             MaterialAppearance = r is null && material.Length > 0 ? after.FirstOrDefault(x => x.OnDocument)?.Name : null,
-            Shows = Appearance.Row(Shown(d, r?.Obj)),
+            Shows = Look(RenderMaterials.ReadShown(d), r?.Obj, Shown(d, r?.Obj)),
             Checks = checks,
             Resolved = r?.Info("target"),
         };
@@ -176,7 +176,7 @@ public sealed partial class PropertiesService
             AppearancesBefore = before.Count,
             AppearancesAfter = 0,
             Removed = before.Count == 0 ? null : [.. before.Take(20).Select(x => $"'{x.Name}' [{string.Join(", ", x.Rgb)}]")],
-            Shows = Appearance.Row(ComArgs.Doubles((object?)comp.GetModelMaterialPropertyValues(""))),
+            Shows = Look(RenderMaterials.ReadShown(comp), null, ComArgs.Doubles((object?)comp.GetModelMaterialPropertyValues(""))),
             Checks = [before.Count == 0 ? "nothing is set over it in this assembly: nothing changed" : "it shows its own document's appearance"],
             Resolved = r.Info("target"),
         };
@@ -224,6 +224,18 @@ public sealed partial class PropertiesService
         }
         else if (target is not null) chain.Add(Appearance.Read(d, target));
         return chain.FirstOrDefault(Appearance.Valid) ?? Appearance.Read(d, null);
+    }
+
+    /// <summary>
+    /// S345: a row for the legacy material values, in the colour the part shows: that of the appearance whose second colour
+    /// they are (the target's own first), else the values' own.
+    /// </summary>
+    private static AppearanceRow? Look(IReadOnlyList<RenderMaterials.Item> rows, object? target, double[] values, string? name = null)
+    {
+        if (Appearance.Row(values, name) is not { } row) return null;
+        var on = rows.Where(x => x.Rgb2.Zip(row.ColorRgb).All(c => Math.Abs(c.First - c.Second) <= 1))
+            .OrderByDescending(x => x.Entities.Any(e => SameTarget(target, e))).ThenByDescending(x => x.OnDocument).FirstOrDefault();
+        return on is null ? row : new AppearanceRow { ColorRgb = on.Rgb, Transparency = row.Transparency, Name = name };
     }
 
     // ---- the material's appearance

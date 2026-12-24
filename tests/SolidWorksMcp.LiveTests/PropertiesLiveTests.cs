@@ -283,6 +283,44 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Bodies_with_a_material_of_their_own_are_named_beside_the_part_s()
+    {
+        // S346 (a): with the middle body in brass, model_mass and model_info gave 'AISI 1020' and no word of the brass.
+        var (doc, b) = await ThreeBodiesAsync("body_named");
+        await P.MaterialSetAsync(doc, "AISI 1020");
+        var measure = new MeasureService(S);
+        var inspect = new InspectService(S);
+        Assert.DoesNotContain((await measure.MassAsync(doc, null)).Checks ?? [], c => c.Contains("of their own"));
+        Assert.All((await inspect.ModelInfoAsync(doc)).Bodies!, x => Assert.Null(x.Material));
+
+        await P.MaterialSetAsync(doc, "Brass", bodies: [new EntityRef { Name = b[1] }]);
+        var whole = await measure.MassAsync(doc, null);
+        Assert.Equal("AISI 1020", whole.Material);
+        Assert.Contains($"bodies with a material of their own: '{b[1]}' (Brass)", whole.Checks ?? []);
+        var rows = (await inspect.ModelInfoAsync(doc)).Bodies!;
+        Assert.Equal("Brass", rows.Single(x => x.Name == b[1]).Material);
+        Assert.All(rows.Where(x => x.Name != b[1]), x => Assert.Null(x.Material));
+        Assert.Equal("Brass", (await measure.MassAsync(doc, new EntityRef { Type = "body", Name = b[1] })).Material);
+        Assert.Equal("AISI 1020", (await measure.MassAsync(doc, new EntityRef { Type = "body", Name = b[0] })).Material);
+    }
+
+    [Fact]
+    public async Task Config_table_says_once_that_its_masses_have_no_material()
+    {
+        // S346 (b): config_table's massKg at density 1000 came with no word.
+        var (doc, _) = await BlockAsync("table_nomaterial");
+        static ConfigTableRow Row(string name, double depth) => new() { Name = name, Values = new Dictionary<string, ConfigCell> { ["D1@Boss-Extrude1"] = new(depth, null) } };
+        var t = await P.ConfigTableAsync(doc, [Row("Short", 10), Row("Long", 40)]);
+        Assert.All(t.Rows, r => Assert.NotNull(r.MassKg));
+        Assert.Single(t.Warnings ?? [], w => w.StartsWith("No material is set", StringComparison.Ordinal) && w.Contains("1000 kg/m³"));
+
+        await P.MaterialSetAsync(doc, "AISI 1020", null, "Short");
+        await P.MaterialSetAsync(doc, "AISI 1020", null, "Long");
+        var with = await P.ConfigTableAsync(doc, [Row("Short", 12), Row("Long", 42)]);
+        Assert.DoesNotContain(with.Warnings ?? [], w => w.Contains("material", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task Model_info_says_that_no_material_is_set_beside_the_mass()
     {
         // S261: a new part's mass, at the document's default density, came with nothing saying no material is set.

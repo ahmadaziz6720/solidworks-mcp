@@ -191,7 +191,7 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
             var clear = await P.AppearanceClearAsync(doc);
             Assert.Equal((4, 1), (clear.AppearancesBefore, clear.AppearancesAfter)); // two bodies, a face and the material's
             Assert.Equal("polished steel", clear.MaterialAppearance);
-            Assert.Equal([165, 158, 150], clear.Shows!.ColorRgb);
+            Assert.Equal([198, 193, 188], clear.Shows!.ColorRgb);
             Assert.Equal(3, clear.Removed!.Count);
             var look = await LookAsync(doc);
             Shows(Steel, look.Middle, "cleared");
@@ -248,6 +248,34 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Every_result_gives_an_appearance_the_color_the_part_shows()
+    {
+        // S345: material_set said polished steel is [198, 193, 188], appearance_list and the rest [165, 158, 150]; the
+        // part shows the first (the screenshot's [144, 144, 136] is 0.73 of it, as a pure 255 shows as 184).
+        int[] steel = [198, 193, 188], brass = [211, 170, 33];
+        string doc = await TwoBlocksAsync("vis_onecolor");
+        var set = await P.MaterialSetAsync(doc, "AISI 1020");
+        Shows(Steel, (await LookAsync(doc)).Middle, "the material set");
+        Assert.Equal(steel, set.ColorRgb!);
+        Assert.Equal(steel, Assert.Single((await P.AppearanceListAsync(doc)).Appearances).ColorRgb);
+
+        var lib = await P.AppearanceSetAsync(doc, null, appearance: "polished brass");
+        Assert.Equal(brass, lib.Appearance.ColorRgb);
+        Assert.Equal(steel, lib.Previous!.ColorRgb);
+        Assert.Equal(brass, Assert.Single((await P.AppearanceListAsync(doc)).Appearances).ColorRgb);
+
+        var clear = await P.AppearanceClearAsync(doc);
+        Assert.Contains(clear.Removed!, x => x.Contains("[211, 170, 33]"));
+        Assert.Equal(steel, clear.Shows!.ColorRgb);
+
+        // A plain color over the finish: the result and the next call's 'previous' say the color set.
+        var plain = await P.AppearanceSetAsync(doc, [0, 0, 255]);
+        Assert.Equal([0, 0, 255], plain.Appearance.ColorRgb);
+        var next = await P.AppearanceSetAsync(doc, [255, 0, 0]);
+        Assert.Equal([0, 0, 255], next.Previous!.ColorRgb);
+    }
+
+    [Fact]
     public async Task Clear_takes_every_kind_in_every_display_state_and_keeps_a_body_s_material()
     {
         string doc = await TwoBlocksAsync("vis_clear", colored: true);
@@ -282,7 +310,7 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
             await P.DisplayStateAsync(doc, "activate", state);
             Shows(Steel, (await LookAsync(doc)).Middle, state);
             var body = await P.AppearanceClearAsync(doc, new EntityRef { Name = small });
-            Assert.Equal([137, 89, 86], body.Shows!.ColorRgb);
+            Assert.Equal([214, 119, 94], body.Shows!.ColorRgb);
             Assert.Contains(body.Checks, c => c.Contains("nothing changed"));
         }
     }
@@ -360,7 +388,7 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
         var three = await P.AppearanceSetAsync(doc, null, appearance: Satin, targets: [.. b[..3].Select(n => new EntityRef { Name = n })]);
         Assert.Equal((3, Satin), (three.Targets!.Count, three.Appearance.Name));
         Assert.True(await TestHooks.SaveFlagAsync(S, doc), "the part does not read changed after a library appearance");
-        string[] want = [$"{Satin} [229,234,237] 0: body '{b[0]}', body '{b[1]}', body '{b[2]}'"];
+        string[] want = [$"{Satin} [221,232,255] 0: body '{b[0]}', body '{b[1]}', body '{b[2]}'"];
         Lists(want, await P.AppearanceListAsync(doc));
         doc = await SavedAgainAsync(doc, file);
         Lists(want, await P.AppearanceListAsync(doc));
@@ -374,7 +402,7 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal(0.25, glass.Appearance.Transparency);
         want =
         [
-            $"{Satin} [200,0,0] 0: body '{b[0]}'", $"{Satin} [229,234,237] 0: body '{b[1]}', body '{b[2]}'", $"{Glass} [255,255,255] 0.25: body '{b[3]}'",
+            $"{Satin} [200,0,0] 0: body '{b[0]}'", $"{Satin} [221,232,255] 0: body '{b[1]}', body '{b[2]}'", $"{Glass} [255,255,255] 0.25: body '{b[3]}'",
         ];
         Lists(want, await P.AppearanceListAsync(doc));
         Assert.True((await LookAsync(doc)).Middle is [> 100, < 60, < 60]);
@@ -427,7 +455,7 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains((await P.AppearanceSetAsync(doc, [9, 9, 9])).Warnings!, w => w.Contains("hide the part's"));
         Lists([
             "polished steel [9,9,9] 0: the part", $"color [200,0,0] 0: body '{b[2]}'", $"{Satin} [200,0,0] 0: body '{b[3]}'",
-            $"{Satin} [0,200,0] 0: a face of '{b[0]}'", $"color [0,0,7] 0: a face of '{b[1]}'", $"{Satin} [229,234,237] 0: a face of '{b[2]}', a face of '{b[3]}'",
+            $"{Satin} [0,200,0] 0: a face of '{b[0]}'", $"color [0,0,7] 0: a face of '{b[1]}'", $"{Satin} [221,232,255] 0: a face of '{b[2]}', a face of '{b[3]}'",
         ], await P.AppearanceListAsync(doc));
     }
 
@@ -448,7 +476,7 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
             c.Add((await new AssemblyService(S).InsertAsync(new AsmInsertRequest { Doc = asm, Path = file, OriginMm = [0, y, 0], Configuration = config })).Component.Name);
         string own = Path.ChangeExtension(Path.GetFileName(file), ".SLDPRT"), first = $" of {own} ({c[0]}, {c[1]})", other = $" of {own} ({c[2]})";
         string green = string.Join(", ", new[] { $"body '{b[1]}'{first}", $"body '{b[1]}'{other}" }.Order(StringComparer.Ordinal));
-        string[] parts = [$"polished steel [165,158,150] 0: the part{first}, the part{other}", $"color [0,200,0] 0: {green}"];
+        string[] parts = [$"polished steel [198,193,188] 0: the part{first}, the part{other}", $"color [0,200,0] 0: {green}"];
         Lists(parts, await P.AppearanceListAsync(asm));
 
         Assert.Equal(ErrorCodes.InvalidArgument, (await Assert.ThrowsAsync<SwException>(() => P.AppearanceSetAsync(asm, [1, 2, 3]))).Code);
@@ -458,7 +486,7 @@ public class VisualsLiveTests(LiveFixture fx) : LiveTest(fx)
         var both = await P.AppearanceSetAsync(asm, null, appearance: Satin, targets: [new EntityRef { Name = c[0] }, new EntityRef { Name = c[1] }]);
         Assert.Equal(2, both.Targets!.Count);
         Assert.Contains((await P.AppearanceSetAsync(asm, [200, 200, 0], null, new EntityRef { Name = c[1] })).Checks!, x => x.Contains($"'{Satin}' is kept"));
-        Lists([.. parts, $"color [200,0,0] 0: component '{c[2]}'", $"{Satin} [229,234,237] 0: component '{c[0]}'", $"{Satin} [200,200,0] 0: component '{c[1]}'"],
+        Lists([.. parts, $"color [200,0,0] 0: component '{c[2]}'", $"{Satin} [221,232,255] 0: component '{c[0]}'", $"{Satin} [200,200,0] 0: component '{c[1]}'"],
             await P.AppearanceListAsync(asm));
         Assert.DoesNotContain(Listed(await P.AppearanceListAsync(part)), x => x.Contains(Satin)); // the part itself keeps its own
         Assert.Equal(1, (await P.AppearanceClearAsync(asm, new EntityRef { Name = c[1] })).AppearancesBefore);

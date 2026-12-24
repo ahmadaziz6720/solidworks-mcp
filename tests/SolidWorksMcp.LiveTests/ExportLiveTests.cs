@@ -874,10 +874,10 @@ public class ExportLiveTests(LiveFixture fx) : LiveTest(fx)
         await p.AppearanceSetAsync(doc, [255, 0, 0]);
         var clear = await p.AppearanceClearAsync(doc);
         Assert.Equal("polished steel", clear.MaterialAppearance);
-        Assert.Equal([165, 158, 150], clear.Shows!.ColorRgb);
+        Assert.Equal([198, 193, 188], clear.Shows!.ColorRgb);
         // S340: a library appearance in this state, its own colors written from the file too.
         var copper = await p.AppearanceSetAsync(doc, null, appearance: "polished copper");
-        Assert.Equal([137, 89, 86], copper.Appearance.ColorRgb);
+        Assert.Equal([214, 119, 94], copper.Appearance.ColorRgb);
         Assert.Contains(copper.Checks!, c => c.Contains("decimals cut"));
     }
 

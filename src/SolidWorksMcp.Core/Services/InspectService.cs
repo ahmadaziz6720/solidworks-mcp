@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
 using SolidWorksMcp.Core.Com;
@@ -14,6 +15,8 @@ public sealed class BodySummary
     public required string Type { get; init; }
     public double VolumeMm3 { get; init; }
     public int Faces { get; init; }
+    /// <summary>A material of the body's own, in the active configuration (null: the part's).</summary>
+    public string? Material { get; init; }
 }
 
 public sealed class ModelInfoResult : ToolResult
@@ -105,6 +108,8 @@ public sealed class InspectService(SwSession session)
                 try { material = part.GetMaterialPropertyName2("", out _) is { Length: > 0 } m ? m : null; } catch { /* none */ }
                 var snap = Snapshot.Take(d);
                 bodies = [];
+                Dictionary<string, (string Name, string Database)> own = [];
+                try { own = PropertiesService.OwnMaterials(part); } catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* not said */ }
                 foreach (var b in part.AllBodies(visibleOnly: false))
                 {
                     var mp = ComArgs.Doubles((object?)b.GetMassProperties(1.0));
@@ -115,6 +120,7 @@ public sealed class InspectService(SwSession session)
                         Type = b.GetType() == (int)swBodyType_e.swSolidBody ? "solid" : "surface",
                         VolumeMm3 = mp.Length >= 4 ? Units.Mm3(mp[3]) : 0,
                         Faces = b.GetFaceCount(),
+                        Material = own.TryGetValue(b.Name ?? "", out var its) && its.Name.Length > 0 ? its.Name : null,
                     });
                 }
                 box = snap.TightMm();

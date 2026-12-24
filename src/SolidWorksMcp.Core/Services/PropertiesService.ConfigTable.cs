@@ -218,6 +218,7 @@ public sealed partial class PropertiesService
         var checks = new List<string>();
         try
         {
+            var bare = new List<string>(); // S346: rows whose mass stands on no material, said once
             foreach (var p in plans)
             {
                 if (p.Created)
@@ -260,9 +261,22 @@ public sealed partial class PropertiesService
                 {
                     p.Volume = mp.Volume;
                     p.Mass = mp.Mass;
+                    if (d is IPartDoc part)
+                    {
+                        int said = ctx.Op.Warnings.Count;
+                        InspectService.CheckMaterial(ctx, part, part.GetMaterialPropertyName2(p.Name, out _) is { Length: > 0 } m ? m : null,
+                            mp.Mass / mp.Volume);
+                        if (ctx.Op.Warnings.Count > said)
+                        {
+                            bare.Add(p.Name);
+                            if (bare.Count > 1) ctx.Op.KeepWarnings(said);
+                        }
+                    }
                 }
             }
             Activate(d, start);
+            if (bare.Count > 0 && bare.Count < plans.Count)
+                ctx.Warn($"That is so of {string.Join(", ", bare.Take(5).Select(n => $"'{n}'"))}{(bare.Count > 5 ? ", …" : "")} only, not of every row.");
 
             // Each value once more in its own configuration without activating it: a later row must not have changed it.
             foreach (var p in plans)

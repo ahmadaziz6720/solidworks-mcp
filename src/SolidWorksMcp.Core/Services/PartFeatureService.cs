@@ -1530,9 +1530,10 @@ public sealed partial class PartFeatureService(SwSession session)
                             }
                         }
                         // S331: the positions above are a sample; with more instances than it, all are looked at for what formed nothing.
+                        List<(int I, int J)> looked = [];
                         if (h.Matched < h.Total || places.Count < instances)
                         {
-                            (empty, untold, var looked) = EmptyInstances(d, seedFaces, bodiesBefore, seedSigs, res, h, dir1.U, s1, n1, dir2?.U, s2, n2);
+                            (empty, untold, looked) = EmptyInstances(d, seedFaces, bodiesBefore, seedSigs, res, h, dir1.U, s1, n1, dir2?.U, s2, n2);
                             unlooked = instances - looked.Count;
                         }
                         if (empty.Count == instances) (empty, untold) = ([], true); // the volume changed, so one of them did it
@@ -1540,7 +1541,17 @@ public sealed partial class PartFeatureService(SwSession session)
                         string? nothing = empty.Count == 0 ? null : EmptyNote(empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1);
                         List<Rigid> Copies(bool formed) => CopiesAt(h, places.Where(ij => !formed || !empty.Contains(ij)));
                         if (h.Matched == 0 && trace is not null) checks.Add("no instance left a face of its own: the direction's sense is told by where material changed");
-                        CopiesCheck(ctx, d, seedFaces, seedArea, resArea, instances, empty.Count, Copies, h, checks,
+                        // S347: the faces are counted over the places that formed: one off the body "has" those in a shared plane.
+                        var counted = h;
+                        if (empty.Count > 0)
+                        {
+                            var formed = places.Except(empty).ToList();
+                            if (formed.Count == 0) formed = looked.Except(empty).Take(8).ToList();
+                            var (matched, total) = Score(seedSigs, res, CopiesAt(h, formed));
+                            counted = h with { Matched = matched, Total = total };
+                        }
+                        if (nothing is not null && h.Matched < h.Total && counted.Matched == counted.Total) ctx.Warn(NothingWarning(nothing));
+                        CopiesCheck(ctx, d, seedFaces, seedArea, resArea, instances, empty.Count, Copies, counted, checks,
                             $"{n1} x {Units.Mm(s1)} mm along [{Dir(dir1.U * h.S1)}]" +
                             (dir2 is null ? "" : $" and {n2} x {Units.Mm(s2)} mm along [{Dir(dir2.U * h.S2)}]"), nothing);
                         return [];
@@ -1775,6 +1786,8 @@ public sealed partial class PartFeatureService(SwSession session)
             var empty = new List<int>();
             bool untold = false, named = false;
             int unlooked = 0; // S331
+            string? Nothing() => empty.Count == 0 ? null
+                : named ? EmptyNote(empty.Select(k => (k, 1)).ToList(), false) : $"{empty.Count} formed nothing";
             // S223: where the seed lies, to name the side of the first copy, and a point in each seed face to tell the senses apart
             // when the signatures cannot (a rib's planes through the axis).
             var seedCentre = FacesCentre(seedFaces);
@@ -1828,8 +1841,23 @@ public sealed partial class PartFeatureService(SwSession session)
                         empty = nothing.Select(k => k + 2).ToList();
                         named = sense != 0;
                         if (empty.Count == q.Count - 1) (empty, untold) = ([], true); // the volume changed, so one of them did it
-                        CopiesCheck(ctx, d, ownFaces, seedArea, resArea, q.Count - 1, 0, _ => copies,
-                            best, checks, CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense, toward));
+                        // S347: the faces and their area over the copies that formed.
+                        List<Rigid> Copies(bool formed)
+                        {
+                            if (!formed || empty.Count == 0) return copies;
+                            var at = Sample(q.Count).Where(k => k > 0 && !empty.Contains(k + 1)).ToList();
+                            if (at.Count == 0) at = Enumerable.Range(1, q.Count - 1).Where(k => !empty.Contains(k + 1)).Take(8).ToList();
+                            return at.Select(k => Rigid.Rotate(ap, au, turn * k * step)).ToList();
+                        }
+                        var counted = best;
+                        if (empty.Count > 0)
+                        {
+                            var (matched, total) = Score(seedSigs, res, Copies(true));
+                            counted = best with { Matched = matched, Total = total };
+                        }
+                        if (empty.Count > 0 && best.Matched < best.Total && counted.Matched == counted.Total) ctx.Warn(NothingWarning(Nothing()!));
+                        CopiesCheck(ctx, d, ownFaces, seedArea, resArea, q.Count - 1, empty.Count, Copies, counted, checks,
+                            CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense, toward), Nothing());
                         return [];
                     }, q.KeepOnFailure, api, "Instances must land on the body; check the axis, the count and the angle" +
                        (q.Reverse ? ", or drop reverse." : "."));
@@ -1842,8 +1870,7 @@ public sealed partial class PartFeatureService(SwSession session)
                     flip = true;
                 }
             }
-            o = o with { Checks = [.. o.Checks, PerInstance(o.After.Volume - o.Before.Volume, q.Count - 1, empty.Count,
-                empty.Count == 0 ? null : named ? EmptyNote(empty.Select(k => (k, 1)).ToList(), false) : $"{empty.Count} formed nothing", untold, unlooked), .. flip && !q.Reverse ? ["rotation sense flipped, as reverse:true (SOLIDWORKS' default missed the part)"] : Array.Empty<string>()] };
+            o = o with { Checks = [.. o.Checks, PerInstance(o.After.Volume - o.Before.Volume, q.Count - 1, empty.Count, Nothing(), untold, unlooked), .. flip && !q.Reverse ? ["rotation sense flipped, as reverse:true (SOLIDWORKS' default missed the part)"] : Array.Empty<string>()] };
             Rename(ctx, o.Main, q.Name);
             return FeatureVerifier.Result(ctx, d, o, resolved: [axisRef.Info("axis")]);
         }, RunOptions.Write(q.Doc) with { Timeout = TimeSpan.FromSeconds(Math.Max(session.Options.DefaultTimeout.TotalSeconds, 120)) }, ct);
@@ -2250,7 +2277,7 @@ public sealed partial class PartFeatureService(SwSession session)
             return FormattableString.Invariant($"volume change {Units.Mm3(volume)} mm³ over {instances} instance(s), none given per instance: some left no face of their own") +
                    " (hidden by another copy or the body, or not formed)" + (emptyNote is null ? "" : $"; {emptyNote}");
         string tail = emptyNote is null ? $"({instances} instance(s))"
-            : $"({instances - empty} of {instances} instance(s); {emptyNote} and {(empty == 1 ? "is" : "are")} left out)";
+            : $"({instances - empty} of {instances} instance(s); {LeftOut(emptyNote)})";
         return FormattableString.Invariant($"volume change per instance {Units.Mm3(volume / Math.Max(1, instances - empty))} mm³ {tail}");
     }
 
@@ -2264,6 +2291,7 @@ public sealed partial class PartFeatureService(SwSession session)
         Func<bool, List<Rigid>> copies, Hypothesis h, List<string> checks, string what, string? emptyNote = null)
     {
         int formed = instances - empty;
+        if (empty > 0) what += "; places that formed nothing left out"; // S347: of the faces counted
         string? area = AreaWarning(seedArea, resArea, formed, emptyNote);
         if (area is null && h.Matched == h.Total) { PositionsCheck(ctx, h, checks, what); return; }
         // A large pattern's positions are sampled: its copies are not all known to be whole.
@@ -2278,6 +2306,13 @@ public sealed partial class PartFeatureService(SwSession session)
         else PositionsCheck(ctx, h, checks, what, emptyNote);
     }
 
+    /// <summary>S347: the warning of places that formed nothing, where every face of the others was found.</summary>
+    private static string NothingWarning(string emptyNote) => $"{emptyNote} (off the body, or what they would make is there already).";
+
+    /// <summary>S347: <see cref="EmptyNote"/> (or "2 formed nothing") with the verb its number of places takes.</summary>
+    internal static string LeftOut(string emptyNote) =>
+        emptyNote + (emptyNote.StartsWith("place ", StringComparison.Ordinal) || emptyNote.StartsWith("1 ", StringComparison.Ordinal) ? " and is" : " and are") + " left out";
+
     /// <summary>S167: the area line over the instances that formed (<paramref name="instances"/>), the empty ones named; null when the area is as many copies as that.</summary>
     internal static string? AreaWarning(double seedArea, double resArea, int instances, string? emptyNote = null)
     {
@@ -2285,7 +2320,7 @@ public sealed partial class PartFeatureService(SwSession session)
         double ratio = resArea / (seedArea * instances);
         return Math.Abs(ratio - 1) > 1e-3
             ? FormattableString.Invariant($"The new faces' area is {Math.Round(ratio, 3)} x {instances} seed copies") +
-              (emptyNote is null ? "" : $" ({emptyNote} and is left out)") + ": instances overlap, merge or are clipped."
+              (emptyNote is null ? "" : $" ({LeftOut(emptyNote)})") + ": instances overlap, merge or are clipped."
             : null;
     }
 

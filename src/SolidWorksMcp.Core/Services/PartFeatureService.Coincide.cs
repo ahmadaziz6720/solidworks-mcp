@@ -284,7 +284,7 @@ public sealed partial class PartFeatureService
     /// <summary>S217: the area line of copies found whole (<see cref="CopiesWhole"/>), a check in place of <see cref="AreaWarning"/>.</summary>
     internal static string CoincideNote(double ratio, int instances, int shared, string? emptyNote = null) =>
         FormattableString.Invariant($"the new faces' area is {Math.Round(ratio, 3)} x {instances} seed copies") +
-        (emptyNote is null ? "" : $" ({emptyNote} and is left out)") +
+        (emptyNote is null ? "" : $" ({LeftOut(emptyNote)})") +
         ": faces of the copies coincide with geometry already there; each of the seed's faces is found whole at every copy" +
         (shared == 0 ? "" : FormattableString.Invariant($" ({shared} shared with the body compared by position only)"));
 }

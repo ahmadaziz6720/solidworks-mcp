@@ -792,13 +792,17 @@ public sealed partial class MeasureService(SwSession session)
             }
             catch (COMException e) when (!ComArgs.IsDisconnect(e)) { /* no material information */ }
             // A name SOLIDWORKS keeps and does not apply (S30) is none, and none set is said, as model_info says both (S328).
-            // A body without its own material has the part's.
+            // A body without its own material has the part's (S346).
             if (part is not null && m.Volume > 0)
             {
                 if (rb is null)
+                {
                     material = InspectService.CheckMaterial(ctx, part, string.IsNullOrWhiteSpace(material) ? null : material, m.Mass / m.Volume);
-                else if (string.IsNullOrEmpty(material) && string.IsNullOrEmpty(part.GetMaterialPropertyName2("", out _)))
-                    InspectService.CheckMaterial(ctx, part, null, m.Density, [(IBody2)rb.Obj]);
+                    if (PropertiesService.BodiesOfTheirOwn(part) is { } own) checks.Add(own);
+                }
+                else if (string.IsNullOrEmpty(material))
+                    material = InspectService.CheckMaterial(ctx, part,
+                        part.GetMaterialPropertyName2("", out _) is { Length: > 0 } whole ? whole : null, m.Density, [(IBody2)rb.Obj]);
             }
 
             return new MassResult

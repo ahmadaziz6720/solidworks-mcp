@@ -1018,7 +1018,7 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
             Direction2 = "+z", Count2 = 2, Spacing2Mm = 30,
         });
         Assert.Equal(2 * seed2.Verified.VolumeDeltaMm3, off.Verified.VolumeDeltaMm3, Vq);
-        Assert.Contains(off.Warnings!, w => w.Contains("instance faces were not found"));
+        Assert.Contains(off.Warnings!, w => w.Contains("formed nothing")); // S347: named; the other row's faces are all found
         Assert.Contains(off.Verified.Checks!, c => c.Contains("it is the requested one that leaves instances out"));
         await AssertHoleAxesAsync([20, 20, 20], doc2, 2);
     }
@@ -1268,8 +1268,9 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.False(warnings.Any(w => w.Contains("x 3 seed copies")), "the area line counts the empty instance: " + all);
         var area = warnings.SingleOrDefault(w => w.Contains("seed copies"));
         if (area is not null) Assert.Contains("x 2 seed copies", area);
-        string notFound = Assert.Single(warnings, w => w.Contains("instance faces were not found"));
-        Assert.Contains("place 4 formed nothing", notFound);
+        // S347: the other places' faces are all found, so the warning is the place that formed nothing alone.
+        Assert.Single(warnings, w => w.Contains("place 4 formed nothing"));
+        Assert.DoesNotContain("not found", all);
     }
 
     [Fact]
@@ -1424,6 +1425,8 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
         });
         Assert.Equal(-500, r.Verified.VolumeDeltaMm3, V);
         Assert.Contains("volume change per instance -500 mm³ (1 of 3 instance(s); 2 formed nothing and are left out)", r.Verified.Checks!);
+        // S347: the faces counted are the formed copy's alone.
+        Assert.Contains(r.Verified.Checks!, c => c.StartsWith("instance faces at the expected positions: 5/5 (", StringComparison.Ordinal) && c.EndsWith("; places that formed nothing left out)", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -1435,7 +1438,9 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
         var seed = await RectAsync(doc, [0, 20, 0], 30, 40, -15, -5, 5, cut: true);
         var r = await RowAsync(doc, seed, "+x", 10, 30, rows: 2);
         Assert.Equal(-500, r.Verified.VolumeDeltaMm3, V);
-        //TMP Assert.Contains(r.Verified.Checks!, c => c.StartsWith("volume change per instance -500 mm³ (1 of 19 instance(s); places (2, 1), "));
+        Assert.Contains(r.Verified.Checks!, c => c.StartsWith("volume change per instance -500 mm³ (1 of 19 instance(s); places (2, 1), "));
+        // S347: "33/75" for the one copy's five faces, the places off the block counted where they share a plane with it.
+        Assert.Contains(r.Verified.Checks!, c => c.StartsWith("instance faces at the expected positions: 5/5 (", StringComparison.Ordinal) && c.EndsWith("; places that formed nothing left out)", StringComparison.Ordinal));
 
         // A row of ten holes where place 5, one never looked at, falls in a deeper pocket: every place looked at formed.
         string row = await BlockAsync("lpat_unseen_row");

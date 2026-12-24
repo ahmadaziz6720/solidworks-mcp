@@ -1224,7 +1224,7 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
     `AddDisplayStateSpecificRenderMaterial(m, 2, null, …)` replaces what that entity has, in its place. A material's file is
     its `pwshader2 path` in the .sldmat, below `data\graphics\materials`; with it the part looks as after a first
     `SetMaterialPropertyName2`. `PrimaryColor` reads the file's `col1`, `SecondaryColor` its `col2`, and
-    `MaterialPropertyValues` the second where `num_cols` is 2.
+    `MaterialPropertyValues` the second where `num_cols` is 2. The screen shows the first (S345).
   - `SetMaterialPropertyName2("", "", "")` took the material from the other configurations too.
   - One material takes several entities (`AddEntity` for each, a component on the assembly's extension too). `PrimaryColor`,
     `SecondaryColor` and `Transparency` are kept when set **before** it is added; `SecondaryColor` is the one shown. The save flag

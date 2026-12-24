@@ -14,7 +14,11 @@ internal static class RenderMaterials
     private const int AllStates = (int)swDisplayStateOpts_e.swAllDisplayState;
     private const int AllConfigurations = (int)swInConfigurationOpts_e.swAllConfiguration;
 
-    /// <summary>One appearance: its file, its colours (0-255) and the entities it is on (a part or assembly document, bodies, features, faces, components).</summary>
+    /// <summary>
+    /// One appearance: its file, its two colours (0-255) and the entities it is on (a part or assembly document, bodies,
+    /// features, faces, components). S345: the part shows <c>Rgb</c>, the first, which every result gives; the legacy
+    /// material values read <c>Rgb2</c>, the second.
+    /// </summary>
     internal sealed record Item(int Id, int Id2, string File, int[] Rgb, int[] Rgb2, double Transparency, double Reflectivity,
         IReadOnlyList<object> Entities)
     {

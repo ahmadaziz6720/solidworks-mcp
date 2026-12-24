@@ -76,6 +76,7 @@ public sealed partial class PropertiesService
                 x.Before = Appearance.Read(d, x.Obj);
                 x.Library = Appearance.Valid(x.Before) ? LibraryOn(rows, x.Obj) : null;
             }
+            var shownBefore = RenderMaterials.ReadShown(d);
             var checks = new List<string>();
             var now = file is null ? SetColor(ctx, d, on, rgb!, transparency, checks) : SetLibrary(d, on, file, rgb, transparency, checks);
             if (on is [{ Obj: null }] && rows.SelectMany(x => x.Entities).Count(e => e is not IModelDoc2) is > 0 and var over)
@@ -86,8 +87,8 @@ public sealed partial class PropertiesService
                 Doc = ctx.Title(d),
                 Target = on.Count == 1 ? on[0].Label : $"{on.Count} targets",
                 Appearance = now,
-                Previous = on.Count == 1 ? Appearance.Row(on[0].Before, on[0].Library?.Library) : null,
-                Targets = on.Count == 1 ? null : [.. on.Select(x => new AppearanceTarget { Target = x.Label, Previous = Appearance.Row(x.Before, x.Library?.Library) })],
+                Previous = on.Count == 1 ? Look(shownBefore, on[0].Obj, on[0].Before, on[0].Library?.Library) : null,
+                Targets = on.Count == 1 ? null : [.. on.Select(x => new AppearanceTarget { Target = x.Label, Previous = Look(shownBefore, x.Obj, x.Before, x.Library?.Library) })],
                 Checks = checks.Count == 0 ? null : checks,
                 Resolved = on.Count == 1 ? on[0].Ref?.Info("target") : null,
             };
@@ -183,7 +184,8 @@ public sealed partial class PropertiesService
         if (names.Count > 0) checks.Add($"the finish of {string.Join(", ", names.Select(n => $"'{n}'"))} is kept, in the new color");
         if (lost.Count > 0)
             ctx.Warn($"A plain color replaced '{lost[0].Library!.Library}' on {lost[0].Label}{(lost.Count > 1 ? $" and {lost.Count - 1} more" : "")}.");
-        return Appearance.Row(Appearance.Read(d, on[0].Obj), names.Count == 1 && lost.Count == 0 && finished.Count == on.Count ? names[0] : null)!;
+        return Look(RenderMaterials.ReadShown(d), on[0].Obj, Appearance.Read(d, on[0].Obj),
+            names.Count == 1 && lost.Count == 0 && finished.Count == on.Count ? names[0] : null)!;
     }
 
     private static AppearanceRow SetLibrary(IModelDoc2 d, List<AppearanceOn> on, string file, int[]? rgb, double? transparency, List<string> checks)
@@ -205,7 +207,7 @@ public sealed partial class PropertiesService
                 "appearance_list shows what each has.");
         if (mended) checks.Add(MendedNote);
         checks.Add($"'{name}' reads back on {(on.Count == 1 ? on[0].Label : $"all {on.Count} targets")}");
-        return new AppearanceRow { ColorRgb = rows[0].Rgb2, Transparency = Math.Round(rows[0].Transparency, 4), Name = rows[0].Library };
+        return new AppearanceRow { ColorRgb = rows[0].Rgb, Transparency = Math.Round(rows[0].Transparency, 4), Name = rows[0].Library };
     }
 
     /// <summary>The .p2m a name or path means: a name (or the end of its path) from SOLIDWORKS' library, or a file of the user's by its full path.</summary>
@@ -255,8 +257,8 @@ public sealed partial class PropertiesService
             {
                 string name = x.Library ?? "color";
                 double t = Math.Round(x.Transparency, 3);
-                var look = looks.FirstOrDefault(l => l.Name == name && l.Transparency == t && l.Rgb.SequenceEqual(x.Rgb2));
-                if (look.On is null) looks.Add(look = (name, x.Rgb2, t, []));
+                var look = looks.FirstOrDefault(l => l.Name == name && l.Transparency == t && l.Rgb.SequenceEqual(x.Rgb));
+                if (look.On is null) looks.Add(look = (name, x.Rgb, t, []));
                 look.On.AddRange(on);
             }
 
