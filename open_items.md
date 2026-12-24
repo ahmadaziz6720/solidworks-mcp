@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S323, S326 to S328.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S326 to S328.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1706,8 +1706,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] Group 10: scenario test, on build `20261224-080454` (session id: 76c0e90a-8876-41d9-a8df-7e8209ca8c43; launcher `check10.ps1` in `run-1127` (`-Resume` to resume), output `check10.out.txt`; 3.3 GB free, SOLIDWORKS pid 15092 started from its exe, check started 2026-12-24 08.06, pid 11372, `EXIT 0` 08:15, 303 calls, 18 errors (14 of them refusals under test), entry 9858321; 24 held, closed; S317 in part, in Waiting; S323 not held, into group 11; new S325 to S328 into group 11; release page updated; sort subagent default model), its entry committed and sorted
 - Added 2026-12-24 by the sort of group 10's check: of the 26 items on build `20261224-080454`, 24 held and are closed (S312 to S315, S264, S212, S176, S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322, S177); S317 held in part and stays in Waiting (a virtual part was not made), its proof moved to the first session that packs an assembly with one; S323 did not hold (a new line in a member's path sketch refilled no lost segment, three tries) and is back in Open; so group 10 is done. Five steps go into group 11, before S182 (decided by the run, not the owner): S325 (`asm_structure` form says nothing of the mates it breaks, reported `ok`) first, because a result reported `ok` while wrong comes first; S323 again; S326 (a pattern's check lines beside a right overlap warning); S327 (a mate's side told along a normal opposite to the plane's); S328 (four small faults). S92 gets a line. The next step is S325
 - Handed over 2026-12-24 after group 10's sort (the owner's rule: a new session per group). In the `run-1127` folder for group 11: `step-brief-g11.md`, the brief every step's subagent reads first; `tick.py`, `step.sh` and `newitem.py`, the commit cycle; `group10.ps1` with `group10-launch.ps1`, `register10.py`, `mark10.py`, `notes-20261224-080454.md` and `check10.ps1`, the models for its live tests, release and check. `findings.md` holds five entries of other sessions (2026-12-21 to 12-23), uncommitted, for the owner's word: every commit stages around them (`git-workflow`'s `hunks.py`), and the release is published from the detached worktree. For the report: S151's leftover, the reference face in the edge flange's result, and S324's gaps (`config_table` refuses 0 for a mate, `equation_set` gives no warning for points and edges) are in no open item yet.
-- [x] S325: committed (featureErrors lists the mates in error after a form or a dissolve; warnings tell those the move broke, those so before it and those gone, matched by what they are, as SOLIDWORKS makes them anew; asm_component_set {flexible:true} named as the way out, confirmed live; dissolve broke none but deleted the mates to the subassembly's own planes unsaid, named now; doc_open left as it is; gap: only mates are read, not the assembly's own features; no tool description changed; default model, 254k tokens, 18.5 min, 38 calls)
-- [ ] S323 again: committed
+- [x] S325: committed (featureErrors lists the mates in error after a form or a dissolve; warnings tell those the move broke, those so before it and those gone, matched by what they are, as SOLIDWORKS makes them anew; asm_component_set {flexible:true} named as the way out, confirmed live; dissolve broke none but deleted the mates to the subassembly's own planes unsaid, named now; doc_open left as it is; gap: only mates are read, not the assembly's own features; no tool description changed; default model, 254k tokens, 18.5 min, 38 calls; e02ce7e)
+- [x] S323 again: committed (18 cases: a member holds its path by the segments' ids and a new line refills the slot only with the lost id, which sketch_add's never gets in the same session, and after a reopen only where the lost line was the last drawn; weldment_member's description now says to delete the member and make it again, checked live, docs/tools.md updated; default model, 166k tokens, 10 min, 34 calls)
 - [ ] S326: committed
 - [ ] S327: committed
 - [ ] S328: committed
@@ -4001,37 +4001,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - OPEN 2026-12-24
-
-S65 (v), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
-(v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
-segment", point 2), the same build: no tool edits an existing structural member's segments
-(`weldment_member` only creates). A member whose path line had been deleted (warning 51)
-took a line added to the same path sketch into its empty slot at the next rebuild, warning
-gone; reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked, while
-`.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438. Proposed: a member edit
-(segments added or removed), or a line in `weldment_member`'s description that a lost segment
-is refilled by a new line in its sketch. Local. Not decided.
-Decided 2026-12-05 by the owner: (v) a line in `weldment_member`'s description, no member edit.
-Cause: no tool edits a member, and the description did not say what SOLIDWORKS does with a new line
-in the path sketch (met once, at the next rebuild).
-Fix, text only: "A member can't be edited; a new line in its path sketch refills a lost segment."
-Paid for with S151's trim.
-Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
-`docs/tools.md` regenerated. No live test: text only.
-Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-Failed 2026-12-24: the scenario test of build `20261224-080454` (findings 2026-12-24, "scenario test of group 10", point 2): the sentence the fix added, "a new line in its path sketch refills a
-lost segment", was not true in three tries on two layouts; warning 51 and one body fewer after the loss, as it should be. (1) An L of two lines, one member
-feature: a line drawn at the lost one's end point in a second edit, 150 long, read after `sketch_finish` only. (2) The same L, the new line 200 long as the lost
-one, read after `doc_rebuild` and after `{force:true}`. (3) Two separate parallel lines: the lost one drawn again at its place in the same edit, then a third line
-added in another, a forced rebuild after each. No body came back and warning 51 stayed. A caller who follows the sentence is left with a member short of a
-body; the way that works is not known.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S325, default model, because the fix did not hold as its sentence came from one session's
-case: the step probes, at most 20 minutes, when SOLIDWORKS does refill a member's lost segment, and the description then says what is true, or the sentence goes.
-Test to start from: the L of (2) (fails now: no body back, warning 51); then the original finding's kind of member, several groups or segments.
-
 ### S326 - Beside a right overlap warning a pattern's check lines are wrong: a place that added material "formed nothing", two places' volume given as one's - OPEN 2026-12-24
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 3. A pattern whose copies really overlap (a seed 10 wide, 3 x 5 mm)
@@ -5088,4 +5057,63 @@ changes how the assembly solves and frees parts fixed inside it (seen in the pro
 Decided 2026-12-24 by the run, not the owner: `doc_open` does not name a mate in error, though it could (SOLIDWORKS gives the codes right
 after the open), because opening breaks nothing and its result says nothing of the model's rebuild state, for a part's features either;
 the call that breaks the mates names them now, and `asm_mate_list` and `model_review` read them in an opened file.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+S65 (v), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
+(v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
+segment", point 2), the same build: no tool edits an existing structural member's segments
+(`weldment_member` only creates). A member whose path line had been deleted (warning 51)
+took a line added to the same path sketch into its empty slot at the next rebuild, warning
+gone; reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked, while
+`.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438. Proposed: a member edit
+(segments added or removed), or a line in `weldment_member`'s description that a lost segment
+is refilled by a new line in its sketch. Local. Not decided.
+Decided 2026-12-05 by the owner: (v) a line in `weldment_member`'s description, no member edit.
+Cause: no tool edits a member, and the description did not say what SOLIDWORKS does with a new line
+in the path sketch (met once, at the next rebuild).
+Fix, text only: "A member can't be edited; a new line in its path sketch refills a lost segment."
+Paid for with S151's trim.
+Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
+`docs/tools.md` regenerated. No live test: text only.
+Made stricter: none.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
+
+Failed 2026-12-24: the scenario test of build `20261224-080454` (findings 2026-12-24, "scenario test of group 10", point 2): the sentence the fix added, "a new line in its path sketch refills a
+lost segment", was not true in three tries on two layouts; warning 51 and one body fewer after the loss, as it should be. (1) An L of two lines, one member
+feature: a line drawn at the lost one's end point in a second edit, 150 long, read after `sketch_finish` only. (2) The same L, the new line 200 long as the lost
+one, read after `doc_rebuild` and after `{force:true}`. (3) Two separate parallel lines: the lost one drawn again at its place in the same edit, then a third line
+added in another, a forced rebuild after each. No body came back and warning 51 stayed. A caller who follows the sentence is left with a member short of a
+body; the way that works is not known.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S325, default model, because the fix did not hold as its sentence came from one session's
+case: the step probes, at most 20 minutes, when SOLIDWORKS does refill a member's lost segment, and the description then says what is true, or the sentence goes.
+Test to start from: the L of (2) (fails now: no body back, warning 51); then the original finding's kind of member, several groups or segments.
+
+Probed 2026-12-24, 2023 SP3, 18 cases (an L, two parallel lines, four lines in two groups, a closed rectangle, a 3D L), each read after the edit and after
+a forced rebuild: a member holds its path by the segments' ids (`ISketchSegment.GetID`, the first number), and a new line refills the empty slot when,
+and only when, it gets the lost line's id. It need not lie where the lost one did (one on from the same corner, 150 long for 200, gave its body),
+but must still make a path with the others: one drawn apart from the rectangle took the slot and gave no body, warning 51 kept.
+- A line drawn with `AddToDB` on, as `sketch_add` draws, gets the next id never used while the part stays open: no refill (L, 3D L, two groups,
+  rectangle). That is why the three tries failed.
+- After the part is saved, closed and opened again the count starts after the highest id left: a new line refills the slot when the lost line was the
+  last drawn (L, 3D L, two parallel lines, two groups, rectangle), at the next forced rebuild, warning 51 gone. The rectangle's third line of four or the L's
+  first lost: no refill. The original finding fits this if its part had been opened again after the loss; that is not recorded.
+- A line drawn with `AddToDB` off takes the lowest free id, so it refilled in the same session (the L's second line, the rectangle's third and fourth). The
+  L's first line, id 0, was not refilled.
+- With the slot empty, reading the member's group (`AccessSelections`, `Groups`, `Segments`) raises 0x80010108 and the bodies then read 0.
+- The member deleted (`feature_delete`) and made again on the same sketch, the lost line redrawn: both bodies back, no warning.
+Cause: the sentence was one session's case, and `sketch_add` draws the other way.
+Fix, text only, `weldment_member`'s description: "A member can't be edited: if it lost a path line, delete it and make it again." in the sentence's place, one
+byte shorter. `docs/tools.md` regenerated; `docs/solidworks-api-notes.md` says when SOLIDWORKS refills.
+Test before: the L of try (2), as a probe on the code before the change: 1 body and warning 51 after the forced rebuild.
+Tests after: a new live test, `WeldmentLiveTests.A_member_that_lost_a_path_line_stays_short_of_it_until_it_is_deleted_and_made_again`, 1/1 (12 s; it passes
+on the code before too, as only words changed); unit tests 759/759; `ContractTests.Tool_catalog_follows_the_conventions` 1/1; `--check-catalog` ok
+(165 tools, 247.0 KB); `check_repo` ok.
+Made stricter: nothing.
+Known gap: a member deleted takes what depends on it (a trim, an end cap) with it or is refused for it; `feature_delete` lists those.
+Decided 2026-12-24 by the run, not the owner: the description gives the way that does not hang on ids, not the refill, because the refill needs the lost line to be
+the last drawn and the part closed and opened again, which a caller cannot see from a result.
+Decided 2026-12-24 by the run, not the owner: `sketch_add` goes on drawing with `AddToDB` on, because off would let SOLIDWORKS snap ends and add
+relations of its own to every sketch.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

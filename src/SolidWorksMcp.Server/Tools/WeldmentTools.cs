@@ -18,7 +18,7 @@ public sealed class WeldmentTools(SwSession session)
 
     [McpServerTool(Name = "weldment_member", Title = "Weldment structural member", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Weldment frame: structural members (tube, pipe, channel, angle, beam profiles) swept along the lines and arcs of a " +
-                 "2D or 3D sketch, with mitered or butt corners; makes the part a weldment. A wrong type or size lists the available ones. A member can't be edited; a new line in its path sketch refills a lost segment. " +
+                 "2D or 3D sketch, with mitered or butt corners; makes the part a weldment. A wrong type or size lists the available ones. A member can't be edited: if it lost a path line, delete it and make it again. " +
                  "Verified: one new solid body along each segment, its length there; else rolled back. Returns each member's body and length.")]
     public Task<string> WeldmentMember(
         IProgress<ProgressNotificationValue> progress,

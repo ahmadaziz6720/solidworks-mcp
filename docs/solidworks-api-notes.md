@@ -549,6 +549,13 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   in one `InsertStructuralWeldment5` call, make one feature with a member each, volumes exact (VERIFIED 2026-11-24 on
   2023 SP3, S103 a). Which way a section lies is read from the member body's extreme points along each model axis'
   part across the segment (`IBody2.GetExtremePoint`; S103 b).
+  A member holds its path by the segments' ids (`ISketchSegment.GetID`, the first number): with one deleted it warns 51 and is a
+  body short, and a new line refills the slot only when it gets the lost id (and gives a body only when it makes a path
+  with the others; its place and length may differ). Drawn with `AddToDB` on it gets
+  an id never used, until the part is saved, closed and opened again: the count then starts after the highest id left, so only
+  the last-drawn line's slot is refilled. With `AddToDB` off it takes the lowest free id (a lost id 0 was not given again). With
+  a slot empty, reading the group (`AccessSelections`, `Segments`) raises 0x80010108 and the bodies then read 0. The feature
+  deleted and made again has all its bodies (VERIFIED 2026-12-24 on 2023 SP3, S323).
   A `.sldlfp` opens with `OpenDoc6` as `swDocPART`; `SaveAs3` of a part with one sketch to a `.sldlfp` path, nothing
   selected, writes a profile that reopens with its sketch and makes members (VERIFIED 2026-11-24 on 2023 SP3).
   **`SaveAs3` of a library feature part to a `.sldprt`, even with `swSaveAsOptions_Copy`, dissolves the library feature

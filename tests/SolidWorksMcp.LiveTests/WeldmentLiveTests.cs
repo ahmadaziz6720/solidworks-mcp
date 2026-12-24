@@ -268,6 +268,38 @@ public class WeldmentLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task A_member_that_lost_a_path_line_stays_short_of_it_until_it_is_deleted_and_made_again()
+    {
+        // S323: SOLIDWORKS holds a member's path by the segments' ids, and a line the server draws gets a new id, so one
+        // drawn in the lost line's place is not taken up. The description says to delete the member and make it again.
+        string doc = await NewPartAsync("wm_lost");
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        var add = await Sk.AddAsync(doc, [new SketchEntity { Kind = "line", From = [0, 0], To = [300, 0] }, new SketchEntity { Kind = "line", From = [300, 0], To = [300, 200] }]);
+        var ell = await Wm.MemberAsync(new WeldmentMemberRequest { Doc = doc, Type = "square tube", Size = "40 x 40 x 4" });
+        Assert.Equal(2, ell.Model.Bodies);
+
+        var ed = new SketchEditService(S);
+        await ed.EditAsync(doc, add.Sketch);
+        await ed.DeleteAsync(doc, [new EntityRef { Name = "Line2" }]);
+        await Sk.FinishAsync(doc);
+        await ed.EditAsync(doc, add.Sketch);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "line", From = [300, 0], To = [300, 200] }]);
+        await Sk.FinishAsync(doc);
+        var fm = new FeatureManagementService(S);
+        var lost = await fm.RebuildAsync(doc, force: true);
+        Assert.Equal(1, lost.Model!.Bodies);
+        Assert.Contains(lost.FeatureWarnings ?? [], w => w.Feature == ell.Feature.Name);
+
+        await fm.DeleteAsync(doc, [ell.Feature.Name]);
+        var again = await Wm.MemberAsync(new WeldmentMemberRequest { Doc = doc, Sketch = add.Sketch, Type = "square tube", Size = "40 x 40 x 4" });
+        Assert.Equal(2, again.Members.Count);
+        Assert.Equal(ell.Model.VolumeMm3, again.Model.VolumeMm3, 0.5);
+        var clean = await fm.RebuildAsync(doc, force: true);
+        Assert.Empty(clean.Errors);
+        Assert.Empty(clean.FeatureWarnings ?? []);
+    }
+
+    [Fact]
     public async Task Lines_in_two_directions_that_do_not_touch_are_made_as_one_group_per_parallel_set()
     {
         // S103 (a): two vertical and two horizontal lines on the front plane, none touching another. SOLIDWORKS makes a
