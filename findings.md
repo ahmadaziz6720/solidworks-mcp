@@ -5318,6 +5318,21 @@ Build `bin\0.1.0-20261221-102904` (`serverVersion` `0.1.0-sw2023-20261221-102904
 
 Sorted into S292 (3), new. Held: S262 (1), S291 (2); S239 (1), closed. Not filed (4): the session's tally of calls and documents.
 
+**2026-12-21: where-used map of a project's assemblies, to move and rename folders**
+
+Build `0.1.0-20261221-102904` (`sw_status` serverVersion `0.1.0-sw2023-20261221-102904+1a7c9fd`).
+
+1. No tool reads where a file is used or moves a file with its references; `doc_pack` copies. Workaround: one `vba_run` of `swApp.GetDocumentDependencies2(path, False, False, False)` over a list of 75 assemblies and drawings read from a text file and written to a TSV (513 references, about 20 s), then the same with the search flag `True`. Reported `completed`, right. The move itself is planned as files moved on disk plus `ReplaceReferencedDocument` on the closed files (S65 (h), the workaround of the earlier entry on copied files).
+2. The two scans differ on 9 of 513 references: with search off a reference reads the path stored, with it on the file that loads, and SOLIDWORKS takes a file at the same relative path beside the referencing file before the stored absolute path, even when the stored one exists (a vendor motor of the same name in two folders). A move that only rewrites stored paths can so change which file loads without any missing reference. Lesson: a move is checked by both scans, stored = loaded for every reference and each top assembly's tree the same files as before. Proposed: a read-only `doc_where_used` / `doc_references` tool giving both paths per reference, flagging where they differ.
+3. `sw_connect {launch:true}` started SOLIDWORKS in one call, fine.
+
+**2026-12-22: folders moved with their references, a second step of the same work**
+
+Build `0.1.0-20261221-102904` (`sw_status` serverVersion `0.1.0-sw2023-20261221-102904+1a7c9fd`). Bears on S65 (h). The same method as the entry of 2026-12-21: one `vba_run` scan of every `.SLDASM`, `.SLDDRW` and `.SLDPRT` (507 files, `GetDocumentDependencies2` with the search flag off then on), 113 files moved on disk, 66 `ReplaceReferencedDocument` calls on the closed files, each `True`, the scan again, then each top assembly opened read-only (`doc_open {readOnly:true}`) and its components counted for a missing model, none. All reported `completed`, right.
+1. The scan with search on gives, for a reference that resolves nowhere, the stored path itself: stored = loaded does not tell a found file from a missing one. Lesson: a check of a move adds a file-exists test on the loaded path. Proposed, for the `doc_references` tool of the earlier entry: a `found` flag per reference.
+2. A move can make an old missing reference resolve on its own: three references stored as absolute paths into a folder long gone loaded once their files moved to a folder whose relative path matched the stored one's tail (`ref\<file>`), so the tree of an assembly changed with nothing repointed. Another long-missing reference now binds to an unrelated part of the same file name in another folder, the search finding it by name alone. Lesson: the before-and-after comparison of each tree catches both, and the rows found this way are repointed or named, never taken as unchanged.
+3. `sw_status` warned "Low memory: only 728 MB of physical memory is free" at the start; the scans (about 10 s each) and three read-only opens of 144 to 422 components ran without a timeout.
+
 **2026-12-22: scenario test of group 8 (S265, S266, S293, S197, S203, S196, S183, S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292)**
 
 Build `bin\0.1.0-20261222-182557` (`serverVersion` `0.1.0-sw2023-20261222-182557+0a273a5`), SOLIDWORKS 2023 SP3, a process started minutes before. Throwaway parts: a 100 x 20 x 60 block centred on the origin with a Ø5.5 hole, a 20 mm cube with a Ø6 hole off its centre, an 80 x 10 x 40 plate with two Ø8 holes. Nearly every expected figure was worked out by hand first; the rise of the 0.26 mm strip (16) is held against the last test's.
@@ -5347,6 +5362,47 @@ Build `bin\0.1.0-20261222-182557` (`serverVersion` `0.1.0-sw2023-20261222-182557
 23. Short regression run held: a tray part read-only, 174 346.977 mm³ and 116 546.84 mm²; a hinge assembly read-only, interference 0; a hand-mated assembly read-only, 2 mates, none in error. Test files' hashes unchanged. 211 calls, 7 errors (all refusals tested), 137.5k characters; no `sw_help`. Every document closed at the end without saving, none refused.
 
 Sorted into S297 (17), new; S5 (17), a line in its lead; S298 (18, 21), new; S299 (19), new; S300 (20, 21), new; S301 (21), new; S158 (22), met again. Held: S265 (1), S266 (2), S293 (3), S197 (3), S203 (3), S210 (4), S178 (5), S220 (6), S243 (7), S255 (8), S254 (9), S183 (10), S196 (11), S233 (12), S259 (13), S244 (14), S294 (15), S292 (16). Nothing to file (23): held.
+
+**2026-12-23: files moved across folders and their references repointed on the closed files**
+
+Build `0.1.0-sw2023-20261222-182557+0a273a5`.
+
+1. S109, S189, met again: `sw_status` at the session's first call `NOT_CONNECTED`, SOLIDWORKS started by the user 27 minutes before, with a window, not in the running object table. The new wording held: it said that waiting and a reconnect do not help and to restart, and no further call was wasted. The process's `MainWindowTitle` read empty twice before it read the program's name. After the user closed it, `sw_connect {launch:true}` attached at once.
+2. `doc_close` of a large assembly lists every document SOLIDWORKS closed with it, 90 to 190 names in one warning, three times here. A count with the first few names would do.
+3. Held: `vba_run` with `GetDocumentDependencies2` over 507 files and `ReplaceReferencedDocument` over 114 references, each in one call with `timeoutS` 600.
+
+**2026-12-23: a printed part redrawn in place, one mate remade in each of two assemblies**
+
+Build `0.1.0-sw2023-20261222-182557+0a273a5`.
+
+1. S301, met again: `asm_component_list` on an assembly this session opened by `doc_open` (`access: "owned"`), before its rebuild, warned "doc_rebuild '<assembly>' (the user's: ask them to rebuild it, Ctrl+Q)". `doc_rebuild` then ran on it at once.
+2. A part saved just before a forced rebuild of its assembly read dirty again after it, in both assemblies (`leftDirtyOwned`, right), so it was saved three times for one change. Next session: save the part once, after the last assembly's rebuild.
+3. Held: `sketch_delete` of 5 of a sketch's 8 segments took the dimensions on them and kept the 3 on the rest, and `sketch_add` merged a new line onto both open ends; `feature_delete {deleteEquations:true}` removed exactly the 5 equations its dry run listed; `feature_extrude {direction:"+y"}` from a face whose normal is -Y went the right way.
+
+**2026-12-23: a bought part's envelope redrawn in detail in a copy and swapped in two assemblies**
+
+Build `0.1.0-sw2023-20261222-182557+0a273a5`.
+
+1. S215, met again on this build: `feature_delete {features:[shaft, pilot, body], deleteAbsorbed:true}`, three bosses on one offset plane, the later two merged into the first: the first's sketch went, the other two stayed, each with "was expected to go but is still in the model". Harmless here, the sketches were used again by name.
+2. `feature_extrude {cut:true}` of a text sketch through a 0.1 thick label body: `ok`, `bodyCountDelta: 5`, the closed counters of the digits left as loose bodies. Reported in the count, with no warning that a cut had split a body (S7's kind, for a cut). Each loose body then needed its own `appearance_set`.
+3. `appearance_set` takes one target a call: 12 calls to colour one part (4 faces, 7 bodies, the part). A list of targets would do it in three.
+4. `asm_interference {components:[...]}` on a large assembly gave 50 to 54 KB a call, nearly all of it the pairs not asked for (`withOthers`), three times over. A count of them, or the list on request, would do.
+5. Held: `asm_replace` with a part made from a copy of the old one, 5 mates of 5 kept and none in error, and a fixed instance at the same transform; `asm_component_set {configuration, configs:"all"}`.
+6. On point 4: with one component named, `asm_interference` answered in a few lines, the rest as a count (`whole: {listed: 136, overlapping: 136}`), twice. Name one component a call where that is enough.
+7. `face_list` in an assembly with `near` in assembly mm, `parallelTo` and `withinMm`, no `component`: both parts' cylinders at a hole with `axisOriginMm` in the assembly, 2 to 6 rows. The shortest way met to check bolt holes across parts; no usage note names it.
+8. Held: `sketch_delete` of one of two profiles in a sketch a multibody extrude uses, its equations deleted first: "went from 18 to 17 bodies", volume as worked out; nine cuts through a plate and tube walls below it, several bodies in one cut, each volume right; faces that three assembly mates stand on kept through all of it, 24 mates of 24 without error; `feature_delete` of a component and `asm_insert` with three distance mates to the assembly's planes, two of them flipped by the server to keep the side.
+9. `doc_close` listed all 190 documents closed with a large assembly, twice more, and 42 with a smaller one: point 2 of the entry on moved files.
+
+**2026-12-23: imported parts given a second configuration, carried up through nested assemblies**
+
+Build `0.1.0-sw2023-20261222-182557+0a273a5`.
+
+1. `asm_insert` into an assembly of two configurations, the second active: `ok`, the new instance resolved in both, not said in the result. It was wanted in one only; seen by the other configuration's mass. A line naming the configurations it stands in, or a `configs` argument as `asm_component_set` has, would do.
+2. `asm_component_list {allLevels:true}` has no short form: 94 rows of one subassembly came to about 45 KB, path, rotation and origin on every row, where a name and a box were wanted. Next session: name the child itself (`sub-1/part`), never the whole subassembly.
+3. `asm_interference` on a large assembly with nothing named lists every pair, 136 here, about 60 KB, in a run whose question was whether the count and the kind had changed. A count by pair of components, or a limit, would do. With one component named it gave a few lines and the whole as a count, met before.
+4. `doc_close` listed 160 documents closed with a large assembly: met before.
+5. Files saved, then a forced rebuild of the assembly over them: all read dirty again (`leftDirtyOwned`), with nothing of theirs changed. Met before.
+6. Held: `asm_component_set {configuration, configs:"all"}`, a component set to a nested configuration, its mates kept, 30 of 30 without error; `feature_suppress_set` by configuration on an imported body, the first configuration's volume the same to 0.001 after; `model_measure` between two components two levels down, with the nearest components named.
 
 **2026-12-23: scenario test of group 9 (S297, S180, S302, S303, S215, S304, S305, S306, S187, S307, S211, S250, S137, S138, S230, S214, S309, S227, S242, S216, S310, S241, S298, S299, S300, S301)**
 
