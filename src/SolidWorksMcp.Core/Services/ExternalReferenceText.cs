@@ -42,6 +42,9 @@ internal static class ExternalReferenceText
         _ => $"status {status}",
     };
 
+    /// <summary>True when a lock (or, <paramref name="on"/> false, an unlock) still has this reference to change: a broken one never.</summary>
+    public static bool LockDiffers(int status, bool on) => status != Broken && (status == Locked) != on;
+
     /// <summary>"Sketch1  of  Boss-Extrude1", an absorbed sketch with its owner, by the name the tools take: "Sketch1".</summary>
     public static string Own(string feature) => feature.Split(OfOwner)[0];
 

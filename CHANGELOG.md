@@ -44,7 +44,7 @@
   - weldments: `weldment_member` (structural members along 2D or 3D sketch lines), `weldment_finish` (trim/extend,
     end caps, gussets, weld beads);
   - assembly: `asm_part_new` (a new part in the assembly's frame, or in context of a face), `asm_insert`, `asm_mate_add` (also limit distance/angle, symmetric, width, hinge, gear and rack-and-pinion
-    mates), `asm_mate_list`, `asm_component_list`, `asm_component_set`,
+    mates), `asm_mate_list`, `asm_component_list`, `asm_component_set` (also locks a part's external references),
     `asm_component_move`, `asm_interference`, `asm_replace`, `asm_pattern` (linear, circular, mirror, opposite-hand parts),
     `asm_explode` (exploded views), `asm_bom` (bill of materials as data or CSV: top level, parts only, indented),
     `hardware_part` (ISO 4762, 4017, 4032, 7089, 8734 and ISO 15 parts from their tables, without Toolbox), `asm_fastener`

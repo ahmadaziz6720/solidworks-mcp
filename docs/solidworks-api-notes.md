@@ -150,6 +150,14 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   Not seen: 2. A deleted component leaves error 1 as a warning on the sketch and 51 on the component, but none on an extrude up to its face. A
   derived part lists its body twice, 3 and 4. An assembly's `IModelDocExtension` lists what its components at every level hold, in 4 to 8 ms for
   60 components; a subassembly lists those made in its parent too. The order of the rows changes between calls.
+- **Locking external references** (VERIFIED 2026-12-24, 2023 SP3, S185): `IModelDoc2.LockAllExternalReferences` and `UnlockAllExternalReferences`,
+  and `UpdateExternalFileReferences` with 2 and 3 of the part's `IModelDocExtension` and of `IComponent2`, do the same on a part, saved or
+  virtual, in a window or not, active or not, at any level: every reference of the part, whatever swExternalFileReferencesConfig_e is given, in all
+  its configurations. **They return nothing** (a macro reads the empty result as False): read the statuses. On an assembly's document
+  they do nothing, without a word. A reference broken stays 0; one whose component is suppressed or gone locks too, and unlocked is 4. The lock
+  is one undo step, taken back from the assembly or the part, and saved with the part's file. `IFeature.UpdateExternalFileReferences`
+  with 1 on one sketch broke the references of the part's other sketch too. Locked, the shape stays, but a part made on a face
+  (`InsertNewPart2`) still moves with that face: its place is held by the assembly's own in-place mate.
 - **A sketch edited in the assembly** (`EditPart2`): `ISketchPoint.Select4` and `ISketchSegment.Select4` of its own entities return true and select
   nothing; `SelectByID2("Point2@Sketch3@part-1@asm", "SKETCHPOINT", ...)` selects, and another component's point goes by `IComponent2.GetCorresponding`
   and `Select4` (VERIFIED 2026-12-23, 2023 SP3).

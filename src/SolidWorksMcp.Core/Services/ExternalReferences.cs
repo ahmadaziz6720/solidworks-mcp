@@ -61,7 +61,8 @@ internal static class ExternalReferences
     /// component is suppressed and whose component is gone: with the assembly open the last is told as dangling.
     /// </summary>
     /// <param name="holders">Names what holds each: for an assembly's list.</param>
-    public static List<ExternalReferenceInfo> Describe(SwContext ctx, IReadOnlyList<Row> rows, bool holders = false)
+    /// <param name="by">The component that holds them all, when the caller asked for that one.</param>
+    public static List<ExternalReferenceInfo> Describe(SwContext ctx, IReadOnlyList<Row> rows, bool holders = false, string? by = null)
     {
         var open = new Dictionary<string, IModelDoc2?>(StringComparer.OrdinalIgnoreCase);
         var names = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -88,7 +89,7 @@ internal static class ExternalReferences
             return new ExternalReferenceInfo
             {
                 Feature = r.Feature,
-                HeldBy = holders ? $"{Holder(ctx, r, names) ?? "?"}: {r.Feature}" : null,
+                HeldBy = by is not null ? $"{by}: {r.Feature}" : holders ? $"{Holder(ctx, r, names) ?? "?"}: {r.Feature}" : null,
                 Entity = r.Entity,
                 UsedAs = r.UsedAs.Length > 0 ? r.UsedAs : null,
                 Component = r.Component,

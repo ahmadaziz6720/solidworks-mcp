@@ -99,24 +99,24 @@ public sealed class AssemblyTools(SwSession session)
         Json(_svc.ComponentListAsync(doc, allLevels, limit, offset, name, unconstrained, cancellationToken));
 
     [McpServerTool(Name = "asm_component_set", Title = "Set component state", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Change a component's state, each change read back (all undone if one fails). Returns the previous and new " +
-                 "state.")]
+    [Description("Change a component's state, read back (all undone if one fails).")]
     public Task<string> AsmComponentSet(
         IProgress<ProgressNotificationValue> progress,
         [Description(CompDesc)] string component,
-        [Description("true fixes it, false floats it.")] bool? @fixed = null,
-        [Description("true suppresses, false unsuppresses.")] bool? suppressed = null,
-        [Description("true loads it fully, false makes it lightweight.")] bool? resolved = null,
-        [Description("false hides, true shows.")] bool? visible = null,
-        [Description("The component file's configuration.")] string? configuration = null,
+        [Description("false floats it.")] bool? @fixed = null,
+        [Description("false unsuppresses.")] bool? suppressed = null,
+        [Description("true loads it fully, false: lightweight.")] bool? resolved = null,
+        [Description("false hides it.")] bool? visible = null,
+        [Description("Its file's configuration.")] string? configuration = null,
         [Description("Subassembly: true solves it flexible, false rigid.")] bool? flexible = null,
         [Description("this (the active configuration) | all: configuration, suppressed")] string configs = "this",
+        [Description("Part: lock its external references (its shape stops following others).")] bool? lockExternalRefs = null,
         [Description(DocDesc)] string? doc = null,
         CancellationToken cancellationToken = default) =>
         Output.Json(_svc.ComponentSetAsync(new AsmComponentSetRequest
         {
             Doc = doc, Component = component, Fixed = @fixed, Suppressed = suppressed, Resolved = resolved, Visible = visible,
-            Configuration = configuration, Flexible = flexible, Configs = configs,
+            Configuration = configuration, Flexible = flexible, Configs = configs, LockExternalRefs = lockExternalRefs,
         }, cancellationToken), progress, "asm_component_set");
 
     [McpServerTool(Name = "asm_component_move", Title = "Move component", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]

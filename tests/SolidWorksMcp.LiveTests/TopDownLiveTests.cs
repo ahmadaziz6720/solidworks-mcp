@@ -484,6 +484,137 @@ public class TopDownLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains($"'{np}' no longer has it", lost);
     }
 
+    // ------------------------------------------------------------------ external references locked (S185 b)
+
+    private Task<AsmComponentSetResult> LockAsync(string asm, string component, bool on) =>
+        Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = component, LockExternalRefs = on });
+
+    /// <summary>The "Status" of the external references the result lists, sorted.</summary>
+    private static string Statuses(object result) => string.Join(",", System.Text.RegularExpressions.Regex.Matches(Json(result), "\"Status\":\"(\\w+)\"")
+        .Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_part_with_its_external_references_locked_keeps_its_shape_and_unlocked_follows_again(bool isVirtual)
+    {
+        // S185 (b): no tool locked them, and SOLIDWORKS' calls that do return nothing, which a macro reads as False.
+        var fm = new FeatureManagementService(S);
+        string box = await NewPartAsync("td_l_box");
+        await Block(box, [[-20, -10], [20, 10]], 10);
+        string asm = await AssemblyAsync("td_l_asm", await SaveAsync(box, "td_l_box"));
+        // The cover on the box's side: its outline is the side's, 20 x the box's height.
+        string nc = (await Td.PartNewAsync(new AsmPartNewRequest
+        {
+            Doc = asm, Name = $"td_l_cover_{_tag}", Face = new EntityRef { Type = "face", At = [20, 5, 0] }, DepthMm = 3,
+        })).Component;
+        if (isVirtual)
+        {
+            await TestHooks.MakeVirtualAsync(S, asm, nc);
+            nc = (await Asm.ComponentListAsync(asm, false, 100, 0)).Components.Select(c => c.Name).Single(n => n.Contains('^'));
+        }
+        async Task<double> CoverHeightAsync(double box10)
+        {
+            await fm.DimensionSetAsync(box, [new DimensionValue { Name = "D1@Boss-Extrude1", Value = box10 }]);
+            await fm.RebuildAsync(asm, force: true);
+            return (await BoxOf(asm, nc)).Size[1];
+        }
+        Assert.Equal(12, await CoverHeightAsync(12), B);
+
+        var locked = await LockAsync(asm, nc, true);
+        Assert.True(Statuses(locked) == "locked", Json(locked));
+        Assert.Contains("4 in context", locked.Changed.Single());
+        Assert.Equal(12, await CoverHeightAsync(16), B);
+        Assert.StartsWith("nothing", (await LockAsync(asm, nc, true)).Changed.Single());
+
+        var unlocked = await LockAsync(asm, nc, false);
+        Assert.True(Statuses(unlocked) == "in_context", Json(unlocked));
+        Assert.Equal(20, await CoverHeightAsync(20), B);
+
+        // One undo step, in the assembly the call was made in.
+        await LockAsync(asm, nc, true);
+        await fm.UndoAsync(asm);
+        Assert.StartsWith("nothing", (await LockAsync(asm, nc, false)).Changed.Single());
+    }
+
+    [Fact]
+    public async Task Locking_reaches_every_instance_at_any_level_and_lasts_with_the_file()
+    {
+        var plate = await PointedAsync("td_m_plate");
+        var cover = await PointedAsync("td_m_cover");
+        string sub = await AssemblyAsync("td_m_sub"), subPath = Path.Combine(_dir, $"td_m_sub_{_tag}.sldasm");
+        string inSub = await InsertedAsync(sub, cover.Path, 0);
+        await Docs.SaveAsync(sub, "inPlace", null, false);
+        string asm = await AssemblyAsync("td_m_asm");
+        string np = await InsertedAsync(asm, plate.Path, 60), ns = await InsertedAsync(asm, subPath, 0), nc = await InsertedAsync(asm, cover.Path, 120);
+        string sk = await TestHooks.SketchOnPointInContextAsync(S, asm, $"{ns}/{inSub}", np, "Sketch2");
+
+        var r = await LockAsync(asm, nc, true); // by the other instance than the one that holds it
+        Assert.True(Statuses(r) == "locked" && Json(r).Contains(sk), Json(r));
+        Assert.Contains($"td_m_cover_{_tag}", Said(r)); // the part's own file changed
+        Assert.StartsWith("nothing", (await LockAsync(asm, $"{ns}/{inSub}", true)).Changed.Single());
+
+        // A reference that was cut stays so; it does not keep the others from the lock.
+        await LockAsync(asm, nc, false);
+        await TestHooks.UpdateExternalReferencesAsync(S, cover.Doc, 1);
+        var none = await Assert.ThrowsAsync<SwException>(() => LockAsync(asm, nc, true));
+        Assert.True(none.Code == ErrorCodes.InvalidArgument && none.Message.Contains("broken"), none.Message);
+        string sk2 = await TestHooks.SketchOnPointInContextAsync(S, asm, nc, np, "Sketch2");
+        var mixed = await LockAsync(asm, nc, true);
+        Assert.True(Statuses(mixed) == "broken,locked", Json(mixed));
+        Assert.True(Said(mixed).Contains("broken") && Said(mixed).Contains(sk), Said(mixed));
+
+        // Locked in the part's file: with its assembly closed, and opened again.
+        await Docs.SaveAsync(cover.Doc, "inPlace", null, false);
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        await Docs.CloseAsync(sub, save: false, discard: true);
+        await Docs.CloseAsync(cover.Doc, save: false, discard: false);
+        string again = (await new OpenService(S).OpenAsync(cover.Path, readOnly: false, null)).Document.Handle;
+        Track(again);
+        Assert.Contains("\"Status\":\"locked\"", Json(await new SketchEditService(S).InfoAsync(again, sk2)));
+    }
+
+    [Fact]
+    public async Task A_lock_is_refused_for_what_holds_no_reference_and_for_a_part_that_is_not_the_server_s()
+    {
+        var plate = await PointedAsync("td_n_plate");
+        var cover = await PointedAsync("td_n_cover");
+        string users = Path.Combine(_dir, $"td_n_users_{_tag}.sldprt"), title = $"td_n_users_{_tag}.sldprt";
+        File.Copy(cover.Path, users); // written by no call of the server's
+        string sub = await AssemblyAsync("td_n_sub", cover.Path), subPath = Path.Combine(_dir, $"td_n_sub_{_tag}.sldasm");
+        await Docs.SaveAsync(sub, "inPlace", null, false);
+        string asm = await AssemblyAsync("td_n_asm");
+        string np = await InsertedAsync(asm, plate.Path, 60), nu = await InsertedAsync(asm, users, 0), ns = await InsertedAsync(asm, subPath, 120);
+        async Task<SwException> RefusedAsync(string component, bool on = true) => await Assert.ThrowsAsync<SwException>(() => LockAsync(asm, component, on));
+
+        foreach (bool on in new[] { true, false })
+        {
+            var free = await RefusedAsync(np, on);
+            Assert.True(free.Code == ErrorCodes.InvalidArgument && free.Message.Contains("no external references"), free.Message);
+        }
+        var whole = await RefusedAsync(ns);
+        Assert.True(whole.Code == ErrorCodes.InvalidArgument && whole.Message.Contains("subassembly"), whole.Message);
+
+        string sk = await TestHooks.SketchOnPointInContextAsync(S, asm, nu, np, "Sketch2");
+        var notOurs = await RefusedAsync(nu);
+        Assert.True(notOurs.Code == ErrorCodes.NotOwned && notOurs.Message.Contains($"td_n_users_{_tag}"), notOurs.Message);
+        Assert.Contains("in_context", Json(await new SketchEditService(S).InfoAsync(title, sk)));
+
+        // A suppressed part is not loaded: nothing to read or lock, unless the same call brings it back.
+        await Docs.ActivateAsync(title, allowEdit: true);
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = nu, Suppressed = true });
+        var gone = await RefusedAsync(nu);
+        Assert.True(gone.Code == ErrorCodes.InvalidArgument && gone.Message.Contains("suppressed"), gone.Message);
+        var both = await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = nu, Suppressed = false, LockExternalRefs = true });
+        Assert.True(Statuses(both) == "locked" && both.Changed.Count == 2, Json(both));
+        // Refused after the same call loaded the part: that change goes back.
+        await Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = np, Suppressed = true });
+        await Assert.ThrowsAsync<SwException>(() => Asm.ComponentSetAsync(new AsmComponentSetRequest { Doc = asm, Component = np, Suppressed = false, LockExternalRefs = true }));
+        Assert.Equal("suppressed", (await Asm.ComponentListAsync(asm, false, 100, 0)).Components.Single(c => c.Name == np).Suppression);
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        await Docs.CloseAsync(title, save: false, discard: true);
+    }
+
     // ------------------------------------------------------------------ closing what the server's own call loaded (S230)
 
     /// <summary>

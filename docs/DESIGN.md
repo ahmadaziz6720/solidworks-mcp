@@ -592,7 +592,7 @@ returns its frame.
 transform verified), `asm_mate_add` (coincident, concentric, parallel, perpendicular, tangent, distance, angle, lock,
 hinge, slot, gear, width, symmetric; it reports constrained status and transforms), `asm_mate_list`,
 `asm_component_list` (full suppression state, transform), `asm_component_set` (fixed, suppression, visibility,
-configuration), `asm_component_move`, `asm_interference` ([a, b, volumeMm3, centerMm, box]; an explicit 0 when clear),
+configuration, a part's external references locked), `asm_component_move`, `asm_interference` ([a, b, volumeMm3, centerMm, box]; an explicit 0 when clear),
 `asm_replace` (one instance by default; reattach mates).
 
 ### 4.10 Drawing (toolset `drawing`) — M4

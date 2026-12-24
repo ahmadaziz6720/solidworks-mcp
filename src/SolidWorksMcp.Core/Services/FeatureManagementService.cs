@@ -1834,7 +1834,7 @@ public sealed partial class FeatureManagementService(SwSession session)
     /// its handle and access: a document the server had not listed yet (a part only the assembly loaded) is registered here.
     /// Returns whether the call changed any other document at all.
     /// </summary>
-    private static bool WarnChangedOthers(SwContext ctx, List<(IModelDoc2 Doc, int Stamp)> before)
+    internal static bool WarnChangedOthers(SwContext ctx, List<(IModelDoc2 Doc, int Stamp)> before)
     {
         bool any = false;
         foreach (var (o, stamp) in before)

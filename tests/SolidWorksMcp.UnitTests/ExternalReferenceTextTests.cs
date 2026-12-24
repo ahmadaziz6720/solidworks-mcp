@@ -25,6 +25,13 @@ public class ExternalReferenceTextTests
     }
 
     [Fact]
+    public void A_lock_changes_what_is_not_locked_and_an_unlock_what_is_and_neither_a_broken_one()
+    {
+        Assert.Equal([false, false, true, true, true, true], Enumerable.Range(0, 6).Select(s => ExternalReferenceText.LockDiffers(s, on: true)));
+        Assert.Equal([false, true, false, false, false, false], Enumerable.Range(0, 6).Select(s => ExternalReferenceText.LockDiffers(s, on: false)));
+    }
+
+    [Fact]
     public void What_a_deleted_component_or_feature_takes()
     {
         Assert.True(ExternalReferenceText.Within("sub-1/plate-1", "sub-1"));

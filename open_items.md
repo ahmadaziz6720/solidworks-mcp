@@ -1731,8 +1731,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S331: committed (every place of a linear or circular pattern, up to 2500, is looked at for what formed nothing, dimension_set's too, not the sample that tells the sense; past the point limits the line gives no volume per instance and says how many were looked at, unit-tested only; a 20 x 10 grid of holes 4.5 s as before, of overlapping cuts 4.4 to 2.3 s; gap: over 600 new faces nothing is looked at and the volume is still given per instance, beside 'instance positions not checked'; no tool description changed; Sonnet, 170k tokens, 18 min, 37 calls; d9c0e8e)
 - [x] S332: committed (CreateMassProperty2 counts only a selected body, and in an assembly only a selected component, model_mass 0.008 kg for 0.016 there, ok with no warning; one helper, SwExt.MassProps, suspends the selection for every read of a document's mass: model_info, model_mass, material_set, the configuration tables, model_compare, model_cost, the BOM, dimension_set, hardware_part, the simulation's gravity and part_derive; the readers beside model_info, model_mass, material_set and the tables not tested live with something selected; no tool description changed; Sonnet, 138k tokens, 10.5 min, 32 calls; 395b1b3)
 - [x] S182: probed and built (swMoveLocation_e is before 2, after 3, and the call then works; refused when the feature or its sketch has a feature it would pass as a parent, the likely cause of the finding's False, not proven; its answer proves nothing, so the new tool feature_reorder {feature, before|after} reads the tree back, moves a breaking or misplaced move back and names the parent or child in the way; only a body mirror takes a cut moved before it; parts only, refused with the rollback bar not at the end; doc_undo's description names a reorder; 166 tools, 247.9 KB, docs/tools.md, README, CHANGELOG, DESIGN and the skill updated; default model, 235k tokens, 17.5 min, 53 calls; 799b627)
-- [x] S65 (s): probed and built (S333: config_table makes no design table, so S252's SetEquationAndConfigurationOption per configuration is the direct route; the column is the global's bare name, the design table's header an alias; each value and the dimensions it drives checked per configuration and read back without activating, by GetConfigurationParams; a global set by an expression, an expression in a cell and a wrong unit refused with the way; gaps: a document not in mm and a global linked to an equations file not tested live; config_table's description changed, paid for by its own text, docs/tools.md, CHANGELOG and the skill updated; default model, 237k tokens, 13.5 min, 46 calls)
-- [ ] S185 (b): probed
+- [x] S65 (s): probed and built (S333: config_table makes no design table, so S252's SetEquationAndConfigurationOption per configuration is the direct route; the column is the global's bare name, the design table's header an alias; each value and the dimensions it drives checked per configuration and read back without activating, by GetConfigurationParams; a global set by an expression, an expression in a cell and a wrong unit refused with the way; gaps: a document not in mm and a global linked to an equations file not tested live; config_table's description changed, paid for by its own text, docs/tools.md, CHANGELOG and the skill updated; default model, 237k tokens, 13.5 min, 46 calls; e0a6e2b)
+- [x] S185 (b): probed and built (S334: the lock calls return nothing, which a macro reads as False, and do nothing on an assembly's document, so the finding's lock may have held, not proven; asm_component_set {lockExternalRefs} locks or unlocks through the part's own document, saved or virtual, in all its configurations, each reference's status read back; locked, the shape stays through a forced rebuild, unlocked it follows again; refused with a reason: no or only broken references, a subassembly, a part not owned; gap: a locked part made on a face still moves with it by its in-place mate, not said; asm_component_set's description changed, paid for by its own text, docs/tools.md, DESIGN and CHANGELOG updated; default model, 265k tokens, 19 min, 51 calls)
 - [ ] S186 (c): committed
 - [ ] S192 (a) and (d): committed
 - [ ] S192 (e) and (f): committed
@@ -3630,12 +3630,7 @@ decided.
 Sorted out of the entries of 2026-12-03 ("an assembly with in-context virtual parts
 re-mated", point 2; "two printed parts edited (Hole Wizard", point 2; "an assembly's lost mate
 remade", points 1 and 3), build `20261130-090728`; bears on S154. (a) and (c) moved to S310.
-(b) No tool lists a component's external references with their
-status (S310 lists a feature's and a sketch's), or locks them: `vba_run` `ModelDoc2.LockAllExternalReferences()` returned `False` on
-the virtual part, on the assembly and after `ActivateDoc3` of the part;
-`ListExternalFileReferences2` with nine Variants gave "13: Type mismatch";
-`ListExternalFileReferencesCount` worked. The owner locked them by hand, after which the same
-move left the part unchanged (S183 (a)).
+(b) moved to S334.
 (d) A mirror deleted and remade in a part broke a mate an open assembly held on a face of the
 old instance (error 51, mate not satisfied at the parent's forced rebuild); neither result said
 the deleted feature's faces might be referenced from outside. A later remake of the same kind
@@ -3644,8 +3639,8 @@ re-resolved with no error.
 Proposed by the sessions: a lock and unlock of a part's external references; a delete in a part
 an open assembly mates names those mates. Local. Not decided.
 Decided 2026-12-05 by the owner: (a) and (c) taken into the run of 2026-11-27, group 8, (b) a probe there; (d) left out (`## Run 2026-11-27`). Decided 2026-12-05 in the plan, not the owner: the lock as `asm_component_set {lockExternalRefs}`, because external references are a part's context in an assembly and that tool already sets a component's state.
-(a) and (c) done in the run of 2026-11-27, group 9, split out as S310 (Waiting). For (b), met there: `IFeature.UpdateExternalFileReferences`
-with 2 and 3 locked a sketch's reference and unlocked it, status 1 and 3; it returns nothing. The one of the document's extension was not tried.
+(a) and (c) done in the run of 2026-11-27, group 9, split out as S310 (Waiting).
+(b) done in the run of 2026-11-27, group 11, split out as S334 (Waiting). Open for (d) alone, which the owner left out of the run.
 
 ### S186 - No tool saves a virtual component to a file of its own - OPEN 2026-12-05
 
@@ -5440,4 +5435,42 @@ Decided 2026-12-24 by the run, not the owner: an expression in a cell is refused
 `equation_set` already sets and checks an expression in one configuration.
 Decided 2026-12-24 by the run, not the owner: a number for a global without a unit is refused in a document not in mm, because it would be read there in the
 document's unit while the tool promises mm.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S334 - S185 (b): no tool locks or unlocks a component's external references - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+S185 (b), split out of S185 (which stays Open for (d)) in the run of 2026-11-27, group 11. Sorted out of the entry of 2026-12-03 ("an assembly with in-context
+virtual parts re-mated", point 2), build `20261130-090728`. No tool listed a component's external references with their status (S310 lists a feature's and a
+sketch's), or locked them: `vba_run` `ModelDoc2.LockAllExternalReferences()` returned `False` on the virtual part, on the assembly and after `ActivateDoc3` of
+the part. The user locked them by hand, after which the same move left the part unchanged (S183 (a)).
+
+Probed 2026-12-24 on 2023 SP3. `LockAllExternalReferences` and `UnlockAllExternalReferences` on the part's document, `UpdateExternalFileReferences` with 2 and 3
+on its extension and on `IComponent2`: each locks and unlocks every reference of the part (status 3 to 1 and back), the part saved or virtual, in a window or
+not, active or not, in a subassembly too, whatever configuration option is given and in all its configurations. On the assembly's document or extension, or a
+subassembly's, they do nothing, without an error. A broken reference stays broken; one whose component is suppressed or deleted locks too.
+Why `False`: the calls return nothing, and a macro reads the empty result as `False`. On the assembly nothing happened; on the part the lock most likely held,
+its status never read. That second half is inferred from the probe, not seen in the session it was found in.
+Fix: `asm_component_set {lockExternalRefs: true|false}` (`AssemblyService.References.cs`). It locks or unlocks through the part's document and reads every
+reference back: `externalReferences` lists each with its status, held by the component named, `changed` gives the count before and after ("4 external
+reference(s): 4 in context → 4 external reference(s): 4 locked"), and a warning names the part's own document as changed and not saved (not for a virtual part, kept in the assembly's
+file). Already so: nothing is called or changed. Some broken: the rest is locked, the features that hold the broken ones named in a warning.
+Refused, with what the same call had changed put back: a part with no external reference, or with only broken ones; a suppressed or lightweight part, unless
+the same call loads it; a subassembly (its parts are named one by one); with `configs:'all'`, as the lock is for all of the part's configurations anyway; a sketch open in the
+part; a part the server does not own or opened read-only (`NOT_OWNED`, the hint names `doc_activate {allowEdit:true}`). A virtual part goes by the assembly it stands in.
+Test before (live, new, `TopDownLiveTests`): `A_part_with_its_external_references_locked_keeps_its_shape_and_unlocked_follows_again`, a cover made on a box's
+side, saved and virtual: "SolidWorksMcp.Core.SwException : Nothing to set."; the same for the other two new ones.
+Tests after: that test (the box from 12 to 16 high, a forced rebuild, the locked cover stays 12; unlocked it follows to 20; one `doc_undo` in the assembly takes a
+lock back), `Locking_reaches_every_instance_at_any_level_and_lasts_with_the_file` and `A_lock_is_refused_for_what_holds_no_reference_and_for_a_part_that_is_not_the_server_s`,
+4/4; S310's two on the statuses and the delete 2/2; the `AssemblyLiveTests` that call `asm_component_set` for each of its other options, and the one on a
+component's dimension set through the assembly, 6/6; `ContractTests.Tool_catalog_follows_the_conventions`; unit tests 769/769 (one new); `check_repo` and
+`--check-catalog` ok (166 tools, 247.9 KB). `asm_component_set`'s description names the option, paid for by trimming its own; `docs/tools.md` regenerated,
+`docs/solidworks-api-notes.md`, DESIGN and CHANGELOG name it.
+Known gaps: locked, the shape stays, but a part made on a face still moves with that face, as its place is held by the assembly's own in-place mate; the result
+does not say so. Not tested live through the tool: a derived part (its link to the base locks by the same call, probed), a lightweight part, a virtual part in
+a subassembly of the user's, a lock put back because a later change of the same call failed.
+Decided 2026-12-24 by the run, not the owner: a part with no external reference is refused, for an unlock too, because the caller believes it follows something.
+Decided 2026-12-24 by the run, not the owner: a subassembly is refused, not walked through, because SOLIDWORKS' own call does nothing on it and each part is a
+file of its own, with its own owner.
+Decided 2026-12-24 by the run, not the owner: `NOT_OWNED` for a part the server only loaded with the assembly from a file it did not write, because the lock is
+kept in that file.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
