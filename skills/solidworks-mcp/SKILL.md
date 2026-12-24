@@ -83,7 +83,8 @@ send the rest again from that step.
 1. `doc_list` to find the document.
 2. Ask the user, then `doc_activate {doc:"D2", allowEdit:true}`.
 3. `feature_list` and `dimension_list` to understand the part.
-4. Edit with `dimension_set`, features and the other tools.
+4. Edit with `dimension_set`, features and the other tools. A new cut that a body mirror is to take goes before it:
+   `feature_reorder {feature:"Cut-Extrude2", before:"Mirror1"}`.
 5. `view_screenshot`.
 6. Save only if the user wants it (`doc_save`, mode `inPlace`).
 

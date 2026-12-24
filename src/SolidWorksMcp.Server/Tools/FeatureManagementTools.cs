@@ -80,6 +80,19 @@ public sealed class FeatureManagementTools(SwSession session)
             : await _svc.RenameManyAsync(doc, renames, cancellationToken));
     }
 
+    [McpServerTool(Name = "feature_reorder", Title = "Move feature in the tree", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Moves a part's feature, with its sketch, before or after another in the tree (reorder), e.g. a cut before a body mirror so the mirror " +
+                 "takes it (a mirror or pattern of features takes only its seeds). Verified: the order read back; a move that breaks a feature is " +
+                 "moved back, a refused one names the parent or child in the way. Returns its place and the volume change.")]
+    public Task<string> FeatureReorder(
+        IProgress<ProgressNotificationValue> progress,
+        [Description("Feature to move.")] string feature,
+        [Description("The feature it goes just before; or pass after.")] string? before = null,
+        [Description("The feature it goes just after.")] string? after = null,
+        [Description(DocArg)] string? doc = null,
+        CancellationToken cancellationToken = default) =>
+        Output.Json(_svc.ReorderAsync(doc, feature, before, after, cancellationToken), progress, "feature_reorder");
+
     [McpServerTool(Name = "feature_rollback", Title = "Move rollback bar", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("Moves the rollback bar after a feature (before it with before=true), or back to the end. Verified. Rolled-back " +
                  "features are inactive and new features are inserted at the bar: roll to 'end' when done.")]
@@ -146,7 +159,7 @@ public sealed class DocumentStateTools(SwSession session)
     [McpServerTool(Name = "doc_undo", Title = "Undo", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
     [Description("Undoes the server's last SOLIDWORKS undo steps (a feature is one step) in documents it may edit, while nobody " +
                  "else changed them since its last change. Refused (NOT_SUPPORTED) in drawings and after a change that leaves no " +
-                 "undo step (equation, property, rename, appearance, units, rollback, a component's dimension). Returns what it " +
+                 "undo step (equation, property, rename, reorder, appearance, units, rollback, a component's dimension). Returns what it " +
                  "removed, restored, (un)suppressed or reset, and the volume change.")]
     public Task<string> DocUndo(
         IProgress<ProgressNotificationValue> progress,

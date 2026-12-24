@@ -432,6 +432,16 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   feature they came from, and `Draft1.GetFaceCount()` is 0, so check the faces of the bodies. 5° on the four sides
   of a 100 × 60 × 20 block about its bottom face: V = 125 680.9 mm³ (the analytic tapered block). A rollback rebuilds
   the part, which disconnects faces resolved before it: resolve again before retrying.
+- **Moving a feature in the tree** (VERIFIED 2026-12-24). `IModelDocExtension.ReorderFeature(feature, target, where)` with
+  `swMoveLocation_e`: to the end 1 (target ""), before 2, after 3, to the top 4, into a folder 5 (target the folder); 0 is
+  none, and 1 with a target returns false. The help says a target is valid only with "after": it is with "before" too. It
+  needs no selection and rebuilds by itself, and the feature's own sketches go along. **The answer proves nothing**: it was
+  false for a move that was made and left a fillet without its edge (error 51), and true for a cut "before" a feature in a
+  folder that landed after the folder. Read the tree. False with the tree unchanged: a feature before a parent or after a child
+  (`GetParents` of the feature and of its sketch name it: a sketch on a face a body mirror made has the mirror as parent), an
+  absorbed sketch, a standard plane or the origin, an open sketch. Next to a feature in a folder it goes into that folder.
+  It leaves no undo step, inside an undo object either: `EditUndo2` takes back the step before it; the way back is the reverse
+  move. A folder's end is a row of its own in the tree, `FtrFolder` too, named `<folder>___EndTag___`.
 - **Error codes across the rollback bar** (VERIFIED 2026-12-23). `EditRollback` returns true when a feature it passes fails to
   build. A rolled-back feature keeps the `GetErrorCode2` of its last build, a plain rebuild with the bar above it included, so
   codes read before and after a move tell a new failure from an old one. A forced rebuild with the bar back clears the code, as

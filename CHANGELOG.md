@@ -10,7 +10,7 @@
   - verified feature creation with automatic rollback;
   - entity references by id, point, query and name;
   - compact input schemas (the EntityRef fields are explained once, in the server instructions).
-- Tools (165):
+- Tools (166):
   - session: `sw_status`, `sw_connect`, `sw_help`, `dialog_list`, `dialog_respond`;
   - documents: `doc_new` (part, assembly, drawing), `doc_open` (native files and STEP/IGES/Parasolid/SAT/STL imports),
     `doc_list`, `doc_activate`, `doc_save`, `doc_close`, `doc_rebuild`, `doc_undo`, `doc_units_set`, `doc_pack` (Pack and Go,
@@ -31,7 +31,7 @@
     `feature_thread_cosmetic`, `feature_pattern_linear`, `feature_pattern_circular`, `feature_mirror`,
     `feature_deform` (wrap, dome, indent), `mold_split` (cavity and core with shrinkage), `feature_recognize`
     (FeatureWorks on imported bodies),
-    `feature_info`, `feature_delete`, `feature_suppress_set`, `feature_rename`, `feature_rollback`,
+    `feature_info`, `feature_delete`, `feature_suppress_set`, `feature_rename`, `feature_reorder` (before or after another), `feature_rollback`,
     `dimension_list`, `dimension_set`, `dimension_tolerance_set` (bilateral, limit, symmetric, basic, min/max, ISO fits);
   - reference geometry: `ref_plane`, `ref_axis`, `ref_point`, `ref_coordsys`, `ref_curve` (projected, composite, XYZ);
   - bodies and surfaces: `body_move`, `body_delete`, `body_combine`, `body_split`, `face_edit` (delete and heal, offset,

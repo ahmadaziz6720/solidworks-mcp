@@ -164,6 +164,26 @@ public sealed class FeatureRenamed
     public IReadOnlyList<DimensionInfo>? Dimensions { get; init; }
 }
 
+/// <summary>S182: a feature moved to another place in the tree, read back from it.</summary>
+public sealed class FeatureReorderResult : ToolResult
+{
+    public required string Feature { get; init; }
+    /// <summary>Where it stands now: "after X", or "first".</summary>
+    public required string Place { get; init; }
+    /// <summary>The feature after it now (none: it is the last).</summary>
+    public string? Next { get; init; }
+    /// <summary>Where it stood before the call.</summary>
+    public required string Previous { get; init; }
+    /// <summary>The folder it is in now: SOLIDWORKS puts it in the target's.</summary>
+    public string? Folder { get; init; }
+    /// <summary>True when it stood there already and nothing was done.</summary>
+    public bool? Unchanged { get; init; }
+    public double? VolumeDeltaMm3 { get; init; }
+    public ModelState? Model { get; init; }
+    /// <summary>Every feature with a rebuild error or warning after the move, those from before it included (the warnings tell which).</summary>
+    public IReadOnlyList<FeatureError>? FeatureErrors { get; init; }
+}
+
 public sealed class FeatureRollbackResult : ToolResult
 {
     /// <summary>end | after X | before X.</summary>
@@ -1105,6 +1125,171 @@ public sealed partial class FeatureManagementService(SwSession session)
                 Dimensions = dims.Count == 0 ? null : dims,
             };
         }).ToList();
+    }
+
+    // ------------------------------------------------------------------ feature_reorder
+
+    /// <summary>
+    /// S182: moves a feature, with the sketches it absorbs, just before or after another one. ReorderFeature's answer is not
+    /// taken: it is false for a move that was made and broke a feature, and it can be true with the feature elsewhere (both
+    /// live, 2023 SP3), so the tree is read back. A move to the wrong place or one that breaks a feature is moved back.
+    /// </summary>
+    public async Task<FeatureReorderResult> ReorderAsync(string? doc, string feature, string? before = null, string? after = null,
+        CancellationToken ct = default)
+    {
+        string name = RequireName(feature, "feature");
+        bool ahead = !string.IsNullOrWhiteSpace(before);
+        if (ahead != string.IsNullOrWhiteSpace(after)) throw SwException.InvalidArgument("Pass either 'before' or 'after', the name of one feature.");
+        string arg = ahead ? "before" : "after";
+        return await session.RunAsync("feature_reorder", ctx =>
+        {
+            var d = (IModelDoc2)ctx.Part();
+            RequireNoOpenSketch(ctx, d, "moving a feature rebuilds the model, which would close it");
+            var f = Find(d, name, "feature");
+            var target = Find(d, (ahead ? before! : after!).Trim(), arg);
+            var owners = SubFeatureOwners(d);
+            var rows = TreeRows(d, owners);
+            var order = FeatureOrder.Features(rows);
+            RequireInHistory(d, f, owners, order);
+            RequireInHistory(d, target, owners, order);
+            string moved = f.Name, at = target.Name;
+            if (moved == at) throw SwException.InvalidArgument($"'{moved}' can't go {arg} itself.");
+            if (BelowBar(d) is { Count: > 0 } below)
+                throw new SwException(ErrorCodes.NotSupported,
+                    $"The rollback bar is not at the end: {Quote(below)} {(below.Count == 1 ? "is" : "are")} not built, so what a move does to them can't be checked.",
+                    "Call feature_rollback {to:'end'} first.");
+
+            var expected = FeatureOrder.Moved(order, moved, at, ahead);
+            string previous = FeatureOrder.Place(order, moved);
+            var snapBefore = Snapshot.Take(d);
+            if (expected.SequenceEqual(order))
+            {
+                ctx.NoUndoStep(change: false);
+                return Reordered(ctx, d, rows, moved, previous, snapBefore, snapBefore, null, unchanged: true);
+            }
+
+            var errorsBefore = ErrorMap(d);
+            using var prefs = ctx.SystemPrefs();
+            prefs.Toggle(SystemPrefIds.ShowErrorsEveryRebuild, false); // the What's Wrong box is modal
+            bool said = d.Extension.ReorderFeature(moved, at, (int)(ahead ? swMoveLocation_e.swMoveBefore : swMoveLocation_e.swMoveAfter));
+            RebuildIfNeeded(d);
+
+            var now = TreeRows(d, SubFeatureOwners(d));
+            var nowOrder = FeatureOrder.Features(now);
+            if (!nowOrder.SequenceEqual(expected))
+            {
+                if (now.SequenceEqual(rows)) throw ReorderRefusal(f, moved, arg, at, order, expected, owners);
+                string stood = FeatureOrder.Place(nowOrder, moved);
+                string put = MoveBack(d, moved, rows, errorsBefore);
+                throw new SwException(ErrorCodes.VerifyFailed,
+                    $"SOLIDWORKS put '{moved}' {stood} instead of {arg} '{at}' (ReorderFeature returned {said}). {put}",
+                    "Name the feature on the other side of that place instead (before one, after the other); feature_list shows the order.");
+            }
+            var broken = WithContours(d, NewErrors(errorsBefore, ErrorMap(d))).Where(e => e.Warning != true).ToList();
+            if (broken.Count > 0)
+            {
+                string errs = string.Join("; ", broken.Take(6).Select(e => $"{e.Feature}: {e.Error}{(e.Contour is null ? "" : $" ({e.Contour})")}"));
+                string put = MoveBack(d, moved, rows, errorsBefore);
+                throw new SwException(ErrorCodes.RebuildError, $"With '{moved}' {arg} '{at}', features break: {errs}. {put}",
+                    "A feature it passed uses an edge or face that the move takes away or changes; feature_info shows what each one uses.");
+            }
+            ctx.NoUndoStep(); // live: EditUndo2 after a move takes back the step before it
+            if (!said) ctx.Warn("ReorderFeature returned false, but the feature is where it was asked and no feature has a new error.");
+            var faults = WarnActiveFaults(ctx, d, errorsBefore);
+            if (d.ConfigNames().Length > 1)
+                ctx.Warn("The order is the same in every configuration; the volume and the errors were read in the active one only.");
+            return Reordered(ctx, d, now, moved, previous, snapBefore, Snapshot.Take(d), faults.Count > 0 ? faults : null, unchanged: false);
+        }, RunOptions.Write(doc) with { Timeout = LongTimeout }, ct).ConfigureAwait(false);
+    }
+
+    private static FeatureReorderResult Reordered(SwContext ctx, IModelDoc2 d, List<FeatureOrder.Row> rows, string moved, string previous,
+        Snapshot before, Snapshot after, IReadOnlyList<FeatureError>? errors, bool unchanged)
+    {
+        var order = FeatureOrder.Features(rows);
+        return new FeatureReorderResult
+        {
+            Doc = ctx.Title(d),
+            Feature = moved,
+            Place = FeatureOrder.Place(order, moved),
+            Next = order.ElementAtOrDefault(order.IndexOf(moved) + 1),
+            Previous = previous,
+            Folder = FeatureOrder.FolderOf(rows, moved),
+            Unchanged = unchanged ? true : null,
+            VolumeDeltaMm3 = Units.Mm3(after.Volume - before.Volume),
+            Model = after.ToState(),
+            FeatureErrors = errors,
+        };
+    }
+
+    /// <summary>The model history without what features absorb, the folders among it with their end marks.</summary>
+    private static List<FeatureOrder.Row> TreeRows(IModelDoc2 d, Dictionary<int, (int Id, string Name)> owners) =>
+        Tree.Walk(d).SkipWhile(f => f.GetTypeName2() != "OriginProfileFeature").Skip(1)
+            .Select(f => (Feature: f, Type: f.GetTypeName2()))
+            .Where(x => x.Type == "FtrFolder" || (!Tree.SystemTypes.Contains(x.Type) && !owners.ContainsKey(SafeId(x.Feature))))
+            .Select(x => new FeatureOrder.Row(x.Feature.Name, x.Type == "FtrFolder")).ToList();
+
+    private static void RequireInHistory(IModelDoc2 d, IFeature f, Dictionary<int, (int Id, string Name)> owners, List<string> order)
+    {
+        if (f.GetTypeName2() == "FtrFolder")
+            throw SwException.InvalidArgument($"'{f.Name}' is a folder, not a feature.", "Name a feature in it: one moved next to it goes into the folder.");
+        RefuseSystem(d, f, "moved, nor another feature next to it");
+        if (owners.TryGetValue(SafeId(f), out var owner))
+            throw SwException.InvalidArgument($"'{f.Name}' is part of '{owner.Name}' and moves with it.", $"Pass '{owner.Name}'.");
+        if (!order.Contains(f.Name))
+            throw SwException.InvalidArgument($"'{f.Name}' is not part of the model history.", "feature_list shows the order.");
+    }
+
+    /// <summary>Why SOLIDWORKS left the tree as it was: the features the move would pass that the feature uses, or that use it.</summary>
+    private static SwException ReorderRefusal(IFeature f, string moved, string arg, string at, List<string> order, List<string> expected,
+        Dictionary<int, (int Id, string Name)> owners)
+    {
+        var (passed, up) = FeatureOrder.Passed(order, expected, moved);
+        // A feature's own sketch holds references of its own: its parents count, and its name says where to look.
+        List<(IFeature Feature, string? Via)> own = [(f, null), .. Tree.Children(f).Select(c => (c, (string?)c.Name))];
+        var links = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (g, via) in own)
+            foreach (var other in up ? g.ParentFeatures() : g.ChildFeatures())
+            {
+                bool part = owners.TryGetValue(SafeId(other), out var owner);
+                string holder = part ? owner.Name : other.Name;
+                if (passed.Contains(holder)) links[holder] = (up ? via : part ? other.Name : null) ?? links.GetValueOrDefault(holder);
+            }
+        string why = string.Join("; ", passed.Where(links.ContainsKey).Take(6).Select(p =>
+            (up ? $"'{moved}' depends on '{p}'" : $"'{p}' depends on '{moved}'") + (links[p] is { } via ? $" (through '{via}')" : "")));
+        return new SwException(ErrorCodes.FeatureFailed,
+            $"SOLIDWORKS refused to move '{moved}' {arg} '{at}': " +
+            (why.Length > 0 ? $"{why}." : "it gives no reason, and no feature in between reads as a parent or child of it.") + " Nothing was changed.",
+            why.Length == 0 ? "feature_info shows what each feature uses. Or make it again at that place: feature_rollback, then the feature."
+            : up ? $"A feature can't stand before one it uses. Make it again on geometry from before that one: feature_rollback {{to:'{at}'{(arg == "before" ? ", before:true" : "")}}}, " +
+                   "sketch on a face or plane there, then feature_rollback {to:'end'}."
+            : "A feature can't stand after one that uses it: move that one first, or name a place before it.");
+    }
+
+    /// <summary>
+    /// Puts <paramref name="moved"/> back where <paramref name="rows"/> had it, folder included, by the neighbours it had: a
+    /// move leaves no undo step. Checked by the tree and the rebuild errors; returns what to tell.
+    /// </summary>
+    private static string MoveBack(IModelDoc2 d, string moved, List<FeatureOrder.Row> rows, Dictionary<int, ErrorState> errorsBefore)
+    {
+        var order = FeatureOrder.Features(rows);
+        int i = order.IndexOf(moved);
+        var ways = new List<(string Target, swMoveLocation_e Where)>();
+        if (i > 0) ways.Add((order[i - 1], swMoveLocation_e.swMoveAfter));
+        if (i < order.Count - 1) ways.Add((order[i + 1], swMoveLocation_e.swMoveBefore));
+        else ways.Add(("", swMoveLocation_e.swMoveToEnd));
+        if (FeatureOrder.FolderOf(rows, moved) is { } folder) ways.Add((folder, swMoveLocation_e.swMoveToFolder));
+        List<FeatureOrder.Row> now = [];
+        foreach (var (target, where) in ways)
+        {
+            d.Extension.ReorderFeature(moved, target, (int)where);
+            RebuildIfNeeded(d);
+            now = TreeRows(d, SubFeatureOwners(d));
+            if (!now.SequenceEqual(rows)) continue;
+            var left = NewErrors(errorsBefore, ErrorMap(d));
+            return left.Count == 0 ? $"'{moved}' was moved back; the tree is as it was."
+                : $"'{moved}' was moved back, but {Quote(left.Select(e => e.Feature))} still {(left.Count == 1 ? "has" : "have")} a rebuild error.";
+        }
+        return $"'{moved}' could not be moved back: it stands {FeatureOrder.Place(FeatureOrder.Features(now), moved)}, and was {FeatureOrder.Place(order, moved)}.";
     }
 
     // ------------------------------------------------------------------ feature_rollback

@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1729,8 +1729,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S329: committed (a linear pattern whose copies leave no face of their own was refused before its sense was looked at, and a grid toward -x ran the wrong way reported ok, -500 of -9500: each sense's copies are laid on the body now by S326's test and the one that covers what changed is the one that ran; where both fit, the flag decides along a model axis, and along a reference the other way is tried; gaps: over 2000 faces it goes by faces alone, two seeds that fit both ways along a reference stay refused, a 10 x 6 grid toward -x -z takes 22 s; the wall case not run on the old code; S331 filed, into this group after S330; no tool description changed; default model, 219k tokens, 29.5 min, 46 calls; d6432c6)
 - [x] S330: committed (IMassProperty2.SelectedItems left the body selected, and with a body selected SetMaterialPropertyName2 gives the material to that body, so the refused call had changed the model; model_mass {body} leaves nothing selected now, and every write of a part's material, and the mass it is checked by, suspends the selection and gives it back; model_mass {body} answers USER_BUSY in a command, as model_measure does; S332 filed, other reads of a document's mass count only a selected body, ok while wrong, into this group after S331; no tool description changed; default model, 191k tokens, 18.5 min, 51 calls; ad5e635)
 - [x] S331: committed (every place of a linear or circular pattern, up to 2500, is looked at for what formed nothing, dimension_set's too, not the sample that tells the sense; past the point limits the line gives no volume per instance and says how many were looked at, unit-tested only; a 20 x 10 grid of holes 4.5 s as before, of overlapping cuts 4.4 to 2.3 s; gap: over 600 new faces nothing is looked at and the volume is still given per instance, beside 'instance positions not checked'; no tool description changed; Sonnet, 170k tokens, 18 min, 37 calls; d9c0e8e)
-- [x] S332: committed (CreateMassProperty2 counts only a selected body, and in an assembly only a selected component, model_mass 0.008 kg for 0.016 there, ok with no warning; one helper, SwExt.MassProps, suspends the selection for every read of a document's mass: model_info, model_mass, material_set, the configuration tables, model_compare, model_cost, the BOM, dimension_set, hardware_part, the simulation's gravity and part_derive; the readers beside model_info, model_mass, material_set and the tables not tested live with something selected; no tool description changed; Sonnet, 138k tokens, 10.5 min, 32 calls)
-- [ ] S182: probed
+- [x] S332: committed (CreateMassProperty2 counts only a selected body, and in an assembly only a selected component, model_mass 0.008 kg for 0.016 there, ok with no warning; one helper, SwExt.MassProps, suspends the selection for every read of a document's mass: model_info, model_mass, material_set, the configuration tables, model_compare, model_cost, the BOM, dimension_set, hardware_part, the simulation's gravity and part_derive; the readers beside model_info, model_mass, material_set and the tables not tested live with something selected; no tool description changed; Sonnet, 138k tokens, 10.5 min, 32 calls; 395b1b3)
+- [x] S182: probed and built (swMoveLocation_e is before 2, after 3, and the call then works; refused when the feature or its sketch has a feature it would pass as a parent, the likely cause of the finding's False, not proven; its answer proves nothing, so the new tool feature_reorder {feature, before|after} reads the tree back, moves a breaking or misplaced move back and names the parent or child in the way; only a body mirror takes a cut moved before it; parts only, refused with the rollback bar not at the end; doc_undo's description names a reorder; 166 tools, 247.9 KB, docs/tools.md, README, CHANGELOG, DESIGN and the skill updated; default model, 235k tokens, 17.5 min, 53 calls)
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
 - [ ] S186 (c): committed
@@ -3624,20 +3624,6 @@ decided.
 
 (f) moved to S303.
 
-### S182 - No tool moves a feature in the tree - OPEN 2026-12-05
-
-Sorted out of the entry of 2026-11-29 ("two leftovers of a mirrored end tab", point 1), build
-`20261127-085502`. A cut appended after a part's one mirror had to go before it, so the mirror would take
-it. `vba_run` with `swDoc.Extension.ReorderFeature("<cut>", "<mirror>", 1)` returned `False`,
-and with locations `0` and `2` too; the feature list read back unchanged. The cut's sketch sat
-on the end face and converted two edges of a feature before the mirror. Workaround: a second
-mirror of the cut alone, 1 call, both copies verified; the proper route (delete, roll back,
-redraw) about 8 calls.
-
-Proposed by the session: `feature_reorder {feature, before|after}` that reports why SOLIDWORKS
-refuses (a reference to a later face the likely cause). Local, a new tool. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8: a probe of `ReorderFeature`, then a new tool `feature_reorder {feature, before|after}` (`## Run 2026-11-27`).
-
 ### S185 - External references: none listed with their status, none locked, and deletes blind to references from outside - OPEN 2026-12-05
 
 Sorted out of the entries of 2026-12-03 ("an assembly with in-context virtual parts
@@ -5378,3 +5364,42 @@ body also selects a component.
 Not tested live with something selected: the readers other than `model_info`, `model_mass`, `material_set` and the tables, which share the helper.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
 
+### S182 - No tool moves a feature in the tree - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Sorted out of the entry of 2026-11-29 ("two leftovers of a mirrored end tab", point 1), build
+`20261127-085502`. A cut appended after a part's one mirror had to go before it, so the mirror would take
+it. `vba_run` with `swDoc.Extension.ReorderFeature("<cut>", "<mirror>", 1)` returned `False`,
+and with locations `0` and `2` too; the feature list read back unchanged. The cut's sketch sat
+on the end face and converted two edges of a feature before the mirror. Workaround: a second
+mirror of the cut alone, 1 call, both copies verified; the proper route (delete, roll back,
+redraw) about 8 calls.
+
+Proposed by the session: `feature_reorder {feature, before|after}` that reports why SOLIDWORKS
+refuses (a reference to a later face the likely cause). Local, a new tool. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 8: a probe of `ReorderFeature`, then a new tool `feature_reorder {feature, before|after}` (`## Run 2026-11-27`).
+
+Probed 2026-12-24 on 2023 SP3. Cause of the `False`: `swMoveLocation_e` is to the end 1, before 2, after 3, to the top 4, into a folder 5; 0 is none and 1
+takes no target, so only the session's `2` asked for the move, and that one works: a cut before a body mirror, `True`, the volume 239500 to 239000 mm³, with no
+selection and no rebuild call. Two edges converted from a feature before the mirror do not stop it. It is refused when the feature or its sketch has a feature it
+would pass as a parent: a sketch on a face the mirror made has the mirror as parent (`GetParents`), the likely state of that part (not proven, the part was not
+at hand). The answer itself proves nothing: `False` for a move that was made and took the edge off a fillet (error 51), `True` for a cut that landed after the
+folder of its target. A move leaves no undo step, in an undo object either. A cut before a mirror of features is not taken by it, only by a body mirror.
+In `docs/solidworks-api-notes.md`.
+Fix: a new tool `feature_reorder {feature, before|after}` (`FeatureManagementService.ReorderAsync`, the order's rules in `FeatureOrder.cs`). The order is read
+back from the tree; the result gives the feature's place now and before, the one after it, the target's folder when it went into it, the volume change and the
+rebuild errors (S312's reading). A refusal names the parent or child in the way and the sketch it goes through, the tree as it was. A move that breaks a feature,
+or lands elsewhere, is moved back by the reverse move, checked by the tree and the errors. Already there: `unchanged`. Refused with the reason: a folder, an
+absorbed sketch (its owner named), a standard plane, the origin, an open sketch, a rollback bar not at the end, an assembly or a drawing. `doc_undo` refuses after
+a move, as after a rename.
+Test before (new in `FeatureManagementLiveTests`): no tool, "'FeatureManagementService' does not contain a definition for 'ReorderAsync'" (CS1061).
+Tests after: `Reorder_of_a_cut_before_a_body_mirror_makes_the_mirror_take_it`, `Reorder_that_a_parent_or_child_stands_in_the_way_of_is_refused_naming_it`,
+`Reorder_that_breaks_a_feature_is_moved_back`, `Reorder_goes_into_the_target_s_folder_and_refuses_what_has_no_place_in_the_history`, `Reorder_takes_parts_only`,
+5/5 live, with the 7 of `feature_rollback` 12/12; `FeatureOrderTests` 8/8, unit tests 768/768; `ContractTests` 10/10; `check_repo` and `--check-catalog` ok (166
+tools, 247.9 KB). `docs/tools.md`, README, CHANGELOG, `docs/DESIGN.md` and the skill have the tool; `doc_undo`'s description names a reorder.
+Known gaps: the move back from a wrong place shares its code with the one after a broken feature, but no live case reached it: the one seen has the feature
+in its place already, which the tool now leaves alone. With several configurations the errors and the volume are read in the active one, and a warning says so.
+Decided 2026-12-24 by the run, not the owner: parts only, as `feature_rollback`, because an assembly's order is of components and mates, which have other calls.
+Decided 2026-12-24 by the run, not the owner: a move that breaks a feature is moved back, not told, because `dimension_set` sets back too; a new warning is told.
+Decided 2026-12-24 by the run, not the owner: refused with the rollback bar not at the end, because SOLIDWORKS makes the move but builds nothing below the bar,
+so a broken feature there would go untold.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

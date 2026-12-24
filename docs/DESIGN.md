@@ -571,6 +571,7 @@ Every kind also takes `construction` and `label`.
 | `feature_edit` | The top definition edits through `ModifyDefinition`: extrude depth and end, hole size, fillet radius, pattern count. | ⏳ M2 |
 | `feature_delete` | Feature only by default; it refuses when there are children unless `deleteChildren`; `dryRun`. | ⏳ M1 |
 | `feature_suppress_set`, `feature_rename`, `feature_rollback` | Feature management. | ⏳ M1 |
+| `feature_reorder` | Moves a part's feature, with the sketches it absorbs, before or after another. The order is read back, not SOLIDWORKS' answer; a move that breaks a feature or lands elsewhere is moved back; a refusal names the parents or children in the way. Refused: a folder, an absorbed sketch, the standard planes and the origin, a rollback bar not at the end. | ✅ |
 | `dimension_list` / `dimension_set` | Lengths, angles and integer counts; `configs: this\|all\|[names]`; a batch with one rebuild; returns `previous`. | ⏳ M1 |
 
 ### 4.6 Reference geometry (toolset `reference`) — M1

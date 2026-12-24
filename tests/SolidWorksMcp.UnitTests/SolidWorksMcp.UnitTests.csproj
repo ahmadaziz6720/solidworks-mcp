@@ -83,6 +83,7 @@
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\EquationUnits.cs" Link="Core\Services\EquationUnits.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\HardwareCatalog.cs" Link="Core\Services\HardwareCatalog.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Verify\RebuildWarnings.cs" Link="Core\Verify\RebuildWarnings.cs" />
+    <Compile Include="..\..\src\SolidWorksMcp.Core\Services\FeatureOrder.cs" Link="Core\Services\FeatureOrder.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\SketchRegions.cs" Link="Core\Services\SketchRegions.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\SketchLoops.cs" Link="Core\Services\SketchLoops.cs" />
     <Compile Include="..\..\src\SolidWorksMcp.Core\Services\SketchDrift.cs" Link="Core\Services\SketchDrift.cs" />

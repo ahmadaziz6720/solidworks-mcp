@@ -810,6 +810,187 @@ public class FeatureManagementLiveTests(LiveFixture fx) : LiveTest(fx)
 
     private static FeatureRenameInput Ren(string name, string to) => new() { Name = name, To = to };
 
+    // ------------------------------------------------------------------ feature_reorder
+
+    /// <summary>A block x 0..100, y 0..20, z -30..30, its body mirrored about the right plane and joined: x -100..100, 240 000 mm³.</summary>
+    private async Task<(string Doc, string Block, string Mirror)> MirroredBlockAsync(string name)
+    {
+        string doc = await NewPartAsync(name);
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Corners = [[0, 0, -30], [100, 0, 30]] }]);
+        var block = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        var mirror = await new PartFeatureService(S).MirrorAsync(new MirrorRequest
+        {
+            Doc = doc, Bodies = [block.Feature.Name], Merge = true, Plane = new EntityRef { Name = "right" },
+        });
+        Assert.Equal(240000, mirror.Model.VolumeMm3, 1e-3);
+        return (doc, block.Feature.Name, mirror.Feature.Name);
+    }
+
+    /// <summary>A 10 x 10 pocket, 5 deep (500 mm³), sketched on the face at <paramref name="face"/> from one corner to the other.</summary>
+    private static async Task<string> PocketAsync(SwSession s, string doc, double[] face, double[] from, double[] to)
+    {
+        var sk = new SketchService(s);
+        await sk.StartAsync(doc, new EntityRef { At = face }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Corners = [from, to] }]);
+        var cut = await new FeatureService(s).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 5, Cut = true });
+        Assert.Equal(-500, cut.Verified.VolumeDeltaMm3, V);
+        return cut.Feature.Name;
+    }
+
+    /// <summary>The extrudes, cuts, fillets and mirrors in tree order.</summary>
+    private static async Task<List<string>> HistoryAsync(SwSession s, string doc) =>
+        (await new InspectService(s).FeatureListAsync(doc, false, 500, 0)).Features
+        .Where(f => f.Type is "Extrusion" or "ICE" or "Boss" or "Cut" or "Fillet" or "MirrorSolid").Select(f => f.Name).ToList();
+
+    [Fact]
+    public async Task Reorder_of_a_cut_before_a_body_mirror_makes_the_mirror_take_it()
+    {
+        // S182: the cut came after the part's one mirror and had to go before it, so the mirror takes it.
+        var (doc, block, mirror) = await MirroredBlockAsync("fm_reorder");
+        string cut = await PocketAsync(S, doc, [50, 20, 0], [45, 20, -5], [55, 20, 5]);
+        Assert.Equal(new[] { block, mirror, cut }, await HistoryAsync(S, doc));
+
+        var r = await M.ReorderAsync(doc, cut, before: mirror);
+        Assert.Equal(cut, r.Feature);
+        Assert.Equal($"after {block}", r.Place);
+        Assert.Equal(mirror, r.Next);
+        Assert.Equal($"after {mirror}", r.Previous);
+        Assert.Equal(-500, r.VolumeDeltaMm3!.Value, V); // the mirror's copy of the pocket
+        Assert.Equal(239000, r.Model!.VolumeMm3, V);
+        Assert.Null(r.FeatureErrors);
+        Assert.Null(r.Warnings);
+        Assert.Equal(new[] { block, cut, mirror }, await HistoryAsync(S, doc));
+
+        // Already there, named from the other side: nothing changes.
+        var same = await M.ReorderAsync(doc, cut, after: block);
+        Assert.True(same.Unchanged);
+        Assert.Equal(0, same.VolumeDeltaMm3!.Value, V);
+
+        // A move leaves no undo step: doc_undo would take the cut away instead.
+        var undo = await Assert.ThrowsAsync<SwException>(() => M.UndoAsync(doc));
+        Assert.Equal(ErrorCodes.NotSupported, undo.Code);
+
+        // One order for every configuration, but only the active one is read.
+        await new PropertiesService(S).ConfigAddAsync(doc, "Second", activate: false);
+        var back = await M.ReorderAsync(doc, cut, after: mirror);
+        Assert.Null(back.Next);
+        Assert.Contains("every configuration", Assert.Single(back.Warnings!));
+        Assert.Equal(500, back.VolumeDeltaMm3!.Value, V);
+        Assert.Equal(new[] { block, mirror, cut }, await HistoryAsync(S, doc));
+    }
+
+    [Fact]
+    public async Task Reorder_that_a_parent_or_child_stands_in_the_way_of_is_refused_naming_it()
+    {
+        // S182: the cut's sketch lies on a face the mirror made (x = -100), so it can't go before the mirror.
+        var (doc, block, mirror) = await MirroredBlockAsync("fm_reorder_refused");
+        string cut = await PocketAsync(S, doc, [-100, 10, 0], [-100, 5, -5], [-100, 15, 5]);
+        string sketch = (await M.InfoAsync(doc, cut)).SubFeatures![0];
+        async Task Unchanged()
+        {
+            Assert.Equal(new[] { block, mirror, cut }, await HistoryAsync(S, doc));
+            Assert.Equal(239500, await VolumeAsync(doc), V);
+        }
+
+        var ex = await Assert.ThrowsAsync<SwException>(() => M.ReorderAsync(doc, cut, before: mirror));
+        Assert.Equal(ErrorCodes.FeatureFailed, ex.Code);
+        Assert.Contains($"'{cut}' depends on '{mirror}' (through '{sketch}')", ex.Message);
+        await Unchanged();
+
+        var child = await Assert.ThrowsAsync<SwException>(() => M.ReorderAsync(doc, mirror, after: cut));
+        Assert.Equal(ErrorCodes.FeatureFailed, child.Code);
+        Assert.Contains($"'{cut}' depends on '{mirror}'", child.Message);
+        await Unchanged();
+    }
+
+    [Fact]
+    public async Task Reorder_that_breaks_a_feature_is_moved_back()
+    {
+        // S182: a notch along the fillet's edge, moved before the fillet, takes the edge away. SOLIDWORKS makes the move and
+        // answers false.
+        var b = await BlockAsync("fm_reorder_breaks");
+        string fillet = await FilletAsync(b.Doc);
+        var sk = new SketchService(S);
+        await sk.StartAsync(b.Doc, new EntityRef { At = [50, 5, 0] }, false);
+        await sk.AddAsync(b.Doc, [new SketchEntity { Kind = "rectangle", Corners = [[50, 10, 20], [50, 25, 35]] }]);
+        var notch = await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = b.Doc, End = "through_all", Cut = true });
+        Assert.Equal(110000, notch.Model.VolumeMm3, V);
+
+        var ex = await Assert.ThrowsAsync<SwException>(() => M.ReorderAsync(b.Doc, notch.Feature.Name, before: fillet));
+        Assert.Equal(ErrorCodes.RebuildError, ex.Code);
+        Assert.Contains($"{fillet}: ", ex.Message);
+        Assert.Contains("moved back", ex.Message);
+        Assert.Equal(new[] { b.Extrude, fillet, notch.Feature.Name }, await HistoryAsync(S, b.Doc));
+        Assert.Null((await M.InfoAsync(b.Doc, fillet)).Error);
+        Assert.Equal(110000, await VolumeAsync(b.Doc), V);
+    }
+
+    [Fact]
+    public async Task Reorder_goes_into_the_target_s_folder_and_refuses_what_has_no_place_in_the_history()
+    {
+        var vs = Fx.VbaSession; // VBA makes the folder: no tool does
+        var m = new FeatureManagementService(vs);
+        string doc = await NewPartAsync("fm_reorder_folder", vs);
+        var sk = new SketchService(vs);
+        string sketch = (await sk.StartAsync(doc, new EntityRef { Name = "top" }, false)).Sketch;
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 100, HeightMm = 60 }]);
+        string block = (await new FeatureService(vs).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 })).Feature.Name;
+        string one = await PocketAsync(vs, doc, [0, 20, 20], [-40, 20, -5], [-30, 20, 5]);
+        string two = await PocketAsync(vs, doc, [0, 20, 20], [-5, 20, -5], [5, 20, 5]);
+        string three = await PocketAsync(vs, doc, [0, 20, 20], [30, 20, -5], [40, 20, 5]);
+        await new AutomationService(vs).VbaRunAsync(doc,
+            $"swDoc.Extension.SelectByID2 \"{two}\", \"BODYFEATURE\", 0, 0, 0, False, 0, Nothing, 0\nDim f As Object\n" +
+            "Set f = swDoc.FeatureManager.InsertFeatureTreeFolder2(2)\nf.Name = \"Pockets\"", 20);
+
+        var r = await m.ReorderAsync(doc, three, after: two);
+        Assert.True(r.Unchanged); // the order is that already, with the folder's end between them
+        r = await m.ReorderAsync(doc, one, after: two);
+        Assert.Equal($"after {two}", r.Place);
+        Assert.Equal(three, r.Next);
+        Assert.Equal("Pockets", r.Folder);
+        r = await m.ReorderAsync(doc, one, before: two);
+        Assert.Equal("Pockets", r.Folder);
+        Assert.Equal(new[] { block, one, two, three }, await HistoryAsync(vs, doc));
+        r = await m.ReorderAsync(doc, two, after: three);
+        Assert.Null(r.Folder);
+        Assert.Null(r.Next);
+        Assert.Equal(new[] { block, one, three, two }, await HistoryAsync(vs, doc));
+
+        async Task Refused(string text, string feature, string? before = null, string? after = null)
+        {
+            var ex = await Assert.ThrowsAsync<SwException>(() => m.ReorderAsync(doc, feature, before, after));
+            Assert.Equal(ErrorCodes.InvalidArgument, ex.Code);
+            Assert.Contains(text, ex.Message + " " + ex.Hint);
+        }
+        await Refused("is a folder", "Pockets", after: three);
+        await Refused("is a folder", three, before: "Pockets");
+        await Refused($"part of '{block}'", sketch, after: three);
+        await Refused($"part of '{block}'", three, after: sketch);
+        await Refused("system feature", three, after: "Top Plane");
+        await Refused("system feature", "Top Plane", after: three);
+        await Refused("either 'before' or 'after'", three);
+        await Refused("either 'before' or 'after'", three, one, two);
+        await Refused("itself", three, before: three);
+        Assert.Equal(new[] { block, one, three, two }, await HistoryAsync(vs, doc));
+
+        // With the bar up, what a move does to the features below it can't be checked.
+        await m.RollbackAsync(doc, one);
+        var bar = await Assert.ThrowsAsync<SwException>(() => m.ReorderAsync(doc, three, before: one));
+        Assert.Contains("feature_rollback {to:'end'}", bar.Hint);
+        await m.RollbackAsync(doc, "end");
+    }
+
+    [Fact]
+    public async Task Reorder_takes_parts_only()
+    {
+        string asm = (await new DocumentService(S).NewAsync("assembly", "mmgs", null, $"fm_reorder_asm_{Guid.NewGuid().ToString("N")[..6]}")).Document.Handle;
+        Track(asm);
+        var ex = await Assert.ThrowsAsync<SwException>(() => M.ReorderAsync(asm, "One", before: "Two"));
+        Assert.Equal(ErrorCodes.WrongDocType, ex.Code);
+    }
+
     // ------------------------------------------------------------------ feature_rollback
 
     [Fact]
