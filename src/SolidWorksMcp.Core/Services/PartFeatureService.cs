@@ -1550,8 +1550,8 @@ public sealed partial class PartFeatureService(SwSession session)
                             var (matched, total) = Score(seedSigs, res, CopiesAt(h, formed));
                             counted = h with { Matched = matched, Total = total };
                         }
-                        if (nothing is not null && h.Matched < h.Total && counted.Matched == counted.Total) ctx.Warn(NothingWarning(nothing));
-                        CopiesCheck(ctx, d, seedFaces, seedArea, resArea, instances, empty.Count, Copies, counted, checks,
+                        List<Rigid> Every() => CopiesAt(h, Enumerable.Range(0, n1).SelectMany(i => Enumerable.Range(0, n2).Select(j => (I: i, J: j))).Skip(1));
+                        CopiesCheck(ctx, d, seedFaces, seedArea, resArea, instances, empty.Count, Copies, Every, h, counted, checks,
                             $"{n1} x {Units.Mm(s1)} mm along [{Dir(dir1.U * h.S1)}]" +
                             (dir2 is null ? "" : $" and {n2} x {Units.Mm(s2)} mm along [{Dir(dir2.U * h.S2)}]"), nothing);
                         return [];
@@ -1855,8 +1855,7 @@ public sealed partial class PartFeatureService(SwSession session)
                             var (matched, total) = Score(seedSigs, res, Copies(true));
                             counted = best with { Matched = matched, Total = total };
                         }
-                        if (empty.Count > 0 && best.Matched < best.Total && counted.Matched == counted.Total) ctx.Warn(NothingWarning(Nothing()!));
-                        CopiesCheck(ctx, d, ownFaces, seedArea, resArea, q.Count - 1, empty.Count, Copies, counted, checks,
+                        CopiesCheck(ctx, d, ownFaces, seedArea, resArea, q.Count - 1, empty.Count, Copies, () => every, best, counted, checks,
                             CircularPatternSense.Describe(au, q.Count, Units.Deg(step), sense, toward), Nothing());
                         return [];
                     }, q.KeepOnFailure, api, "Instances must land on the body; check the axis, the count and the angle" +
@@ -1923,7 +1922,7 @@ public sealed partial class PartFeatureService(SwSession session)
                     AreaNote(checks, seedArea, resArea);
                     PositionsCheck(ctx, h, checks, about);
                 }
-                else CopiesCheck(ctx, d, seedFaces, seedArea, resArea, 1, 0, _ => [Rigid.Reflect(q0, m)], h, checks, about);
+                else CopiesCheck(ctx, d, seedFaces, seedArea, resArea, 1, 0, _ => [Rigid.Reflect(q0, m)], () => [Rigid.Reflect(q0, m)], h, h, checks, about);
                 return [];
             }, q.KeepOnFailure, api, "The mirrored copy must touch the body; check the plane. A body of its own (merge:false): mirror it with 'bodies'.");
             Rename(ctx, o.Main, q.Name);
@@ -2286,13 +2285,27 @@ public sealed partial class PartFeatureService(SwSession session)
     /// area is (instances × the seed's) unless they merge. S217: where the area or a position is off, copies found whole on
     /// the body (<see cref="CopiesWhole"/>) are said to coincide with what is there, in the checks; any other keeps its warnings.
     /// </summary>
-    /// <param name="copies">The instances' transforms: all of them, or (true) without the <paramref name="empty"/> that formed nothing.</param>
+    /// <param name="copies">The instances' transforms: all of them, or (true) without the <paramref name="empty"/> that formed nothing. A sample of a large pattern.</param>
+    /// <param name="every">The transforms of every instance, not a sample.</param>
+    /// <param name="placed">The faces found over the places, those that formed nothing among them; <paramref name="h"/> over those that formed.</param>
     private static void CopiesCheck(SwContext ctx, IModelDoc2 d, SeedFaces? seed, double seedArea, double resArea, int instances, int empty,
-        Func<bool, List<Rigid>> copies, Hypothesis h, List<string> checks, string what, string? emptyNote = null)
+        Func<bool, List<Rigid>> copies, Func<List<Rigid>> every, Hypothesis placed, Hypothesis h, List<string> checks, string what, string? emptyNote = null)
     {
         int formed = instances - empty;
+        string whatAll = what;
         if (empty > 0) what += "; places that formed nothing left out"; // S347: of the faces counted
         string? area = AreaWarning(seedArea, resArea, formed, emptyNote);
+        if (h.Matched == h.Total && empty > 0 && placed.Matched < placed.Total)
+        {
+            // S347: only places that formed nothing miss faces. S217: a copy whole at every place was there already, no fault.
+            if (CopiesWhole(d, seed, every()))
+            {
+                if (area is not null) checks.Add(CoincideNote(resArea / (seedArea * formed), formed, seed!.SharedCount, emptyNote));
+                checks.Add($"instance faces at the expected positions: {placed.Total}/{placed.Total} ({whatAll}; {placed.Total - placed.Matched} of them coincide with geometry already there)");
+                return;
+            }
+            ctx.Warn(NothingWarning(emptyNote!));
+        }
         if (area is null && h.Matched == h.Total) { PositionsCheck(ctx, h, checks, what); return; }
         // A large pattern's positions are sampled: its copies are not all known to be whole.
         var all = copies(false);

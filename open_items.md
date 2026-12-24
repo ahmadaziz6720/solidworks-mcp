@@ -27,6 +27,27 @@ and S349 fixed first, one commit each, so one full test run covers them too; the
 without another question: the tag and its push, the registration in the three projects, the release
 page, the headless scenario test, its entry committed and pushed, the items that held closed, SOLIDWORKS
 restarted when it hangs. A test that fails by the code stops it.
+State 2026-12-25, 07:35, handed over to a new session; nothing published, tagged, registered or released:
+- S348 (6742cde) and S349 (8657f2c) are fixed and pushed. The full live run on 8657f2c: 880 passed, one
+  failed by the code: S347 broke S217. `A_copy_on_a_boss_already_there_is_told_from_one_that_is_missing`
+  gets the warning "place 4 formed nothing (off the body, or what they would make is there already)."
+- **Go-ahead: the owner, 2026-12-25, asked whether to do the steps below, answered that the permission had
+  been given already, and was angry at the hours lost waiting. Do not ask again for these steps**, nor
+  for committing this note: it goes in with the S347 fix.
+- 1. S347: done, its note below says how; the 52 live cases it can touch passed.
+- 2. SOLIDWORKS: done. It had stopped at its splash from 01:01 with "Toolbar information is inconsistent, default toolbar
+  setting will be used." (likely the runner's forced stops, not proven); started again at 07:34 it came up clean, and
+  `swrestart.ps1` now ends it by `ExitApp` (`swexit.py`), forcing it only on a hang: four restarts since, all normal, no dialog.
+  The settings as they were with the dialog up: `sw2023-hkcu-20261225-0135.reg` in the folder below.
+- 3. Live tests with no valid result yet: AdvancedFeature (its 30 failures are the dialog's), Modelling,
+  Hardware, SurfaceShape, FaceEdit, Molding, Recognition, Simulation, SimulationExtras, Template; the AP242
+  import alone; the 36-document test from the worktree `.claude/worktrees/release-1224` (made, edited to 16
+  documents, at 8657f2c); S158's test twice in one SOLIDWORKS. The custom material test fails on this
+  laptop for want of a library, known.
+- 4. Then the release through the scenario test, as granted above; remove the worktree at the end.
+- Scripts, ready, in `%LOCALAPPDATA%\solidworks-mcp\livetest\release-1224\`: `runall.ps1` (exit codes read
+  right), `full.ps1` (trim its class list to step 3's), `launch.ps1`, `tally.py`, `register.py`, `mark.py`,
+  `mknotes.py`, `check.ps1`; they replace the older ones named below.
 - Full live tests, all 25 classes, since `SwContext.cs` and `SwSession.cs` changed: 4 h 21 min the last
   time. Scripts to copy, in `%LOCALAPPDATA%\solidworks-mcp\livetest\run-1127\`: `group11.ps1` with
   `group11-launch.ps1`, then `group11-rerun.ps1` for what the machine stops (Export without the AP242
@@ -3613,8 +3634,16 @@ place formed keeps its line. Curve and fill patterns have no such count, and a m
 Test before (live): the two S331/S326 grid and circle tests with the count asserted: "33/75" and "7/15" (the grid's volume-line assert, left commented out
 since S331, put back and passing); `A_linear_patterns_area_and_not_found_lines_name_an_instance_that_formed_nothing`: not found "(places 4, 5 formed nothing
 and are left out)".
-Tests after, live: these 3/3, and every pattern and mirror test of `PartFeatureLiveTests` and `FeatureManagementLiveTests`, all passed; two of them now
-expect the place warning alone, their not-found faces having been the empty place's.
+Tests after, live: these 3/3, and the pattern and mirror tests picked by name then, passed; two of them now
+expect the place warning alone, their not-found faces having been the empty place's. One was missed: the full live run of 2026-12-25 found S217's
+`A_copy_on_a_boss_already_there_is_told_from_one_that_is_missing` broken, warned of place 4, whose boss was there already.
+Fixed again 2026-12-25: where only places that formed nothing miss faces, every place is looked at (`CopiesWhole`, all of them, not the sample). Whole
+at each, there is no warning and the check reads as before S347, "20/20 (...; n of them coincide with geometry already there)"; else the place warning
+stays. That test's last case, a copy swallowed by a bigger hole, now expects the place warning ("2 formed nothing (...)") for the area one, the area line
+being over the copies that formed.
+Tests after that, live, 2026-12-25: that test failed before ("place 4 formed nothing ..." as a warning) and passes; every test that patterns or mirrors
+a part's features, found by what they call and not by name, in the four classes `PartFeatureLiveTests`, `FeatureManagementLiveTests`,
+`BodySheetMetalLiveTests` and `TopDownLiveTests`: 52 cases, all passed. Unit tests 825/825; the live project offline 124/124; `check_repo` ok.
 Made stricter: nothing.
 Known gaps: a warning for a place that formed nothing no longer counts faces not found.
 Decided 2026-12-24 by the run, not the owner: the warning stays where the count now reads whole, because a pattern that left places out must not come back

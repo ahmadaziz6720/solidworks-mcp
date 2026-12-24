@@ -1897,7 +1897,10 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Contains(round.Verified.Checks!, c => c.Contains("coincide with geometry already there"));
         await new FeatureManagementService(S).DeleteAsync(disc, [round.Feature.Name]);
         await HoleCutAsync(disc, 0, 30, 8);
-        Assert.Contains((await Round()).Warnings ?? [], w => w.Contains("overlap, merge or are clipped"));
+        // S347: the area line is over the copies that formed, so what tells the one swallowed by the bigger hole is this warning.
+        var clipped = await Round();
+        Assert.Contains(clipped.Warnings ?? [], w => w.StartsWith("2 formed nothing (", StringComparison.Ordinal));
+        Assert.DoesNotContain(clipped.Verified.Checks!, c => c.Contains("coincide with geometry already there"));
     }
     [Fact]
     public async Task Boss_that_joins_bodies_names_them()
