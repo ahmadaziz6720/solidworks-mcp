@@ -63,14 +63,16 @@ public sealed class PackService(SwSession session)
     /// <summary>
     /// Runs <paramref name="run"/> with the document active, then re-activates the previous one: GetPackAndGo works on the
     /// active document (VERIFIED: called through an assembly while its drawing was active, it packed the drawing alone).
+    /// A document that had no window has none again (S349).
     /// </summary>
     private static T OnActive<T>(SwContext ctx, Func<T> run)
     {
         var d = ctx.Doc;
         var previous = ctx.ActiveDocOrNull;
-        bool switched = previous is null || !DocLocator.SameDoc(previous, d);
+        bool switched = previous is null || !DocLocator.SameDoc(previous, d), hidden = false;
         if (switched)
         {
+            hidden = !d.Visible;
             int e = ctx.ActivateDoc(d, ctx.Title(d));
             if (ctx.ActiveDocOrNull is not { } now || !DocLocator.SameDoc(now, d))
                 throw new SwException(ErrorCodes.VerifyFailed, $"'{ctx.Title(d)}' could not be activated for Pack and Go (error {e}).");
@@ -81,12 +83,7 @@ public sealed class PackService(SwSession session)
         }
         finally
         {
-            if (switched && previous is not null)
-            {
-                int e = 0;
-                try { ctx.App.ActivateDoc3(ctx.Title(previous), false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref e); }
-                catch (COMException ex) when (!ComArgs.IsDisconnect(ex)) { ctx.Warn($"'{ctx.Title(previous)}' could not be activated again: {ex.Message}"); }
-            }
+            if (switched) ctx.Back(d, previous, hidden);
         }
     }
 

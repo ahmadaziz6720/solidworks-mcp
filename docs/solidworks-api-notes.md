@@ -39,6 +39,7 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
   The document gets a window by it and keeps it when another is activated, so it stays open when its assembly closes.
   `IModelDoc2.Visible = false`, another document active, takes the window back: unsaved changes, save flag and update stamp
   stay, the assembly's too, and the part closes with the assembly again (VERIFIED 2026-12-24 on 2023 SP3, S344).
+  Whatever activates a document for a read ends with `SwContext.Back`, which does this (S344, S349).
 - **Pack and Go** (VERIFIED 2026-10-31). `IModelDocExtension.GetPackAndGo()` → `IPackAndGo`: as SOLIDWORKS' example does it,
   set `IncludeDrawings`, read `GetDocumentNames` and `GetDocumentSaveToNames`, then `SetSaveToName(true, folder)`,
   `FlattenToSingleFolder`, `AddPrefix`/`AddSuffix`, read the targets again, and `SavePackAndGo(pg)` (0 = success per file).

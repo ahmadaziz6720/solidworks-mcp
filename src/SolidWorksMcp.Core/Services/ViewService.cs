@@ -81,9 +81,10 @@ public sealed class ViewService(SwSession session)
 
             var d = ctx.Doc;
             var previous = ctx.ActiveDocOrNull;
-            bool switched = false;
+            bool switched = false, hidden = false;
             if (previous is null || !DocLocator.SameDoc(previous, d))
             {
+                hidden = !d.Visible;
                 ctx.ActivateDoc(d, ctx.Title(d));
                 switched = true;
             }
@@ -92,10 +93,18 @@ public sealed class ViewService(SwSession session)
             Resolved? cut = null;
             if (section is not null)
             {
-                if (d.GetType() == (int)swDocumentTypes_e.swDocDRAWING) throw SwException.InvalidArgument("Section views are for parts and assemblies.");
-                cut = EntityResolver.Resolve(ctx, d, section, "section", EntityKind.Plane, EntityKind.Face);
-                if (cut.Obj is IFace2 cf && Topology.Describe(cf).Surface != "plane")
-                    throw SwException.InvalidArgument($"{cut.Label} is not planar; a section needs a plane or a planar face.");
+                try
+                {
+                    if (d.GetType() == (int)swDocumentTypes_e.swDocDRAWING) throw SwException.InvalidArgument("Section views are for parts and assemblies.");
+                    cut = EntityResolver.Resolve(ctx, d, section, "section", EntityKind.Plane, EntityKind.Face);
+                    if (cut.Obj is IFace2 cf && Topology.Describe(cf).Surface != "plane")
+                        throw SwException.InvalidArgument($"{cut.Label} is not planar; a section needs a plane or a planar face.");
+                }
+                catch (SwException) when (switched)
+                {
+                    ctx.Back(d, previous, hidden); // refused before anything of the view changed
+                    throw;
+                }
             }
             bool sectioned = false;
 
@@ -171,11 +180,7 @@ public sealed class ViewService(SwSession session)
                     }
                     if (suspended) sel.ResumeSelectionList();
                     d.GraphicsRedraw2();
-                    if (switched && previous is not null)
-                    {
-                        int err = 0;
-                        ctx.App.ActivateDoc3(ctx.Title(previous), false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref err);
-                    }
+                    if (switched) ctx.Back(d, previous, hidden); // a part an assembly loaded has no window again (S349)
                 }
                 catch (Exception ex) { ctx.Warn($"Could not fully restore the view: {ex.Message}"); }
             }

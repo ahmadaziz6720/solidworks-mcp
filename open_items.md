@@ -17,8 +17,8 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S349 to S351.**
-**Next, 2026-12-24: the release of S343 to S347** (73811f0, 838b525, 737f1c4; the owner: in a session of
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350, S351.**
+**Next, 2026-12-24: the release of S343 to S349** (73811f0, 838b525, 737f1c4; the owner: in a session of
 its own), all in Waiting, each with its own live tests passed, no full live test run on them. By
 `CLAUDE.md`'s *Build, release and run*; the grants of the run of 2026-11-27 ended with it, so step 4's
 question (tag and registration, the three projects, now on `20261224-200437`) was asked again.
@@ -2457,16 +2457,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S349 - `view_screenshot` and `doc_pack` leave a component's part a window of its own, so it stays open when the assembly closes - OPEN 2026-12-24
-
-Found by the run of 2026-11-27 on S344's step, read in the code, not run: both activate a
-document that an assembly loaded, which gives it a window it keeps, as `model_export_all` did
-before S344 (Waiting). `doc_close` of the assembly then leaves the part open as a document of
-its own. Local.
-Test to start from: an assembly of one part, `view_screenshot` of the part by its handle and,
-apart from it, `doc_pack` of the assembly, then `doc_close` of the assembly (expected to fail
-now: the part stays open). The way is there: `SwContext.Back`, which S344 added.
-
 ### S350 - The edge flange's result does not say which face its length is measured to, nor that a square end dips on a sloped edge - OPEN 2026-12-24
 
 Left by the run of 2026-11-27 from S151 (d) (closed for its descriptions): a flange of 25 asked
@@ -3658,4 +3648,27 @@ Made stricter: nothing.
 Known gaps: two parts of one name from two folders are held by the unit tests only.
 Decided 2026-12-24 by the owner: fixed before the release, the second name told apart (`X_asm.step`) with a line that says so. That the part keeps the
 plain name, not the assembly asked for, follows from that example.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S349 - `view_screenshot` and `doc_pack` leave a component's part a window of its own, so it stays open when the assembly closes - BUILT 2026-12-24, proof: its own live tests, in the next build
+
+Found by the run of 2026-11-27 on S344's step, read in the code, not run: both activate a
+document that an assembly loaded, which gives it a window it keeps, as `model_export_all` did
+before S344 (Waiting). `doc_close` of the assembly then leaves the part open as a document of
+its own. Local.
+Test to start from: an assembly of one part, `view_screenshot` of the part by its handle and,
+apart from it, `doc_pack` of the assembly, then `doc_close` of the assembly (expected to fail
+now: the part stays open). The way is there: `SwContext.Back`, which S344 added.
+
+Seen in the test before: as read, for `view_screenshot` and for `doc_pack` of the part. `doc_pack` of the assembly, the active document, leaves its part alone.
+Fix: both give the front back by `SwContext.Back`, so a part with no window has none again. `view_screenshot` does so too when a `section` is refused after
+the part came to the front; there the active document was not given back at all.
+Test before (live, new): `AssemblyLiveTests.A_screenshot_of_an_assembly_s_part_leaves_it_with_no_window` and
+`AssemblyLiveTests.Pack_and_go_leaves_an_assembly_s_part_with_no_window`: "hidden, clean" expected, "shown, clean" found.
+Tests after, live: these 2/2; the other tests that take a screenshot or pack 15/15. Unit tests 825/825; `ContractTests` 10/10; `check_repo`,
+`--check-catalog` ok (no description changed).
+Made stricter: nothing.
+Known gaps, read in the code, not run: the simulation reads (`SimulationService.OnActive`) and `feature_recognize` activate a part the same way and leave it
+its window.
+Decided 2026-12-24 by the owner: fixed before the release.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

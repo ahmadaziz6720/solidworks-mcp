@@ -4530,6 +4530,79 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal((0, 2), (Solids(".sldprt"), Solids(".sldasm")));
     }
 
+    /// <summary>An assembly of one part in <paramref name="dir"/>, everything closed and only the assembly opened again: its part has no window.</summary>
+    private async Task<(string Asm, PartFile Part)> ReopenedAsync(string name, string dir)
+    {
+        string doc = await NewPartAsync(name);
+        await Sk.StartAsync(doc, new EntityRef { Name = "front" }, false);
+        await Sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [0, 0], WidthMm = 20, HeightMm = 20 }]);
+        await Fs.ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 20 });
+        string part = (await Docs.SaveAsync(doc, "as", Path.Combine(dir, $"{name}_{_tag}.sldprt"), false)).SavedTo!;
+        string made = await NewAssemblyAsync($"{name}_asm");
+        await InsertAsync(made, part, [0, 0, 0]);
+        string file = (await Docs.SaveAsync(made, "as", Path.Combine(dir, $"{name}_asm_{_tag}.sldasm"), false)).SavedTo!;
+        await Docs.CloseAsync(made, save: false, discard: true);
+        await Docs.CloseAsync(doc, save: false, discard: true);
+        Assert.Empty(await TestHooks.WindowsAsync(S));
+        string asm = (await new OpenService(S).OpenAsync(file, false, null)).Document.Handle;
+        _asms.Add(asm);
+        Assert.Contains("hidden", Assert.Single(await TestHooks.WindowsAsync(S), w => w.StartsWith($"{name}_{_tag}", StringComparison.OrdinalIgnoreCase)));
+        return (asm, new PartFile(Path.GetFileName(part), part, Path.GetFileNameWithoutExtension(part)));
+    }
+
+    /// <summary>S349: an image of an assembly's part gave it a window it kept, and it stayed open when the assembly closed.</summary>
+    [Fact]
+    public async Task A_screenshot_of_an_assembly_s_part_leaves_it_with_no_window()
+    {
+        var (asm, part) = await ReopenedAsync("shot", _dir);
+        var before = await TestHooks.WindowsAsync(S);
+        var view = new ViewService(S);
+        foreach (string v in new[] { "iso", "current" })
+        {
+            var shot = await view.ScreenshotAsync(part.Doc, v, true, "shaded_edges", true, true, 400, null, false, null, 0, false);
+            Assert.True(shot.Png.Length > 0);
+            Assert.Equal(before, await TestHooks.WindowsAsync(S));
+        }
+        // Refused after the part came to the front: the same.
+        await Assert.ThrowsAsync<SwException>(() => view.ScreenshotAsync(part.Doc, "iso", true, "shaded_edges", true, true, 400, null, false, new EntityRef { Name = "no such plane" }, 0, false));
+        Assert.Equal(before, await TestHooks.WindowsAsync(S));
+        await Docs.CloseAsync(asm, save: false, discard: true);
+        Assert.Empty(await TestHooks.WindowsAsync(S));
+    }
+
+    /// <summary>S349, for doc_pack of the assembly and of its part alone.</summary>
+    [Fact]
+    public async Task Pack_and_go_leaves_an_assembly_s_part_with_no_window()
+    {
+        // Pack and Go leaves out files under the Windows temp folder.
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "solidworks-mcp", $"swmcp_packwin_{_tag}");
+        Directory.CreateDirectory(dir);
+        string? open = null;
+        try
+        {
+            (open, var part) = await ReopenedAsync("pkwin", dir);
+            var before = await TestHooks.WindowsAsync(S);
+            var pack = new PackService(S);
+            await pack.PackAsync(new DocPackRequest { Doc = open, Folder = Path.Combine(dir, "all"), Prefix = "P_", IncludeDrawings = false });
+            Assert.Equal(before, await TestHooks.WindowsAsync(S));
+            await pack.PackAsync(new DocPackRequest { Doc = part.Doc, Folder = Path.Combine(dir, "one"), Prefix = "Q_", IncludeDrawings = false });
+            Assert.Equal(before, await TestHooks.WindowsAsync(S));
+            await Docs.CloseAsync(open, save: false, discard: true);
+            open = null;
+            Assert.Empty(await TestHooks.WindowsAsync(S));
+        }
+        finally
+        {
+            if (open is not null)
+            {
+                try { await Docs.CloseAsync(open, save: false, discard: true); }
+                catch (SwException) { /* closed already */ }
+            }
+            try { Directory.Delete(dir, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* best effort */ }
+        }
+    }
+
     [Fact]
     public async Task Pack_and_go_copies_the_assembly_its_parts_and_drawing_and_the_copies_reference_each_other()
     {
