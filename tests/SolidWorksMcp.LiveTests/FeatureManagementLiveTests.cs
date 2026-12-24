@@ -1358,6 +1358,23 @@ public class FeatureManagementLogicTests
     }
 
     [Fact]
+    public void A_patterns_sense_told_by_material_is_the_one_asked_unless_another_covers_clearly_more()
+    {
+        // S329: the points of each sense's copies that lie where material changed, the sense asked for first.
+        static (int, bool, bool) Row(int asked, int other) => PartFeatureService.SenseByMaterial([(1, 1), (-1, 1)],
+            [new(asked, asked > 0, false), new(other, other > 0, false)]);
+        Assert.Equal((0, false, false), Row(120, 0));
+        Assert.Equal((1, false, false), Row(0, 120));
+        Assert.Equal((1, false, false), Row(60, 120)); // the one asked for covers half of what changed
+        Assert.Equal((0, true, false), Row(118, 120)); // both cover it all, sampled a little differently
+        Assert.Equal((0, false, false), Row(0, 0));
+        // A grid whose rows all lie off the body along direction 2: nothing tells that one, and nothing contradicts it.
+        Assert.Equal((0, false, false), PartFeatureService.SenseByMaterial([(1, 1), (1, -1), (-1, 1), (-1, -1)],
+            [new(80, true, false), new(80, true, false), new(0, false, false), new(0, false, false)]));
+        Assert.Equal((1, false, false), PartFeatureService.SenseByMaterial([(1, 1), (1, -1)], [new(95, true, false), new(100, true, true)]));
+    }
+
+    [Fact]
     public void A_linear_patterns_area_and_not_found_lines_name_an_instance_that_formed_nothing()
     {
         // S167: place 4 of 4 formed nothing, so the area is read against 2 copies and the missing faces are named. The

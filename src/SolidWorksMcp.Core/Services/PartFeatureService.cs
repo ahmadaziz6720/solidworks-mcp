@@ -174,7 +174,8 @@ public sealed partial class PartFeatureService(SwSession session)
     private static readonly FeatureSpec ChamferSpec = new("feature_chamfer", ["Chamfer"], VolumeRule.Change);
     private static readonly FeatureSpec ShellSpec = new("feature_shell", ["Shell"], VolumeRule.Change);
     private static readonly FeatureSpec HoleSpec = new("feature_hole", ["HoleWzd"], VolumeRule.Decrease);
-    private static readonly FeatureSpec LinearSpec = new("feature_pattern_linear", ["LPattern"], VolumeRule.Change);
+    // S329: no faces of its own required: copies that join the seed's faces leave them all to it, and still change the volume.
+    private static readonly FeatureSpec LinearSpec = new("feature_pattern_linear", ["LPattern"], VolumeRule.Change, RequireFaces: false);
     private static readonly FeatureSpec CircularSpec = new("feature_pattern_circular", ["CirPattern"], VolumeRule.Change);
     private static readonly FeatureSpec MirrorSpec = new("feature_mirror", ["MirrorPattern"], VolumeRule.Change);
 
@@ -1458,27 +1459,67 @@ public sealed partial class PartFeatureService(SwSession session)
                         var faces = FeatureFaces(main);
                         if (!CanCheckPositions(seedSigs, faces, checks))
                         {
+                            if (faces.Count == 0) return ["it has no faces of its own, and the seed has none that can tell where its instances lie"];
                             // After a failed sense the direction must be proven by positions; without them, give up.
                             return tried.Count > 1 ? ["the default sense failed and the flipped one could not be position-checked"] : [];
                         }
                         var res = Signatures(faces, out double resArea);
                         var hyps = LinearHypotheses(seedSigs, res, dir1.U, s1, n1, dir2?.U, s2, n2);
                         var h = BestOf(hyps);
+                        var places = GridSample(n1, n2).ToList();
+                        List<Rigid> CopiesAt(Hypothesis x, IEnumerable<(int I, int J)> at) => at
+                            .Select(ij => Rigid.Translate(dir1.U * (ij.I * s1 * x.S1) + (dir2?.U ?? Vec3.Zero) * (ij.J * s2 * x.S2))).ToList();
+                        // S329: copies that hide each other's end faces, the last ones off the body or in a wall, leave no face
+                        // that tells the sense: it is told by where material changed instead.
+                        SenseTrace? trace = null;
+                        bool bothFit = false;
+                        bool clearly = h.Matched > hyps[0].Matched;
+                        var open = hyps.Where(x => x.Matched == h.Matched && (n1 > 1 || x.S1 > 0)).ToList();
+                        if (h.Matched < h.Total && open.Count > 1 &&
+                            MaterialTraces(d, seedFaces, bodiesBefore, places, open.Select(x => CopiesAt(x, places)).ToList()) is { } traces)
+                        {
+                            var (told, both1, both2) = SenseByMaterial(open.Select(x => (x.S1, x.S2)).ToList(), traces);
+                            // The material fits both senses: along a model axis the flag says which ran; along a reference nothing
+                            // does, until the other way is tried.
+                            bothFit = (both1 && !dir1.Principal) || (both2 && !dir2!.Principal);
+                            if (!bothFit)
+                            {
+                                var ran = open[told];
+                                int r1 = both1 ? RanSense(dir1, flip1) : ran.S1, r2 = both2 ? RanSense(dir2!, flip2) : ran.S2;
+                                told = Math.Max(0, open.FindIndex(x => x.S1 == r1 && x.S2 == r2));
+                                h = open[told];
+                                trace = traces[told];
+                                clearly |= told > 0;
+                            }
+                        }
                         best = h;
-                        if (h.Matched == 0)
+                        if (h.Matched == 0 && bothFit && !final && !q.KeepOnFailure && given1 && !tried.Contains((!flip1, flip2)))
+                        {
+                            other = (!flip1, flip2); // the other way may tell: when it is proven the wrong one, this was the one asked for
+                            return [];
+                        }
+                        if (h.Matched == 0 && trace is not { Points: > 0 } && !(final && bothFit))
                             return [$"no instance faces at the expected offsets ({n1} x {Units.Mm(s1)} mm along ±[{Dir(dir1.U)}]" +
-                                    (dir2 is null ? "" : $", {n2} x {Units.Mm(s2)} mm along ±[{Dir(dir2.U)}]") + ")"];
-                        if (!final && Reversed(h, hyps[0], dir1, dir2))
+                                    (dir2 is null ? "" : $", {n2} x {Units.Mm(s2)} mm along ±[{Dir(dir2.U)}]") + ")" +
+                                    (bothFit ? ", and what it changed fits both senses of the direction" : "")];
+                        if (!final && clearly && Reversed(h, dir1, dir2))
                         {
                             reversed = true;
                             return []; // redone below with the flip
                         }
                         if (!final && !q.KeepOnFailure && h.Matched < h.Total)
                         {
-                            // Found(first): an instance beyond the seed's own row along that direction left faces where
-                            // this hypothesis puts it, which proves the direction's sense.
-                            bool Found(bool first) => Score(seedSigs, res, GridSample(n1, n2).Where(ij => first ? ij.I > 0 : ij.J > 0)
-                                .Select(ij => Rigid.Translate(dir1.U * (ij.I * s1 * h.S1) + (dir2?.U ?? Vec3.Zero) * (ij.J * s2 * h.S2)))).Matched > 0;
+                            // Found(first): an instance beyond the seed's own row along that direction changed material, or left
+                            // faces, where this hypothesis puts it, which proves the direction's sense. A face the direction does
+                            // not move is there for the seed's own row too, and proves nothing where material could be read (S329).
+                            bool Found(bool first)
+                            {
+                                if (trace is { } t && (first ? t.Along1 : t.Along2)) return true;
+                                var step = Rigid.Translate(first ? dir1.U * s1 : dir2!.U * s2);
+                                var moved = seedSigs.Where(s => !Same(s, Apply(s, step))).ToList();
+                                return Score(trace is null || moved.Count == 0 ? seedSigs : moved, res,
+                                    CopiesAt(h, places.Where(ij => first ? ij.I > 0 : ij.J > 0))).Matched > 0;
+                            }
                             bool lost1 = dir1.SignGiven && n1 > 1 && !Found(true), lost2 = dir2 is { SignGiven: true } && n2 > 1 && !Found(false);
                             var flipped = (lost1 ? !flip1 : flip1, lost2 ? !flip2 : flip2);
                             if ((lost1 || lost2) && !tried.Contains(flipped))
@@ -1492,8 +1533,8 @@ public sealed partial class PartFeatureService(SwSession session)
                         if (empty.Count == instances) (empty, untold) = ([], true); // the volume changed, so one of them did it
                         // S167: the area ratio is over the instances that formed, and the empty places are named in both lines.
                         string? nothing = empty.Count == 0 ? null : EmptyNote(empty.Select(e => (e.I + 1, e.J + 1)).ToList(), n2 > 1);
-                        List<Rigid> Copies(bool formed) => GridSample(n1, n2).Where(ij => !formed || !empty.Contains(ij))
-                            .Select(ij => Rigid.Translate(dir1.U * (ij.I * s1 * h.S1) + (dir2?.U ?? Vec3.Zero) * (ij.J * s2 * h.S2))).ToList();
+                        List<Rigid> Copies(bool formed) => CopiesAt(h, places.Where(ij => !formed || !empty.Contains(ij)));
+                        if (h.Matched == 0 && trace is not null) checks.Add("no instance left a face of its own: the direction's sense is told by where material changed");
                         CopiesCheck(ctx, d, seedFaces, seedArea, resArea, instances, empty.Count, Copies, h, checks,
                             $"{n1} x {Units.Mm(s1)} mm along [{Dir(dir1.U * h.S1)}]" +
                             (dir2 is null ? "" : $" and {n2} x {Units.Mm(s2)} mm along [{Dir(dir2.U * h.S2)}]"), nothing);
@@ -1655,9 +1696,12 @@ public sealed partial class PartFeatureService(SwSession session)
     private static bool NewFeatures(IModelDoc2 d, Snapshot before) =>
         Snapshot.Take(d).Features.Keys.Any(id => !before.Features.ContainsKey(id));
 
-    /// <summary>A reversal the caller can fix: a direction whose sign was given came out opposite, and that fits better.</summary>
-    private static bool Reversed(Hypothesis best, Hypothesis intended, DirSpec d1, DirSpec? d2) =>
-        best.Matched > intended.Matched && ((d1.SignGiven && best.S1 < 0) || (d2 is { SignGiven: true } && best.S2 < 0));
+    /// <summary>The sense along <paramref name="dir"/> (a model axis) a pattern with this flag ran in: SOLIDWORKS runs a standard plane's normal + (S165).</summary>
+    private static int RanSense(DirSpec dir, bool flip) => dir.U.X + dir.U.Y + dir.U.Z > 0 != flip ? 1 : -1;
+
+    /// <summary>A reversal the caller can fix: a direction whose sign was given came out opposite.</summary>
+    private static bool Reversed(Hypothesis best, DirSpec d1, DirSpec? d2) =>
+        (d1.SignGiven && best.S1 < 0) || (d2 is { SignGiven: true } && best.S2 < 0);
 
     private static List<Hypothesis> LinearHypotheses(List<FaceSig> seed, List<FaceSig> result, Vec3 u1, double s1, int n1, Vec3? u2, double s2, int n2)
     {

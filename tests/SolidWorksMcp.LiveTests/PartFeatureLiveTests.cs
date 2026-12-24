@@ -1307,6 +1307,97 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.DoesNotContain(g.Warnings ?? [], w => w.Contains("formed nothing"));
     }
 
+    private Task<FeatureResult> RowAsync(string doc, FeatureResult seed, string direction, int count, double spacing, int? rows = null) =>
+        Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = doc, Features = [seed.Feature.Name], Direction = direction, Count = count, SpacingMm = spacing,
+            Direction2 = rows is null ? null : "+z", Count2 = rows, Spacing2Mm = rows is null ? null : 20,
+        });
+
+    [Fact]
+    public async Task Linear_pattern_of_overlapping_cuts_that_run_off_the_edge_is_made_the_requested_way()
+    {
+        // S329: a cut x 30 to 40, 10 x 5, in a block that ends at x = 50, five at 5 mm: places 2 and 3 remove 250 mm³ each up to
+        // the edge, place 4 (45 to 55) has nothing left to cut, place 5 is off. No copy leaves an end face, and the pattern was
+        // refused: "only the opposite direction does".
+        string doc = await BlockAsync("lpat_off_edge");
+        var seed = await RectAsync(doc, [0, 20, 0], 30, 40, -5, 5, 5, cut: true);
+        var r = await RowAsync(doc, seed, "+x", 5, 5);
+        Assert.Equal(-500, r.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -250 mm³ (2 of 4 instance(s); places 4, 5 formed nothing and are left out)", r.Verified.Checks!);
+        Assert.Contains(r.Verified.Checks!, c => c.Contains("5 x 5 mm along [1, 0, 0]"));
+
+        // Toward -x, which SOLIDWORKS runs only flipped.
+        string left = await BlockAsync("lpat_off_edge_minus");
+        var seedLeft = await RectAsync(left, [0, 20, 0], -40, -30, -5, 5, 5, cut: true);
+        var l = await RowAsync(left, seedLeft, "-x", 5, 5);
+        Assert.Equal(-500, l.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -250 mm³ (2 of 4 instance(s); places 4, 5 formed nothing and are left out)", l.Verified.Checks!);
+    }
+
+    [Fact]
+    public async Task Linear_pattern_whose_copies_join_from_edge_to_edge_or_wall_to_wall_is_made_and_the_wrong_way_refused()
+    {
+        // S329: ten cuts 10 wide at 10 mm make one groove over the whole block: none leaves an end face, each removes 500 mm³.
+        string doc = await BlockAsync("lpat_groove");
+        var seed = await RectAsync(doc, [0, 20, 0], -50, -40, -5, 5, 5, cut: true);
+        int before = await FeatureCountAsync(doc);
+        var off = await Assert.ThrowsAsync<SwException>(() => RowAsync(doc, seed, "-x", 10, 10)); // every copy off the block
+        AssertFailedAndRolledBack(off);
+        Assert.Equal(before, await FeatureCountAsync(doc));
+        var r = await RowAsync(doc, seed, "+x", 10, 10);
+        Assert.Equal(-4500, r.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -500 mm³ (9 instance(s))", r.Verified.Checks!);
+
+        // Two cuts 40 apart, the second at the edge, four at 10 mm: toward +x they join up (1500 mm³), and that same material fits
+        // copies of the second toward -x. Asked for -x, both run that way: 3000 mm³.
+        string pair = await BlockAsync("lpat_pair");
+        var first = await RectAsync(pair, [0, 20, 25], 0, 10, -5, 5, 5, cut: true);
+        var second = await RectAsync(pair, [0, 20, 25], 40, 50, -5, 5, 5, cut: true);
+        Task<FeatureResult> PairAsync(string direction, EntityRef? edge = null) => Pf.LinearPatternAsync(new LinearPatternRequest
+        {
+            Doc = pair, Features = [first.Feature.Name, second.Feature.Name], Direction = direction, DirectionRef = edge, Count = 4, SpacingMm = 10,
+        });
+        var minus = await PairAsync("-x");
+        Assert.Equal(-3000, minus.Verified.VolumeDeltaMm3, V);
+        await new FeatureManagementService(S).DeleteAsync(pair, [minus.Feature.Name]);
+        var plus = await PairAsync("+x");
+        Assert.Equal(-1500, plus.Verified.VolumeDeltaMm3, V);
+        await new FeatureManagementService(S).DeleteAsync(pair, [plus.Feature.Name]);
+        // Along an edge no flag says which way it ran: the other way is tried, and is proven the wrong one.
+        Assert.Equal(-1500, (await PairAsync("+x", new EntityRef { Type = "edge", At = [0, 20, 30] })).Verified.VolumeDeltaMm3, V);
+
+        // A boss run into a wall of its own section: the 10 mm between them are filled, 500 mm³ by places 2 and 3.
+        string wall = await BlockAsync("lpat_wall");
+        await RectAsync(wall, [0, 20, 0], 30, 40, -5, 5, 5);
+        var boss = await RectAsync(wall, [0, 20, 0], 10, 20, -5, 5, 5);
+        var b = await RowAsync(wall, boss, "+x", 5, 5);
+        Assert.Equal(500, b.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance 250 mm³ (2 of 4 instance(s); places 4, 5 formed nothing and are left out)", b.Verified.Checks!);
+    }
+
+    [Fact]
+    public async Task Linear_pattern_grid_whose_rows_run_off_the_edge_runs_the_requested_way()
+    {
+        // S329: two rows of the cut that runs off the edge. The second row's first cut leaves its end face, which proves +z; that
+        // the rows run toward +x is told by what they removed.
+        string doc = await BlockAsync("lpat_off_edge_grid");
+        var seed = await RectAsync(doc, [0, 20, 0], 30, 40, -5, 5, 5, cut: true);
+        var r = await RowAsync(doc, seed, "+x", 5, 5, rows: 2);
+        Assert.Equal(-1500, r.Verified.VolumeDeltaMm3, V);
+        Assert.DoesNotContain(r.Verified.Checks!, c => c.Contains("the other sense of the direction was tried"));
+        Assert.Contains(r.Verified.Checks!, c => c.Contains("places (4, 1), (4, 2), (5, 1), (5, 2) formed nothing"));
+
+        // Two grooves toward -x from the right edge. SOLIDWORKS' own sense puts every copy but the second row's first off the
+        // block, and that one's side walls lie where each other copy of its row has its own: it passed for the sense asked,
+        // reported ok with 500 mm³ removed of 9500.
+        string two = await BlockAsync("lpat_two_grooves");
+        var right = await RectAsync(two, [0, 20, 0], 40, 50, -5, 5, 5, cut: true);
+        var g = await RowAsync(two, right, "-x", 10, 10, rows: 2);
+        Assert.Equal(-9500, g.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -500 mm³ (19 instance(s))", g.Verified.Checks!);
+    }
+
     [Fact]
     public async Task Dimension_set_of_a_pattern_spacing_to_copies_that_overlap_does_not_call_them_empty()
     {

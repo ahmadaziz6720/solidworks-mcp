@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S329, S330.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S330, S331.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1333,6 +1333,9 @@ the run stands* is the order.
     `PropertiesService.cs`): what `model_mass {body}` leaves behind that makes `material_set` fail on
     a part with no material, probed, then mended. Test: a cube, `model_mass` of its body, then
     `material_set` (fails now: "reads '(none)'").
+  - **S331** (Sonnet), added 2026-12-24 by the run, met in S329 (`PartFeatureService.cs` and its parts):
+    a place `GridSample` leaves out is not counted as formed. Test: a 10 x 2 grid with one copy on
+    the block (fails now: "5 of 19 instance(s)").
   - **S182**, a probe (default model): why `ReorderFeature` returned `False` (its arguments,
     `swMoveLocation_e`, the feature's references to later faces); then a new tool
     `feature_reorder {feature, before|after}`, its refusal naming why SOLIDWORKS refuses.
@@ -1718,9 +1721,10 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S323 again: committed (18 cases: a member holds its path by the segments' ids and a new line refills the slot only with the lost id, which sketch_add's never gets in the same session, and after a reopen only where the lost line was the last drawn; weldment_member's description now says to delete the member and make it again, checked live, docs/tools.md updated; default model, 166k tokens, 10 min, 34 calls; ae120ff)
 - [x] S326: committed (a place with a face missing is looked at on the body, against copies of the bodies from before the pattern: empty only where it changed nothing, so the volume per instance is a mean over the places that changed material, or not given where that can't be read; the same in dimension_set, worse there, and the circular pattern, and a fill whose holes overlap gives their volume together; gap: dimension_set knows no state before the pattern and errs to silence; three of the four new live tests not run on the old code, the probe showed their cases; S329 filed, into this group after S328; no tool description changed; default model, 227k tokens, 22 min, 44 calls; 674a286)
 - [x] S327: committed (the normal was worked out from the plane's displayed corners, which turn about its opposite in all 22 planes read; its frame gives the sense now, mended where it is read, so an angle mate's side, the direction and mirror plane asm_pattern names and a symmetric mate's first alignment are right too; flip and the components' places unchanged; an angle mate of a plane and a face reads 180° less the old figure; one test changed, as a symmetric mate needs no second try now; gap: a plane-to-face angle and asm_pattern's directionRef on a plane have no live test; no tool description changed; default model, 203k tokens, 13.5 min, 38 calls; 94f5b7a)
-- [x] S328: committed ((a) a refused doc_pack removes the folders it made, one that was there stays; (b) model_mass says no material is set by model_info's own check, for a body too; (c) an open chain counts as open, and closed ones beside it as closed, in every contours result, 'open' or 'mixed' for 'invalid', while the features go by the old count for a profile; (d) the real delete removes the ten folders, so the dry run lists them under removed; one test of S64 (f) changed with (c); S330 filed, met before the fix too, into this group after S329; no tool description changed; Sonnet, 197k tokens, 21 min, 47 calls)
-- [ ] S329: committed
+- [x] S328: committed ((a) a refused doc_pack removes the folders it made, one that was there stays; (b) model_mass says no material is set by model_info's own check, for a body too; (c) an open chain counts as open, and closed ones beside it as closed, in every contours result, 'open' or 'mixed' for 'invalid', while the features go by the old count for a profile; (d) the real delete removes the ten folders, so the dry run lists them under removed; one test of S64 (f) changed with (c); S330 filed, met before the fix too, into this group after S329; no tool description changed; Sonnet, 197k tokens, 21 min, 47 calls; 8c29ee2)
+- [x] S329: committed (a linear pattern whose copies leave no face of their own was refused before its sense was looked at, and a grid toward -x ran the wrong way reported ok, -500 of -9500: each sense's copies are laid on the body now by S326's test and the one that covers what changed is the one that ran; where both fit, the flag decides along a model axis, and along a reference the other way is tried; gaps: over 2000 faces it goes by faces alone, two seeds that fit both ways along a reference stay refused, a 10 x 6 grid toward -x -z takes 22 s; the wall case not run on the old code; S331 filed, into this group after S330; no tool description changed; default model, 219k tokens, 29.5 min, 46 calls)
 - [ ] S330: committed
+- [ ] S331: committed
 - [ ] S182: probed
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
@@ -4011,18 +4015,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S329 - `feature_pattern_linear` refuses a cut's pattern whose copies overlap and run off the edge, though the copies on the block cut - OPEN 2026-12-24
-
-Met in the run of 2026-11-27, group 11, beside S326. A cut 10 wide in a block, `feature_pattern_linear` of it, five at 5 mm in +x towards the block's edge and past it:
-refused and rolled back, "along the requested direction the pattern produced nothing usable; only the opposite direction does", though by geometry the copies on
-the block cut 500 mm³. The same before S326's fix.
-Read in the code, not probed: the sense is proven by the pattern's own faces, and there it has none, as the copies hide each other's and the last ones are off
-the body. Bears on S326 (`ChangedNothing`, which tells a hidden copy from an empty one) and S125. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S328, default model, because it is a right call refused, in the group's files, and the
-means to tell it stands since S326: the sense is proven by where material changed when no face tells it, and a pattern that forms nothing the asked way
-stays refused.
-Test to start from: the block and the cut above (fails now: refused; expected 500 mm³ removed, the places that formed nothing named).
-
 ### S330 - `material_set` fails on a part with no material once `model_mass {body}` has read one of its bodies - OPEN 2026-12-24
 
 Met in the run of 2026-11-27, group 11, beside S328, and on the code before it too. After `model_mass {body}` of a part with no material, `material_set` on that
@@ -4032,6 +4024,16 @@ right. Bears on S328 (b) and S192 (d) (the same tool, Open). Local.
 Decided 2026-12-24 by the run, not the owner: taken into group 11, after S329, default model, because a read that makes the next write fail misleads the caller
 and the files are this group's: the step probes what the body's reading leaves, then mends the read, or the write where the read can't be.
 Test to start from: a new cube, `model_mass` of its body, then `material_set` "AISI 1020" (fails now with the message above).
+
+### S331 - A pattern of more than 8 places along a direction counts the places it did not look at as formed, so its volume per instance is wrong - OPEN 2026-12-24
+
+Met in the run of 2026-11-27, group 11, beside S329. Along a direction of more than 8 places only some are looked at (`GridSample`), and those not looked at count as
+formed. One copy of a 10 x 2 grid on the block, the others off it, read "-100 mm³ (5 of 19 instance(s) ...)" for the 500 that one removed. Bears on S125,
+S167 (closed) and S326 (the places that formed nothing), and on `dimension_set`'s check of an existing pattern, which takes the same places. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S330, Sonnet, because it is S326's fault in a longer pattern and the files are open: where
+a place looked at formed nothing and others were not looked at, the rest are looked at too as far as the point limits allow, else the line gives the
+volume over all instances and none per instance, saying how many were looked at. No sampled place is called formed unseen.
+Test to start from: a grid 10 x 2 of a cut in a block, one copy of the 19 on it (fails now: "5 of 19 instance(s)"; expected 1 of 19, or no volume per instance).
 
 ## Waiting
 
@@ -5240,4 +5242,55 @@ count and a count of 0 closed beside a closed rectangle is not true; and the fea
 refused to be tried.
 Decided 2026-12-24 by the run, not the owner: the folders are listed under the dry run's `removed`, not only dropped from `keptAbsorbed`, because a dry run lists
 what the delete removes.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S329 - `feature_pattern_linear` refuses a cut's pattern whose copies overlap and run off the edge, though the copies on the block cut - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Met in the run of 2026-11-27, group 11, beside S326. A cut 10 wide in a block, `feature_pattern_linear` of it, five at 5 mm in +x towards the block's edge and past it:
+refused and rolled back, "along the requested direction the pattern produced nothing usable; only the opposite direction does", though by geometry the copies on
+the block cut 500 mm³. The same before S326's fix.
+Read in the code, not probed: the sense is proven by the pattern's own faces, and there it has none, as the copies hide each other's and the last ones are off
+the body. Bears on S326 (`ChangedNothing`, which tells a hidden copy from an empty one) and S125. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S328, default model, because it is a right call refused, in the group's files, and the
+means to tell it stands since S326: the sense is proven by where material changed when no face tells it, and a pattern that forms nothing the asked way
+stays refused.
+Test to start from: the block and the cut above (fails now: refused; expected 500 mm³ removed, the places that formed nothing named).
+
+Worked out by hand for a block 100 long (x -50 to 50), the cut x 30 to 40, 10 wide and 5 deep: place 2 (35 to 45) and place 3 (40 to 50) remove 250 mm³ each,
+place 4 (45 to 55) finds its part of the block cut away already, place 5 (50 to 60) is off it: 500 mm³, as the item says, by two copies.
+Probed 2026-12-24, 2023 SP3: such a pattern has no faces at all, as every face its copies leave is the seed's, grown. So it was refused before its sense was
+looked at ("was created but has no faces, so it changed no geometry", not true), made the other way, found reversed, and refused with the item's text.
+The same was refused, or worse, for:
+- cuts that join up from edge to edge: ten 10 wide at 10 mm, one groove over the block (-4500), toward +x, toward -x or along an edge; a whole top face by a grid.
+- a boss run into a wall of its own section (the item's layout: 500 by places 2 and 3). A boss past the block's edge was right: its last copy hangs over, with an end face.
+- a grid, reported `ok` while wrong: two such grooves toward -x from the right edge, 10 x 2, removed 500 mm³ of 9500. SOLIDWORKS' own sense put every copy but the
+  second row's first off the block, and that one's side walls lie where each other copy of its row would have its own, which passed for the sense asked.
+Cause: the sense was proven by the pattern's own faces only, and a pattern without any was taken to have changed nothing.
+Fix: `feature_pattern_linear` no longer asks for faces, only for a changed volume or face count. Where the faces leave the sense open, each sense's copies are laid
+on the body with S326's test (a point of the seed's faces there now, on no face before, on no earlier copy), and the sense that covers what changed is the
+one that ran (`MaterialTraces`, `SenseByMaterial`). A direction whose copies changed nothing is tried the other way, as S41 made it; a face the direction does
+not move proves its sense no more. The places that formed nothing are named as S326 names them, and a check says "no instance left a face of its own: the
+direction's sense is told by where material changed". The warnings that the faces were not found and that the copies merge stay, as they are true.
+Two seeds a multiple of the spacing apart can cover the same material both ways (cuts at 0 and 40, four at 10 mm: seen to pass the wrong way, 1500 for 3000,
+in the first form of this fix). Then the flag tells it along a model axis, as SOLIDWORKS runs a standard plane's normal + (S165); along a reference the other
+way is tried, and when that one is proven the wrong one the first is made again.
+Test before (live, new in `PartFeatureLiveTests`): `Linear_pattern_of_overlapping_cuts_that_run_off_the_edge_is_made_the_requested_way`: "along the requested
+direction the pattern produced nothing usable; only the opposite direction does. Rolled back: deleted LPattern2."; now -500, "-250 mm³ (2 of 4 instance(s); places
+4, 5 formed nothing and are left out)", and the same toward -x. `Linear_pattern_grid_whose_rows_run_off_the_edge_runs_the_requested_way`: "Expected: -9500, Actual:
+-500". `Linear_pattern_whose_copies_join_from_edge_to_edge_or_wall_to_wall_is_made_and_the_wrong_way_refused` failed on a text it no longer checks; its groove was
+seen refused in the probe, its two seeds go wrong in the fix's first form, and its wall was not run on the code before.
+Tests after: these 3/3; with every other linear, circular and mirror test, S125's, S156's, S166's, S167's, S41's, S217's and S326's among them, the curve and fill
+patterns, a rib's pattern of its own pattern and a boss's mirror deleted, 39/39 live; unit tests 760/760; the LiveTests project offline 124/124, with the new
+`FeatureManagementLogicTests.A_patterns_sense_told_by_material_is_the_one_asked_unless_another_covers_clearly_more`; `check_repo` ok. No tool description changed.
+Made stricter: a grid's direction is not proven by a face it does not move, where the bodies could be read; a pattern that forms nothing the asked way is refused as
+before, one with no faces now with "changed neither volume nor faces".
+Known gaps: where the bodies can't be read (over 2000 faces, a seed of over 200 or with none of its own) the sense is told by faces alone, as before. Two seeds that
+fit both ways along a reference, with no sign given, stay refused, the message saying so. A pattern made twice over takes longer: 10 x 6 toward -x and -z, 22 s.
+Met beside it, not fixed here (S331): along a direction of more than 8 places only some are looked at (`GridSample`), and those not looked at count as formed, so the
+volume per instance is wrong when they formed nothing: one copy of a 10 x 2 grid on the block read "-100 mm³ (5 of 19 instance(s) ...)" for its 500.
+Decided 2026-12-24 by the run, not the owner: the grid that ran the wrong way is mended here too, because it is the same missing proof, and it was reported `ok`.
+Decided 2026-12-24 by the run, not the owner: where the material fits both senses the flag decides along a model axis, and nothing is guessed along a reference,
+because a pattern run the wrong way and reported `ok` is worse than one refused.
+Decided 2026-12-24 by the run, not the owner: the circular pattern and the mirror still ask for faces, because no case of theirs was met (a half groove mirrored
+to a whole one has faces and passes).
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

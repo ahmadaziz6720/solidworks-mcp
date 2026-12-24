@@ -331,6 +331,9 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
       120° apart).
     - It returns False for a **negative A** (use 270°, not −90°) and for **R = 0**.
     - It adds one extra sketch point at the pattern center.
+  - A linear feature pattern whose copies all join the seed's faces and end off the body, at its far edge or in a wall
+    has **no faces at all** (`GetFaceCount` 0) though it changed the volume: a face two copies share belongs to the seed.
+    VERIFIED on 2023 (S329).
     - **Avoid failing calls.** After four failed calls in one document, `CloseDoc` and `QuitDoc` raised
       `RPC_E_SERVERFAULT` while that document was active. It closed once another document was active.
 - **Mirror.** `IModelDoc2.SketchMirror()` with the entities on mark **1** and the mirror line on mark **2**; a solid

@@ -15,6 +15,7 @@ public sealed partial class PartFeatureService
     private const int MaxSeedFaces = 200;       // seeds with more own faces are not compared
     private const int MaxCopyPoints = 6000;     // points looked up over all the copies (a COM call or two each)
     private const int MaxHiddenFaces = 2000;    // bodies with more faces are not read for what a copy with a face missing changed (S326)
+    private const int MaxSensePoints = 10000;   // points looked up over all the copies in each sense a pattern may have run (S329)
     private const int MaxHiddenPoints = 30000;  // points looked up over all the copies with a face missing
 
     /// <summary>One of the seeds' own faces as it was before the pattern: its signature (null: a cone, a spline …), area and points on it.</summary>
@@ -154,6 +155,82 @@ public sealed partial class PartFeatureService
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
     }
 
+    /// <summary>The solid bodies now, their faces, those there before the pattern, and the seeds' own among these.</summary>
+    private sealed record BodyStates(List<IBody2> Bodies, List<BodyFace> Now, List<BodyFace> Was, List<BodyFace> SeedWas);
+
+    private static BodyStates? ReadStates(IPartDoc part, SeedFaces seed, List<IBody2> before)
+    {
+        var bodies = part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false).ToList();
+        if (ReadBodyFaces(bodies, MaxHiddenFaces) is not { } now || ReadBodyFaces(before, MaxHiddenFaces) is not { } was) return null;
+        var seedWas = was.Where(b => seed.Own.Any(o => Math.Abs(o.Area - b.Area) <= 1e-6 * o.Area &&
+            (o.Sig is { } os ? b.Sig is { } bs && Same(os, bs) : b.Sig is null) && o.Points.Take(8).All(p => Topology.DistanceToFace(b.Face, p) < PosTol))).ToList();
+        return new BodyStates(bodies, now, was, seedWas);
+    }
+
+    /// <summary>
+    /// The points of the seed's own faces, at the place of copy <paramref name="k"/>, where that copy changed material: on the
+    /// body now, on no face before the pattern, and on no earlier copy (S326).
+    /// </summary>
+    private static IEnumerable<Vec3> ChangedPoints(BodyStates states, SeedFaces seed, IReadOnlyList<Rigid> copies, int k, int perFace)
+    {
+        var x = copies[k];
+        var earlier = copies.Take(k).Select(c => c.Inverse()).ToList();
+        foreach (var own in seed.Own)
+        {
+            FaceSig? at = own.Sig is { } os ? Apply(os, x) : null;
+            if (Near(states.Now, at) is not { Count: > 0 } nearNow) continue;
+            var nearWas = Near(states.Was, at);
+            foreach (var p in Thin(own.Points, perFace).Select(x.Pt))
+                if (On(nearNow, p) && !On(nearWas, p) && !earlier.Any(e => On(states.SeedWas, e.Pt(p)))) yield return p;
+        }
+    }
+
+    /// <summary>One sense a pattern may have run in: how many points of its copies lie where material changed, and whether a copy
+    /// beyond the seed's row along direction 1, and along direction 2, has one (S329).</summary>
+    internal readonly record struct SenseTrace(int Points, bool Along1, bool Along2);
+
+    /// <summary>
+    /// S329: for each hypothesis of a linear pattern's senses, how many points of its copies lie where material changed
+    /// (<see cref="ChangedPoints"/>), and whether a copy beyond the seed's row along direction 1 and along direction 2 has one.
+    /// Null when it can't be read.
+    /// </summary>
+    /// <param name="places">The grid places of the copies, in the order of each list of <paramref name="copies"/>.</param>
+    private static List<SenseTrace>? MaterialTraces(IModelDoc2 d, SeedFaces? seed, List<IBody2>? before,
+        IReadOnlyList<(int I, int J)> places, IReadOnlyList<List<Rigid>> copies)
+    {
+        if (seed is null || before is null || d is not IPartDoc part) return null;
+        int faces = Math.Max(1, copies.Count * places.Count * seed.Own.Count);
+        if (faces * 12 > MaxHiddenPoints) return null; // too few points a face to compare
+        int perFace = Math.Max(12, MaxSensePoints / faces);
+        try
+        {
+            if (ReadStates(part, seed, before) is not { } states) return null;
+            return copies.Select(c =>
+            {
+                var points = Enumerable.Range(0, c.Count).Select(k => ChangedPoints(states, seed, c, k, perFace).Count()).ToList();
+                return new SenseTrace(points.Sum(), points.Where((n, k) => n > 0 && places[k].I > 0).Any(), points.Where((n, k) => n > 0 && places[k].J > 0).Any());
+            }).ToList();
+        }
+        catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
+    }
+
+    /// <summary>
+    /// S329: which of the senses the faces leave open ran. The one that ran covers all that changed, so it is among those that
+    /// cover the most (within a tenth: their points fall a little differently), and of these the one with copies along most
+    /// directions, then the earlier (the one asked for). Two seeds a multiple of the spacing apart can cover the same material
+    /// both ways, though the pattern asked for would change more: such a direction is ambiguous. Interop-free.
+    /// </summary>
+    internal static (int Index, bool Ambiguous1, bool Ambiguous2) SenseByMaterial(IReadOnlyList<(int S1, int S2)> senses, IReadOnlyList<SenseTrace> traces)
+    {
+        int most = traces.Max(t => t.Points);
+        if (most == 0) return (0, false, false);
+        var near = Enumerable.Range(0, traces.Count).Where(i => traces[i].Points >= 0.9 * most)
+            .OrderByDescending(i => (traces[i].Along1 ? 1 : 0) + (traces[i].Along2 ? 1 : 0)).ToList();
+        int told = near[0];
+        return (told, near.Any(i => senses[i].S1 != senses[told].S1 && traces[i].Along1 && traces[told].Along1),
+            near.Any(i => senses[i].S2 != senses[told].S2 && traces[i].Along2 && traces[told].Along2));
+    }
+
     /// <summary>
     /// S326: which of the copies with a face missing changed nothing. Copies that overlap hide each other's end faces, so a missing
     /// face alone says nothing. A copy changed material where a point of the seed's own faces, at the copy's place, lies on the
@@ -172,25 +249,8 @@ public sealed partial class PartFeatureService
         if (seed is null || before is null || d is not IPartDoc part) return unread;
         try
         {
-            var bodies = part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false);
-            if (ReadBodyFaces(bodies, MaxHiddenFaces) is not { } now || ReadBodyFaces(before, MaxHiddenFaces) is not { } was) return unread;
-            var seedWas = was.Where(b => seed.Own.Any(o => Math.Abs(o.Area - b.Area) <= 1e-6 * o.Area &&
-                (o.Sig is { } os ? b.Sig is { } bs && Same(os, bs) : b.Sig is null) && o.Points.Take(8).All(p => Topology.DistanceToFace(b.Face, p) < PosTol))).ToList();
+            if (ReadStates(part, seed, before) is not { } states) return unread;
             int perFace = Math.Max(12, MaxHiddenPoints / (missing.Count * seed.Own.Count));
-
-            bool Changed(int k)
-            {
-                var x = copies[k];
-                var earlier = copies.Take(k).Select(c => c.Inverse()).ToList();
-                foreach (var own in seed.Own)
-                {
-                    FaceSig? at = own.Sig is { } os ? Apply(os, x) : null;
-                    if (Near(now, at) is not { Count: > 0 } nearNow) continue;
-                    var nearWas = Near(was, at);
-                    if (Thin(own.Points, perFace).Select(x.Pt).Any(p => On(nearNow, p) && !On(nearWas, p) && !earlier.Any(e => On(seedWas, e.Pt(p))))) return true;
-                }
-                return false;
-            }
 
             // The part of a face the seed shares with the body is not known, so a copy lying on the body may have changed
             // material there unseen; one clear of every body's box did not.
@@ -199,10 +259,10 @@ public sealed partial class PartFeatureService
                 if (seed.SharedCount == 0) return false;
                 var ps = seed.Own.SelectMany(o => o.Points).Select(copies[k].Pt).ToList();
                 double[] box = [ps.Min(p => p.X), ps.Min(p => p.Y), ps.Min(p => p.Z), ps.Max(p => p.X), ps.Max(p => p.Y), ps.Max(p => p.Z)];
-                return BoxOnAnyBody(box, bodies.Select(b => b.Box()).Where(b => b.Length >= 6).ToList(), [Vec3.Zero]);
+                return BoxOnAnyBody(box, states.Bodies.Select(b => b.Box()).Where(b => b.Length >= 6).ToList(), [Vec3.Zero]);
             }
 
-            var still = missing.Where(m => !Changed(m.K)).ToList();
+            var still = missing.Where(m => !ChangedPoints(states, seed, copies, m.K, perFace).Any()).ToList();
             var mayHave = still.Where(m => MayHave(m.K)).ToList();
             return (still.Except(mayHave).Select(m => m.K).ToList(), mayHave.Any(m => m.Hidden));
         }
