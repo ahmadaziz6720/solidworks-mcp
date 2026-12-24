@@ -92,6 +92,8 @@ public sealed class ReleaseService(SwSession session)
     {
         public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
         public string FileName => System.IO.Path.GetFileName(Path);
+        /// <summary>The base name of its files in the package, no other model's (S348, <see cref="PackageNames"/>).</summary>
+        public string As { get; init; } = System.IO.Path.GetFileNameWithoutExtension(Path);
     }
 
     /// <summary>The files written, what was skipped, and what each export said of its file (S344).</summary>
@@ -155,6 +157,8 @@ public sealed class ReleaseService(SwSession session)
         var pack = new Package(ctx);
         var models = new List<Model> { new(d, topPath, type == (int)swDocumentTypes_e.swDocPART) };
         if (type == (int)swDocumentTypes_e.swDocASSEMBLY) Collect((IAssemblyDoc)d, models, pack.Skipped);
+        var names = PackageNames.Of([.. models.Select(m => (m.Name, m.IsPart))]);
+        models = [.. models.Select((m, i) => m with { As = names[i] })];
         string topFile = System.IO.Path.GetFileName(topPath);
 
         foreach (var format in formats)
@@ -162,15 +166,21 @@ public sealed class ReleaseService(SwSession session)
             if (ModelFormats.Contains(format))
             {
                 foreach (var m in models)
-                    pack.Add(m.FileName, format, System.IO.Path.Combine(dir, m.Name + Extensions[format]), () => Export(ctx, m.Doc, format, dir, m.Name, q));
+                    pack.Add(m.FileName, format, System.IO.Path.Combine(dir, m.As + Extensions[format]), () => Export(ctx, m.Doc, format, dir, m.As, q));
             }
             else if (format == "pdf")
             {
-                foreach (var m in models)
+                // A part and an assembly of one name in one folder have the one drawing: one PDF (S348).
+                foreach (var of in models.GroupBy(m => System.IO.Path.ChangeExtension(m.Path, ".slddrw"), StringComparer.OrdinalIgnoreCase))
                 {
-                    string drawing = System.IO.Path.ChangeExtension(m.Path, ".slddrw");
-                    if (!File.Exists(drawing)) pack.Skip(m.FileName, "pdf", $"no drawing {System.IO.Path.GetFileName(drawing)} next to it");
-                    else pack.Add(System.IO.Path.GetFileName(drawing), "pdf", System.IO.Path.Combine(dir, m.Name + ".pdf"), () => ExportDrawing(ctx, drawing, dir, q));
+                    string drawing = of.Key, file = System.IO.Path.GetFileName(drawing);
+                    if (!File.Exists(drawing))
+                    {
+                        foreach (var m in of) pack.Skip(m.FileName, "pdf", $"no drawing {file} next to it");
+                        continue;
+                    }
+                    string name = (of.FirstOrDefault(m => m.As == m.Name) ?? of.First()).As;
+                    pack.Add(file, "pdf", System.IO.Path.Combine(dir, name + ".pdf"), () => ExportDrawing(ctx, drawing, dir, name, q));
                 }
             }
             else if (format == "dxf")
@@ -183,7 +193,7 @@ public sealed class ReleaseService(SwSession session)
                         plain.Add(m.FileName); // only sheet metal has a blank
                         continue;
                     }
-                    string file = System.IO.Path.Combine(dir, m.Name + "_flat.dxf");
+                    string file = System.IO.Path.Combine(dir, m.As + "_flat.dxf");
                     pack.Add(m.FileName, "dxf", file, () =>
                     {
                         var r = SheetMetalService.ExportFlatOf(ctx, (IPartDoc)m.Doc, file, "dxf", true, q.Overwrite);
@@ -211,6 +221,8 @@ public sealed class ReleaseService(SwSession session)
             $"{files.Count} file(s) written to {dir}: {string.Join(", ", files.GroupBy(f => f.Format).Select(g => $"{g.Count()} {g.Key}"))}",
             $"{models.Count} model file(s): {string.Join(", ", models.Take(12).Select(m => m.Name))}{(models.Count > 12 ? ", …" : "")}",
         };
+        if (models.Where(m => m.As != m.Name).ToList() is { Count: > 0 } renamed)
+            checks.Add($"models of the same name, their files told apart: {SavePlan.Names(renamed.Select(m => $"{m.FileName} as '{m.As}'").ToList())}");
         checks.AddRange(pack.Checks());
         pack.Warn();
         if (files.Count == 0)
@@ -252,7 +264,7 @@ public sealed class ReleaseService(SwSession session)
     }
 
     /// <summary>PDF of a drawing file: an open document as it is, else opened silently and read-only, exported and closed again.</summary>
-    private static (string, string?, IReadOnlyList<string>?, string?) ExportDrawing(SwContext ctx, string drawing, string dir, ExportAllRequest q)
+    private static (string, string?, IReadOnlyList<string>?, string?) ExportDrawing(SwContext ctx, string drawing, string dir, string name, ExportAllRequest q)
     {
         string source = System.IO.Path.GetFileName(drawing);
         var open = ctx.App.Documents().FirstOrDefault(x => string.Equals(DocumentRegistry.SafePath(x), drawing, StringComparison.OrdinalIgnoreCase));
@@ -270,7 +282,7 @@ public sealed class ReleaseService(SwSession session)
                 if (LoadFlags.Notes(errors, warnings & ~(int)swFileLoadWarning_e.swFileLoadWarning_ReadOnly) is { Count: > 0 } notes)
                     ctx.Warn($"'{source}' opened with: {string.Join("; ", notes)}.");
             }
-            return Export(ctx, open, "pdf", dir, System.IO.Path.GetFileNameWithoutExtension(drawing), q);
+            return Export(ctx, open, "pdf", dir, name, q);
         }
         finally
         {

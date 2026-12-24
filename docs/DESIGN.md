@@ -839,6 +839,8 @@ UTF-8 mark instead of XLSX, since Excel opens it; every column is always written
 - What the inner calls say of a file is in the package's result with the file named (S344, `ReleaseNotes`): a check once for
   all files it holds for ("each of 3 step: …"), a warning word for word, its file marked `warned`. The documents end as they
   were: the active one active, a component's part without the window its export gave it (`SwContext.Back`).
+- Every model has a file of its own (S348, `PackageNames`): a part and an assembly of one base name give `X.step` and
+  `X_asm.step`, a second part `X_2.step`, and the checks say so; one drawing next to both is one PDF.
 
 **WP4 · Fabrication data** (M, ✅ 2026-10-31: `model_cut_list` for weldment and sheet-metal items; `weldment_finish`
 {trim, end_cap, gusset, bead}. Beads are cosmetic weld beads: the solid fillet bead (`InsertFilletBeadFeature3`) makes only an

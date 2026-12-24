@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S348 to S351.**
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S349 to S351.**
 **Next, 2026-12-24: the release of S343 to S347** (73811f0, 838b525, 737f1c4; the owner: in a session of
 its own), all in Waiting, each with its own live tests passed, no full live test run on them. By
 `CLAUDE.md`'s *Build, release and run*; the grants of the run of 2026-11-27 ended with it, so step 4's
@@ -2457,19 +2457,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S348 - `model_export_all` writes a part and an assembly of one base name to the same file, both listed as good - OPEN 2026-12-24
-
-Found by the run of 2026-11-27 on S344's step, read in the code (`ReleaseService.cs`), not run: a
-file of the package is named after its model's base name, so a part `X.SLDPRT` inside an
-assembly `X.SLDASM`, or two parts of one name from two folders, give the same `X.step`. With
-`overwrite` the second replaces the first and the result lists both as written; without it
-the second should be refused as an existing file and listed under `skipped`. Reported `ok`
-while wrong, if it is so. Local.
-Test to start from: an assembly of one part saved under the assembly's own name,
-`model_export_all {formats:["step"], overwrite:true}` (expected to fail now, by the code: two
-files listed, one on the disk). A way: the second name told apart (`X_asm.step`, `X_2.step`),
-with a line that says so.
-
 ### S349 - `view_screenshot` and `doc_pack` leave a component's part a window of its own, so it stays open when the assembly closes - OPEN 2026-12-24
 
 Found by the run of 2026-11-27 on S344's step, read in the code, not run: both activate a
@@ -3644,4 +3631,31 @@ Decided 2026-12-24 by the run, not the owner: the warning stays where the count 
 with no warning.
 Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
 `check_repo` ok; no tool description changed.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S348 - `model_export_all` writes a part and an assembly of one base name to the same file, both listed as good - BUILT 2026-12-24, proof: its own live tests, in the next build
+
+Found by the run of 2026-11-27 on S344's step, read in the code (`ReleaseService.cs`), not run: a
+file of the package is named after its model's base name, so a part `X.SLDPRT` inside an
+assembly `X.SLDASM`, or two parts of one name from two folders, give the same `X.step`. With
+`overwrite` the second replaces the first and the result lists both as written; without it
+the second should be refused as an existing file and listed under `skipped`. Reported `ok`
+while wrong, if it is so. Local.
+Test to start from: an assembly of one part saved under the assembly's own name,
+`model_export_all {formats:["step"], overwrite:true}` (expected to fail now, by the code: two
+files listed, one on the disk). A way: the second name told apart (`X_asm.step`, `X_2.step`),
+with a line that says so.
+
+Seen in the test before: as read, and a second case beside it: the drawing `X.SLDDRW` next to both is one file, written twice to `X.pdf` and listed twice.
+Fix: `PackageNames` gives every model of the package a base name no other has, for its model files, its flat DXF and its PDF: of several with one name the
+first part keeps it, with no part the first assembly; another assembly gets "_asm", another part "_2", "_3", past any name some other model has, upper and
+lower case as one. The checks name them ("models of the same name, their files told apart: X.SLDASM as 'X_asm'"). One drawing next to two models is one PDF.
+Test before (live, new): `AssemblyLiveTests.A_release_package_gives_a_part_and_an_assembly_of_one_name_a_file_each`: "Expected: 4 Actual: 2" (four files
+listed, two on the disk).
+Tests after, live: this 1/1 and the package's other four. Unit tests 825/825 (5 new cases); `ContractTests` 10/10; `check_repo`, `--check-catalog` ok (167
+tools, 250.2 KB, no description changed).
+Made stricter: nothing.
+Known gaps: two parts of one name from two folders are held by the unit tests only.
+Decided 2026-12-24 by the owner: fixed before the release, the second name told apart (`X_asm.step`) with a line that says so. That the part keeps the
+plain name, not the assembly asked for, follows from that example.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

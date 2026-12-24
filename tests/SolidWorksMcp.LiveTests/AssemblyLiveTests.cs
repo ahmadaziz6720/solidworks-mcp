@@ -4498,6 +4498,38 @@ public class AssemblyLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.StartsWith("win_cube", Assert.Single(await TestHooks.WindowsAsync(S)), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// S348: a part and its assembly saved under one base name gave the same file, the second over the first, both listed. Each
+    /// has a file of its own, the assembly's named "_asm", and the one drawing beside the two is one PDF.
+    /// </summary>
+    [Fact]
+    public async Task A_release_package_gives_a_part_and_an_assembly_of_one_name_a_file_each()
+    {
+        var box = await BoxAsync("same");
+        var dr = await Docs.NewAsync("drawing", "mmgs", null, $"same_drw_{_tag}");
+        await new DrawingService(S).ViewsStandardAsync(box.Path, ["front"], null, dr.Document.Handle);
+        await Docs.SaveAsync(dr.Document.Handle, "as", Path.ChangeExtension(box.Path, ".slddrw"), false);
+        await Docs.CloseAsync(dr.Document.Handle, save: false, discard: true);
+        string asm = await NewAssemblyAsync("same_asm");
+        await InsertAsync(asm, box.Path, [0, 0, 0]);
+        await InsertAsync(asm, box.Path, [100, 0, 0], fixedState: false);
+        await Docs.SaveAsync(asm, "as", Path.ChangeExtension(box.Path, ".sldasm"), false);
+
+        var r = await new ReleaseService(S).ExportAllAsync(new ExportAllRequest { Doc = asm, Folder = Path.Combine(_dir, "same"), Formats = ["step", "pdf"], Overwrite = true });
+        Assert.Equal(r.Files.Count, Directory.GetFiles(r.Folder).Length); // every file listed is on the disk
+        string FileOf(string ext) => Path.GetFileName(Assert.Single(r.Files, f => f.Format == "step" && f.Source.EndsWith(ext, StringComparison.OrdinalIgnoreCase)).Path);
+        Assert.Equal($"{box.Name}.step", FileOf(".sldprt"), ignoreCase: true);
+        Assert.Equal($"{box.Name}_asm.step", FileOf(".sldasm"), ignoreCase: true);
+        Assert.All(r.Files, f => Assert.Equal(f.SizeBytes, new FileInfo(f.Path).Length));
+        Assert.Equal($"{box.Name}.pdf", Path.GetFileName(Assert.Single(r.Files, f => f.Format == "pdf").Path), ignoreCase: true);
+        Assert.Contains(r.Checks, c => c.Contains($"{box.Name}_asm", StringComparison.OrdinalIgnoreCase) && c.Contains("same name"));
+        Assert.Null(r.Skipped);
+        // The STEP under the assembly's name holds the two blocks, the part's the one.
+        int Solids(string ext) => System.Text.RegularExpressions.Regex.Count(
+            File.ReadAllText(r.Files.Single(f => f.Format == "step" && f.Source.EndsWith(ext, StringComparison.OrdinalIgnoreCase)).Path), "NEXT_ASSEMBLY_USAGE_OCCURRENCE");
+        Assert.Equal((0, 2), (Solids(".sldprt"), Solids(".sldasm")));
+    }
+
     [Fact]
     public async Task Pack_and_go_copies_the_assembly_its_parts_and_drawing_and_the_copies_reference_each_other()
     {
