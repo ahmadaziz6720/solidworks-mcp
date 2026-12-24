@@ -21,16 +21,20 @@ public sealed partial class PartFeatureService
 {
     /// <summary>
     /// The instances (0-based grid places, the seed's (0, 0) left out) that formed nothing where hypothesis
-    /// <paramref name="h"/> puts them, and whether some could not be told. Shared by feature_pattern_linear and
-    /// dimension_set's check of an existing pattern (S156), which has no <paramref name="before"/> (an empty list).
+    /// <paramref name="h"/> puts them, whether some could not be told, and the places looked at. Shared by
+    /// feature_pattern_linear and dimension_set's check of an existing pattern (S156), which has no
+    /// <paramref name="before"/> (an empty list). S331: every place is looked at, not the sample that tells the sense, up to
+    /// the point limits: a place not looked at may have formed nothing.
     /// </summary>
-    private static (List<(int I, int J)> Empty, bool Unknown) EmptyInstances(IModelDoc2 d, SeedFaces? own, List<IBody2>? before, List<FaceSig> seed,
+    private static (List<(int I, int J)> Empty, bool Unknown, List<(int I, int J)> Looked) EmptyInstances(IModelDoc2 d, SeedFaces? own, List<IBody2>? before, List<FaceSig> seed,
         List<FaceSig> result, Hypothesis h, Vec3 u1, double s1, int n1, Vec3? u2, double s2, int n2)
     {
-        var places = GridSample(n1, n2).ToList();
+        var places = (long)n1 * n2 - 1 <= MaxLookedPlaces
+            ? (from i in Enumerable.Range(0, n1) from j in Enumerable.Range(0, n2) where i != 0 || j != 0 select (I: i, J: j)).ToList()
+            : GridSample(n1, n2).ToList();
         var copies = places.Select(ij => Rigid.Translate(u1 * (ij.I * s1 * h.S1) + (u2 ?? Vec3.Zero) * (ij.J * s2 * h.S2))).ToList();
-        var (nothing, unknown) = ChangedNothing(d, own, before, copies, MissingFaces(seed, result, copies));
-        return (nothing.Select(k => places[k]).ToList(), unknown);
+        var (nothing, unknown, unlooked) = ChangedNothing(d, own, before, copies, MissingFaces(seed, result, copies));
+        return (nothing.Select(k => places[k]).ToList(), unknown, places.Where((_, k) => !unlooked.Contains(k)).ToList());
     }
 
     /// <summary>
@@ -85,14 +89,13 @@ public sealed partial class PartFeatureService
             var res = Signatures(faces, out _);
             var h = BestOf(LinearHypotheses(seedSigs, res, dir1, s1, n1, u2, s2, n2));
             // S326: copies that overlap leave no end faces either, and are not named for it; what was there before is not known here.
-            var (empty, _) = EmptyInstances(d, ReadSeedFaces(seeds), [], seedSigs, res, h, dir1, s1, n1, u2, s2, n2);
-            int sampled = GridSample(n1, n2).Count();
-            // A direction is lost when every sampled instance off the seed's own row along it formed nothing.
-            bool Lost(bool first) => (first ? n1 : n2) > 1 &&
-                GridSample(n1, n2).Where(ij => first ? ij.I > 0 : ij.J > 0).All(ij => empty.Contains(ij));
+            var (empty, _, looked) = EmptyInstances(d, ReadSeedFaces(seeds), [], seedSigs, res, h, dir1, s1, n1, u2, s2, n2);
+            // A direction is lost when every instance looked at off the seed's own row along it formed nothing.
+            var none = empty.ToHashSet();
+            bool Lost(bool first) => (first ? n1 : n2) > 1 && looked.Where(ij => first ? ij.I > 0 : ij.J > 0).All(none.Contains);
             bool lost1 = Lost(true), lost2 = Lost(false);
             bool fits = !(lost1 || lost2) || FlipFits(d, seeds, empty, h, dir1, s1, u2, s2, lost1, lost2);
-            return new LinearInstances(pattern.Name, n1, n2, sampled, empty.Select(ij => (ij.I + 1, ij.J + 1)).ToList(), lost1, lost2, fits);
+            return new LinearInstances(pattern.Name, n1, n2, looked.Count, empty.Select(ij => (ij.I + 1, ij.J + 1)).ToList(), lost1, lost2, fits);
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return null; }
     }

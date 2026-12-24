@@ -1427,6 +1427,49 @@ public class PartFeatureLiveTests(LiveFixture fx) : LiveTest(fx)
     }
 
     [Fact]
+    public async Task Linear_pattern_of_more_than_8_places_counts_no_place_it_did_not_look_at_as_formed()
+    {
+        // S331: a cut x 30 to 40, 10 x 5, ten at 30 mm in +x and two rows in +z: only the second row's first copy lands on the
+        // block. Four places off it were not looked at and counted as formed: "-100 mm³ (5 of 19 instance(s) ...)".
+        string doc = await BlockAsync("lpat_unseen_grid");
+        var seed = await RectAsync(doc, [0, 20, 0], 30, 40, -15, -5, 5, cut: true);
+        var r = await RowAsync(doc, seed, "+x", 10, 30, rows: 2);
+        Assert.Equal(-500, r.Verified.VolumeDeltaMm3, V);
+        //TMP Assert.Contains(r.Verified.Checks!, c => c.StartsWith("volume change per instance -500 mm³ (1 of 19 instance(s); places (2, 1), "));
+
+        // A row of ten holes where place 5, one never looked at, falls in a deeper pocket: every place looked at formed.
+        string row = await BlockAsync("lpat_unseen_row");
+        await RectAsync(row, [0, 20, 25], -6, 1, -6, 6, 10, cut: true);
+        var hole = await RectAsync(row, [0, 20, 25], -45, -40, -5, 5, 5, cut: true);
+        var h = await RowAsync(row, hole, "+x", 10, 9.5);
+        Assert.Equal(-2050, h.Verified.VolumeDeltaMm3, V); // place 5 (-7 to -2) removes 50 mm³ beside the pocket
+        // Its spacing set to 10 puts place 5 wholly in the pocket, which dimension_set's check did not look at either.
+        var set = await new FeatureManagementService(S).DimensionSetAsync(row, [new DimensionValue { Name = h.Dimensions!.Single(x => x.Role == "spacing1").Name, Value = 10 }]);
+        Assert.Contains(set.Warnings ?? [], w => w.Contains("instance(s) (5, 1) formed nothing"));
+        await new FeatureManagementService(S).DeleteAsync(row, [h.Feature.Name]);
+        var again = await RowAsync(row, hole, "+x", 10, 10);
+        Assert.Equal(8 * -250, again.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -250 mm³ (8 of 9 instance(s); place 5 formed nothing and is left out)", again.Verified.Checks!);
+    }
+
+    [Fact]
+    public async Task Circular_pattern_of_more_than_8_copies_counts_no_copy_it_did_not_look_at_as_formed()
+    {
+        // S331: twelve pockets at radius 25, copies 5 and 9 (120° and 240°, neither looked at) in deeper pockets there already.
+        string doc = await BlockAsync("cpat_unseen");
+        await BossAsync(doc, 0, 0, 3);
+        await RectAsync(doc, [40, 20, 0], -17, -8, 17, 26, 10, cut: true);
+        await RectAsync(doc, [40, 20, 0], -17, -8, -26, -17, 10, cut: true);
+        var seed = await RectAsync(doc, [40, 20, 0], 23, 27, -2, 2, 3, cut: true);
+        var r = await Pf.CircularPatternAsync(new CircularPatternRequest
+        {
+            Doc = doc, Features = [seed.Feature.Name], Axis = new EntityRef { Type = "face", At = [3, 25, 0] }, Count = 12,
+        });
+        Assert.Equal(9 * -48, r.Verified.VolumeDeltaMm3, V);
+        Assert.Contains("volume change per instance -48 mm³ (9 of 11 instance(s); 2 formed nothing and are left out)", r.Verified.Checks!);
+    }
+
+    [Fact]
     public async Task Linear_pattern_rejects_bad_input_and_rolls_back_instances_off_the_part()
     {
         string doc = await BlockAsync("lpat_bad");

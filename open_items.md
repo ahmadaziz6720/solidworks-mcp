@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S331, S332.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S332.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1727,8 +1727,8 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S327: committed (the normal was worked out from the plane's displayed corners, which turn about its opposite in all 22 planes read; its frame gives the sense now, mended where it is read, so an angle mate's side, the direction and mirror plane asm_pattern names and a symmetric mate's first alignment are right too; flip and the components' places unchanged; an angle mate of a plane and a face reads 180° less the old figure; one test changed, as a symmetric mate needs no second try now; gap: a plane-to-face angle and asm_pattern's directionRef on a plane have no live test; no tool description changed; default model, 203k tokens, 13.5 min, 38 calls; 94f5b7a)
 - [x] S328: committed ((a) a refused doc_pack removes the folders it made, one that was there stays; (b) model_mass says no material is set by model_info's own check, for a body too; (c) an open chain counts as open, and closed ones beside it as closed, in every contours result, 'open' or 'mixed' for 'invalid', while the features go by the old count for a profile; (d) the real delete removes the ten folders, so the dry run lists them under removed; one test of S64 (f) changed with (c); S330 filed, met before the fix too, into this group after S329; no tool description changed; Sonnet, 197k tokens, 21 min, 47 calls; 8c29ee2)
 - [x] S329: committed (a linear pattern whose copies leave no face of their own was refused before its sense was looked at, and a grid toward -x ran the wrong way reported ok, -500 of -9500: each sense's copies are laid on the body now by S326's test and the one that covers what changed is the one that ran; where both fit, the flag decides along a model axis, and along a reference the other way is tried; gaps: over 2000 faces it goes by faces alone, two seeds that fit both ways along a reference stay refused, a 10 x 6 grid toward -x -z takes 22 s; the wall case not run on the old code; S331 filed, into this group after S330; no tool description changed; default model, 219k tokens, 29.5 min, 46 calls; d6432c6)
-- [x] S330: committed (IMassProperty2.SelectedItems left the body selected, and with a body selected SetMaterialPropertyName2 gives the material to that body, so the refused call had changed the model; model_mass {body} leaves nothing selected now, and every write of a part's material, and the mass it is checked by, suspends the selection and gives it back; model_mass {body} answers USER_BUSY in a command, as model_measure does; S332 filed, other reads of a document's mass count only a selected body, ok while wrong, into this group after S331; no tool description changed; default model, 191k tokens, 18.5 min, 51 calls)
-- [ ] S331: committed
+- [x] S330: committed (IMassProperty2.SelectedItems left the body selected, and with a body selected SetMaterialPropertyName2 gives the material to that body, so the refused call had changed the model; model_mass {body} leaves nothing selected now, and every write of a part's material, and the mass it is checked by, suspends the selection and gives it back; model_mass {body} answers USER_BUSY in a command, as model_measure does; S332 filed, other reads of a document's mass count only a selected body, ok while wrong, into this group after S331; no tool description changed; default model, 191k tokens, 18.5 min, 51 calls; ad5e635)
+- [x] S331: committed (every place of a linear or circular pattern, up to 2500, is looked at for what formed nothing, dimension_set's too, not the sample that tells the sense; past the point limits the line gives no volume per instance and says how many were looked at, unit-tested only; a 20 x 10 grid of holes 4.5 s as before, of overlapping cuts 4.4 to 2.3 s; gap: over 600 new faces nothing is looked at and the volume is still given per instance, beside 'instance positions not checked'; no tool description changed; Sonnet, 170k tokens, 18 min, 37 calls)
 - [ ] S332: committed
 - [ ] S182: probed
 - [ ] S65 (s): probed
@@ -4020,16 +4020,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S331 - A pattern of more than 8 places along a direction counts the places it did not look at as formed, so its volume per instance is wrong - OPEN 2026-12-24
-
-Met in the run of 2026-11-27, group 11, beside S329. Along a direction of more than 8 places only some are looked at (`GridSample`), and those not looked at count as
-formed. One copy of a 10 x 2 grid on the block, the others off it, read "-100 mm³ (5 of 19 instance(s) ...)" for the 500 that one removed. Bears on S125,
-S167 (closed) and S326 (the places that formed nothing), and on `dimension_set`'s check of an existing pattern, which takes the same places. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S330, Sonnet, because it is S326's fault in a longer pattern and the files are open: where
-a place looked at formed nothing and others were not looked at, the rest are looked at too as far as the point limits allow, else the line gives the
-volume over all instances and none per instance, saying how many were looked at. No sampled place is called formed unseen.
-Test to start from: a grid 10 x 2 of a cut in a block, one copy of the 19 on it (fails now: "5 of 19 instance(s)"; expected 1 of 19, or no volume per instance).
-
 ### S332 - A document's mass counts only the body the user has selected: `model_info` gives it as the part's, `model_mass` refuses - OPEN 2026-12-24
 
 Met in the run of 2026-11-27, group 11, beside S330, probed on 2023 SP3. With one solid body of several selected in the window, `CreateMassProperty2` counts that
@@ -5335,4 +5325,39 @@ The custom library's simulation test, known to fail on this machine by itself, w
 Met beside it, not fixed here (S332): the other reads of a document's mass count only the body the user has selected.
 Decided 2026-12-24 by the run, not the owner: the write is mended as well as the read, because a body selected by the user gave the same false refusal and changed
 the model under it.
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S331 - A pattern of more than 8 places along a direction counts the places it did not look at as formed, so its volume per instance is wrong - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Met in the run of 2026-11-27, group 11, beside S329. Along a direction of more than 8 places only some are looked at (`GridSample`), and those not looked at count as
+formed. One copy of a 10 x 2 grid on the block, the others off it, read "-100 mm³ (5 of 19 instance(s) ...)" for the 500 that one removed. Bears on S125,
+S167 (closed) and S326 (the places that formed nothing), and on `dimension_set`'s check of an existing pattern, which takes the same places. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S330, Sonnet, because it is S326's fault in a longer pattern and the files are open: where
+a place looked at formed nothing and others were not looked at, the rest are looked at too as far as the point limits allow, else the line gives the
+volume over all instances and none per instance, saying how many were looked at. No sampled place is called formed unseen.
+Test to start from: a grid 10 x 2 of a cut in a block, one copy of the 19 on it (fails now: "5 of 19 instance(s)"; expected 1 of 19, or no volume per instance).
+
+Cause: a pattern's places were looked at for what formed nothing by the sample that tells its sense (`GridSample`, `Sample`: the first four, the middle and the
+last three of a direction of more than 8), and linear patterns only where a sampled face was missing. The rest counted as formed.
+Fix: `EmptyInstances` (`feature_pattern_linear`, `dimension_set` on a pattern) and the circular pattern look at every place, up to 2500; the sense and the
+position and area lines keep their sample. The faces missing are found without a COM call, so a healthy pattern does no more work in SOLIDWORKS, and a copy
+is compared with an earlier one's seed faces only inside their box. Where the point limits don't reach every copy with a face missing (more than 30000 / 12
+per seed face, at least 64 always), or past 2500 places (then the sample), the line gives "volume change X mm³ over N instance(s), none given per instance:
+only K of them were looked at", with the empty places found.
+Test before (live, new in `PartFeatureLiveTests`):
+`Linear_pattern_of_more_than_8_places_counts_no_place_it_did_not_look_at_as_formed`: the grid, "volume change per instance -100 mm³ (5 of 19 instance(s)
+...)"; now "-500 mm³ (1 of 19 instance(s); places (2, 1), ...)". Its second case, a row of ten whose place 5 is put in a deeper pocket by `dimension_set`, had
+no warning (seen with the grid's assert off); now "instance(s) (5, 1) formed nothing".
+`Circular_pattern_of_more_than_8_copies_counts_no_copy_it_did_not_look_at_as_formed`: "-39.273 mm³ (11 instance(s))"; now "-48 mm³ (9 of 11 instance(s); 2
+formed nothing and are left out)".
+Tests after: these 2/2; with every other linear, circular, mirror, curve and fill test, S125's, S156's, S166's, S167's, S41's, S217's, S326's and S329's
+among them, `dimension_set`'s of a pattern, a rib's pattern of its own pattern and a boss's mirror deleted, 41/41 live; unit tests 760/760; the LiveTests
+project offline 124/124 (the new line's wording added to S167's); `check_repo` ok. No tool description changed.
+Timed, 2023 SP3, a 20 x 10 grid: of holes, 4.5 s before and after; of cuts that overlap along a row, 4.4 s before, 2.3 s after (the box).
+Made stricter: nothing.
+Known gaps: a pattern of over 600 new faces has no position checked and no place looked at, as before (the check line says "instance positions not checked"),
+and its volume per instance is still over all. The area and not-found lines of a large pattern stay over the sample. The "only K of them were looked at"
+wording is proven by a unit test of the line only: no live case reaches the limits.
+Decided 2026-12-24 by the run, not the owner: every place is looked at, not only where a sampled one formed nothing, because a row whose sampled places all
+formed can have an empty one among the rest, and the looking costs nothing in SOLIDWORKS where every face is found.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.

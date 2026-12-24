@@ -1401,6 +1401,8 @@ public class FeatureManagementLogicTests
             // S125: the volume line over those that formed; S326: none per instance where that can't be told.
             Assert.Equal("volume change per instance 250.5 mm³ (2 instance(s))", PartFeatureService.PerInstance(501e-9, 2));
             Assert.Equal("volume change per instance 300 mm³ (2 of 3 instance(s); place 4 formed nothing and is left out)", PartFeatureService.PerInstance(600e-9, 3, 1, note));
+            Assert.Equal("volume change 500 mm³ over 3000 instance(s), none given per instance: only 63 of them were looked at; place 4 formed nothing",
+                PartFeatureService.PerInstance(500e-9, 3000, 1, "place 4 formed nothing", unlooked: 2937));
             string untold = PartFeatureService.PerInstance(500e-9, 2, untold: true);
             Assert.StartsWith("volume change 500 mm³ over 2 instance(s), none given per instance", untold);
             Assert.DoesNotContain("volume change per instance", untold);

@@ -17,6 +17,8 @@ public sealed partial class PartFeatureService
     private const int MaxHiddenFaces = 2000;    // bodies with more faces are not read for what a copy with a face missing changed (S326)
     private const int MaxSensePoints = 10000;   // points looked up over all the copies in each sense a pattern may have run (S329)
     private const int MaxHiddenPoints = 30000;  // points looked up over all the copies with a face missing
+    private const int MaxLookedPlaces = MaxHiddenPoints / 12; // a pattern of more places is looked at by sample (S331)
+    private const int MinLookedCopies = 64;     // copies with a face missing looked at whatever their seed's faces
 
     /// <summary>One of the seeds' own faces as it was before the pattern: its signature (null: a cone, a spline …), area and points on it.</summary>
     private sealed record OwnFace(FaceSig? Sig, double Area, List<Vec3> Points);
@@ -175,13 +177,20 @@ public sealed partial class PartFeatureService
     {
         var x = copies[k];
         var earlier = copies.Take(k).Select(c => c.Inverse()).ToList();
+        // Only a point within the seed's own box, brought back by an earlier copy, can lie on its faces (the margin is for a
+        // curved face's points, which may fall short of its extent): no COM call for the others (S331: every place is looked at).
+        var all = seed.Own.SelectMany(o => o.Points).ToList();
+        Vec3 lo = new(all.Min(p => p.X), all.Min(p => p.Y), all.Min(p => p.Z)), hi = new(all.Max(p => p.X), all.Max(p => p.Y), all.Max(p => p.Z));
+        double margin = 0.1 * (hi - lo).Length + 1e-4;
+        bool InBox(Vec3 q) => q.X >= lo.X - margin && q.Y >= lo.Y - margin && q.Z >= lo.Z - margin &&
+                              q.X <= hi.X + margin && q.Y <= hi.Y + margin && q.Z <= hi.Z + margin;
         foreach (var own in seed.Own)
         {
             FaceSig? at = own.Sig is { } os ? Apply(os, x) : null;
             if (Near(states.Now, at) is not { Count: > 0 } nearNow) continue;
             var nearWas = Near(states.Was, at);
             foreach (var p in Thin(own.Points, perFace).Select(x.Pt))
-                if (On(nearNow, p) && !On(nearWas, p) && !earlier.Any(e => On(states.SeedWas, e.Pt(p)))) yield return p;
+                if (On(nearNow, p) && !On(nearWas, p) && !earlier.Any(e => e.Pt(p) is var back && InBox(back) && On(states.SeedWas, back))) yield return p;
         }
     }
 
@@ -240,17 +249,19 @@ public sealed partial class PartFeatureService
     /// existing pattern): then any copy with a point on the body counts as formed. Null: they could not be read.</param>
     /// <param name="copies">Every copy looked at, in the pattern's order.</param>
     /// <param name="missing">The copies with a face missing; Hidden: every face that tells the copy from its neighbours.</param>
-    /// <returns>The copies that changed nothing, and whether a hidden one could not be told (it is not in the list).</returns>
-    private static (List<int> Nothing, bool Unknown) ChangedNothing(IModelDoc2 d, SeedFaces? seed, List<IBody2>? before,
+    /// <returns>The copies that changed nothing, whether a hidden one could not be told (it is not in the list), and the
+    /// copies with a face missing that the point limits left unlooked at (S331; the hidden ones are looked at first).</returns>
+    private static (List<int> Nothing, bool Unknown, HashSet<int> Unlooked) ChangedNothing(IModelDoc2 d, SeedFaces? seed, List<IBody2>? before,
         IReadOnlyList<Rigid> copies, IReadOnlyList<(int K, bool Hidden)> missing)
     {
-        if (missing.Count == 0) return ([], false);
-        var unread = (new List<int>(), missing.Any(m => m.Hidden));
+        if (missing.Count == 0) return ([], false, []);
+        var unread = (new List<int>(), missing.Any(m => m.Hidden), new HashSet<int>());
         if (seed is null || before is null || d is not IPartDoc part) return unread;
         try
         {
             if (ReadStates(part, seed, before) is not { } states) return unread;
-            int perFace = Math.Max(12, MaxHiddenPoints / (missing.Count * seed.Own.Count));
+            var looked = missing.OrderByDescending(m => m.Hidden).Take(Math.Max(MinLookedCopies, MaxHiddenPoints / (12 * seed.Own.Count))).ToList();
+            int perFace = Math.Max(12, MaxHiddenPoints / (looked.Count * seed.Own.Count));
 
             // The part of a face the seed shares with the body is not known, so a copy lying on the body may have changed
             // material there unseen; one clear of every body's box did not.
@@ -262,9 +273,10 @@ public sealed partial class PartFeatureService
                 return BoxOnAnyBody(box, states.Bodies.Select(b => b.Box()).Where(b => b.Length >= 6).ToList(), [Vec3.Zero]);
             }
 
-            var still = missing.Where(m => !ChangedPoints(states, seed, copies, m.K, perFace).Any()).ToList();
+            var still = looked.Where(m => !ChangedPoints(states, seed, copies, m.K, perFace).Any()).OrderBy(m => m.K).ToList();
             var mayHave = still.Where(m => MayHave(m.K)).ToList();
-            return (still.Except(mayHave).Select(m => m.K).ToList(), mayHave.Any(m => m.Hidden));
+            return (still.Except(mayHave).Select(m => m.K).ToList(), mayHave.Any(m => m.Hidden),
+                missing.Select(m => m.K).Except(looked.Select(m => m.K)).ToHashSet());
         }
         catch (Exception ex) when (!ComArgs.IsDisconnect(ex)) { return unread; }
     }
