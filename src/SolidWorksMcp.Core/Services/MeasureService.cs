@@ -772,7 +772,8 @@ public sealed partial class MeasureService(SwSession session)
             MassData m;
             if (rb is not null)
             {
-                m = BodyMass(d, (IBody2)rb.Obj, rb.Label, checks);
+                // SelectedItems selects the body in the document and leaves it so: the next material_set went to it (S330).
+                m = WithSelection(ctx, d, _ => BodyMass(d, (IBody2)rb.Obj, rb.Label, checks));
             }
             else
             {

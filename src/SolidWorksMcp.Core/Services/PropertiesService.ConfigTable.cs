@@ -449,19 +449,19 @@ public sealed partial class PropertiesService
         string active = ActiveConfig(d);
         bool away = others.Count > 0 && active.Equals(cfg, StringComparison.OrdinalIgnoreCase);
         if (away) Activate(d, others[0].Name);
-        try { part.SetMaterialPropertyName2(cfg, db, name); }
+        try { SetMaterialName(part, cfg, db, name); }
         finally { if (away) Activate(d, active); }
         var stuck = new List<string>();
         foreach (var o in others)
         {
             if ((part.GetMaterialPropertyName2(o.Name, out _) ?? "") == o.Material) continue;
-            part.SetMaterialPropertyName2(o.Name, o.Db, o.Material);
+            SetMaterialName(part, o.Name, o.Db, o.Material);
             if ((part.GetMaterialPropertyName2(o.Name, out _) ?? "") != o.Material) stuck.Add(o.Name);
         }
         // Putting the others back must not have taken the material from this one.
         if (stuck.Count == 0 && others.Count > 0 && (part.GetMaterialPropertyName2(cfg, out _) ?? "") != name)
         {
-            part.SetMaterialPropertyName2(cfg, db, name);
+            SetMaterialName(part, cfg, db, name);
             stuck.AddRange(others.Where(o => (part.GetMaterialPropertyName2(o.Name, out _) ?? "") != o.Material).Select(o => o.Name));
         }
         if (stuck.Count > 0)

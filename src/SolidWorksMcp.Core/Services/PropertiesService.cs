@@ -367,7 +367,7 @@ public sealed partial class PropertiesService(SwSession session)
 
             }
             if (cfg.Length > 0) SetMaterialIn(ctx, d, cfg, db, material); // a named configuration: that one only
-            else part.SetMaterialPropertyName2(cfg, db, material);
+            else SetMaterialName(part, cfg, db, material);
             string now = part.GetMaterialPropertyName2(cfg, out string nowDb) ?? "";
             var checks = new List<string>();
             if (!string.Equals(now, material, StringComparison.Ordinal))
@@ -375,7 +375,7 @@ public sealed partial class PropertiesService(SwSession session)
                 string restored = "";
                 if (!string.Equals(now, prev, StringComparison.Ordinal) && prev.Length > 0)
                 {
-                    part.SetMaterialPropertyName2(cfg, prevDb ?? "", prev);
+                    SetMaterialName(part, cfg, prevDb ?? "", prev);
                     restored = part.GetMaterialPropertyName2(cfg, out _) == prev ? $" Restored '{prev}'." : $" Could not restore '{prev}'.";
                 }
                 // SOLIDWORKS has rewritten a custom library while failing to apply a material from it, leaving it unreadable.
@@ -410,7 +410,7 @@ public sealed partial class PropertiesService(SwSession session)
                     else
                     {
                         if (cfg.Length > 0) SetMaterialIn(ctx, d, cfg, prevDb ?? "", prev);
-                        else part.SetMaterialPropertyName2(cfg, prevDb ?? "", prev);
+                        else SetMaterialName(part, cfg, prevDb ?? "", prev);
                         string back = part.GetMaterialPropertyName2(cfg, out _) ?? "";
                         string undone = back != prev ? $" Could not roll it back: the material reads '{back}'."
                             : prev.Length == 0 ? " Rolled back: no material, as before." : $" Rolled back to '{prev}'.";
@@ -435,6 +435,18 @@ public sealed partial class PropertiesService(SwSession session)
                 Checks = checks,
             };
         }, RunOptions.Write(doc), ct);
+
+    /// <summary>
+    /// SetMaterialPropertyName2 for the part. With a body selected (by the user, or left so by a read) SOLIDWORKS gives the
+    /// material to that body and the part keeps its own (S330), so the selection is suspended for the call.
+    /// </summary>
+    internal static void SetMaterialName(IPartDoc part, string configuration, string database, string name)
+    {
+        var sel = ((IModelDoc2)part).Sel();
+        sel.SuspendSelectionList();
+        try { part.SetMaterialPropertyName2(configuration, database, name); }
+        finally { sel.ResumeSelectionList(); }
+    }
 
     /// <summary>Exact name, then case-insensitive; a miss lists the closest names (ENTITY_NOT_FOUND).</summary>
     private static MaterialCatalog.Entry PickMaterial(MaterialCatalog.Catalog cat, string name, string? database)
@@ -533,9 +545,18 @@ public sealed partial class PropertiesService(SwSession session)
         catch (COMException e) when (!ComArgs.IsDisconnect(e)) { return true; } // not known: a warning, never a refusal
     }
 
+    /// <summary>
+    /// The document's mass properties. Made with a body selected they count that body alone; made with the selection
+    /// suspended, the whole document, read after it is resumed too (S330).
+    /// </summary>
     private static IMassProperty2? MassProps(IModelDoc2 d)
     {
-        if ((object?)d.Extension.CreateMassProperty2() is not IMassProperty2 mp) return null;
+        var sel = d.Sel();
+        IMassProperty2? mp;
+        sel.SuspendSelectionList();
+        try { mp = (object?)d.Extension.CreateMassProperty2() as IMassProperty2; }
+        finally { sel.ResumeSelectionList(); }
+        if (mp is null) return null;
         mp.UseSystemUnits = true; // kg, m³ whatever the document units
         return mp;
     }

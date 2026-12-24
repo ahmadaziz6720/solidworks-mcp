@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using SolidWorksMcp.Core;
 using SolidWorksMcp.Core.Model;
 using SolidWorksMcp.Core.Services;
@@ -252,8 +252,6 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         var one = await measure.MassAsync(doc, new EntityRef { Type = "body", Name = body });
         Assert.Contains(said, one.Warnings ?? []);
 
-        // A part of its own from here: after a body's mass, material_set on that part was refused in this process.
-        (doc, _) = await BlockAsync("mass_material");
         await P.MaterialSetAsync(doc, "AISI 1020");
         var set = await measure.MassAsync(doc, null);
         Assert.Equal("AISI 1020", set.Material);
@@ -295,6 +293,62 @@ public class PropertiesLiveTests(LiveFixture fx) : LiveTest(fx)
         Assert.Equal("6061 Alloy", alu.Material);
         Assert.Equal("AISI 1020", alu.Previous);
         Assert.Equal(2700 * 1.2e-4, alu.MassKg!.Value, 1e-6); // 0.324 kg
+    }
+
+    [Fact]
+    public async Task Material_set_applies_after_every_read_of_a_body()
+    {
+        // S330: after model_mass {body} of a part with no material, SOLIDWORKS ignored the material_set that followed.
+        var measure = new MeasureService(S);
+        static EntityRef Ref(string body) => new() { Type = "body", Name = body };
+        var reads = new (string Name, Func<string, string, Task> Read)[]
+        {
+            ("model_mass {body}", (doc, body) => measure.MassAsync(doc, Ref(body))),
+            ("model_mass {body} twice", async (doc, body) => { await measure.MassAsync(doc, Ref(body)); await measure.MassAsync(doc, Ref(body)); }),
+            ("model_mass", (doc, _) => measure.MassAsync(doc, null)),
+            ("body_list", (doc, _) => measure.BodyListAsync(doc)),
+            ("model_measure {body}", (doc, body) => measure.MeasureAsync(doc, Ref(body), new EntityRef { Name = "right" })),
+            ("model_check {body}", (doc, body) => measure.CheckAsync(doc, Ref(body))),
+        };
+        var failed = new List<string>();
+        foreach (var (name, read) in reads)
+        {
+            var (doc, _) = await BlockAsync("material_after_read");
+            await read(doc, (await measure.BodyListAsync(doc)).Bodies.Single().Name);
+            try { Assert.Equal(7900 * 1.2e-4, (await P.MaterialSetAsync(doc, "AISI 1020")).MassKg!.Value, 1e-6); }
+            catch (SwException e) { failed.Add($"{name}: {e.Message}"); }
+            if (await TestHooks.SelectionAsync(S, doc) is { Length: > 0 } left) failed.Add($"{name}: left selected {left}");
+        }
+        Assert.True(failed.Count == 0, string.Join(" | ", failed));
+    }
+
+    [Fact]
+    public async Task Material_set_goes_to_the_part_with_a_body_selected()
+    {
+        // S330: with a body selected SOLIDWORKS gave the material to that body and left the part without one.
+        var (doc, _) = await BlockAsync("material_selected");
+        var sk = new SketchService(S);
+        await sk.StartAsync(doc, new EntityRef { Name = "top" }, false);
+        await sk.AddAsync(doc, [new SketchEntity { Kind = "rectangle", Center = [100, 0], WidthMm = 20, HeightMm = 20 }]);
+        await new FeatureService(S).ExtrudeAsync(new ExtrudeRequest { Doc = doc, DepthMm = 10, Merge = false });
+        var measure = new MeasureService(S);
+        var bodies = (await measure.BodyListAsync(doc)).Bodies.Select(b => b.Name).ToList();
+        Assert.Equal(2, bodies.Count);
+        foreach (var b in bodies) await measure.MassAsync(doc, new EntityRef { Type = "body", Name = b });
+        Assert.Equal("", await TestHooks.SelectionAsync(S, doc));
+
+        // A name SOLIDWORKS does not take still sets nothing, on the part or on the selected body.
+        Assert.Equal("swSelSOLIDBODIES", await TestHooks.SelectionAsync(S, doc, bodies[0]));
+        Assert.Equal("||", await TestHooks.MaterialNamesAsync(S, doc, "No such material"));
+
+        var set = await P.MaterialSetAsync(doc, "AISI 1020");
+        Assert.Equal(7900 * (BlockVolumeMm3 + 4000) * 1e-9, set.MassKg!.Value, 1e-6);
+        Assert.Equal("AISI 1020||", await TestHooks.MaterialNamesAsync(S, doc));
+        Assert.Equal("swSelSOLIDBODIES", await TestHooks.SelectionAsync(S, doc)); // the user's selection is as it was
+
+        // The same with the configuration named.
+        await P.MaterialSetAsync(doc, "6061 Alloy", configuration: "Default");
+        Assert.Equal("6061 Alloy||", await TestHooks.MaterialNamesAsync(S, doc));
     }
 
     [Fact]

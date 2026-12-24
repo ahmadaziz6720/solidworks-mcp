@@ -659,4 +659,29 @@ internal static class TestHooks
             d.SketchManager.InsertSketch(false);
             return line is null ? throw new SwException(ErrorCodes.FeatureFailed, "No line drawn.") : true;
         }, RunOptions.Write(doc));
+
+    /// <summary>S330: what is selected in the document (swSelectType_e names), a body selected first, as the user would, when one is named.</summary>
+    public static Task<string> SelectionAsync(SwSession s, string doc, string? body = null) =>
+        s.RunAsync("test_selection", ctx =>
+        {
+            var d = ctx.Doc;
+            if (body is not null)
+            {
+                d.ClearSelection2(true);
+                var b = ctx.Part().Bodies(swBodyType_e.swSolidBody, visibleOnly: false).Single(x => x.Name == body);
+                if (!b.Select2(false, null)) throw new SwException(ErrorCodes.EntityNotFound, $"Could not select '{body}'.");
+            }
+            var sel = d.Sel();
+            return string.Join(",", Enumerable.Range(1, sel.GetSelectedObjectCount2(-1)).Select(i => ((swSelectType_e)sel.GetSelectedObjectType3(i, -1)).ToString()));
+        }, RunOptions.Read(doc));
+
+    /// <summary>S330: the material names of the part and of each solid body, '' for none ("part|body|body"), a raw set of the part's first when one is named.</summary>
+    public static Task<string> MaterialNamesAsync(SwSession s, string doc, string? set = null) =>
+        s.RunAsync("test_material_names", ctx =>
+        {
+            var part = ctx.Part();
+            if (set is not null) Services.PropertiesService.SetMaterialName(part, "", "SOLIDWORKS Materials", set);
+            return string.Join("|", part.Bodies(swBodyType_e.swSolidBody, visibleOnly: false)
+                .Select(b => b.GetMaterialPropertyName("", out _) ?? "").Prepend(part.GetMaterialPropertyName2("", out _) ?? ""));
+        }, RunOptions.Write(doc));
 }

@@ -1095,6 +1095,10 @@ type libraries and writes `sldworks_api.txt`, `swconst_enums.txt`, `swcommands.t
 - **Custom properties.** `ICustomPropertyManager.Add3(name, type, value, 2 /*replace*/)`: type `swCustomInfoNumber` (3) takes **whole numbers only** ("12.5" gives result 1); `swCustomInfoDouble` (5) takes "12.5" (a dot, whatever the Windows decimal separator; a comma fails), stores "12.500000" and reads back as type 3. VERIFIED.
 - **Material.** `IPartDoc.SetMaterialPropertyName2("", "SOLIDWORKS Materials", name)` **silently ignores unknown names**;
   check with `GetMaterialPropertyName2("", out db)`.
+  **With a body selected the material goes to that body**, by "" or by a configuration's name, and the part reads none; a face,
+  an edge, a feature or a plane selected does no harm. `IMassProperty2.SelectedItems` leaves its body selected (`AddBodies` of
+  `IMassProperty` does not), and `CreateMassProperty2` counts only the one body selected. `SuspendSelectionList` before and
+  `ResumeSelectionList` after mend all three and keep the user's selection (VERIFIED 2026-12-24 on 2023 SP3, S330).
 - **Custom materials** (VERIFIED 2026-10-31). A library is a .sldmat file in a configured material folder (here
   `ProgramData\SolidWorks\SOLIDWORKS 2025\Custom Materials`): UTF-16 XML, `<classification name>` holding `<material name>`
   with `<physicalproperties>`: EX, NUXY, GXY, ALPX, DENS, KX, C, SIGXT, SIGYLD (`displayname` and `value` in SI). A new

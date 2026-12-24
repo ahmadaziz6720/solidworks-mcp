@@ -17,7 +17,7 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S330, S331.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S331, S332.**
 Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
 "scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
 S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
@@ -1336,6 +1336,10 @@ the run stands* is the order.
   - **S331** (Sonnet), added 2026-12-24 by the run, met in S329 (`PartFeatureService.cs` and its parts):
     a place `GridSample` leaves out is not counted as formed. Test: a 10 x 2 grid with one copy on
     the block (fails now: "5 of 19 instance(s)").
+  - **S332** (Sonnet), added 2026-12-24 by the run, met in S330 (`InspectService.cs`,
+    `MeasureService.cs` and the other readers of a document's mass): the mass is the whole
+    document's whatever body is selected. Test: a part of two bodies, one selected, `model_info`
+    (fails now: 0.004 kg for 0.005).
   - **S182**, a probe (default model): why `ReorderFeature` returned `False` (its arguments,
     `swMoveLocation_e`, the feature's references to later faces); then a new tool
     `feature_reorder {feature, before|after}`, its refusal naming why SOLIDWORKS refuses.
@@ -1722,9 +1726,10 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S326: committed (a place with a face missing is looked at on the body, against copies of the bodies from before the pattern: empty only where it changed nothing, so the volume per instance is a mean over the places that changed material, or not given where that can't be read; the same in dimension_set, worse there, and the circular pattern, and a fill whose holes overlap gives their volume together; gap: dimension_set knows no state before the pattern and errs to silence; three of the four new live tests not run on the old code, the probe showed their cases; S329 filed, into this group after S328; no tool description changed; default model, 227k tokens, 22 min, 44 calls; 674a286)
 - [x] S327: committed (the normal was worked out from the plane's displayed corners, which turn about its opposite in all 22 planes read; its frame gives the sense now, mended where it is read, so an angle mate's side, the direction and mirror plane asm_pattern names and a symmetric mate's first alignment are right too; flip and the components' places unchanged; an angle mate of a plane and a face reads 180° less the old figure; one test changed, as a symmetric mate needs no second try now; gap: a plane-to-face angle and asm_pattern's directionRef on a plane have no live test; no tool description changed; default model, 203k tokens, 13.5 min, 38 calls; 94f5b7a)
 - [x] S328: committed ((a) a refused doc_pack removes the folders it made, one that was there stays; (b) model_mass says no material is set by model_info's own check, for a body too; (c) an open chain counts as open, and closed ones beside it as closed, in every contours result, 'open' or 'mixed' for 'invalid', while the features go by the old count for a profile; (d) the real delete removes the ten folders, so the dry run lists them under removed; one test of S64 (f) changed with (c); S330 filed, met before the fix too, into this group after S329; no tool description changed; Sonnet, 197k tokens, 21 min, 47 calls; 8c29ee2)
-- [x] S329: committed (a linear pattern whose copies leave no face of their own was refused before its sense was looked at, and a grid toward -x ran the wrong way reported ok, -500 of -9500: each sense's copies are laid on the body now by S326's test and the one that covers what changed is the one that ran; where both fit, the flag decides along a model axis, and along a reference the other way is tried; gaps: over 2000 faces it goes by faces alone, two seeds that fit both ways along a reference stay refused, a 10 x 6 grid toward -x -z takes 22 s; the wall case not run on the old code; S331 filed, into this group after S330; no tool description changed; default model, 219k tokens, 29.5 min, 46 calls)
-- [ ] S330: committed
+- [x] S329: committed (a linear pattern whose copies leave no face of their own was refused before its sense was looked at, and a grid toward -x ran the wrong way reported ok, -500 of -9500: each sense's copies are laid on the body now by S326's test and the one that covers what changed is the one that ran; where both fit, the flag decides along a model axis, and along a reference the other way is tried; gaps: over 2000 faces it goes by faces alone, two seeds that fit both ways along a reference stay refused, a 10 x 6 grid toward -x -z takes 22 s; the wall case not run on the old code; S331 filed, into this group after S330; no tool description changed; default model, 219k tokens, 29.5 min, 46 calls; d6432c6)
+- [x] S330: committed (IMassProperty2.SelectedItems left the body selected, and with a body selected SetMaterialPropertyName2 gives the material to that body, so the refused call had changed the model; model_mass {body} leaves nothing selected now, and every write of a part's material, and the mass it is checked by, suspends the selection and gives it back; model_mass {body} answers USER_BUSY in a command, as model_measure does; S332 filed, other reads of a document's mass count only a selected body, ok while wrong, into this group after S331; no tool description changed; default model, 191k tokens, 18.5 min, 51 calls)
 - [ ] S331: committed
+- [ ] S332: committed
 - [ ] S182: probed
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
@@ -4015,16 +4020,6 @@ Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
 
-### S330 - `material_set` fails on a part with no material once `model_mass {body}` has read one of its bodies - OPEN 2026-12-24
-
-Met in the run of 2026-11-27, group 11, beside S328, and on the code before it too. After `model_mass {body}` of a part with no material, `material_set` on that
-part fails: "SOLIDWORKS did not apply 'AISI 1020' (...) the material of 'Default' reads '(none)'". It holds after `model_mass` of the whole part, `body_list`
-or `model_info`. A right call refused because of a read made before it. Cause not known: what the body's reading leaves behind, or what the others put
-right. Bears on S328 (b) and S192 (d) (the same tool, Open). Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 11, after S329, default model, because a read that makes the next write fail misleads the caller
-and the files are this group's: the step probes what the body's reading leaves, then mends the read, or the write where the read can't be.
-Test to start from: a new cube, `model_mass` of its body, then `material_set` "AISI 1020" (fails now with the message above).
-
 ### S331 - A pattern of more than 8 places along a direction counts the places it did not look at as formed, so its volume per instance is wrong - OPEN 2026-12-24
 
 Met in the run of 2026-11-27, group 11, beside S329. Along a direction of more than 8 places only some are looked at (`GridSample`), and those not looked at count as
@@ -4034,6 +4029,18 @@ Decided 2026-12-24 by the run, not the owner: taken into group 11, after S330, S
 a place looked at formed nothing and others were not looked at, the rest are looked at too as far as the point limits allow, else the line gives the
 volume over all instances and none per instance, saying how many were looked at. No sampled place is called formed unseen.
 Test to start from: a grid 10 x 2 of a cut in a block, one copy of the 19 on it (fails now: "5 of 19 instance(s)"; expected 1 of 19, or no volume per instance).
+
+### S332 - A document's mass counts only the body the user has selected: `model_info` gives it as the part's, `model_mass` refuses - OPEN 2026-12-24
+
+Met in the run of 2026-11-27, group 11, beside S330, probed on 2023 SP3. With one solid body of several selected in the window, `CreateMassProperty2` counts that
+body alone (a face, an edge, a feature, a plane or all the bodies selected: the whole part). A part of 1000 and 4000 mm³, the second selected: `model_info`
+gives volume 5000 and mass 0.004 kg for 0.005, with no warning, a result `ok` while wrong; `model_mass` is refused, "The mass properties report 4000 mm³, but the
+solid bodies hold 5000 mm³". Read in the code, not run: `model_compare`, `model_cost`, the BOM's mass, `hardware_part`, `part_derive` and the
+simulation's mass read it the same way. The object made while the selection is suspended counts the whole document, read after the resume too: S330 did so for
+`material_set` and the configuration tables (`PropertiesService.MassProps`). Bears on S330 (Waiting). Local.
+Decided 2026-12-24 by the run, not the owner: filed for group 11, after S331, Sonnet, because `model_info` is `ok` while wrong and the fix is known: one shared
+helper that makes the object with the selection suspended, used wherever the whole document's mass is read, `model_mass {body}` left as it is.
+Test to start from: a part of two bodies, one selected (`TestHooks.SelectionAsync`), `model_info` and `model_mass` (fails now: mass 0.004 for 0.005; refused).
 
 ## Waiting
 
@@ -5293,4 +5300,39 @@ Decided 2026-12-24 by the run, not the owner: where the material fits both sense
 because a pattern run the wrong way and reported `ok` is worse than one refused.
 Decided 2026-12-24 by the run, not the owner: the circular pattern and the mirror still ask for faces, because no case of theirs was met (a half groove mirrored
 to a whole one has faces and passes).
+Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+
+### S330 - `material_set` fails on a part with no material once `model_mass {body}` has read one of its bodies - BUILT 2026-12-24, proof: the scenario test of the group 11 build
+
+Met in the run of 2026-11-27, group 11, beside S328, and on the code before it too. After `model_mass {body}` of a part with no material, `material_set` on that
+part fails: "SOLIDWORKS did not apply 'AISI 1020' (...) the material of 'Default' reads '(none)'". It holds after `model_mass` of the whole part, `body_list`
+or `model_info`. A right call refused because of a read made before it. Cause not known: what the body's reading leaves behind, or what the others put
+right. Bears on S328 (b) and S192 (d) (the same tool, Open). Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S329, default model, because a read that makes the next write fail misleads the caller
+and the files are this group's: the step probes what the body's reading leaves, then mends the read, or the write where the read can't be.
+Test to start from: a new cube, `model_mass` of its body, then `material_set` "AISI 1020" (fails now with the message above).
+
+Probed 2026-12-24, 2023 SP3. `IMassProperty2.SelectedItems`, by which `model_mass` is restricted to a body, selects that body in the document and leaves it
+selected (it takes the place of what the user had selected). With a body selected `SetMaterialPropertyName2` gives the material to the body, by "" and by the
+configuration's name alike: the part reads none, the body 'AISI 1020', the density 7900. So the call called refused had changed the model. A body the user
+selected in the window does the same; a face, an edge, a feature or a plane does not. A new mass object or releasing the old one does not help; an empty
+selection or a rebuild does. `AddBodies` (the older `IMassProperty`), the body's own mass and its material name select nothing.
+Of the other reads, `model_mass` of the whole part, `body_list`, `model_measure` and `model_check` with a body leave nothing; `model_mass` of a body twice, or of
+two bodies in turn, is as once.
+Fix, both ends: `model_mass {body}` runs with the selection handling `model_measure` has (`WithSelection`), so nothing stays selected; and every write of a part's
+material (`material_set`, its rollback, a configuration table's) suspends the selection for the call (`SetMaterialName`), so the part gets it whatever the
+user has selected, and their selection is back after it. The mass those two tools check the density by is read the same way: with a body selected it counted
+that body alone (0.0316 kg for 0.9796 in the new test). The check that the material reads back is as it was, so a set SOLIDWORKS refused is still told.
+Test before (live, new in `PropertiesLiveTests`): `Material_set_applies_after_every_read_of_a_body` "model_mass {body}: SOLIDWORKS did not apply 'AISI 1020' from
+'SOLIDWORKS Materials': the material of 'Default' reads '(none)'. | model_mass {body} twice: (the same)", the other four reads right.
+`Material_set_goes_to_the_part_with_a_body_selected` (two bodies, one selected as the user would), with the read mended and the write not: the same message.
+Tests after: these 2/2, the second also setting an unknown name under a selected body, which sets nothing on part or body; with the other mass, material,
+configuration table and material library tests 19/19 live; unit tests 760/760; `check_repo` ok. S328's test sets the material on the part it read again, not on a
+second one. No tool description changed. The byte order mark at the head of `PropertiesLiveTests.cs` is gone.
+Made stricter: `model_mass {body}` answers USER_BUSY while the user is in a SOLIDWORKS command, as `model_measure` does, because its selection would land there.
+Known gap: a body that got the material by a refused call of an older build keeps it as its own, and nothing says so; the part's next `material_set` leaves it.
+The custom library's simulation test, known to fail on this machine by itself, was not run.
+Met beside it, not fixed here (S332): the other reads of a document's mass count only the body the user has selected.
+Decided 2026-12-24 by the run, not the owner: the write is mended as well as the read, because a body selected by the user gave the same false refusal and changed
+the model under it.
 Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
