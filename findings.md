@@ -5453,3 +5453,5 @@ own). **Did not hold: S323 (point 2).**
    a 120 x 90 x 60 block lay free on an A3 with a title block, and a fifth with no place was told so with a scale that fits.
 10. A lesson: calls whose arguments do not depend on each other's results can go in one message, in order, also writes: about 300 calls here, up to 15 in
     a message, none dropped `BUSY`, as each takes 2 s or less on small parts.
+
+Sorted into S325 (1), new; S323 (2), failed; S326 (3), new; S328 (4, 5, 6, 7), new; S327 (8), new; S317 (the opening lines), checked, held in part; S92 (the opening lines), a line. Held: S129, S221 (9); S312, S313, S314, S315, S264, S212, S176, S218, S225, S226, S319, S217, S213, S261, S157, S320, S316, S321, S324, S151, S322, S177 (the opening lines). Not filed (10): a lesson on sending calls together, no usage line of the items covers it.

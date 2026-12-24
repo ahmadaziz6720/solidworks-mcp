@@ -17,7 +17,15 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318.**
+**Open: S4, S5, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S182, S185, S186, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S323, S325 to S328.**
+Sorted 2026-12-24, the scenario test of group 10 on build `20261224-080454` (findings 2026-12-24,
+"scenario test of group 10"): 24 of its 26 items held and closed (S312 to S315, S264, S212, S176,
+S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322,
+S177); S317 held in part and kept Waiting, its proof moved to the first session that packs an
+assembly with a virtual part; S323 failed (a new line in a member's path sketch refilled no lost
+segment) and back to Open; S325 new, reported `ok` while wrong (`asm_structure` form says nothing of
+the mates it breaks), first in group 11; S326 to S328 new, after it and S323, all decided by the
+run; group 10 done.
 Sorted 2026-12-23, the scenario test of group 9 on build `20261223-223934` (findings 2026-12-23,
 "scenario test of group 9"): 22 of its 26 items held and closed (S297, S180, S302, S215, S304, S305,
 S306, S187, S307, S211, S250, S137, S138, S227, S242, S216, S310, S241, S298 to S301); S303 held in
@@ -1291,6 +1299,32 @@ the run stands* is the order.
     trimming; no `into`. Verified by `--check-catalog` and the contract test.
 - **Group 11, new tools and appearances** (a new `feature_reorder` and `appearance_list`,
   `PropertiesService.cs`, `AssemblyService.cs` virtual components):
+  - **S325** (default model), added 2026-12-24 by the sort of group 10's check, as the four after it,
+    first in the group, reported `ok` while wrong (`AssemblyService.Structure.cs`): `asm_structure`
+    names the mates that fail after the move, by the reading `featureErrors` uses (S302, S312), and
+    `asm_component_set {flexible:true}` as the way out only if a probe confirms it; `dissolve` and
+    `doc_open` looked at for the same silence. Test: two plates each on a distance mate to a fixed
+    block, formed into a subassembly (fails now: `ok`, no warning, both mates in error 51).
+  - **S323** again (default model), added 2026-12-24: the fix did not hold because its sentence came
+    from one session's case. The step probes, at most 20 minutes, when SOLIDWORKS does refill a
+    member's lost segment (the original finding's member: several groups or segments; the
+    selection's empty slot; the three tries that failed are in the item), and
+    `weldment_member`'s description then says what is true, or the sentence goes. Test: the item's.
+    Decided 2026-12-24 by the run, not the owner: no "Group 10 again" round for S323; its fix goes
+    first into group 11 after S325, and group 11's release and check prove it, because it is one
+    sentence of a description, no behaviour, and a round of its own would run the full live tests
+    (3 h 37 min on the owner's machine) twice in a row on the same code.
+  - **S326** (default model), added 2026-12-24 (`PartFeatureService.cs`): a pattern whose copies
+    overlap calls no place that added material empty, and gives no volume per instance that is two
+    places' together. Test: a boss 10 wide, three at 5 mm (fails now: "place 2 formed nothing",
+    "500 mm³ (1 of 2 instance(s))").
+  - **S327** (default model), added 2026-12-24 (`AssemblyMath.cs`, `AssemblyService.cs`): a probe of
+    where the sign of a reference plane's normal comes from, and which other results have it; then
+    a mate's side is told along the plane's own normal. Test: a distance mate to the top and to the
+    front plane (fails now: [0, -1, 0] and [0, 0, -1]).
+  - **S328** (Sonnet), added 2026-12-24 (`PackService.cs`, `MeasureService.cs`, the sketch tools'
+    `contours`, `FeatureManagementService.cs`): four small faults, (d) probed first. Test: the
+    item's four (fails now: the empty folder, no warning, `openContours: 0`, ten folders kept).
   - **S182**, a probe (default model): why `ReorderFeature` returned `False` (its arguments,
     `swMoveLocation_e`, the feature's references to later faces); then a new tool
     `feature_reorder {feature, before|after}`, its refusal naming why SOLIDWORKS refuses.
@@ -1669,7 +1703,14 @@ dan stop/resume-nya, restart SOLIDWORKS) tetap berlaku."
 - [x] S65 (o): probed (SOLIDWORKS takes 0 on both mates; so built, S324: asm_mate_add takes distanceMm 0, made at 0.1 mm, its side read, then set to 0, as made at 0 SOLIDWORKS drops the flip; dimension_set takes 0 on a distance or angle mate's dimension; a mate of points or edges at 0 is warned of; gaps: config_table still refuses 0 for a mate, equation_set gives no such warning, a mate that can only be made at 0 has no live test; docs/tools.md updated; default model, 275k tokens, 27 min, 57 calls; 7957bcc)
 - [x] S65 (r): committed with S151 (S322: part_derive's description gives the route in place: insert, feature_mirror {bodies}, body_delete)
 - [x] Group 10: full live tests and release (build: `20261224-080454`, tag build-20261224-080454 at e223b96, pushed, registered in the three projects (only `command` changed, clove sorter's env kept, backup `claude.json.bak-before-20261224-080454`), `CATALOG: ok`, 165 tools, release page with no files and "Scenario test: not run yet"; the 26 items of the group in Waiting name the build; release subagent Sonnet, 79k tokens, 1.7 min, 13 calls; published from the detached worktree `.claude/worktrees/run-1127-m0`, clean, kept from group 9's release): live tests on 7957bcc started 2026-12-24 04.22 by `run-1127\group10-launch.ps1` through `Win32_Process.Create`, pid 14924, 1.8 GB free with SOLIDWORKS still up, 25 classes, the ones this group changed first, output `group10.out.txt` with an `EXIT` line, build `group10.build.txt`, per class in `livetest\logs\summary.txt` after `GROUP10-1127 START`; limit 360 min; watched by the plugin's `watch.py`; **Live tests done**, `EXIT 0` 07:59, 3 h 37 min: Assembly 166/168 (one by one after a guard stop at 4.7 GB), AssemblyStructure 8/8, TopDown 19/19, FeatureManagement 53/53, Properties 34/35 (the machine's custom material library, as before), SketchEdit 122/122, BodySheetMetal 69/69, PartFeature 66/66 (after a guard stop), Drawing 84/84, Export 24/24, Configuration 15/15, Reference 58/58, M0 47 and the 36-document test stopped for memory, AdvancedFeature 30/30, Modelling 13/13, Hardware 3/3, SurfaceShape 8/8, Weldment 18/18, FaceEdit 6/6, Molding 4/4, Recognition 1/1, Visuals 3/3, Simulation 17/17, SimulationExtras 3/3, Template skipped; run again: the adoption flake passed; `A_step_assembly_s_parts_...` failed on Double2 alone on each fresh start and passed on the second run in one SOLIDWORKS (S158); the 36-document test with 16 documents, in the detached worktree, 1/1
-- [ ] Group 10: scenario test, on build `20261224-080454` (session id: 76c0e90a-8876-41d9-a8df-7e8209ca8c43; launcher `check10.ps1` in `run-1127` (`-Resume` to resume), output `check10.out.txt`; 3.3 GB free, SOLIDWORKS pid 15092 started from its exe, check started 2026-12-24 08.06, pid 11372), its entry committed and sorted
+- [x] Group 10: scenario test, on build `20261224-080454` (session id: 76c0e90a-8876-41d9-a8df-7e8209ca8c43; launcher `check10.ps1` in `run-1127` (`-Resume` to resume), output `check10.out.txt`; 3.3 GB free, SOLIDWORKS pid 15092 started from its exe, check started 2026-12-24 08.06, pid 11372, `EXIT 0` 08:15, 303 calls, 18 errors (14 of them refusals under test), entry 9858321; 24 held, closed; S317 in part, in Waiting; S323 not held, into group 11; new S325 to S328 into group 11; release page updated; sort subagent default model), its entry committed and sorted
+- Added 2026-12-24 by the sort of group 10's check: of the 26 items on build `20261224-080454`, 24 held and are closed (S312 to S315, S264, S212, S176, S218, S225, S226, S319, S217, S221, S213, S261, S157, S320, S316, S129, S321, S324, S151, S322, S177); S317 held in part and stays in Waiting (a virtual part was not made), its proof moved to the first session that packs an assembly with one; S323 did not hold (a new line in a member's path sketch refilled no lost segment, three tries) and is back in Open; so group 10 is done. Five steps go into group 11, before S182 (decided by the run, not the owner): S325 (`asm_structure` form says nothing of the mates it breaks, reported `ok`) first, because a result reported `ok` while wrong comes first; S323 again; S326 (a pattern's check lines beside a right overlap warning); S327 (a mate's side told along a normal opposite to the plane's); S328 (four small faults). S92 gets a line. The next step is S325
+- Handed over 2026-12-24 after group 10's sort (the owner's rule: a new session per group). In the `run-1127` folder for group 11: `step-brief-g11.md`, the brief every step's subagent reads first; `tick.py`, `step.sh` and `newitem.py`, the commit cycle; `group10.ps1` with `group10-launch.ps1`, `register10.py`, `mark10.py`, `notes-20261224-080454.md` and `check10.ps1`, the models for its live tests, release and check. `findings.md` holds five entries of other sessions (2026-12-21 to 12-23), uncommitted, for the owner's word: every commit stages around them (`git-workflow`'s `hunks.py`), and the release is published from the detached worktree. For the report: S151's leftover, the reference face in the edge flange's result, and S324's gaps (`config_table` refuses 0 for a mate, `equation_set` gives no warning for points and edges) are in no open item yet.
+- [ ] S325: committed
+- [ ] S323 again: committed
+- [ ] S326: committed
+- [ ] S327: committed
+- [ ] S328: committed
 - [ ] S182: probed
 - [ ] S65 (s): probed
 - [ ] S185 (b): probed
@@ -3151,6 +3192,8 @@ Welcome window. So the state came either with that start or from the calls befor
 Met the same day in group 9's full live tests, in a process started 07:40:09: `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
 failed on `"adoptW"` = 12 with the restart hint within 4 min of the start, and passed alone after a restart. For (c): the state can be there
 minutes after a start.
+A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 10", its opening lines), build `20261224-080454`: the state did not come up in a SOLIDWORKS started
+minutes before. One plain global in a new empty part was the first equation, taken, and the equations after it held.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -3957,6 +4000,97 @@ once, not probed further. No result `ok` while wrong. Local. Not decided.
 Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan, because it is a rare name clash with a
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
+
+### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - OPEN 2026-12-24
+
+S65 (v), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
+(v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
+segment", point 2), the same build: no tool edits an existing structural member's segments
+(`weldment_member` only creates). A member whose path line had been deleted (warning 51)
+took a line added to the same path sketch into its empty slot at the next rebuild, warning
+gone; reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked, while
+`.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438. Proposed: a member edit
+(segments added or removed), or a line in `weldment_member`'s description that a lost segment
+is refilled by a new line in its sketch. Local. Not decided.
+Decided 2026-12-05 by the owner: (v) a line in `weldment_member`'s description, no member edit.
+Cause: no tool edits a member, and the description did not say what SOLIDWORKS does with a new line
+in the path sketch (met once, at the next rebuild).
+Fix, text only: "A member can't be edited; a new line in its path sketch refills a lost segment."
+Paid for with S151's trim.
+Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
+`docs/tools.md` regenerated. No live test: text only.
+Made stricter: none.
+Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
+
+Failed 2026-12-24: the scenario test of build `20261224-080454` (findings 2026-12-24, "scenario test of group 10", point 2): the sentence the fix added, "a new line in its path sketch refills a
+lost segment", was not true in three tries on two layouts; warning 51 and one body fewer after the loss, as it should be. (1) An L of two lines, one member
+feature: a line drawn at the lost one's end point in a second edit, 150 long, read after `sketch_finish` only. (2) The same L, the new line 200 long as the lost
+one, read after `doc_rebuild` and after `{force:true}`. (3) Two separate parallel lines: the lost one drawn again at its place in the same edit, then a third line
+added in another, a forced rebuild after each. No body came back and warning 51 stayed. A caller who follows the sentence is left with a member short of a
+body; the way that works is not known.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S325, default model, because the fix did not hold as its sentence came from one session's
+case: the step probes, at most 20 minutes, when SOLIDWORKS does refill a member's lost segment, and the description then says what is true, or the sentence goes.
+Test to start from: the L of (2) (fails now: no body back, warning 51); then the original finding's kind of member, several groups or segments.
+
+### S325 - `asm_structure {kind:"form"}` reports `ok` with no warning while distance mates to outside the pair break - OPEN 2026-12-24
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 1. Two components, each held by
+a distance mate to something outside the pair, parallel planes both times; `asm_mate_list` `inError` 0 before. `asm_structure {kind:"form"}` returned
+"2 component(s) moved", "part quantities unchanged" and no warning. After it both distance mates read error 51 "mate not satisfied", `inWarning` 2, and the
+new subassembly `constrained: "over"`: it is rigid, so two parallel distances to it over-define it though they agree. Met twice: mates to the assembly's own
+plane with `saveTo` (an angle mate there stayed good), and mates to a face of a fixed part with a virtual subassembly. `doc_rebuild {force:true}` and
+`model_review` name them. In the first case `asm_component_set {flexible:true}` took `constrained` back to "under". `doc_open` of a packed copy of the second
+assembly said nothing of the two mates either. Bears on S302 and S312 (the reading), S244 and S298 (other faults of the same call), all closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, as its first step, default model, because it is a result reported `ok` while wrong, which
+the run's order puts first: the result names the mates that fail after the move, by the reading `featureErrors` uses (S302, S312). It names
+`asm_component_set {flexible:true}` as the way out only if the step's probe confirms it, the mates good after it. The step also checks the other kind,
+`dissolve`, for the same silence, and whether `doc_open` should name a mate in error.
+Test to start from: an assembly with a fixed block and two plates, each held by a distance mate to the block's top (40 and 70 mm), then
+`asm_structure {kind:"form"}` of the two plates (fails now: `ok`, no warning, both mates in error 51).
+
+### S326 - Beside a right overlap warning a pattern's check lines are wrong: a place that added material "formed nothing", two places' volume given as one's - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 3. A pattern whose copies really overlap (a seed 10 wide, 3 x 5 mm)
+warned of it rightly (1.107 x, 3 of 10 faces not found), but the lines beside it said "place 2 formed nothing and is left out" and "volume change per instance
+500 mm³ (1 of 2 instance(s))". Place 2 had added 250 mm³ and so had place 3; 500 is the two together, and by chance the seed's own volume, so that line reads
+as a clean instance. Bears on S217 (the warning itself), S125 and S167 (the instances that formed nothing), all closed. Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S323, default model, because a check line that calls a copy missing when it is
+there sends the caller to the wrong fault: a place is said to have formed nothing only where it added nothing, and the volume per instance is over the places
+that added material, or is not given where the copies overlap.
+Test to start from: a plate with a boss 10 x 10 x 5, `feature_pattern_linear` of it, three at 5 mm along the plate (fails now: "place 2 formed nothing", "500 mm³
+(1 of 2 instance(s))"; 250 and 250 were added).
+
+### S327 - The side of a distance mate is told along a normal opposite to the reference plane's own - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, point 8, small. The side is told along [0, 0, -1] for the front plane and
+[0, -1, 0] for the top, against the server's own rule 2 (front +Z, top +Y). The vector is given, so the sentence is right, but a caller who goes by the rule
+reads the side the wrong way round. Bears on S324 and S191 (closed). Local.
+Read in the code: `AsmMateIntent.Side` and `SideAtZero` (`AssemblyMath.cs`) print the direction the server resolved for the plane; where its sign comes from
+was not traced.
+The point's second half stands as it is: a component lying on the top plane, given a distance of 30 and no `flip`, went to y -30. It had no side to keep, and
+the result says where it went.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S326, default model, because one server should not give a plane's normal two ways:
+the step probes where the sign comes from and whether other results that name a plane's normal have it; then the side is told along the plane's own normal,
+the component's place unchanged.
+Test to start from: a block in a new assembly, `asm_mate_add {type:"distance", distanceMm:30}` of its lower face to the top plane, and the same of a side face to
+the front plane (fails now: "normal [0, -1, 0]" and "[0, 0, -1]"; expected [0, 1, 0] and [0, 0, 1], the sign of the distance with it).
+
+### S328 - Small faults beside right results: `doc_pack`'s empty folder, `model_mass` with no material, an open chain counted 0 open, folders listed as kept - OPEN 2026-12-24
+
+Sorted out of the entry of 2026-12-24 ("scenario test of group 10"), build `20261224-080454`, points 4 to 7. (a) Point 4: `doc_pack` into the Windows temp folder is refused,
+"No file was written", which is true, but the target folder it made is left behind, empty (S176, closed). (b) Point 5: `model_mass` of a part with no material
+gives `massKg` at `densityKgM3` 1000 with no warning; the words S261 (closed) added are in `model_info` only. (c) Point 6: for an open chain of lines
+`sketch_add`, `sketch_delete`, `sketch_info` and `sketch_finish` give `contours` `status: "invalid"`, `openContours: 0`, `problem: "WrongOpen"`, where
+`sketch_finish`'s refusal (S314, closed) says "1 open contour" of the same sketch. (d) Point 7: `feature_delete {dryRun}` of an inserted part's feature lists
+its own ten folders (`Surface Bodies1`, `Planes1___EndTag___` ...) under `keptAbsorbed`; the real delete of a Mirror Part's feature removed the same ten (S157,
+closed), that of the inserted one was not run. Bears on S85 (Open, the same list wrong of a sketch). Local.
+Decided 2026-12-24 by the run, not the owner: taken into group 11, after S327, Sonnet, one step, because they are small and a build is made anyway: (a) a folder
+the call made is removed when it refuses, one that was there stays; (b) `model_mass` says what `model_info` says; (c) `openContours` counts the open chain, as
+the refusal does; (d) probed first, whether the real delete of an inserted part's feature removes the folders, as a Mirror Part's did: if so they are not
+listed as kept.
+Test to start from: (a) `doc_pack` of an assembly of one part into a new folder under the temp folder (fails now: the folder is there, empty); (b) `model_mass` of
+a new cube (fails now: no warning); (c) three sides of a rectangle, `sketch_info` (fails now: `openContours: 0`); (d) `part_derive {kind:"insert"}` of a cube into
+a new part, then `feature_delete {dryRun:true}` of its feature (fails now: ten folders under `keptAbsorbed`).
 
 ## Waiting
 
@@ -4893,331 +5027,7 @@ Sketch), by this item's rule for one.
 Decided 2026-12-23 by the run, not the owner: the proof moved to the first session that meets that question, because the check could not bring it on; its live
 tests hold it meanwhile.
 
-### S312 - `feature_rollback {to:"end"}` reports `ok` with no warning while a feature below the bar fails on the way forward - BUILT 2026-12-23, proof: the scenario test of build 20261224-080454
-
-**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 3. A notch was cut with the bar
-rolled back before a through cut; `feature_rollback {to:"end"}` then returned `volumeDeltaMm3: 0` and no warning, while the through
-cut had failed on the way forward (error 51). The volume it gave was the part's without that cut. `model_review` named the feature right (S303 (a)).
-Read in the code: `RollbackAsync` (`FeatureManagementService.cs`) checks only which features read rolled back, never their errors. Bears on S302
-and S303. Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, as its first step, default model, because it is a result reported `ok` while
-wrong, which the run's order puts first: the result names the features that fail, by the reading `featureErrors` uses (S302), for a move of
-the bar to a later feature as well as to the end.
-Test to start from: a block with a through cut on a loop converted from its face, the bar put before the cut, a notch cut into that face, then
-`feature_rollback {to:"end"}` (fails now: `ok`, no warning, the cut in error 51).
-
-Cause, probed 2026-12-23: `EditRollback` returns true whatever fails to build on the way, and nothing read the errors after it. A
-rolled-back feature keeps the error code of its last build, so the codes before and after the move tell a new failure from an old one.
-Fix: after every move of the bar, to the end, to a later feature or back, `featureErrors` lists the active features with an error or
-warning, by S302's reading (`contour` with them, S303 (c)). One that is new since the move is warned of: "'Cut-Extrude1' now has
-rebuild error 51 (swSketchErrorExtRefFail)."; those that read the same before it, in one line: "1 feature(s) had the same rebuild
-error or warning before this move (featureErrors): ...". A feature still rolled back is not listed, though it keeps its code.
-Test before (live, new): `FeatureManagementLiveTests.Rollback_to_the_end_names_a_feature_that_fails_on_the_way_forward`: "dv 0,
-warnings: , cut's error 51".
-Tests after: it, now also with the bar moved back and forward again (told as failed before) and the notch deleted with the bar back
-(nothing told, the volume with the cut), and `Rollback_to_a_later_feature_names_one_that_fails_on_the_way_there` (new, written after
-the fix); every live test that moves the bar by `feature_rollback`, 12/12 (`FeatureManagementLiveTests` 8, `SketchEditLiveTests` 2,
-`M0LiveTests` 2); unit tests 733/733; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB, no description changed).
-`docs/solidworks-api-notes.md` gains the error codes across the bar.
-Made stricter: the rollback test over a sound fillet now asserts no `featureErrors` and no warning at the end.
-Known gaps: a feature that failed, its cause then suppressed with the bar back, still fails on the way forward and is told as new, as
-the suppression cleared its code; the fault is real (the volume lacks the cut) and `doc_rebuild {force:true}` builds it. The result
-does not name that way out.
-Decided 2026-12-23 by the run, not the owner: `featureErrors` lists the active features' faults from before the move too, as S302's
-does, and the warnings say which are new, because the volume given lacks those as well and a fault called new must be one.
-Decided 2026-12-23 by the run, not the owner: no forced rebuild after the move, because it would rebuild the whole part at every
-move of the bar for a rare case.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S313 - A part file the server wrote reads `foreign` when a drawing's view loads it, and `doc_close` refuses it - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 2. A part file the server wrote in that session, not open,
-was loaded by `drw_views_standard` into the server's own new drawing. It read `foreign`: `doc_open` "already open in SOLIDWORKS (the user's
-document)", `doc_close` `NOT_OWNED`, so S137's refusal that names the drawing was not reached. The part stayed open after the drawing closed (the
-`doc_open` had given it a window) and closed only after `doc_activate {allowEdit:true}`, which made a backup. With the part opened first all of it was right.
-Read in the code: no drawing tool records what its view loads (`DocumentRegistry.LoadedByCall`), as `doc_open`, `asm_insert`, `asm_replace`,
-`asm_component_set` and `config_activate` do. Bears on S306 (an assembly's load), S137 (closed both) and S230 (Waiting). Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, second, after S312, default model, because it is S306's kind: the server's own
-file called the user's. What a drawing's view loads is recorded as an assembly's load is: a file the server wrote is its own, another's is
-marked as loaded by the drawing and closes by S230's rule. Every tool that makes a view that loads a model belongs to it (`drw_view_add` too), to be
-checked by the step.
-Test to start from: a part saved by the server and closed, `drw_views_standard` of its file in a new drawing, then `doc_open` and `doc_close` of
-the part (fails now: `foreign`, `NOT_OWNED`; expected: `owned`, and S137's refusal naming the drawing).
-
-Cause: as read in the code, and one more: S62 (d)'s claim of the server's own file (S306) looked for an owned assembly that holds the
-part, never for a drawing that shows it. So the part read `foreign` also when `doc_open` of a drawing loaded it.
-Checked 2026-12-23 on 2023 SP3, which drawing tools load a model: `drw_views_standard` only. `drw_view_add` `flat_pattern` of a part
-not open fails (below) and loads nothing; `auxiliary`, the projected, section and detail views stand on a view whose model is loaded.
-Fix: `drw_views_standard` records what its first view loads, the model and what is under it, as `doc_open` and `asm_insert` do. A
-document with no window that a view of an owned drawing shows, itself or under a shown assembly, is the server's when the server owned or wrote its
-file and the file is as it left it; so also after `doc_open` of a drawing. Any other is `foreign`, `loadedBy` the drawing, and closes by
-S230's rule. The parts of an assembly that has a window are not claimed through the drawing: its opening loaded them. What a write on a
-drawing leaves unsaved in a loaded or adopted model is the server's, as for an assembly (S306): a flat-pattern view marks its part changed, and
-`doc_close` refused that part as holding changes "this server did not make".
-Tests before (live, new, `DrawingLiveTests`): `A_part_the_server_saved_is_the_server_s_when_a_drawing_s_view_loads_it`: "foreign: ... was
-already open in SOLIDWORKS (the user's document, D3)"; `An_assembly_a_drawing_s_view_loads_brings_in_each_part_as_its_file_says`: "foreign foreign"
-for "owned owned"; `A_user_s_part_a_drawing_s_view_loads_stays_the_user_s_and_is_the_server_s_to_close` (a copy with no record, one put over the
-server's file, one with a flat-pattern view after): `loadedBy` null. The user's side, `A_part_the_user_had_open_is_the_user_s_after_a_drawing_s_view_shows_it`
-(the server's file and not), passed before, as a guard. Written with the fix, not run before it:
-`A_part_of_an_assembly_the_user_has_open_is_the_user_s_though_a_drawing_shows_the_assembly` and `What_a_failed_view_loaded_is_as_its_file_says`.
-Tests after: these 10/10 cases; the live tests that make a view, tell whose a document is, load, save, pack or close one, 32/32
-(`AssemblyLiveTests` 17, `DrawingLiveTests` 9, `TopDownLiveTests` 5, `M0LiveTests` 1), one of them on its third run (S158's Double2, its known
-two values on a fresh SOLIDWORKS, twice); unit tests 733/733; `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB, no
-description changed). `docs/DESIGN.md` and `docs/solidworks-api-notes.md` say so.
-Changed on purpose: `Closing_a_drawing_names_what_solidworks_closed_with_it` (S27) expected `foreign` for a part the server had written; it now
-expects `owned` for it, and `foreign` with `loadedBy` for another file put over it.
-Known gaps: `drw_view_add` `flat_pattern` of a saved part that is not open fails, "SOLIDWORKS created no flat-pattern view", its hint naming
-sheet metal and the save, not that the part must be open (`doc_open`, or another view of it, first): another fault, not fixed here. A
-model whose view was deleted, or whose call failed, stays loaded until the drawing closes: `doc_close` of it is then `VERIFY_FAILED` "still open after
-CloseDoc", the drawing not named. In an adopted drawing the server's own file still reads `foreign`, as in an adopted assembly.
-Decided 2026-12-24 by the run, not the owner: the claim covers a drawing `doc_open` opened too, because the same file must not be the server's by one
-route and the user's by the other.
-Decided 2026-12-24 by the run, not the owner: the closed part's flat-pattern view is left as it is, because it is no question of whose a
-document is; proposed as an item of its own.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S314 - `sketch_finish` of a used sketch whose profile was left open names only a dialog, and a discard after it blames `doc_undo` - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, point 4. On a sketch a feature uses, one line of its
-profile deleted, `sketch_finish` made SOLIDWORKS show its Repair Sketch window (no buttons, "No problems found") and keep the sketch open, twice;
-the server said `SKETCH_STATE` "did not close. Hint: Check dialog_list", nothing of the feature needing a closed profile. `dialog_respond
-{button:"cancel"}` closed the window. `sketch_finish {discard:true}` then warned "'Sketch5' was re-opened by doc_undo", where `sketch_edit` had
-opened it. Not reported `ok`; the way out is not named.
-Read in the code (`SketchService.cs`): `sketch_finish` forgets how the sketch was opened before it knows that it closed, so after a refused one the
-discard takes it for one `doc_undo` opened, and does not check it against what it held. Bears on S303 (its open profile, not made for this
-reason) and S309 (the window answered by its rule). Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, third, after S313, default model, because the hint sends the caller to a dialog that says
-nothing: the refusal says that the feature needs a closed profile, names the feature and the open contour, and gives the two ways, closing the profile or
-`{discard:true}`; whether SOLIDWORKS' window can be kept from coming, or is closed by the server, the step probes. How the sketch was opened is kept until it has closed.
-Test to start from: `sketch_edit` of a boss's sketch, one line deleted, `sketch_finish` (fails now: only "Check dialog_list"), then `sketch_finish
-{discard:true}` (fails now: "re-opened by doc_undo").
-
-Probed 2026-12-24 on 2023 SP3, 17 cases. SOLIDWORKS refuses the exit for a boss (suppressed too) or a revolve whose
-profile is open, a boss's open beside a closed contour, crossed or emptied, a cut's or a sweep's with two open contours, a base flange's with an open one beside a closed one. It closes a cut, a
-sweep and a base flange with one open contour and a thin wall with one or two, and the feature then takes it or fails with its error (told as before). The Repair
-Sketch window comes up inside the call, is modeless and says "No problems found"; an emptied sketch gets none. It closes on IDCANCEL in 22 to 35 ms, the sketch as it was.
-Cause: `sketch_finish` gave one message for every sketch that stayed open, and dropped what `sketch_edit` had kept (how the sketch was opened, the model
-before it) before it closed the sketch: the discard then read "doc_undo", and a later `sketch_finish` that closed gave no `volumeDeltaMm3`.
-Fix: both are dropped once the sketch has closed. A refused one says "Sketch 'Sketch1' did not close: 'Boss-Extrude1' uses it and needs a closed
-profile, and its profile does not close: 1 open contour; loose ends: Line2 at [-20, -15], Line4 at [20, -15].", the points in sketch mm, six at most, with the
-two ways in the hint; also for an open contour beside closed ones, a crossed outline and an emptied sketch. A feature other than an extrude or a revolve is
-named without "needs a closed profile". The Repair Sketch window the call brought up is closed by it; "Check dialog_list" is said only where another dialog is left or no reason was found.
-Tests before (live, new, `SketchEditLiveTests`): `Finishing_a_used_profile_left_open_names_the_feature_and_a_discard_after_it_goes_back`:
-"SKETCH_STATE: Sketch 'Sketch1' did not close. Hint: Check dialog_list; a dialog may be open.", the window left;
-`Finishing_a_used_profile_closed_again_after_a_refusal_gives_the_change_against_the_model_before`: "sketch_finish gave no volumeDeltaMm3 after a refused one".
-Written with the fix: `Finishing_a_used_sketch_says_what_keeps_it_open_and_leaves_a_cut_its_open_line` (mixed, emptied, a revolve; a cut's open line still closes).
-Tests after: these 3/3; live tests of `sketch_finish`, its discard, `sketch_edit` and the contour reading, not all that call them, 15/15 (`SketchEditLiveTests` 14,
-`WeldmentLiveTests` 1); unit tests 734/734 (1 new, `SketchLoopsTests`); `ContractTests` 10/10; `check_repo` ok; `--check-catalog` ok (165 tools,
-247.7 KB). No tool description changed. `docs/solidworks-api-notes.md` gains when SOLIDWORKS keeps a used sketch open.
-Made stricter: none.
-Known gaps: read in the code, not run: the tools that close the open sketch themselves (`feature_extrude` and the others that take it as their profile) still say only "did not
-close" and leave the window; it is known by its English title; one feature that needs the profile is named, not each, a boss before a cut
-(that order by reading only: no sketch with both was made).
-Decided 2026-12-24 by the run, not the owner: SOLIDWORKS is asked first and the window closed after, not kept from coming by a check before, because
-what it takes depends on the feature (a cut takes one open line) and a check would refuse sketches it closes.
-Decided 2026-12-24 by the run, not the owner: the loose ends are named with their points, because "1 open contour" does not say where, and a gap too
-small to see shows in them.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S315 - Small wordings: `dimension_set`'s hint after a named contour fault, `asm_structure`'s `checks`, `asm_part_new`'s references, four edges all "edge E2" - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-23 ("scenario test of group 9"), build `20261223-223934`, points 5 and 8. (a) `dimension_set` refused with the
-sketch's contour fault named (S303 (c)) and the generic hint "e.g. a fillet radius smaller than the faces it joins". (b) `asm_structure {form, saveTo}`'s
-`checks` read "2 component(s) moved into Assem7^<assembly>-1 (Component2[])": the virtual name from before the save, where `subassembly` and `moved` give
-the saved one, and the name of a type inside the server. (c) `asm_part_new` in an unsaved assembly listed `externalReferences` as four equal lines
-"Sketch1 → : Edge of <component> (in context)", the assembly's name empty; `sketch_info` gives them once with `count` 4 (S310). (d) `sketch_info`'s
-`relationList` named all four on-edge relations "edge E2" for four edges. (a) to (c) are cosmetic, their results right; (d) may be a wrong id, which a
-caller would pass on. Local.
-Decided 2026-12-23 by the run, not the owner: taken into group 10, fourth, after S314, Sonnet, because they are small and a build is made anyway: (d) is
-probed first, whether the four relations are to one edge or the id is wrong, and each edge then gets its own `edge_list` id, or none where it has none;
-(a) a hint on the contour where one is named; (b) the saved name, without the type; (c) equal references once with a count, an unsaved assembly named by its title.
-S264, after it, uses the ids of (d).
-Test to start from: S303 (c)'s crossed outline; a form with `saveTo`; `asm_part_new` with an outline on four edges in an unsaved assembly, its
-`externalReferences` and `sketch_info`'s `relationList` read (fails now: the generic hint; the virtual name; four equal lines with no name; "edge E2" four times).
-
-Probed 2026-12-24 on 2023 SP3, (d): a wrong id. A part made in context holds the edges of the other component in its
-"useedge" relations; `GetPersistReference3` of the part gave one reference for all four, so all four got one id, and
-`model_measure` of it answered ENTITY_STALE: it named no edge at all.
-Fix: (d) `sketch_info` (and the relation texts of `sketch_delete`) give an id only where the persistent reference of the
-document leads back to that very entity; another component's edge reads "a model edge", as the part has no id for it (its
-`externalReferences` name the component). (a) with a contour named among the faults, `dimension_set`'s hint is on the
-sketch's outline. (b) `checks` gives the subassembly's name read after the save, without the type. (c) `asm_part_new`
-lists equal references once ("4 × Edge of box-1"), and an assembly with no file by its title.
-Tests before (live): `TopDownLiveTests.An_in_context_part_in_an_unsaved_assembly_names_it_once_and_gives_no_id_for_another_part_s_edge`
-(new): "Actual: "Sketch1 → : Edge of td_u_box_00e740-1 (in context)"", and with (c) fixed alone, "Expected: "a model
-edge" Actual: "edge E1"" four times; `SketchEditLiveTests.A_profile_that_crosses_itself_is_told_apart_from_a_lost_reference`:
-"hint: Use values that fit the geometry (e.g. a fillet radius smaller than the faces it joins)."; `AssemblyStructureLiveTests.
-A_form_saved_to_a_file_leaves_the_files_of_its_parts_as_they_were`: "Not found: "3 component(s) moved into st_sub_85f403-1"".
-Tests after: these three 3/3, the first also reading the part's own converted edges, four ids, each the `edge_list` edge its
-line lies on; `An_in_context_cover_...` and `Two_components_form_a_subassembly_...` 2/2; five of `SketchEditLiveTests` on
-relations and `TopDownLiveTests`' sketch on another component's point 6/6; the other form tests and one in-context test of
-`TopDownLiveTests` 8/8; unit tests 734/734; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool
-description changed.
-Made stricter: a relation's model entity that is not the document's own gets no id.
-Known gap: `sketch_info`, `feature_info` and `model_review` still give an unsaved assembly as `assembly: ""`.
-Decided 2026-12-24 by the run, not the owner: no id at all for another component's edge, not the other document's id,
-because an id is taken in the document the caller works in.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S264 - The over-defining refusal names no free end point when no segment is under-defined, and a model edge only as "a model entity" - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-18 (the scenario test of group 4, build `20261217-164952`),
-points 2 and 5; a case S143's and S205's tests never had (both held there and closed). (2) Three
-lines of a U each `fix`, a horizontal dimension on the bottom line: the refusal named what
-defines the line ("fix: Line2; fix: Line1; fix: Line3"), the sketch read `under`, and the
-refusal gave no sentence on what is under: what was free were the top ends of the two fixed side
-lines, end points and no segment (a vertical 30 on one of them was then taken). S143's question,
-which of the two reads to believe, stays open when what is free is an end point. (5) The
-over-defining refusal names a model edge "a model entity" ("coincident: a model entity, Line1
-end") where `sketch_info` of the same relation names it "edge E2". Not reported `ok`: refusals
-that say too little. Bears on S143 and S205 (closed). Local.
-Decided 2026-12-18 by the run, not the owner: a new item, as a case S143's and S205's tests
-never had; taken into the run of 2026-11-27, first in group 10, default model, test first: the
-refusal and `sketch_info` name the free end points when no segment is under-defined, and the
-refusal names a model edge by its `edge_list` id as `sketch_info` does. Test to start from: the
-U of point 2 (fails now: no sentence on what is under) and point 5's coincident to a model edge
-(fails now: "a model entity").
-
-Cause: the refusal read the segments' solve status only (`ISketchSegment.Status`), so a sketch whose freedom is in a point
-had nothing to name; `sketch_info` said `under` and named nothing at all. And the refusal had its own table of names, with
-"a model entity" for every model edge, face and vertex.
-Fix: one reading of what a sketch reads under for (`SketchRelations.Under`): its under-defined segments, then its
-under-defined points (`ISketchPoint.Status`) that are no end or centre of one of those, each by the end it is ("Line1
-start") or, on no segment, by its place ("point [5, 10]"). The refusal ends with it ("The sketch reads under for its
-under-defined points: Line1 start, Line3 end."), and `sketch_info` gives it as `underDefined`, at most 20, with
-`underDefinedCount` when there are more; open or closed. The refusal names what a relation holds by `sketch_info`'s own
-function and ids (`EntityLabel`, `ModelIds` with S315's rule: no id for what is not the document's own).
-S143's question, answered for a free end point: both reads are true, the bottom line is fully defined and the sketch is under.
-Tests before (live, both new in `SketchEditLiveTests`): `A_dimension_redundant_to_a_fixed_U_names_the_end_points_still_free`:
-"Not found: "The sketch reads under for its under-defined point"···"; `An_over_defining_refusal_names_a_model_edge_by_its_id`:
-"Not found: "edge E1"".
-Tests after: these two 2/2, the first also with a loose line and a loose point beside the U, the sketch open and closed, the
-second also that the edge's hidden curve adds no point and that a fully defined sketch names nothing; the tests on
-`sketch_info`, S143's and the other over-defining refusal, centre rectangles, a 3D sketch and a lost model edge 10/10;
-`sketch_constrain`, `sketch_delete` of a relation, a dimension to a model edge and S315's part in context 11/11; unit tests
-734/734; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool description changed.
-Made stricter: nothing.
-Decided 2026-12-24 by the run, not the owner: `sketch_info` names the under-defined segments too, not only the points when
-no segment is, because a caller who reads `under` asks the same question in both cases and a list of points alone would
-read as all there is; at most 20, so that a sketch not yet dimensioned does not grow its result much.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S212 - `doc_pack` refuses an assembly whose reference was already missing before the copy - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
-uses", point 1), build `20261130-090728`; bears on S176 (`doc_pack` `VERIFY_FAILED` for right
-copies) and S65 (h) (no repoint of references). `doc_pack {flatten:false,
-includeDrawings:false}` on an assembly whose one vendor part references a file already missing
-on disk (`doc_open` reported it in `missingReferences`): refused `INVALID_ARGUMENT` "Pack and
-Go would leave out <a vendor library part>, so the copies would still reference them", with no
-way to tell the tool the reference was missing before. Workaround: the 24 files copied by the
-shell, every document closed, one `vba_run` of `GetDocumentDependencies2` and
-`ReplaceReferencedDocument` over the copies (33 references repointed, each `True`), checked by
-the loaded paths after `doc_open` of the copy. `doc_pack` on the assembly opened read-only was
-refused, as its description says (a close and a reopen).
-
-Proposed by the session: an option to leave a reference already missing as it is, named in the
-result. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Probed 2026-12-24 on 2023 SP3, an assembly missing a part, a part of its subassembly and the base one of its parts is derived
-from: SOLIDWORKS' own Pack and Go lists and copies the rest (every status 0); the copies reference the copies, and the missing
-files at their old paths. Only the server's comparison of the list with the dependencies refused.
-Cause: that comparison took every file Pack and Go did not list as left out, whether it was there or not.
-Fix: a file not listed and not on disk no longer refuses the copy: `missingReferences` lists it by its path, at any level, a
-warning says it is not in the pack and is still referenced at its old path, and the check line reads "reference the copies
-only, but for the missing files". A file that is there and not listed is refused as before, before anything is written, and
-the message no longer names the missing ones beside it. The dependencies are now searched for as Pack and Go does (searchflag),
-since a suppressed component of a moved project gives its stored path, gone since the move, while the file stands beside
-the assembly: it was refused too, and would else have been called missing.
-Tests before (live, all new in `AssemblyLiveTests`):
-`Pack_and_go_goes_on_past_references_already_missing_at_any_level_and_names_them`: "Pack and Go would leave out pm_gone_...,
-pm_deep_..., pm_base_..., so the copies would still reference them.";
-`Pack_and_go_of_a_moved_project_takes_a_suppressed_part_found_beside_the_assembly_and_calls_nothing_missing`: "Pack and Go would
-leave out pv_b_...". `Pack_and_go_still_refuses_a_file_that_is_there_beside_one_already_missing` is the other side's guard; its
-final form was not run on the old code.
-Tests after: these three 3/3, the first also opening the copy with the originals closed (the same three missing, its own
-parts from the pack); the two older Pack and Go tests 2/2; unit tests 734/734; the catalog's contract test 1/1; `check_repo`
-ok; `--check-catalog` ok (165 tools, 247.7 KB). `doc_pack`'s description changed, paid for in itself, `docs/tools.md` updated.
-Made stricter: nothing.
-Known gap: without a `prefix` or `suffix`, as in the entry's own call, the copies keep the names of the open originals, and
-the pack then ends in S176's `VERIFY_FAILED` after it wrote the copies, missing files or not. The tests that copy use a prefix.
-Closed later that day by S176 (below), and the first test makes that call too.
-Decided 2026-12-24 by the run, not the owner: the missing files both in `missingReferences`, `doc_open`'s name for them, and in
-a warning, because the list alone does not say that the copies still point there. A virtual component's file is never called
-missing, as it lives in its assembly. S176 not touched, as its item is out of the run; a lead is written into it.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S176 - `doc_pack` reports `VERIFY_FAILED` for copies that are right - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-11-30 (the scenario test of build `20261130-090728`), point
-14; bears on S18 (closed 2026-11-12, whose (1) was copies of a read-only source still
-referencing the originals). An assembly mated by hand in SOLIDWORKS (two parts in its folder),
-opened editable, packed to a new folder: `VERIFY_FAILED` "Some copies still reference other
-files: <asm> → <original folder>\<part> (twice) ... The copies were written". With the original
-closed, the copied assembly opened and loaded both parts from the copy folder
-(`asm_component_list` paths, `doc_list`), 2 mates without error, the same volume. A failure
-reported for a pack that worked; the session's guess: the check reads the references while the
-originals are still open.
-
-Proposed by the sort: a probe first (the copies' references read with the originals open and
-closed); then the check reads what the copies hold on disk. Local. Not decided.
-Decided 2026-11-30 by the run, not the owner: filed Open, out of the run of 2026-11-27, because
-the plan takes into a later group only new points in the checked group's own files, and
-`doc_pack` is not in group 3's (`DocumentService.cs` there for `doc_rebuild` only): for the
-next plan.
-Met again 2026-12-20 (findings 2026-12-20, the scenario test of group 6, point 3), build
-`20261220-085932`, and this time the refusal was true: an assembly of two parts opened editable,
-packed to a new folder with a `suffix`: `VERIFY_FAILED` "Some copies still reference other
-files", the three copies byte-identical to the originals (their file times too), so the copied
-assembly still pointed at the original parts. `doc_open` of that copy gave `access: owned` and no
-word that both components were loaded from the original folder (`asm_component_list` paths): an
-edit through it would have changed the originals. The hint "The copies were written; check the
-references before using them" does not say the copies are unusable. Bears on S18 (closed, its
-(1)) too. Not in the run of 2026-11-27.
-A lead, 2026-12-24 (S212's probe, on 2023 SP3): packed with no prefix or suffix while the originals are open,
-`GetDocumentDependencies2` of a copied assembly gives the open originals' paths, as a loaded document of the same name is
-taken first (S211), while the copy's own file holds the copies' paths (`StoredReferences.Read`): the first case above, a
-false `VERIFY_FAILED`. The second, with a `suffix` and copies identical to the originals, is another cause, not looked into.
-Decided 2026-12-24 by the run, not the owner: taken into group 10 after S212, with S317, one step, default model, because
-S212's own call (no prefix, the originals open) ends in this item's false failure, and its cause is now known: the check
-reads what each copy's file holds; a refusal that is true stays, its hint saying that the copies are not usable.
-
-Probed 2026-12-24 on 2023 SP3, an assembly of a part, a part derived from another, a suppressed part, a subassembly and a
-virtual part, with its drawing. Both cases met.
-The first (no prefix or suffix, the originals open): the copies' own files hold the copies' paths, while
-`GetDocumentDependencies2` gives the open originals'. Pack and Go was right, the check wrong.
-The second (identical copies, a true refusal): its call packed into a folder under the Windows temp folder. Into there Pack and
-Go copies the files as they are, with every status 0, whatever the names; into any other folder tried (Documents, the
-local application data) the same call repoints them. The `suffix` had no part in it.
-A file also holds paths that are no reference: its own old one, and that of a part a virtual component was made from. So the
-paths in the file alone would refuse right copies; they are read beside SOLIDWORKS' answer.
-Fix: a file SOLIDWORKS names is a stray unless it is a copy, or the copy's own file holds a copy of that file name and not the
-file named (`StoredReferences.Strays`). A pack into the Windows temp folder of more than one file is refused before a file is
-written (`INVALID_ARGUMENT`, "under the Windows temp folder", the hint to give another folder); a part alone goes there as before.
-The hint of a true `VERIFY_FAILED` says that the copies are not usable, why, and what to do.
-Tests before (live, `AssemblyLiveTests`), each failing: S212's
-`Pack_and_go_goes_on_past_references_already_missing_at_any_level_and_names_them`, now with its own call too, and
-`Pack_and_go_under_the_same_names_beside_the_open_originals_passes_and_plain_copies_do_not`: "Some copies still reference
-other files: ps_top_... → ...ps_a_..."; `Pack_and_go_into_the_temp_folder_is_refused_before_it_writes_copies_of_the_originals_references`:
-`VERIFY_FAILED` in place of the refusal, the copies written.
-Tests after: these three and S317's 4/4, the other four Pack and Go tests 4/4; unit tests 751/751 (17 new);
-`check_repo` ok. The second test also makes plain copies of the originals, with a suffix and under the same names, beside the
-open originals: the check names every original in both. A copy opened with the originals closed takes its parts from the pack.
-No tool description changed.
-Made stricter: a pack into the Windows temp folder is refused at once; a copied part built on another file (derived, or made in
-context) is checked as assemblies and drawings are, on a check line of its own: such a part and its base packed into the
-temp folder were `ok` while the copy opened the original base.
-Known gap: a file of before SOLIDWORKS 2015 holds no such list, so SOLIDWORKS' answer stands: packed under the same names with
-the originals open it is still refused, the message saying that the file could not be read (not tried live).
-Decided 2026-12-24 by the run, not the owner: the temp folder is refused rather than the copies repointed by the server,
-because the refusal is the smaller change and names a way that works; the parts are checked too, because the
-result says that every copy references only copies.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S317 - `doc_pack` of an assembly with a virtual part fails after it wrote the copies - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
+### S317 - `doc_pack` of an assembly with a virtual part fails after it wrote the copies - BUILT 2026-12-24, proof: the first session that packs an assembly with a virtual part
 
 Found by S212's probe. An assembly of a part and a virtual part, saved, packed to a new folder: `VERIFY_FAILED` "Pack and Go did
 not write Copy of <part>^<assembly>.SLDPRT", the assembly and its other part copied. Pack and Go lists the virtual part's file
@@ -5243,711 +5053,9 @@ Known gap: with the originals open nothing reads what a virtual subassembly's co
 virtual subassembly references was not checked".
 Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
 
-### S218 - `asm_insert` into a new assembly not yet saved fails, the hint blaming the file - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
+Checked 2026-12-24 by the run's check (the scenario test of build `20261224-080454`, findings 2026-12-24, "scenario test of group 10", its opening lines), held in part: an assembly with a virtual subassembly was packed, no file expected for
+it, and the copy loaded its parts from the pack. Not made there: a virtual part, as no tool of the check makes one (`vba_run` off; a STEP put in by `asm_insert`
+gets a file of its own).
+Decided 2026-12-24 by the run, not the owner: the proof moved to the first session that packs an assembly with a virtual part, because the check could not
+make one; its live test holds it meanwhile.
 
-Sorted out of the entry of 2026-12-08 ("an assembly of 18 parts placed by transforms", point
-1), build `20261130-090728`. `asm_insert` of a saved part (not open) into an assembly just made
-by `doc_new` and never saved: "FEATURE_FAILED: asm_insert: SOLIDWORKS did not insert
-'….SLDPRT'. Hint: Check that the file opens in SOLIDWORKS (doc_open) and is not this assembly's
-parent." After `doc_save {mode:"as"}` of the assembly the same call and 17 more worked; into a
-second unsaved assembly an assembly already open went at once. Which of the two (the unsaved
-assembly, the file not yet loaded) is the cause was not probed. One call lost.
-
-Proposed by the session: a probe of which; then the hint names a save of the new assembly
-first, or the server loads the file or saves the assembly itself. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Probed 2026-12-24 on 2023 SP3, the finding's build and the current code: neither of the two. The part's sketch was made in the
-context of an assembly, and the new assembly had that assembly's name as its title: `AddComponent5` then gives null, every time,
-the part open or closed, first call after `doc_new` or not. It takes the same part when the new assembly has any other title (one
-letter more or less, other capitals), and when it is saved under the very name, in another folder: so the `doc_save` helped. It
-also takes there a part with no such reference, a subassembly that holds the part (so the finding's second assembly went), and
-the part through `asm_replace`. The context's own file may be gone, or never have been saved.
-Fix: when SOLIDWORKS gives nothing and the assembly is unsaved, `asm_insert` adds the part once more with another title set for
-that call, then puts the title back; a `verified` line says so and why. No save is needed.
-Test before (live, new), `TopDownLiveTests.A_part_made_in_context_goes_into_a_new_unsaved_assembly_titled_as_that_context`:
-"asm_insert: SOLIDWORKS did not insert '...td_same_cover_06d69c.sldprt'."
-Tests after: it 1/1 (the part twice, the title read back, a plain part with no second try, the assembly saved under the name
-in another folder and listed); ten more that insert parts, a subassembly and a STEP, or make parts in context, 10/10; the finding's
-own call held on the fix; unit tests 751/751; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool description
-changed. `docs/solidworks-api-notes.md` (*Insert*) has the rule.
-Made stricter: nothing.
-Known gap: a part SOLIDWORKS refuses for another reason in an unsaved assembly is now tried twice before the same error.
-Seen on the way, not this item, not fixed, filed as S318: an unsaved assembly titled as the part's own file name without the extension refuses
-the insert, "VERIFY_FAILED: Could not bring '<title>' back to the front", and leaves the part's document open.
-Decided 2026-12-24 by the run, not the owner: the insert works, rather than a hint to save first, because it costs one more
-SOLIDWORKS call and no call of the session, and the title is read back unchanged.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S225 - A boss with `merge` on joins bodies beyond the one it touches, the result giving only the body count - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-08 ("a printed drum's hub rebuilt as a body apart", point
-2), build `20261130-090728`. A tube extruded from a flange's top face, the flange a body of its
-own lying on a floor of the main body: `bodyCountDelta: -1`, the tube, the flange and the main
-body now one. Seen from that number alone; reported right. Workaround: the tube and every later
-hub feature made `merge:false`, joined at the end by `body_combine`.
-
-Proposed by the session: when `merge:true` lowers the body count by more than the feature's own
-body, the result names the bodies it joined. Local, small. Not decided.
-Met again 2026-12-15 and 12-16 (findings 2026-12-15, "a second read-only check", point 12;
-2026-12-16, "a sheet-metal console", point 5), build `20261214-135811`: a head merged the plate
-its stem stood on, and a chain of touching bodies became one, `bodyCountDelta` the only sign.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Probed 2026-12-24 on 2023 SP3: the chain through a face did not reproduce. A boss on a body of its own that lies on the floor's
-body joined that one body only, `bodyCountDelta: 0`, in ten layouts (a solid boss, a tube flush with, over and inside the flange's
-rim, a bored flange, a flange overlapping the floor, a head on a stem, the floor made before and after). What the sessions met is
-not known to differ. A boss that itself reaches two bodies joins them, and only the count said so.
-Fix: in the result every feature tool shares, a tool whose boss must add material (extrude, revolve, sweep, loft and the rest) that
-leaves fewer solid bodies than before warns "'<boss>' joined bodies 'A', 'B' (their names before it), now 'C'." Gone is a body
-with no body of its name and volume left.
-Test before (live, new), `PartFeatureLiveTests.Boss_that_joins_bodies_names_them`, a tube round a flange body that lies on a floor
-body, from the floor's face: "Assert.Single() Failure: The collection did not contain any matching items" (no warning,
-`bodyCountDelta: -1` alone).
-Tests after: it 1/1 (the far pin not named, a boss on the one body warns nothing); six more that call the shared result (mirror
-merged, mirrored boss, patterned boss, revolve, sweep, body delete) 6/6; unit tests 751/751; `check_repo` ok. No tool description
-changed.
-Made stricter: nothing.
-Decided 2026-12-24 by the run, not the owner: a warning, with no new result field, because it costs no description byte and is
-read where the sessions looked for nothing.
-Decided 2026-12-24 by the run, not the owner: the test's tube reaches both bodies itself, because the chain through a face did not
-reproduce and the names are what the item asks for either way.
-Changed 2026-12-24 with S217: its test failed 2 of 3 runs. `IPartDoc.GetBodies2` gives the bodies in an order that differs from one part
-to the next though they are made alike (1-2-3, 2-3-1 and 3-1-2 in four parts), the same at each read of one part. The bodies joined
-are now named in the order of the tree, by the feature each is called after; the test unchanged, 4/4 runs.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S226 - `sketch_info` lists no free sketch point and no arc's mid point, and `sketch_delete` leaves a virtual sharp's point unsaid - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entries of 2026-12-09 ("two printed parts of a fixed pair re-mounted", point
-1) and 2026-12-11 ("a symmetric printed part", points 3 and 9, part), build `20261130-090728`;
-S205 (Waiting) lists relations, not points. (a) In a fully defined sketch a dimension had been
-placed to the virtual sharp of a line and an arc; `sketch_delete` of that line and two arcs,
-then the dimension deleted, left the sharp's point as a free sketch point. The sketch read
-`under` from then on, and `sketch_info` lists segments only, so nothing named the point; found
-by `vba_run` (`GetSketchPoints2`), removed by `sketch_delete {at, type:"sketch_point"}`. Cost 4
-calls. (b) `sketch_info` gives an arc its start, end and centre only, no mid point or sweep, so
-whether a slot's end arc bulged out or in could not be told; the slot was redrawn, which turned
-out not to be needed.
-
-Proposed by the sessions: `sketch_info` lists free points and an arc's mid point;
-`sketch_delete` names the points it leaves orphaned. Local. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-S264 (Waiting) did a part of (a) 2026-12-24: while a sketch reads `under`, `sketch_info`'s `underDefined` names a point on no
-segment by its place ("point [5, 10]"), read by `SketchRelations.Under`; a virtual sharp's point was not tried.
-
-Cause: SOLIDWORKS keeps the point of a virtual sharp when a segment it was made from is deleted: the point turns from type
-`VirtualSharp` to `User` (`ISketchPoint.Type`), loses its `intersection` relation and keeps its dimensions, and with those
-deleted too it stays, held by nothing, so the sketch reads `under`. `sketch_info` counted it in `points` and `sketch_delete`
-compared segments only. In a sketch that stays fully defined (two dimensions on the sharp) `underDefined` does not name it.
-Fix: `sketch_info` gives `freePoints`, open or closed, defined or not: each point on no segment with its place and what holds it
-(a dimension's name, a relation); and `midMm` for an arc, in a 3D sketch too. `sketch_delete` of segments warns of each point it
-left on no segment, with what holds it and the call that removes it, and names the dimensions that went with the segments or
-points in its checks; of a relation or a dimension, a check names the point it left with nothing to hold it or on no segment.
-Probe: of the points no segment ends on, only those of type `User` with no coincident, midpoint or intersection relation to a
-segment of the sketch are free. A centre rectangle's centre, a live sharp (a fillet's, a chamfer's), an ellipse's axis ends, a
-spline's inner points, a text's place and a 3D arc's inner point are the shapes' own and not listed.
-Test before (live, new, in `SketchEditLiveTests`), `Delete_names_the_virtual_sharp_it_leaves_and_the_dimensions_that_went` (a
-dimension on a line and arc's corner, filleted, the line and both arcs deleted, then the dimension): "Assert.Single() Failure: The
-collection was empty" (no warning).
-Tests after: it and three more new ones (a fully defined sketch and a centre rectangle deleted; the shapes' own points not listed;
-the mid point of a slot's ends, of a 270 degree arc and of two 3D arcs) with the class's other `Delete_*` and `Info_*` 12/12;
-S264's two, centre rectangles, 3D, fillet, trim, extend, mirror, convert and a lost model edge 20/20; patterns, a hundred lines,
-a weldment's profile and two parts in context 6/6; unit tests 752/752; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7
-KB). `sketch_info`'s description changed, shorter; `docs/tools.md` regenerated.
-Made stricter: nothing.
-Decided 2026-12-24 by the run, not the owner: a hole's position is listed in `freePoints`, because its sketch holds nothing else
-and no tool gave the places; it brings no warning, as only a delete that leaves a point warns.
-Decided 2026-12-24 by the run, not the owner: the mid point only in `sketch_info`, not in the `created` and `changed` lists of
-the editing tools, because the question was asked of a sketch read back and those lists would grow with every arc.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S319 - `sketch_add` of a centre-form arc of 270° in a 3D sketch draws 90°, and `underDefined` names a 3D arc's own inner point - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Found by S226's step, on 2023 SP3, not probed further. (a) In a 3D sketch `sketch_add` of an arc by centre, radius 5, from 0 to 270°, drew the
-other way round, a 90° arc (length 7.854), and threw no error; whether its result warned was not read. **Reported `ok` while wrong**, if it did
-not. (b) S264's `underDefined` lists a 3D arc's own inner point as a free point on no segment, where S226's `freePoints` leaves it out by its type.
-Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 10 after S226, default model, because (a) may be a result reported `ok` while wrong
-and (b) is this group's own: the arc is drawn as asked, or the call refuses or warns with the angle drawn; (b) leaves out the points the shapes own.
-Test to start from: that arc, its length 23.562 and its mid point (fails now: 7.854); a 3D sketch of one arc, its `underDefined` (fails now: a point).
-
-Probe (2023): (a) is real, and nothing said so: the result read `1 arc created`, `radius 5 mm`, no warning, for every sweep over 180°
-(180.01, 200, 270, 359, 90 to 0, 0 to -90 each drawn as 360° less the sweep); 90, 180 at five start angles and a full circle were
-right, and every 2D arc was. The angles are documented as counter-clockwise from sketch +x; in a 3D sketch the arc lies parallel to
-the model's XY plane, +x the model's. A 3-point arc in a 3D sketch was right both ways round, 90 to 359.99°, its `midMm` (S226) too.
-(b) is wider than the 3D arc: a 3D circle's inner point, an ellipse's axis ends, a spline's inner points, a text's place and a live
-virtual sharp were named as free points too, beside their own shape.
-Cause: (a) in a 3D sketch `CreateArc` takes its direction about the normal start × end, not about +z, so +1 always gives the arc
-under 180°; and the check read the count and the radius only. (b) `SketchRelations.Under` took every under-defined point that is no
-segment's end or centre; a 3D arc's inner point has the status under even in a sketch SOLIDWORKS reads fully defined.
-Fix: (a) in a 3D sketch an arc over 270° is drawn with direction -1, one over 180° to 270° through its mid point (within about 0.01°
-of 180° SOLIDWORKS takes +z as the normal and -1 draws the wrong half). A centre-form arc, 2D too, is checked by its mid point and
-gives its sweep as drawn in its checks ("sweep 270°"); one drawn the other way round is refused with both angles, nothing kept.
-(b) `underDefined` and the over-defining refusal leave out a point no segment ends on that is the shape's own: any type but `User`,
-or `User` with an intersection or midpoint relation to a segment, or coincident to two. A drawn point stays named, one coincident to
-a single segment too, as it slides along it.
-Tests before (live, both new in `SketchEditLiveTests`): `A_centre_form_arc_runs_from_start_to_end_as_far_as_asked_in_a_3D_sketch_too`:
-"3D True, 0 to 270: length 7,853982 for 23,562, its mid point 10 mm off", with six more sweeps;
-`UnderDefined_leaves_out_the_points_a_shape_brings`: "Assert.Equal() Failure: Collections differ", ["Arc1", "point [0, 50, 5]"].
-Tests after: these two (16 sweeps and a full circle, in a 3D and a 2D sketch; the 3D arc free and fixed, a drawn point, a point on a
-line, the 2D shapes, a fillet's and a chamfer's sharp) with the class's `Info_*`, `Delete_*` and S264's and S143's refusals 16/16;
-`Sketch_add_*`, the other over-defining refusals, arcs extended, patterned and mirrored, and a 3D sketch 16/16; a fillet at arcs of a plate, a table frame from a 3D sketch, sketch fillets and trims, the model and body boxes over arcs 10/10;
-unit tests 752/752; `check_repo` ok; `--check-catalog` ok (165 tools, 247.7 KB). No tool description changed.
-Made stricter: a centre-form arc SOLIDWORKS draws the other way round is refused, where it was reported `ok`.
-Not reached: in a 3D sketch at a radius of 500 mm, 359.9999° comes out of `CreateArc` as 0.0001° (probed), which that check is to
-refuse, not draw; no test holds it.
-Seen beside it, not this item's: S225's `Boss_that_joins_bodies_names_them` failed 2 of 3 runs, the joined bodies named in the other
-order ('Boss-Extrude2' first) than the test asks; this change touches no body code.
-Decided 2026-12-24 by the run, not the owner: the shapes' other points are left out with the 3D arc's, because each is free only as
-far as its shape, which is named, and `freePoints` (S226) leaves them out already.
-Decided 2026-12-24 by the run, not the owner: the arc's sweep is in its checks in a 2D sketch too, because the check is the same one
-and a caller who typed the angles the wrong way round reads it there.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S217 - A pattern's or mirror's area line warns of overlap where the copies coincide with geometry already there by design - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entries of 2026-12-08 ("a one-lane printed part widened", point 2) and
-2026-12-10 ("(later): a part's cuts rebuilt", point 4), build `20261130-090728`; S84 and S119
-(closed 2026-11-22) and S167 (closed 2026-11-30) in other forms. `feature_pattern_linear` of
-two cuts and two bosses warned "The new faces' area is 0.479 x 2 seed copies: instances
-overlap, merge or are clipped." though every instance's faces matched the seed's area for area
-and the volume per instance matched to 0.06 mm³; `feature_mirror` of those patterns warned the
-same at 0.554 and "8 of 70 instance faces were not found where expected", where the mirrored
-cuts and bosses fell on existing geometry by design and the volume added was exact. A mirror of
-four cuts warned 0.923 with volume, face count and a second set agreeing. Reported `ok` with
-the warnings; the results were right.
-
-Proposed by the session: a copy that coincides with geometry already there named as such, not
-as a possible fault (the volume per instance against the seed's tells them apart). Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Probed 2026-12-24 on 2023 SP3 with a lane made for it (a slot, a lip on one side of it, a nose on the end face flush with the top, a trim
-across the lip), patterned three each way, then both patterns mirrored about the lane: the area read 0.283 and 0.286 x 2 seed copies, and
-0.485 x 1 for the mirror with "28 of 54 instance faces were not found", every volume exact.
-Cause: the area compared is not the copies'. A seed flush with the body lists the body's whole face (19 240 mm² for a nose's 160), two
-seeds that meet in a face both list it, the pattern lists such a face once for all its copies, and a copy that falls on geometry
-already there lists none.
-Fix: where the area or a position is off, `feature_pattern_linear`, `feature_pattern_circular` and a feature's `feature_mirror` look
-for each of the seeds' own faces on the solid bodies at every copy's place: points spread over it, its corners among them, each on a
-face of the same plane, cylinder or sphere, those faces together no smaller than it. All found: no warning, and the checks read "the
-new faces' area is 0.283 x 2 seed copies: faces of the copies coincide with geometry already there; each of the seed's faces is found
-whole at every copy (1 shared with the body compared by position only)" and "instance faces at the expected positions: 54/54 (…; 28 of
-them coincide with geometry already there)". Any other copy keeps both warnings as they were.
-Tests before (live, new in `PartFeatureLiveTests`): `Copies_that_coincide_with_geometry_already_there_are_not_called_overlapping`: "The
-new faces' area is 0.283 x 2 seed copies: instances overlap, merge or are clipped.";
-`A_copy_on_a_boss_already_there_is_told_from_one_that_is_missing`: "2 of 15 instance faces were not found where expected (place 4 formed
-nothing; ...)". `Copies_clipped_run_into_a_wall_overlapping_or_over_a_hole_still_warn` passed before, and after.
-Tests after: these three (the second with a hole patterned round a disc onto one already there, and one that falls in a bigger hole,
-which still warns); every other linear, circular and mirror test of the class, S125's, S156's and S167's among them, S225's, a rib's
-own pattern, and a boss's mirror deleted: 32/32 live; unit tests 752/752; the LiveTests project offline 123/123; `check_repo` ok. No tool
-description changed.
-Made stricter: nothing.
-Still warned, though the volume is right: a copy whose side lies flush against a wall already there, as that face is gone (it merged).
-Not compared, so warned as before: a body of more than 600 faces, a pattern whose copies are only sampled, over 200 seed faces.
-Decided 2026-12-24 by the run, not the owner: the faces at each copy's place tell the copies apart, not the volume per instance against
-the seed's, because the seed's own volume is known only by rolling the tree back and rebuilding it, and the item's own mirror does not
-match it (most of its copies were there and added nothing) while it is right.
-Decided 2026-12-24 by the run, not the owner: the line goes to the checks, not the warnings, as S84 (a) did for a mirror, because nothing is
-to be done about it.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S221 - `drw_views_standard` with an explicit scale lays the views at default places that run off the sheet - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-08 ("a small machined bracket (six features) and its A3
-drawing", point 3), build `20261130-090728`. `drw_views_standard {scale:"1:1"}` on an A3 sheet
-placed the front and right views partly off the sheet, with a warning ("runs off the sheet ...
-they fit at 1:1.169642 or less"), so not a false `ok`; four `drw_view_edit move` calls laid
-them out by hand at 1:1, each move's overlap check clean.
-
-Proposed by the session: with an explicit scale, the views laid out from the sheet's drawable
-area and the title block's box, or the warning saying which views to move where. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Reproduced 2026-12-24 on 2023 SP3 with a 120 x 90 x 60 block, front, top, right and iso at 1:1 on the ISO A3 sheet: the finding's
-1:1.169642 to the last digit.
-Cause: the views were laid on one grid, the iso view in the corner between the top and the right view, so its 147 mm set the height of
-the top view's row; the grid was centred above a band kept for the title block over the sheet's whole width, whether it fitted or not.
-Fix, with an explicit scale only: the free area is read (inside the border, off the title block and the format's other blocks, the
-views and the tables already there). The usual grid stays when every view's outline lies free in it. Else front, top, right and the
-other orthographic views move together on a grid of their own, aligned as before, and the iso view goes to the nearest free place on
-its own; the gap goes from 15 to 12 mm (outline to outline) when only that fits. The checks then read "laid out in the sheet's free
-area, the iso view where there is room for it". Where the iso view has no place the others are laid out and the warning names it with the
-way: "'Drawing View4' (iso) has no free place at 1:1 (177 x 176 mm); the other views are laid out. Delete it (drw_view_delete) and make it
-smaller: drw_views_standard {views:['iso'], scale:'1:2'}, which has room at about [x, y] mm." Where the orthographic views have none, the
-default places are used and the warning gives the largest standard scale all of them fit at. The two older warnings ("need more room than
-the sheet offers", "no free area of ...") stay for a call with no scale, whose layout is unchanged.
-Tests before (live, new in `DrawingLiveTests`): `Standard_views_at_a_given_scale_are_laid_in_the_sheets_free_area`: "the front view leaves
-the drawable area: front [220.2, 208.245, 352.08, 310.125] ... they fit at 1:1.169642 or less";
-`Standard_views_with_no_place_at_the_given_scale_are_named_with_the_way_to_one`: "the front view leaves the drawable area".
-Tests after: these two (the first also at 1:2 with a block of twice the size, where the sheet's scale changes after the views are made; the
-second follows the way named, and the smaller iso view lies free) and `Standard_views_too_large_for_the_sheet_are_told_the_scale_they_fit_at`,
-new, not run before the fix; the class's other tests of `drw_views_standard` and those that give it a scale: 13/13 live; unit tests 756/756,
-four of them new; the LiveTests project offline 123/123; `check_repo` ok. No tool description changed.
-Made stricter: with an explicit scale a view whose outline would cross the border or lie on the title block or a table is moved, where it was
-left and warned.
-Decided 2026-12-24 by the run, not the owner: the iso view leaves the grid first, because it aligns with no other view.
-Decided 2026-12-24 by the run, not the owner: a view with no free place is still made, at the scale asked for, and warned, not left out or made
-smaller unasked, because the caller asked for that view at that scale.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S213 - `asm_component_move` refuses a child of a flexible subassembly, which no tool moves in the parent - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-12-08 ("an assembly copied to a new folder with every part it
-uses", point 4), build `20261130-090728`. A part grew; a child of a flexible subassembly with
-no axial mate stayed where it was in the top assembly while its neighbours followed.
-`asm_component_move` on it: refused "'…' is inside subassembly '…', which moves as one. Hint:
-Move '…' instead.", which a flexible subassembly does not. Left as found.
-
-Proposed by the session: moving a child of a flexible subassembly in its parent. Local. Not
-decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Cause: every child of a subassembly was refused with the rigid one's words, whether the subassembly was solved as flexible or not.
-Fix: with only flexible subassemblies above it the refusal reads "'…' is inside subassembly '…', solved as flexible; no tool moves a child of
-it by a distance or angle. Hint: Place it with a mate in this assembly instead: asm_mate_add with {component:'…', …} (a child fixed in the
-subassembly's own file stays fixed)." A rigid subassembly's child keeps "Move '…' instead." Checked live: a mate in the parent with the nested
-component moves such a child (y 0 to 30 mm), so the way named works.
-Test before (live, new in `AssemblyLiveTests`): `Moving_a_child_of_a_flexible_subassembly_names_a_mate_and_a_mate_moves_it`: "'…' is inside
-subassembly '…', which moves as one. Hint: Move '…' instead.".
-Tests after: it, and the tests of a subassembly child's refusal and of `asm_component_move` on a floating part, 3/3 live; unit tests 756/756;
-`check_repo` ok. No tool description changed.
-Made stricter: nothing.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S261 - `model_info` gives a mass with no material set and does not say so - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-**A result reported `ok` while misleading.** Sorted out of the entry of 2026-12-16 ("a
-sheet-metal console", point 20), build `20261214-135811`: the mass at density 1000 with no
-warning beside it. Near S30 (closed).
-
-Proposed: `model_info` says that no material is set beside the mass. Local, small. Not decided.
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 10. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-
-Cause: `model_info` gave the mass of `CreateMassProperty2` and read the material by name only, so a mass at the document's default density
-came with nothing said.
-Fix: beside a part's mass, a solid body with no material is said: "No material is set: the mass assumes a density of 1000 kg/m³ (material_set
-sets one).", or, where some bodies have their own, the bodies without one by name. A material SOLIDWORKS names and does not apply (S30) is
-reported as none with `model_mass`'s warning. An assembly is unchanged: `model_info` gives it no mass.
-Test before (live, new in `PropertiesLiveTests`): `Model_info_says_that_no_material_is_set_beside_the_mass`: "mass 0,12 kg; warnings: " (none).
-Tests after: it, three other material tests of the class and `ConfigurationLiveTests`' named-but-not-applied test, 5/5 live; unit tests 756/756;
-`check_repo` ok. No tool description changed.
-Made stricter: `model_info` no longer names a material the configuration's mass does not have.
-Decided 2026-12-24 by the run, not the owner: the S30 case is treated in `model_info` as `model_mass` treats it, because the item asks for its
-words and a name beside another density is not true. `model_mass` has no words for a part with no material at all, so those are new.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S157 - Results met on the in-place mirror route: an insert names no body, a body delete is named `-1`, a mirror part's delete warns of its folders - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
-right one"), points 2 to 4, on build `20261124-174916`; the route is S65 (r). (a)
-`part_derive {kind:"insert"}` names the new feature but gives no body id, and
-`feature_mirror {bodies:[<that feature's name>]}` was refused `ENTITY_NOT_FOUND: No body
-named '<feature>'`, the body being `<feature>-<other feature>`: one call lost each time until
-`body_list` was read. (b) `body_delete` names its `DeleteBody` feature `-1`, seen twice;
-`feature_rename` of `-1` worked. (c) `feature_delete` of a `MirrorStock` feature (Mirror
-Part) warned ten times "SOLIDWORKS also removed 'Surface Bodies1' (absorbed by ...), which
-was not planned" for the folders that feature carries (`Solid Bodies1`, `Planes1`, their
-`___EndTag___` entries); nothing wrong was removed. None reported `ok` while wrong.
-
-Proposed by the session: (a) the insert's result lists the new bodies' ids, as
-`feature_mirror` and `body_delete` do; (b) a readable default name ("Body-Delete1") or a
-`name` input; (c) those folder types left out of the "not planned" list. Local, small. Not
-decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: (a) the insert lists its bodies' ids, (b) a `-1` delete feature renamed to a readable default, no new option, (c) a Mirror Part's folders left out of the "not planned" list (`## Run 2026-11-27`).
-Met again 2026-12-08 ((b); findings 2026-12-08, "a multibody drum part lengthened", point 1; "a
-one-lane printed part whose lane is an outward shell", point 3), build `20261130-090728`,
-before group 5's build: `body_delete {mode:"keep_only"}` named its feature `-1`, and `body_move
-{copies}` named its two `MoveCopyBody` features `-1` and `-2`, a second tool of the kind;
-`feature_rename` worked.
-Met again 2026-12-17 and 12-18 ((b); findings 2026-12-17, "a printed bracket driven", point 3;
-2026-12-18, "a frame's revision", point 4), build `20261217-164952`: `body_delete` named its
-feature `-1` again.
-
-Cause: (a) the insert's result held only the body count; (b) SOLIDWORKS names a `DeleteBody` or `MoveCopyBody` feature made through the
-API `-1`, `-2`, and the server left the name; (c) `feature_delete` expected an absorbed sub-feature of a requested feature only with
-`deleteAbsorbed`, so a Mirror Part's own folders were warned of.
-Fix: (a) `part_derive {kind:"insert"}` lists the bodies it added in `newBodies` (ids, names, volumes), at most 20; (b) the verifier, which
-every feature tool goes through, renames a feature named `-<n>` to `Body-Delete<n>` or `Body-Move/Copy<n>` with the first free number,
-before the bodies' names are read; `mold_split`'s copy of the part, which does not go through it, is renamed too; (c) an absorbed
-`…Folder` feature goes without a warning, still listed in `removed`.
-Test before (live): `An_insert_lists_its_bodies_ids` (new, `TopDownLiveTests`): "Assert.Single() Failure: The collection was empty";
-`Body_move_and_body_delete_name_their_features_readably` (new, `BodySheetMetalLiveTests`): "Expected: "Body-Move/Copy1" Actual: "-1"";
-`Deleting_a_mirrored_part_s_feature_warns_of_none_of_its_folders` (new): "SOLIDWORKS also removed 'Surface Bodies1' (absorbed …".
-Tests after: the three 3/3 live; the body move, delete, combine and split tests, the insert, mirror and Pack and Go ones, the drafted
-mold split and the feature delete tests of `FeatureManagementLiveTests` pass; unit tests 756/756; `check_repo` and `--check-catalog` ok.
-No tool description changed.
-Decided 2026-12-24 by the run, not the owner: the rename sits in the verifier and takes every `-<n>` name, not only the two tools seen,
-because a tool met later is then named too; a name the caller asked for is given after it.
-Decided 2026-12-24 by the run, not the owner: the Mirror Part's `Axes`, `Sketches` and `Point` folders are left out with the three the item
-names (all seen in the test), and so is any absorbed folder, because a folder is no work of its own that a delete could lose.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S320 - A drawing tool's refusal of a view on another sheet names no call that makes that sheet current - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Split out of S65 (m), sorted from the entry of 2026-11-24 ("a multi-body envelope part from a vendor drawing", point 5), on build
-`20261124-174916`: `drw_annotation_list {view}` on a view of another sheet was refused "View ... is on sheet 'Sheet1', not on the current
-sheet 'Sheet2'. Hint: ... switch sheets in SOLIDWORKS."; worked round with `vba_run` (`ActivateSheet`), one call. Local.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27 in its cheapest form, the hint naming `drw_sheet_setup {sheet}`, which
-makes a sheet current since `200e7a1` (`## Run 2026-11-27`).
-
-Cause: the hint of `FindView` (`DrawingService.cs`), met by a call with read access, was written before `drw_sheet_setup {sheet}`.
-Fix: the hint is "Make its sheet current with drw_sheet_setup {sheet:"<that sheet>"}, then call again.". It is the only hint of the
-drawing services that sent the caller to switch sheets. A writing tool still switches the sheet itself. No tool description changed.
-Test before: live `DrawingLiveTests.A_view_on_another_sheet_is_refused_naming_the_call_that_makes_its_sheet_current`, failed:
-"Assert.Contains() Failure: Sub-string not found, String: "Work on the current sheet, or switch sheets in SOL"..., Not found:
-"drw_sheet_setup {sheet:"Sheet1"}"".
-Tests after: that test (refused; `drw_sheet_setup {sheet:"Sheet1"}` makes it current; the refused call then works), 5 of 5 live with
-S316's; unit tests 756/756; `check_repo` ok.
-Made stricter: none; only the hint changed.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S316 - `drw_view_add` `flat_pattern` of a saved part that is not open fails, and its hint does not say the part must be open - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Found by S313's step. `drw_view_add {kind:"flat_pattern"}` of a sheet-metal part file that is saved and not open is refused, "SOLIDWORKS created no
-flat-pattern view", its hint naming sheet metal and the save. `CreateFlatPatternViewFromModelView3` returns null for a part that is not open and loads
-nothing (`docs/solidworks-api-notes.md`); one another view of the drawing loaded, or `doc_open`, will do. Local.
-Decided 2026-12-24 by the run, not the owner: taken into group 10, with S65 (m), Sonnet, because both are a drawing tool's hint in
-`DrawingService*.cs`: the refusal says that the part is not open and names `doc_open` as the way; nothing is opened by the tool itself.
-Test to start from: a sheet-metal part saved and closed, `drw_view_add {kind:"flat_pattern"}` of its file in a new drawing (fails now: the hint names no
-opening); the same after `doc_open` works.
-
-Cause: `FlatPatternView` (`DrawingService.Production.cs`) answered every null of `CreateFlatPatternViewFromModelView3` with one hint,
-naming sheet metal and the save, though `ResolveModel` had already read that no open document holds the file.
-Fix: for a part that is not open the refusal (`FEATURE_FAILED`) says "the part is not open", its hint "Open it with doc_open, then call
-again (it must be sheet metal)."; an open part's refusal is as before. Nothing is opened by the tool. No tool description changed.
-Test before: live `DrawingLiveTests.A_flat_pattern_view_of_a_part_that_is_not_open_is_refused_naming_doc_open`, failed: "Assert.Contains()
-Failure: Sub-string not found, String: "SOLIDWORKS created no flat-pattern view of 'drw_s3"..., Not found: "not open"".
-Tests after: that test (refused, the part still not open, the same call after `doc_open` makes the view) with
-`A_view_on_another_sheet_is_refused_naming_the_call_that_makes_its_sheet_current`, `Flat_pattern_view_draws_the_blank_of_a_bent_sheet`,
-`Sheets_are_added_made_current_and_chosen_by_name` and `A_part_the_server_saved_is_the_server_s_when_a_drawing_s_view_loads_it`, 5 of 5
-live; unit tests 756/756; `check_repo` ok.
-Made stricter: none; only the refusal's words changed.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S129 - An auxiliary view's arrow and letter are drawn about 90 mm from the edge it was made from - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entry of 2026-11-22 (the scenario test of build `20261122-194424`), point
-8. The auxiliary view of S1's proof (point 5 (b)), square to a straight floor edge at 24.23°
-in a 1:2 plan: its arrow and letter were drawn at about [178, 101], inside the section
-view's area, about 90 mm from that edge in the plan; the view's label sat at y ≈ 35, 7 mm
-under the view. Nothing in the result said so. In the SOLIDWORKS UI the arrow comes up next
-to the selected edge. May be SOLIDWORKS' own placement rather than the server's.
-
-Proposed: a probe first: where the API puts the arrow for the edge the call picks, whether
-the pick point decides it, and whether the arrow can be moved next to the edge, or its
-position read and warned of when it lies on another view. Local, in the drawing code. Not
-decided.
-Decided 2026-11-22 by the run, not the owner: left out of the run, by the run's rule "a new
-point needing the owner (a choice, a large change), a new Open item, not in this run",
-because it needs a probe first and may be SOLIDWORKS' own: for the next plan.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 5: a probe first (an extra the owner chose) (`## Run 2026-11-27`).
-
-Probed 2026-12-24, 2023 SP3: SOLIDWORKS' own place, readable, not movable. A 200 x 105 mm plan with an edge at 24.23°, its front view at 1:2;
-then one with a slanted edge on each side.
-- Where: `IView.GetProjectionArrow` of the auxiliary view gives an `IProjectionArrow`; its `GetCoordinates` (sheet m) holds the tail, the tip
-  and the letter's point, the same as on the exported sheet. The arrow lies on the line through the parent view's centre, square to the edge,
-  not at the edge: its tip about 38 mm off the edge at 24.23°. On the four-sided plan two arrows were clear of the part and two had their tip
-  inside it.
-- The pick does not decide it: the edge picked at 10, 50 and 90 % of its length, by a sheet pick or by the entity with a pick point, gave the same
-  arrow. Nor does the view's place: the same with the view on either side of the parent. It moves with the parent.
-- No call moves it. `IProjectionArrow` has no setter for its place, is no annotation and is in no view's list. `IView.MoveViewArrow` (in the
-  interop, not in the API help) changes nothing and gives no error: on the parent or the auxiliary view, by letter or by view name, as an offset
-  or a position, with the arrow selected (`SelectByID2`, type `VIEWARROW`) or not, and after a rebuild.
-Cause: the place is SOLIDWORKS' own; and the overlap check after a view (`OverlapCheck`) did not know the arrow, so it said "no overlaps" with the arrow
-on another view.
-Fix: `PlacedOnSheet` counts each visible view arrow with its letter (`ViewArrow`, `SheetFrame.ViewArrowBox`) as an annotation of the parent that names its
-view, as S136's cut line letters. An auxiliary's result says where its arrow points and how far that is from the edge, and that only a drag in
-SOLIDWORKS moves it. An arrow on a view other than its parent, on an annotation, a table or the frame is warned of, and so is a view made on or
-moved onto an arrow. A free spot looked for by the server is clear of the arrows. No tool description changed.
-Test before: live `DrawingLiveTests.An_auxiliary_s_arrow_on_another_view_is_warned` (the edge at 24.23° in a 1:2 plan, a projected view where the arrow
-goes), failed: "no warning of the arrow on 'Drawing View2': checks: ... no overlaps with other views or their annotations, inside the border, clear of
-the title block; warnings: " (none).
-Tests after: that test (warned; the view moved off the arrow is not, moved back it is), with 14 other `DrawingLiveTests` that make an auxiliary, a
-section, a detail, a projected or a standard view, add a table or a note, or move or delete a view, 15 of 15 live; unit tests 757/757, with the new
-`SheetFrameTests.A_view_arrow_s_box_covers_its_line_and_its_letter`; `check_repo` ok.
-Made stricter: a view arrow counts in every overlap and placement check, and in the free spots.
-Decided 2026-12-24 by the run, not the owner: the arrow's place and distance are in the checks of every auxiliary view, and a warning comes only when it
-lies on something, because SOLIDWORKS always draws it off the edge and a warning each time would be noise.
-Decided 2026-12-24 by the run, not the owner: an arrow over its own parent is not warned of, because it is drawn in that view by design; the distance
-from the edge says it.
-Not done: the arrow next to its edge, left to a drag in SOLIDWORKS (that drag was not tried in the probe). The auxiliary view's label 7 mm under it was not looked at.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S321 - S149 (a): `feature_rename` took one rename a call - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-S149 (a), split out of S149 (which stays Open for (c)'s other proposals) in the run of 2026-11-27,
-group 10. Entry of 2026-11-25 ("a printed nozzle with a tilted slot"), point 5, build
-`20261124-174916`: about 15 calls of a session went on renaming sketches and features one per call.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27: `feature_rename` takes `renames`,
-all or none (`## Run 2026-11-27`).
-Cause: `FeatureManagementService.RenameAsync` and the tool took one `feature` / `newName`.
-Fix: `feature_rename {renames: [{name, to}]}` (at most 100) beside `feature` / `newName`, not both.
-Every entry is checked before the first name changes: an unknown name, a bad new name (named as
-`renames[i].to`), a feature listed twice, one new name given twice, or a name held by a feature
-outside the list refuses the whole call. Where a new name is one another feature of the list still
-has, all go through temporary names first, so two can swap. Each name is read back; one SOLIDWORKS
-does not keep puts every name back. The result is `renamed`, a row per entry with `previous`, `name`,
-`type` and `dimensions`; a single rename's result is as before. Sketch tracking and the one "no undo
-step" record (S79 (b)) as before. `docs/tools.md` regenerated.
-Paid for by trimming: `feature_rename`'s own description and parameter texts, then parameter texts of
-`feature_delete`, `feature_recognize`, `feature_rollback` (with its description), `dimension_set`,
-`dimension_tolerance_set`, `doc_rebuild` and `doc_undo`, nothing they say dropped but
-`feature_rollback`'s "with every feature's rolled-back state" after "Verified"; catalog 247.6 KB.
-Test before: `FeatureManagementLiveTests.Several_renames_go_in_one_call_and_two_names_swap` and
-`One_bad_entry_of_renames_refuses_them_all`, failed at the build: "error CS0246: The type or
-namespace name 'FeatureRenameInput' could not be found" (there was no way to ask for more than one).
-Tests after: the two (three renames, the equation on the depth going with its feature through them
-and through a swap, no warnings; five refusals with nothing renamed), and `FeatureManagementLiveTests`
-`Rename_reads_back_and_renames_the_dimensions`, `Rename_refuses_names_in_use_and_names_with_at`,
-`A_name_that_picks_up_a_deleted_feature_s_equations_warns`,
-`Rollback_before_the_only_extrude_renamed_rolls_it_back` and the `Undo_*` tests, all live;
-`ContractTests.Tool_catalog_follows_the_conventions`; unit tests 757/757; `--check-catalog` ok;
-`check_repo` ok.
-Not tried: a name SOLIDWORKS refuses after the checks (the put-back path has no live test).
-Made stricter: none.
-Decided 2026-12-24 by the run, not the owner: names may swap or pass along a chain in one call,
-through temporary names, because the list is all or none and the end state is what is checked.
-Decided 2026-12-24 by the run, not the owner: a list's result carries each row's dimensions as a
-single rename's does, because the new D1@Name is what the next call takes.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S151 - Things a tool's description does not say: a face converted for dimensions, a mirror part's link, an offset plane's sign - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of two entries of 2026-11-25 on build `20261124-174916`; none a fault, each a line
-a session needed. (a) "a new part from a face sketch", point 3: `sketch_convert` of a whole
-angled face, to dimension from its edges, makes the converted lines real geometry, so the
-sketch had 3 closed contours and a cut would have removed the face's outline; one more call,
-`sketch_construction_set`, made it 2. (b) "two plain plates with a hole cut each", point 2:
-`part_derive {kind:"mirror"}` makes a part of one `Mirror part` feature that stays linked to
-the source file (a change of the source reaches it); its checks name volume and box only.
-(c) The same entry, point 3: `ref_plane {kind:"offset", base: front, offsetMm: -92}` reports
-its dimension as `D1@<plane>: 92` with the plane at Z -92, the sign in the flip, so a later
-`dimension_set` of 92 reads as the same plane.
-
-Proposed: a clause each in the descriptions of `sketch_convert` (convert a face's edges as
-construction to dimension from them), `part_derive` (mirror: linked to the source) and
-`ref_plane` (a negative offset is stored as a flip with a positive value), or usage lines.
-Usage. Not decided.
-Decided 2026-11-27 by the owner: taken into the run of 2026-11-27, group 6: a clause each in the three descriptions, paid for by trimming (`## Run 2026-11-27`).
-(d) Sorted out of the entries of 2026-12-03 ("an assembly edited: components deleted",
-point 4; "a subassembly inserted into a large assembly", point 2), on build `20261130-090728`: no
-description says that `feature_delete` deletes an assembly component (its dry run lists the
-component's mates as dependents, `deleteChildren` removes them; it worked), and `face_list`
-`where.parallelTo` on planar faces returned nothing where `surface:"plane"` alone found both
-faces with normal ±z: `normal` is the filter for a planar face. Proposed: a clause each in
-the two descriptions, paid for by trimming. Usage. Not decided.
-Decided 2026-12-05 by the owner: (d) taken into the run of 2026-11-27, group 6, on S151's own step: a clause in `feature_delete`'s and in `face_list`'s descriptions (`## Run 2026-11-27`).
-
-(e) Sorted out of the entries of 2026-12-15 ("a welded tube frame", point 9; "a read-only check
-of a large assembly", point 17; "a second read-only check", point 10), build `20261214-135811`:
-`sheetmetal_edge_flange`'s length runs from the base's inner face (20 gives 21.2 on 1.2 sheet,
-23.8 gives 25), which its result does not say; a square-ended flange on a sloped edge dips t x
-sin(slope) under the base's lower edge. Proposed: a clause in its description, and the reference
-face in its result. Usage. Not decided.
-Met again 2026-12-19 ((d); findings 2026-12-19, "an unattended run of four days", point 24),
-builds up to `20261218-122110`: `face_list` with `parallelTo` beside `normal` gave 0 where
-`normal` alone gave 14 or 33, no warning.
-
-Done 2026-12-24 in the run of 2026-11-27, group 10, (a) to (e).
-Cause: the descriptions did not say it. Each was read against the code first: `sketch_convert` has no
-construction option; `ref_plane` sends a negative offset as the flip bit with the distance positive;
-`part_derive mirror` calls `MirrorPart2` with `breakLink` false by default; `TopoQuery` drops every
-face with no axis under `parallelTo`, with no warning.
-Fix, texts only: `sketch_convert` says to make the converted edges construction
-(`sketch_construction_set`) to dimension from them only; `part_derive` says both kinds follow the
-source unless `breakLink`; `ref_plane` `offsetMm` says a negative one is stored as a flip with a
-positive value; `feature_delete` says it deletes assembly components, their mates their dependents
-(`dryRun` and `deleteChildren` as already described); `face_list` `where` names `normal` for planar
-faces and `parallelTo` for an axis, which planes have none; `sheetmetal_edge_flange` `lengthMm` is
-from the base's inner face. `sketch_convert` also said "all edges of a face": a selected face gives
-its outline only (`docs/solidworks-api-notes.md`, *Convert entities* and *In-context parts*), so it
-reads "a face's outline".
-Not done: the reference face in the flange's result and the dip of a square-ended flange on a sloped
-edge ((e)), neither in the run's decision.
-Paid for by trimming: the shared `doc` text "default: the target document." reads "default: the
-target.", as the assembly tools' already did (34 strings in 20 files; "target document" stays in
-the server's instructions, rule 5); `part_derive`'s "(linked unless breakLink)" is in "Both follow
-the source unless breakLink"; `sketch_convert`'s "new segments, with their total length compared to
-the edges'" reads "new segments, their total length against the edges'".
-Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
-`docs/tools.md` regenerated. No live test: text only.
-Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S177 - Calls sent while another runs are dropped `BUSY` after 20 s, read-only ones too - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-Sorted out of the entries of 2026-11-27 ("a printed part redrawn in place", point 2),
-2026-12-02 ("a vendor STEP assembly imported, one part cut", point 5), 2026-12-03 ("a
-multibody part's broken feature", point 4; "a sloped printed cover part", point 1; "a printed
-sloped cover edited", point 3; "an edit to a part in an open assembly", point 1; "a STEP
-export of one part", point 2; "two mirrored printed brackets", points 3 and 5), on builds
-`20261127-085502` and `20261130-090728`. A call sent beside another, or queued by the client while one runs, waits
-20 s and is refused "BUSY: '<tool>' could not start within 20 s because '<tool>' (running for N
-s) is still in progress ... The request was dropped and will not run." Met with read-only
-calls (six or seven `sketch_info` in one turn, three `face_list`, `body_list` beside
-`equation_list`) and behind slow ones: `asm_mate_list` on 16 components 21 s,
-`asm_component_list` on 83 components past 20 s, two `feature_fillet` of about 25 s each, and
-`edge_list {where:{ofFace}}` on a component of a 47-component assembly, `TIMEOUT` at 50 s and
-done at 108 s (`model_measure` gave the face's area and perimeter in 4 s). The server says so
-plainly and nothing is left half done; each costs a retry, and sessions now send one call at a
-time. Once the message's two times disagreed: "running for 3 s" against the 20 s waited.
-
-Proposed by the sessions: a read-only call waits for the one running instead of being
-dropped, or reads wait longer; the message reads the blocker's time right; the cost of
-`asm_mate_list` and of `edge_list` on a component of a large assembly said in their
-descriptions. Local. Not decided.
-Decided 2026-12-05 by the owner: (a) and (b) taken into the run of 2026-11-27, group 6: a `ReadOnly` tool's call waits up to 120 s for its turn, a write 20 s, the BUSY message reading the blocker's time right; (c) the two costs in the descriptions, on S151's step (`## Run 2026-11-27`).
-Met again 2026-12-08 to 12-12, in fourteen entries (findings 2026-12-08, "an assembly copied to
-a new folder", point 2; "a hung macro engine", point 3; "two subassemblies of a top assembly
-swapped", point 4; "a printed stand redesigned", point 1; "a vendor part replaced a
-placeholder", point 1; 2026-12-09, "four subassemblies placed", point 3; 2026-12-10, "a
-subassembly raised", point 3; 2026-12-11, "an edge break on a printed part", point 1; "a
-subassembly inserted into a large assembly", point 2; "two parts inserted and mated", point 2;
-"two placeholder parts", point 2; "a printed bracket revised", point 2; 2026-12-12, "two cuts
-added", points 1 and 4; "two new printed parts", points 2 and 4), build `20261130-090728`: (a)
-a read sent beside another call dropped `BUSY` after 20 s, once a restart-state `equation_list`
-not retried; with about 100 documents loaded every call takes 15 to 30 s, so any pair costs a
-retry. (c) The costly calls: `asm_mate_list` on 56 mates past its 50 s limit (completed at
-55-57 s, its result lost; a `vba_run` walk took seconds); `face_list` without a component on an
-assembly of ~106 components, 165.7 s; `face_list` with a wide `near` on an 18-body weldment
-part, over 2 minutes; `face_list` with a broad filter on a 440-face imported body, 30.5 s;
-`vertex_list` in an assembly of ~20 components, 30 to 60 s. Proposed by the sessions, beside
-(c): `vertex_list` takes a `component` filter; the descriptions say that a broad filter on a
-large body or assembly walks every face.
-Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", points 5 and 10), build
-`20261217-164952`, which has S238's fix: (a) eight calls in one message, a read dropped `BUSY`
-behind an `asm_interference` of 11 s; (c) `face_list` with no component on an assembly of 380
-components `TIMEOUT` twice, done at 99 and 102 s; `asm_mate_list` (1.4 s) and `face_list` with
-`near` (5.1 s) are no longer costly there.
-Met again 2026-12-12 to 12-16, in eleven entries (findings 2026-12-12, "a large assembly read
-for clearances", point 3; "a configuration of a profile part", point 4; "a printed part of 12
-features", point 5; 2026-12-13, "(3)", point 3; "(4)", point 1; "(5)", point 3; 2026-12-15, "a
-welded tube frame", point 2; 2026-12-16, "a sheet-metal console", point 21; "a read-only check
-of a finished drum", point 3; "fixes to sheet-metal parts", point 5; "a second read-only check",
-point 2), builds `20261130-090728` and `20261214-135811`, before S238's fix: (a) reads sent
-together dropped `BUSY`, four of five once. (c) `vertex_list {where:{ofFace}}` on 144 components
-never finished, one core busy past 600 s, the process killed; `edge_list {where:{ofFace}}` on
-one component's face past 87 s.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 22), builds
-up to `20261218-122110`: calls sent beside a slow one dropped `BUSY`, about 30 in all; several
-quick `asm_component_set` calls in one message ran in order, none dropped.
-(a) and (b) done 2026-12-20 in the run of 2026-11-27, group 6, split out as S278 (Waiting): a
-`ReadOnly` tool's call waits up to 120 s for its turn, a write 20 s, `sw_status` 20 s; the `BUSY`
-message names the calls that were ahead of it when the one running started after it was queued.
-The item stays Open for (c), the costs in the descriptions, on S151's step.
-
-(c) done 2026-12-24 in the run of 2026-11-27, group 10, the last point of the item.
-Cause: with no `component` (and no `near`, which skips far bodies) a query walks every body of
-every component. `face_list` was measured at 99 to 102 s on 380 components after S238's fix;
-`edge_list` and `vertex_list` walk the same way (`TopoQuery.Find`), by the code, `edge_list` not
-timed without a component since that fix.
-Fix, text only: the `where` of `face_list`, `edge_list` and `vertex_list` ends "Large assembly
-without component: can take minutes." No clause for `asm_mate_list` (1.4 s since S238).
-Paid for with S151's trim.
-Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
-`docs/tools.md` regenerated. No live test: text only.
-Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S322 - S65 (r): `part_derive` did not say that a part can be mirrored in its own file - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-S65 (r), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
-(r) Sorted out of the entry of 2026-11-26 ("a left part remade in place as the mirror of the
-right one", point 1), the same build: `part_derive {kind:"mirror"}` writes a new file only.
-A part whose file an assembly already holds (its fixed base) had to keep its name and path,
-so the mirror was made in place in 3 calls: `part_derive {kind:"insert"}` of the other part,
-`feature_mirror {bodies}` about the Front plane, `body_delete` of the inserted body; each
-held (volumes, reflected vertices). What the route's results lack is S157. Proposed by the
-session: `part_derive mirror` with `into: <the target document>` doing those three, or a
-line in its description that the in-place route exists. Local. Not decided.
-Decided 2026-11-27 by the owner: (r) a line in `part_derive`'s description, no `into`.
-Cause: the description named `mirror` only as making a new file; the route in place was not said.
-The three calls are in the server as named (`part_derive insert`, `feature_mirror {bodies}`,
-`body_delete`).
-Fix, text only: "To make a part another's mirror in its own file: insert that one, feature_mirror
-{bodies}, body_delete the inserted body." Paid for with S151's trim.
-Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
-`docs/tools.md` regenerated. No live test: text only.
-Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S323 - S65 (v): `weldment_member` did not say how a lost segment is refilled - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-S65 (v), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
-(v) Sorted out of the entry of 2026-12-03 ("a weldment frame's member with a lost path
-segment", point 2), the same build: no tool edits an existing structural member's segments
-(`weldment_member` only creates). A member whose path line had been deleted (warning 51)
-took a line added to the same path sketch into its empty slot at the next rebuild, warning
-gone; reading the member by `vba_run` (`GetDefinition`, `Groups`, `Segments`) worked, while
-`.Standard` and `.Type` of `StructuralMemberFeatureData` raised 438. Proposed: a member edit
-(segments added or removed), or a line in `weldment_member`'s description that a lost segment
-is refilled by a new line in its sketch. Local. Not decided.
-Decided 2026-12-05 by the owner: (v) a line in `weldment_member`'s description, no member edit.
-Cause: no tool edits a member, and the description did not say what SOLIDWORKS does with a new line
-in the path sketch (met once, at the next rebuild).
-Fix, text only: "A member can't be edited; a new line in its path sketch refills a lost segment."
-Paid for with S151's trim.
-Tests after: `--check-catalog` ok (165 tools, 247.0 KB, was 247.6 KB); `ContractTests.Tool_catalog_follows_the_conventions` 1/1; unit tests 757/757; `check_repo` ok.
-`docs/tools.md` regenerated. No live test: text only.
-Made stricter: none.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
-
-### S324 - S65 (o): a distance mate of 0, and 0 on an angle mate's dimension, were refused - BUILT 2026-12-24, proof: the scenario test of build 20261224-080454
-
-S65 (o), split out of S65 (which stays Open) in the run of 2026-11-27, group 10.
-(o) Sorted out of the same entry, point 4: `asm_mate_add {type:"distance"}` takes only a gap
-above 0, so a plane offset driven by a variable now at 0 is made `coincident` and must be
-replaced when the variable changes. Proposed by the session: a distance of 0 allowed, or the
-schema's hint says to use coincident. Local, small. Not decided.
-A line for (o) 2026-12-17 (findings 2026-12-17, "two small printed parts", point 2), build
-`20261217-164952`: `dimension_set` refuses 0 on an angle mate's dimension too ("must be in (0,
-360] degrees"), the whole batch of six with it; 0.01 took. Whether SOLIDWORKS takes 0 there was
-not tried.
-Decided 2026-11-27 by the owner: (o) a probe of a distance mate of 0, then allowed or the refusal naming `coincident`.
-Probed 2026-12-24 (2023 SP3), places read by coordinates: SOLIDWORKS takes 0. A distance mate made at 0, or set to 0 by its
-dimension or an equation, and an angle mate's dimension set to 0, all solve with no error and leave 0 again.
-- Which side: a distance mate with a plane goes back to the side of its flip, through 10, 0, 10 and 0, a forced rebuild at 0, and a
-  save and reopening. An angle mate goes back to its sense and axis the same way, with or without another mate on the component.
-- Made at 0, the mate drops the flip given, and above 0 it goes to one side whatever side the component came from. Made at
-  0.1 mm and then set to 0, it keeps the flip.
-- Between two vertices or two edges the direction is kept only until a forced rebuild or a reopening; then SOLIDWORKS picks
-  another. This is the one case where it can flip.
-- A distance of 0 beside a coincident mate of the same planes is over-defined, as at any other value: refused and rolled back.
-Cause: the server's own checks (`distanceMm > 0` in `MateSpecOf`, `ToApi` in `dimension_set`), not SOLIDWORKS.
-Fix: `asm_mate_add` takes `distanceMm` 0, a limit mate's too. It is made at 0.1 mm, its side read there, then set to 0 and checked
-(`MakeSided`, `SetToZero`); without `flip` the side the component was on is kept, as S191 does. The result says which side it goes
-to above 0, along the plane's normal, and for a component already in place which `flip` gives the other
-(`AsmMateIntent.SideAtZero`). When it can't be made above 0 it is made at 0, and the result says the side was not read; no live
-test reaches a mate that holds that way. `dimension_set` takes 0 on a distance or angle mate's dimension only (`MateOf`); a part's
-own dimension still refuses it. Both warn at 0 for a distance mate that joins no plane. A negative distance names `flip`.
-Not changed: `asm_mate_add`'s `angleDeg` 0 still names `parallel`; `config_table` still refuses 0 for a mate's dimension;
-`equation_set` drives a mate to 0 with no warning of the points and edges case.
-Test before: `A_distance_mate_of_0_leaves_0_to_the_side_the_component_was_on` failed, "type 'distance' needs distanceMm > 0.";
-`An_angle_mate_s_dimension_takes_0_and_turns_back_to_the_side_it_was_on` failed, "'D1@Angle1' is an angle: the value must be in
-(0, 360] degrees (got 0)."
-Tests after: both pass, and 13 other live tests of mates and `dimension_set` 13/13; unit tests 758/758 (one new);
-`FeatureManagementLogicTests` and `ContractTests` 39/39; `--check-catalog` ok (165 tools, 247.0 KB); `check_repo` ok.
-`distanceMm`'s description changed ("> 0" to "0 too"), `docs/tools.md` regenerated; `docs/solidworks-api-notes.md` has the probe.
-Made stricter: none.
-Decided 2026-12-24 by the run, not the owner: a distance of 0 is made just above 0 first, because made at 0 the side was SOLIDWORKS'
-own and the component could come out on the wrong side when the variable changed.
-Decided 2026-12-24 by the run, not the owner: points and edges at 0 are taken with a warning, not refused, because the mate holds and
-only its direction can be lost.
-Local: on `sw2023`, in the commit that moves it here; in build `20261224-080454`. Upstream: not yet decided.
