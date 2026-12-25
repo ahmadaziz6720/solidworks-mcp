@@ -27,40 +27,21 @@ and S349 fixed first, one commit each, so one full test run covers them too; the
 without another question: the tag and its push, the registration in the three projects, the release
 page, the headless scenario test, its entry committed and pushed, the items that held closed, SOLIDWORKS
 restarted when it hangs. A test that fails by the code stops it.
-State 2026-12-25, 07:35, handed over to a new session; nothing published, tagged, registered or released:
-- S348 (6742cde) and S349 (8657f2c) are fixed and pushed. The full live run on 8657f2c: 880 passed, one
-  failed by the code: S347 broke S217. `A_copy_on_a_boss_already_there_is_told_from_one_that_is_missing`
-  gets the warning "place 4 formed nothing (off the body, or what they would make is there already)."
-- **Go-ahead: the owner, 2026-12-25, asked whether to do the steps below, answered that the permission had
-  been given already, and was angry at the hours lost waiting. Do not ask again for these steps**, nor
-  for committing this note: it goes in with the S347 fix.
-- 1. S347: done, its note below says how; the 52 live cases it can touch passed.
-- 2. SOLIDWORKS: done. It had stopped at its splash from 01:01 with "Toolbar information is inconsistent, default toolbar
-  setting will be used." (likely the runner's forced stops, not proven); started again at 07:34 it came up clean, and
-  `swrestart.ps1` now ends it by `ExitApp` (`swexit.py`), forcing it only on a hang: four restarts since, all normal, no dialog.
-  The settings as they were with the dialog up: `sw2023-hkcu-20261225-0135.reg` in the folder below.
-- 3. Live tests with no valid result yet: AdvancedFeature (its 30 failures are the dialog's), Modelling,
-  Hardware, SurfaceShape, FaceEdit, Molding, Recognition, Simulation, SimulationExtras, Template; the AP242
-  import alone; the 36-document test from the worktree `.claude/worktrees/release-1224` (made, edited to 16
-  documents, at 8657f2c); S158's test twice in one SOLIDWORKS. The custom material test fails on this
-  laptop for want of a library, known.
-- 4. Then the release through the scenario test, as granted above; remove the worktree at the end.
-- Scripts, ready, in `%LOCALAPPDATA%\solidworks-mcp\livetest\release-1224\`: `runall.ps1` (exit codes read
-  right), `full.ps1` (trim its class list to step 3's), `launch.ps1`, `tally.py`, `register.py`, `mark.py`,
-  `mknotes.py`, `check.ps1`; they replace the older ones named below.
-- Full live tests, all 25 classes, since `SwContext.cs` and `SwSession.cs` changed: 4 h 21 min the last
-  time. Scripts to copy, in `%LOCALAPPDATA%\solidworks-mcp\livetest\run-1127\`: `group11.ps1` with
-  `group11-launch.ps1`, then `group11-rerun.ps1` for what the machine stops (Export without the AP242
-  import, that import alone; S158's test twice in one SOLIDWORKS is run by hand, as the script restarts
-  between the two). Started by `Win32_Process.Create` with `powershell.exe`, not `pwsh`, or the memory
-  guard is off. The lessons are in the run's section, `### Lessons`, at the end of `closed_items.md`.
-- M0's 36-document test needs a detached worktree with 16 documents (34 to 14 and 36 to 16 in
-  `M0LiveTests.cs`, not committed); the publish needs a clean one too, as `findings.md` holds other
-  sessions' entries. The run's worktree is removed.
-- Forms for the rest, in the same folder: `register11.py` (old and new stamp, `stamp11.txt`),
-  `mark11.py` (it looks for the group 11 build's words; these five say "its own live tests, in the next
-  build"), `notes-20261224-200437.md`, and `check11.ps1` (its prompt names group 11's items; write its
-  id's file and read it back before the launcher starts).
+State 2026-12-25, 08:20: released as build `20261225-081247` (7486846, tagged, the page on the fork, registered in
+the three projects); its scenario test is next, session `c372172c-6e62-4520-837b-d06fb2ee4b2c`.
+- Full live tests: on 8657f2c 880 passed and one failed by the code, S347 having broken S217; fixed in 7486846, the
+  52 cases that pattern or mirror a part's features run again on it, all passed, then what had no valid result: ten
+  classes (Template's one test skipped, it wants SOLIDWORKS 2025's templates), the AP242 import, the 36-document
+  test with 16, S158's test (failed on the first run of a fresh SOLIDWORKS on Double2, passed on the second, as
+  known). The custom material test fails on this laptop for want of a library, known.
+- SOLIDWORKS stopped at its splash from 01:01 with "Toolbar information is inconsistent, default toolbar setting
+  will be used." (likely the runner's forced stops, not proven). `swrestart.ps1` now ends it by `ExitApp`
+  (`swexit.py`) and forces it only on a hang; no dialog since.
+- Scripts for the next release, in `%LOCALAPPDATA%\solidworks-mcp\livetest\release-1224\`: `full.ps1` with
+  `launch.ps1`, `runall.ps1`, `rest.ps1` (what runs apart: S158's test twice, 16 documents from a worktree, AP242
+  last), `tally.py` (it reads the newest log of a name: a later partial run of a class hides the earlier chunks),
+  `register.py`, `mark.py`, `mknotes.py`, `check.ps1`. Started by `Win32_Process.Create` with `powershell.exe`,
+  not `pwsh`, or the memory guard is off. The lessons are at the end of `closed_items.md`, `### Lessons`.
 Sorted 2026-12-24, the scenario test of group 11 on build `20261224-200437` (findings 2026-12-24,
 "scenario test of group 11"): its 21 items held and closed (S325, S323, S326 to S332, S182, S333,
 S334, S186, S335 to S342), S332, S337 and S342 in part on their own live tests; S5 closed too, an
@@ -3463,7 +3444,7 @@ gets a file of its own).
 Decided 2026-12-24 by the run, not the owner: the proof moved to the first session that packs an assembly with a virtual part, because the check could not
 make one; its live test holds it meanwhile.
 
-### S343 - `equation_set` refuses every equation in a part just imported from STEP or Parasolid and not saved, and names a restart that is not needed - BUILT 2026-12-24, proof: its own live tests, in the next build
+### S343 - `equation_set` refuses every equation in a part just imported from STEP or Parasolid and not saved, and names a restart that is not needed - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 1. `doc_open` of a part's STEP (AP203 and AP214, one
 solid each) or `.x_t`, then `equation_set` of `"W"` = 5.5mm, also 60mm: `FEATURE_FAILED`, "though the equation is valid", with the restart named. It is the
@@ -3503,9 +3484,9 @@ Decided 2026-12-24 by the run, not the owner: at the refused equation, not in th
 import nobody gives an equation keeps the title SOLIDWORKS gave it.
 Decided 2026-12-24 by the run, not the owner: the new title stays, not set back after the call, because the next equation, the user's too, would be refused again; the handle is the
 same, no file is written, and the result names both titles.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
 
-### S344 - `model_export_all` drops `model_export`'s warnings and checks, gives no reason for a flat DXF not made, and leaves an assembly's part open - BUILT 2026-12-24, proof: its own live tests, in the next build
+### S344 - `model_export_all` drops `model_export`'s warnings and checks, gives no reason for a flat DXF not made, and leaves an assembly's part open - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, points 2 and 9. (a) After STEP packages of a part (twice) and
 an assembly the result has no word of the number reading being put back, where `model_export` to STEP said so each time. Read in the code, not run:
@@ -3549,9 +3530,9 @@ Decided 2026-12-24 by the run, not the owner: the export still activates its doc
 it and every check so far ran that way.
 Decided 2026-12-24 by the run, not the owner: the flags of the flat DXF are named, not cleared by a save, because a save in a read call would write the owner's model files.
 Decided 2026-12-24 by the run, not the owner: numbers that differ between files are left out of the shared check, because 60 meshes would be 60 lines and each file's size is in its entry.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
 
-### S345 - One appearance is given two colors, one by `material_set` and one by `appearance_list`, `appearance_set` and its `clear` - BUILT 2026-12-24, proof: its own live tests, in the next build
+### S345 - One appearance is given two colors, one by `material_set` and one by `appearance_list`, `appearance_set` and its `clear` - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 3. `material_set` says `colorRgb` [198, 193, 188] for
 polished steel and [211, 170, 33] for polished brass; `appearance_list`, `appearance_set` and `clear`'s `shows` say [165, 158, 150] and [165, 132, 0] for
@@ -3581,9 +3562,9 @@ finish's colour was not looked at, only steel's and copper's.
 Decided 2026-12-24 by the run, not the owner: the first colour is the one, because it is what the screenshot shows.
 Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
 `check_repo` ok; no tool description changed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
 
-### S346 - `model_mass` and `model_info` say nothing of a body with a material of its own, and `config_table` gives a mass with no material with no word - BUILT 2026-12-24, proof: its own live tests, in the next build
+### S346 - `model_mass` and `model_info` say nothing of a body with a material of its own, and `config_table` gives a mass with no material with no word - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 4 and the last sentence of point 5. (a) With one body
 of three in brass, `model_mass` of the part gives `material` "AISI 1020" beside `densityKgM3` 7985.71, and `model_info` lists the bodies with no material;
@@ -3611,9 +3592,9 @@ Known gaps: the line for rows of which only some have no material has no test; `
 Decided 2026-12-24 by the run, not the owner: a field on `model_info`'s body rows rather than a line of its own, because the rows are there and it is shortest.
 Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
 `check_repo` ok; no tool description changed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
 
-### S347 - A pattern's count of faces found takes in places off the block, and its warning reads "places 4, 5 formed nothing and is left out" - BUILT 2026-12-24, proof: its own live tests, in the next build
+### S347 - A pattern's count of faces found takes in places off the block, and its warning reads "places 4, 5 formed nothing and is left out" - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
 
 Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 8, beside a right volume line. (a) A grid of 10 x 2
 with one copy on the block says "instance faces at the expected positions: 33/75", though that copy has five faces: most likely faces that lie in the plane
@@ -3650,9 +3631,9 @@ Decided 2026-12-24 by the run, not the owner: the warning stays where the count 
 with no warning.
 Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
 `check_repo` ok; no tool description changed.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
 
-### S348 - `model_export_all` writes a part and an assembly of one base name to the same file, both listed as good - BUILT 2026-12-24, proof: its own live tests, in the next build
+### S348 - `model_export_all` writes a part and an assembly of one base name to the same file, both listed as good - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
 
 Found by the run of 2026-11-27 on S344's step, read in the code (`ReleaseService.cs`), not run: a
 file of the package is named after its model's base name, so a part `X.SLDPRT` inside an
@@ -3677,9 +3658,9 @@ Made stricter: nothing.
 Known gaps: two parts of one name from two folders are held by the unit tests only.
 Decided 2026-12-24 by the owner: fixed before the release, the second name told apart (`X_asm.step`) with a line that says so. That the part keeps the
 plain name, not the assembly asked for, follows from that example.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
 
-### S349 - `view_screenshot` and `doc_pack` leave a component's part a window of its own, so it stays open when the assembly closes - BUILT 2026-12-24, proof: its own live tests, in the next build
+### S349 - `view_screenshot` and `doc_pack` leave a component's part a window of its own, so it stays open when the assembly closes - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
 
 Found by the run of 2026-11-27 on S344's step, read in the code, not run: both activate a
 document that an assembly loaded, which gives it a window it keeps, as `model_export_all` did
@@ -3700,4 +3681,4 @@ Made stricter: nothing.
 Known gaps, read in the code, not run: the simulation reads (`SimulationService.OnActive`) and `feature_recognize` activate a part the same way and leave it
 its window.
 Decided 2026-12-24 by the owner: fixed before the release.
-Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.
+Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
