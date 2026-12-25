@@ -5557,3 +5557,32 @@ the server, as no tool makes one.
     SOLIDWORKS released it, so it most likely keeps the last file's folder as its working folder.
 
 Sorted into S343 (1), new; S344 (2, 9), new; S345 (3), new; S346 (4, 5), new; S347 (8), new; S7 (5), met again; S85 (6), met again; S92 (the opening lines), a line. Held: S336, S338 (2); S337, S332, S342 (the opening lines), as far as the tools reach, the rest on their own live tests; S339, S333, S325, S334, S186, S182, S326, S329, S331, S327, S330, S335, S340, S341, S323, S328, S5 (the opening lines). Not filed (7, 10): the result is true and warns, so it stands (7); a lesson on SOLIDWORKS keeping the last file's folder, no usage line of the items covers it (10).
+
+**2026-12-25: scenario test of the release of S343 to S349**
+
+Build `0.1.0-sw2023-20261225-081247` (`7486846`), SOLIDWORKS 2023 SP3, one process started just before the first call, a system with a decimal comma. Small parts and
+assemblies made for it, the numbers worked out by hand first. The first equation, `"W"` = 5.5mm in a new empty part, was taken (S92).
+
+Held as each fix says: S343 by `equation_set` (a block's STEP, its `.x_t` and a new part named "v1.2", all unsaved: taken, both titles named, the volume unchanged; a wrong
+expression in a part named "v2.7" kept its own hint and the title), S344 (the reason for no flat DXF; an assembly of a plain and a sheet-metal part: each check names its
+files, the flags the flat DXF sets are named, no part left open after the close), S345 (polished steel, polished brass, a satin finish and a color over it: one color in
+`material_set`, its warning, `appearance_list`, `appearance_set`, `previous`, `removed` and `shows`; the first color in the library's files), S346 (0.0237 + 0.034 = 0.0577 kg,
+8242.857 kg/m³; `config_table` of two rows warns once), S347 (10 x 2 with one copy on the block: -500 mm³, 5/5, 1 of 19; places 4, 5 "are", place 4 "is"; circular with one and
+two empty places 5/5; a boss already there: 288 mm³, no warning), S348 (part, assembly and drawing of one name, twice: four files listed, the same four on the disk, `X_asm`
+named), S349 (a screenshot and a pack of the part through `doc`: it closed with the assembly).
+Not reached: S343 by `config_table` with a global's column. The column must be there first ("equation_set makes one"), and `equation_set` titles the document anew when it makes
+it; no way was found by the tools to an unsaved document with a global and a dot in its title. That case rests on its live test, which sets the title itself.
+
+1. S347 / S217, small, reported `ok`: the check's count of faces that coincide is too low. A 6 x 6 x 4 boss patterned four times, 10 apart, the last place holding the same boss
+   already: "instance faces at the expected positions: 15/15 (...; 2 of them coincide with geometry already there)", where all five faces of place 4 were there before. Read in
+   the code: the number is `placed.Total - placed.Matched`, the faces that did not match among the new ones, not those found on the old geometry; most likely the other three
+   (the top, two sides) match because they lie in planes they share with the copies that formed. The same cause as S347 (a). The rest of the line is right.
+2. S346 (b)'s kind in an assembly: with a part in it that has no material, `model_mass` of the assembly gives `massKg` 0.0087 at `densityKgM3` 1000 and `asm_bom` 0.008718 (also in
+   the CSV that `model_export_all` writes) with no word that no material is set. `config_table` does warn, and by S328 (b) `model_mass` of a part.
+3. `doc_new {template}` given a part file renamed to `.prtdot` (a copy of a saved `.sldprt`, no real template): "Created part from ...", but the document has the template file's own
+   path and title, `access: owned`, so `doc_save` in place would most likely write over that file (not tried). The only sign is "Could not set the title", and with no `name` given
+   there is none. A copy of SOLIDWORKS' own template in the same folder gave a new document with no path. Wanted: a new document that has a path is refused or warned of.
+4. Small: the circular pattern says "1 formed nothing (off the body, ...)" where the linear one says "place 4 formed nothing": as a warning of its own it can be read as place 1,
+   and which place it was is not told. That it is unnamed where the sense is not known is on record (S331's notes); in 3 x 90° with only the middle one empty it is place 2 in
+   either sense.
+5. Small: `model_export_all`'s check reads "2 model file(s): X, X" for a part and an assembly of one name; the extension would tell them apart, as the next line does.
