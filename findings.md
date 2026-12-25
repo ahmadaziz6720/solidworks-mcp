@@ -5586,3 +5586,5 @@ it; no way was found by the tools to an unsaved document with a global and a dot
    and which place it was is not told. That it is unnamed where the sense is not known is on record (S331's notes); in 3 x 90° with only the middle one empty it is place 2 in
    either sense.
 5. Small: `model_export_all`'s check reads "2 model file(s): X, X" for a part and an assembly of one name; the extension would tell them apart, as the next line does.
+
+Sorted into S352 (1), new; S353 (2), new; S354 (3), new; S355 (4, 5), new; S92 (the opening lines), a line. Held: S343 (the opening lines), its `config_table` case on its own live test; S344, S345, S346, S347, S348, S349 (the opening lines).

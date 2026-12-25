@@ -17,18 +17,13 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350, S351.**
-**Next, 2026-12-24: the release of S343 to S349** (73811f0, 838b525, 737f1c4; the owner: in a session of
-its own), all in Waiting, each with its own live tests passed, no full live test run on them. By
-`CLAUDE.md`'s *Build, release and run*; the grants of the run of 2026-11-27 ended with it, so step 4's
-question (tag and registration, the three projects, now on `20261224-200437`) was asked again.
-The owner, 2026-12-24, before it started: S348 (a package file overwritten and both listed as good)
-and S349 fixed first, one commit each, so one full test run covers them too; then, that run passed,
-without another question: the tag and its push, the registration in the three projects, the release
-page, the headless scenario test, its entry committed and pushed, the items that held closed, SOLIDWORKS
-restarted when it hangs. A test that fails by the code stops it.
-State 2026-12-25, 08:20: released as build `20261225-081247` (7486846, tagged, the page on the fork, registered in
-the three projects); its scenario test is next, session `c372172c-6e62-4520-837b-d06fb2ee4b2c`.
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350 to S355.**
+**Next: nothing is under way.** S352 to S355 are new and wait for the owner's decision, S354 first: a save after it could
+write over the file given as a template. Six entries of other sessions in `findings.md`, 2026-12-21 to 23, are not sorted yet.
+Sorted 2026-12-25, the scenario test of build `20261225-081247` (findings 2026-12-25): S343 to S349 held and closed (S343's
+`config_table` case on its own live test); S352 to S355 new; S92 a line.
+Released 2026-12-25 on the owner's grant of 2026-12-24: build `20261225-081247` (7486846), S343 to S349, tagged, registered in the
+three projects, its scenario test done.
 - Full live tests: on 8657f2c 880 passed and one failed by the code, S347 having broken S217; fixed in 7486846, the
   52 cases that pattern or mirror a part's features run again on it, all passed, then what had no valid result: ten
   classes (Template's one test skipped, it wants SOLIDWORKS 2025's templates), the AP242 import, the 36-document
@@ -282,8 +277,8 @@ The run of 2026-11-21 was closed 2026-11-27 on the owner's word, its group 7 not
 to S142 committed, S101 fixed in the tree, the rest not started), its section in
 `closed_items.md`, its leftovers filed as S158 and S159. The run of 2026-11-27 is
 done, 2026-12-24: eleven groups, the last build `20261224-200437`, its section with its lessons
-for live tests at the end of `closed_items.md`. S343 to S347 wait for the next build; its
-leftovers are S348 to S351.
+for live tests at the end of `closed_items.md`. S343 to S349, after it, went out in
+build `20261225-081247`; its leftovers still open are S350 and S351.
 
 ## Open
 
@@ -1687,7 +1682,9 @@ Built 2026-12-24 (S337, now under Waiting): `equation_set`, `equation_list`, `co
 A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 11", its opening lines and point 1), build `20261224-200437`: the state did not
 come up in a SOLIDWORKS started a minute before; the first equation, a plain global in a new empty part, was taken. S336 and S337 held and are closed. A
 part just imported from STEP or Parasolid and not saved refuses every equation with the same message in a good process: S343, not this state.
-Known 2026-12-24 (S343, now under Waiting): that refusal comes of a dot in an unsaved document's title, in any process; `equation_set` and `config_table` change the title themselves.
+Known 2026-12-24 (S343, closed): that refusal comes of a dot in an unsaved document's title, in any process; `equation_set` and `config_table` change the title themselves.
+A line for (c) 2026-12-25 (findings 2026-12-25, "scenario test of the release of S343 to S349", its opening lines), build `20261225-081247`: the state did not come up in a
+SOLIDWORKS just started; the first equation, a plain global in a new empty part, was taken, and equations after STEP exports held.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -2476,6 +2473,44 @@ no such warning. Read in the code, not run. Local, small. Not decided.
 Test to start from: an assembly's distance mate at 10, a `config_table` row giving it 0
 (expected to fail now: refused); an equation giving 0 to a mate between two points
 (expected to fail now: no warning).
+
+### S352 - A pattern whose last place was there already names too few of its faces as coinciding with what is there - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 ("scenario test of the release of S343 to S349"), build `20261225-081247`, point 1. A 6 x 6 x 4 boss patterned four times, 10 apart, the last place holding the
+same boss already: "instance faces at the expected positions: 15/15 (...; 2 of them coincide with geometry already there)", where all five faces of place 4 were
+there before. Reported `ok`; the rest of the line is right. Read in the code: the number is the faces not found among the pattern's own, and three of place 4's
+are found there, most likely as they lie in planes they share with the copies that formed. S347's cause (a), in the line S217 made; both closed.
+
+Proposed: count the coinciding faces over the places that formed nothing, whole, and the not-found ones of the rest. Local, small. Not decided.
+Test to start from: that pattern (fails now: "2 of them"; expected 5).
+
+### S353 - The mass of an assembly with a part of no material is given at 1000 kg/m³ with no word, by `model_mass` and `asm_bom` - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 ("scenario test of the release of S343 to S349"), build `20261225-081247`, point 2. With one part in it that has no material, `model_mass` of the assembly gave
+`massKg` 0.0087 at `densityKgM3` 1000 and `asm_bom` 0.008718, in the CSV that `model_export_all` writes too, with no word that no material is set. Reported `ok`.
+`model_mass` of a part says it since S328 (b), `config_table` since S346, both closed.
+
+Proposed: one line naming the parts with no material, in both tools. Local. Not decided.
+Test to start from: an assembly of one part with no material (fails now: no word in either).
+
+### S354 - `doc_new` with a part file renamed to a template opens that file itself and says it created a part - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 ("scenario test of the release of S343 to S349"), build `20261225-081247`, point 3. `doc_new {template}` given a copy of a saved `.sldprt` renamed to `.prtdot`:
+"Created part from ...", but the document has the template file's own path and title and reads `access: owned`, so `doc_save` in place would most likely write over
+that file (not tried). The only sign is "Could not set the title", and with no `name` given there is none. A copy of SOLIDWORKS' own template in the same folder
+gave a new document with no path. Reported `ok`.
+
+Proposed by the session: a new document that has a path is refused, or warned of. Local. Not decided.
+Test to start from: that call (fails now: `ok`, the document's path the template's).
+
+### S355 - Two lines that leave out which one: a circular pattern's "1 formed nothing", and a package's "2 model file(s): X, X" - OPEN 2026-12-25
+
+Sorted out of the entry of 2026-12-25 ("scenario test of the release of S343 to S349"), build `20261225-081247`, points 4 and 5, both small. (a) `feature_pattern_circular` warns "1 formed nothing (off the
+body, ...)" where the linear one names the place; it can be read as place 1. It is unnamed on purpose where the sense is not known (S326, S331, closed), but in
+3 x 90° with only the middle place empty that is place 2 in either sense. (b) `model_export_all` of a part and an assembly of one name checks "2 model file(s): X,
+X"; the extension would tell them apart, as the next line does.
+
+Proposed: (a) "1 place formed nothing", and the place named where both senses give the same; (b) the names with their extension. Local, small. Not decided.
 
 ## Waiting
 
@@ -3443,242 +3478,3 @@ it, and the copy loaded its parts from the pack. Not made there: a virtual part,
 gets a file of its own).
 Decided 2026-12-24 by the run, not the owner: the proof moved to the first session that packs an assembly with a virtual part, because the check could not
 make one; its live test holds it meanwhile.
-
-### S343 - `equation_set` refuses every equation in a part just imported from STEP or Parasolid and not saved, and names a restart that is not needed - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 1. `doc_open` of a part's STEP (AP203 and AP214, one
-solid each) or `.x_t`, then `equation_set` of `"W"` = 5.5mm, also 60mm: `FEATURE_FAILED`, "though the equation is valid", with the restart named. It is the
-document, not the process: new parts took the same equation just before and just after. A forced rebuild and a second configuration did not help; `doc_save
-{mode:"as"}` did, the next `equation_set` was taken (two STEP parts). An IGES import and an assembly's STEP import, unsaved too, took it at once. The
-refused ones have a title with an extension and no path (`X.SLDPRT`), the taken ones a title without (`X1`); that this is the cause is inferred only. Not
-reported `ok`. Bears on S92 (c): a session reads it as that state; and on S337 (closed), whose hint it gets. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
-again, because the message sends a session to a restart that cures nothing: first a probe whether the server can make such a part take an equation with no
-save; if not, the message names the save, told apart from S92's state. The same for `config_table`'s global column, which writes equations too.
-Test to start from: a block exported to STEP and to `.x_t`, each opened by `doc_open` and not saved, then `equation_set` of `"W"` = 5.5mm (fails now:
-refused, the restart named); the same by a `config_table` with a column for a global (expected to fail now, not run).
-
-Probed 2026-12-24, 2023 SP3, by raw calls (in `docs/solidworks-api-notes.md`). Cause: SOLIDWORKS takes no new or changed equation in a document that has no
-file yet and a dot in its title. The title is all of it: a new part titled `n1.SLDPRT`, `n1.x` or `q.r` refuses, an assembly `x.SLDASM` too, and each takes the
-same equation at once with a title without a dot. An IGES or ACIS import refuses as well when it comes through 3D Interconnect, which titles it `a.SLDPRT`,
-and a STEP is taken when the older translator titles it `a`. A rebuild, the save flag and breaking external references change nothing; a save cures it by
-the path it gives. Rows already there keep reading right and follow a dimension at a rebuild. An imported assembly's parts and virtual parts have a path and took it.
-Fix: `equation_set`, and `config_table` with a global, where SOLIDWORKS refuses an equation or keeps the old one: an unsaved document with a dot in its title is
-titled anew once (`UnsavedTitle`, `EquationCure`: no extension, any other dot as `_`, so "X.SLDPRT" becomes "X"), what the call wrote is undone, and the call is done
-once more. A warning (`config_table`: a check) names both titles. S337's cure comes after it, both in one call where both are there. When the call fails all
-the same, the document gets its title back, and a wrong expression keeps its own hint. Where SOLIDWORKS does not take the title, the refusal names `doc_save
-{mode:'as'}` and no restart. The registry writes an unsaved document's new title to its file, so that a later server process still knows the document as the
-server's; that holds for the name `doc_new` gives too.
-Test before (live, new, `ExportLiveTests`): `An_imported_part_not_saved_takes_equations`, step and x_t, both: "SOLIDWORKS rejected the equation "W" = 5.5mm, though the
-equation is valid: a global variable set to a number. SOLIDWORKS can come to refuse every equation, in a new part too, until it is restarted."
-`A_dot_in_an_unsaved_document_s_title_keeps_no_equation_out`, with the fix switched off: the same of "g" = 4.5mm in a new part named "v1.2".
-Tests after, live: these 3/3, three times (the last also: a change in place, one for one configuration, a table's new configuration, an assembly, the title and S336's state
-together); S336's and S337's own and others of `ExportLiveTests` 14/14; `ConfigurationLiveTests` 18/18; the equation tests of `PropertiesLiveTests` 16/16; ownership and
-imports in `AssemblyLiveTests` and `M0LiveTests` 10/10. Unit tests 815/815 (11 new cases); `check_repo`, `--check-catalog` ok (167 tools, 250.2 KB, no description changed).
-Made stricter: nothing.
-Known gaps: `doc_open` still gives the title with the extension, and SOLIDWORKS' own equation window most likely refuses until the title is changed or the part saved (not tried);
-the refusal where the title can not be changed is held by unit tests of its text only, `config_table`'s
-title set back after a failure by none; there a change of a row that is there already still gets the general hint;
-other SOLIDWORKS versions were not tried.
-Decided 2026-12-24 by the run, not the owner: at the refused equation, not in the import, because a new document named with a dot and the user's own import are refused alike, and an
-import nobody gives an equation keeps the title SOLIDWORKS gave it.
-Decided 2026-12-24 by the run, not the owner: the new title stays, not set back after the call, because the next equation, the user's too, would be refused again; the handle is the
-same, no file is written, and the result names both titles.
-Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
-
-### S344 - `model_export_all` drops `model_export`'s warnings and checks, gives no reason for a flat DXF not made, and leaves an assembly's part open - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, points 2 and 9. (a) After STEP packages of a part (twice) and
-an assembly the result has no word of the number reading being put back, where `model_export` to STEP said so each time. Read in the code, not run:
-`ReleaseService`'s `Add` keeps only `Details.Header`, so S336's warning (not put back, restart) and S338's (the file holds decimal commas) are lost as
-well, and a bad file is listed as good. The cure itself ran. (b) No reason is listed for the flat DXF of a part that is not sheet metal, though the
-description says it is; read in the code, such a part is passed over without a word. (c) After it ran on an assembly, `doc_close` of the assembly left its
-part open as a document of its own; before it the same close took the part along. The cause was not looked into. Bears on S336 and S338, both closed: their
-cure held. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, as a step of its own before its report, its own live test its proof and the check not run
-again, because a bad file listed as good is a result reported `ok` while wrong: (a) each file's warnings and checks go into the package's result, the file
-named; (b) the part is listed under `skipped` with the reason; (c) a probe of what keeps the part open, then the documents are left as they were before the
-call.
-Test to start from: (a) a raw STEP export and no add-in to load (`TestHooks.NoNumberCure`), then `model_export_all` of a 40.5 mm block to IGES (expected to
-fail now, by the code: no warning); (b) `model_export_all {formats:["step","dxf"]}` of a plain block (fails now: nothing under `skipped`); (c) an assembly
-of one part, the package, then `doc_close` of the assembly (fails now: the part stays open).
-
-Seen in the test before: (a) is half as read. The warnings did reach the package's result, through the call's own list, but once per file, word for word the
-same and with no file named; the checks were lost, and so were `asm_bom`'s list of what it leaves out, the path of a replaced file's backup, and what SOLIDWORKS
-says when it opens a drawing for its PDF.
-(c) probed 2026-12-24, 2023 SP3, by raw calls (in `docs/solidworks-api-notes.md`). Cause: a part an assembly loaded has no window. Each export activates its
-document, which gives the part one, and it keeps it when the assembly is active again; a document with a window stays open when the assembly closes. An export with
-no activation leaves it without one. `Visible = false`, the assembly active, takes the window back: the part's unsaved changes, save flag and update stamp stay,
-the assembly's too, and the part closes with the assembly again. The flat DXF (`ExportToDWG2`) activates the part itself and left it active; it also marks
-the part and the assembly changed, as it flattens the part and folds it back.
-Fix: (a) `ReleaseNotes`: each line with its files, once for all it holds for ("each of 3 step: ..."), the checks of the same files on one line; checks that
-differ in their numbers only are one, those numbers as "…"; a warning is word for word, and its file is marked `warned`. The BOM's left-out components are under
-`skipped`, a file has its `backupPath`, a drawing's load notes are a warning. (b) One `skipped` line for all parts that are not sheet metal, the first names and a count.
-(c) `SwContext.Back`, after each export and each flat DXF, so `model_export` and `sheetmetal_export_flat` of such a part too: the document that was active is
-active again, and a part that had no window has none. The save flags the flat DXF sets are named as the call's (`dirtyOnlyFrom`), as S250 does on a read-only document.
-Test before (live, new): `ExportLiveTests.A_release_package_names_the_files_a_warning_or_a_check_is_of`: "Assert.Single() Failure: The collection contained 2 items" (the
-same warning twice); `ExportLiveTests.A_release_package_says_why_a_plain_part_has_no_flat_dxf`: "Assert.NotNull() Failure: Value is null" (nothing skipped);
-`AssemblyLiveTests.A_release_package_leaves_every_document_as_it_was`: "Expected: "win_asm.SLDASM, shown, clean, active" Actual: "win_asm.SLDASM, shown, dirty"", two parts left open after it.
-Tests after, live: these 3/3 and the package's older test (extended: a component the BOM leaves out) 1/1, twice in their last form; `sheetmetal_export_flat` 3/3, twice; before a last small change to that export's record, others of
-`ExportLiveTests` 13/13; flatten, BOM and a drawing's export 10/10; the read-only switches and Pack and Go with them, all passed. Unit tests 820/820 (5 new cases); `ContractTests` 10/10; `check_repo`,
-`--check-catalog` ok (167 tools, 250.2 KB, no description changed: `model_export_all`'s was right).
-Made stricter: nothing.
-Known gaps: a flat DXF still leaves the part and its assembly marked changed, so `doc_close` asks for `discard`, naming the call; a skipped file gives the refusal without its
-hint; the drawing's load notes and the `backupPath` have no live test. Read in the code, not run: other calls that activate a part with no window (`view_screenshot`, `doc_pack`) leave it
-its window; a part and an assembly of one base name write the same file, and with `overwrite` the second replaces the first, both listed.
-Decided 2026-12-24 by the run, not the owner: the export still activates its document and the window is taken back after, not left out for model files, because the images and PDFs need
-it and every check so far ran that way.
-Decided 2026-12-24 by the run, not the owner: the flags of the flat DXF are named, not cleared by a save, because a save in a read call would write the owner's model files.
-Decided 2026-12-24 by the run, not the owner: numbers that differ between files are left out of the shared check, because 60 meshes would be 60 lines and each file's size is in its entry.
-Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
-
-### S345 - One appearance is given two colors, one by `material_set` and one by `appearance_list`, `appearance_set` and its `clear` - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 3. `material_set` says `colorRgb` [198, 193, 188] for
-polished steel and [211, 170, 33] for polished brass; `appearance_list`, `appearance_set` and `clear`'s `shows` say [165, 158, 150] and [165, 132, 0] for
-the same ones, and `clear`'s `removed` and `material_set`'s warning give [221, 232, 255] for a satin finish listed as [229, 234, 237]. Read in the code:
-the appearance's first color in one, its second in the other. A caller comparing the two reads a change that did not happen. Bears on S335 and S340, both
-closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S346 and S347, before its report, its own live test its proof and the check
-not run again, because one server should not give one appearance two colors: every result gives the same one of the two, the one the part shows, by one
-shared reading.
-Test to start from: a part given a material whose appearance is polished steel, `material_set`'s `colorRgb` against the row of `appearance_list` (fails
-now: [198, 193, 188] and [165, 158, 150]).
-
-Cause: an appearance has two colours, and the legacy material values (`MaterialPropertyValues`) read the second. `material_set`, its body rows, its warning
-and `clear`'s `removed` gave the render material's first; `appearance_list`, `appearance_set`'s library result and every row made from the legacy values gave
-the second.
-What the part shows: the first. Looked at, not guessed: from above, AISI 1020's polished steel is [144, 144, 136] on screen, 0.73 of [198, 193, 188] in each
-channel (a pure 255 shows as 184), and copper [160, 88, 72] against its first [214, 119, 94]; the second ([165, 158, 150], [137, 89, 86]) fits neither.
-Fix: every result gives the first. The list and the library result take it from the render material; `Previous`, `Shows` and a plain colour's result go
-through one reading (`PropertiesService.Look`), which finds the appearance whose second colour the legacy values are (the target's own first) and gives its
-first.
-Test before (live, new): `VisualsLiveTests.Every_result_gives_an_appearance_the_color_the_part_shows`: "Expected: [198, 193, 188] Actual: [165, 158, 150]".
-Tests after, live: it, and the appearance, material and clear tests of `VisualsLiveTests`, `PropertiesLiveTests` and `ExportLiveTests`, all passed; the old
-second colours in them corrected to the first (polished steel, copper, satin finish).
-Made stricter: nothing.
-Known gaps: two appearances with one second colour and different first ones can't be told apart by the legacy values (the target's own is taken); the satin
-finish's colour was not looked at, only steel's and copper's.
-Decided 2026-12-24 by the run, not the owner: the first colour is the one, because it is what the screenshot shows.
-Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
-`check_repo` ok; no tool description changed.
-Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
-
-### S346 - `model_mass` and `model_info` say nothing of a body with a material of its own, and `config_table` gives a mass with no material with no word - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 4 and the last sentence of point 5. (a) With one body
-of three in brass, `model_mass` of the part gives `material` "AISI 1020" beside `densityKgM3` 7985.71, and `model_info` lists the bodies with no material;
-neither says that a body has its own. The mass is right (0.0559 kg). `model_mass` of a body that has the part's material gives no `material`. (b)
-`config_table` gives `massKg` of a part with no material (density 1000) with no word, S328 (b)'s kind. Bears on S341 and S328, both closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S347, before its report, its own live test its proof and the check
-not run again, because a right mass beside the wrong material's name reads as a fault: (a) both name the bodies with a material of their own, and a body's
-mass names the material it has; (b) `config_table` says what `model_mass` says, by the same check (`InspectService.CheckMaterial`).
-Test to start from: three bodies in AISI 1020, one given brass by `material_set {bodies}`, then `model_mass`, `model_info` and `model_mass` of another body
-(fails now: no word, no `material`); a `config_table` of a part with no material that gives `massKg` (fails now: no word).
-
-Cause: `model_mass` and `model_info` read the part's material only; a body's mass read only the body's own, so one on the part's material named none.
-`config_table` measured each row's mass without the check `model_mass` makes.
-Fix: both read what `material_set {bodies}` reads back (`OwnMaterials`): `model_mass` of the part adds a check line "bodies with a material of their own:
-'X' (Brass)" (five named), `model_info` gives `material` on such a body's row. A body's mass names its own material, else the part's (by
-`InspectService.CheckMaterial`, so one named and not applied reads as none). `config_table` runs that check on each row it writes and keeps one warning; where
-only some rows have none, a second line names them. Nothing is added where no body has its own.
-Test before (live, new, `PropertiesLiveTests`): `Bodies_with_a_material_of_their_own_are_named_beside_the_part_s`: "Assert.Contains() Failure: Item not
-found in collection" (no check line; `model_info`'s row had no field); `Config_table_says_once_that_its_masses_have_no_material`: "Assert.Single() Failure:
-The collection did not contain any matching items".
-Tests after, live: these 2/2, and the model_mass, model_info, body material and config_table tests of `PropertiesLiveTests` and `ConfigurationLiveTests`, all
-passed.
-Made stricter: nothing.
-Known gaps: the line for rows of which only some have no material has no test; `config_table` reading a table gives no mass, so no word.
-Decided 2026-12-24 by the run, not the owner: a field on `model_info`'s body rows rather than a line of its own, because the rows are there and it is shortest.
-Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
-`check_repo` ok; no tool description changed.
-Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
-
-### S347 - A pattern's count of faces found takes in places off the block, and its warning reads "places 4, 5 formed nothing and is left out" - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
-
-Sorted out of the entry of 2026-12-24 ("scenario test of group 11"), build `20261224-200437`, point 8, beside a right volume line. (a) A grid of 10 x 2
-with one copy on the block says "instance faces at the expected positions: 33/75", though that copy has five faces: most likely faces that lie in the plane
-of a place off the block are counted as found. (b) The warning reads "places 4, 5 formed nothing and is left out"; read in the code, `AreaWarning` and
-`CoincideNote` always say "is", where `PerInstance` chooses. Bears on S329 and S331, both closed. Local.
-Decided 2026-12-24 by the run, not the owner: taken into the run, one step with S345 and S346, before its report, its own live test its proof and the check
-not run again, because a check line that finds 33 faces of a copy that has five can't be trusted: (a) the count leaves out the places that formed nothing,
-and says so; (b) the verb follows the number of places.
-Test to start from: S331's grid of 10 x 2 with one copy on the block (fails now: "33/75"; expected 5/5, the empty places named); the warning's text for one
-and for two places, a unit test (fails now for two).
-
-Cause: (a) the positions were counted over a sample of all places, so a copy off the block "had" every face lying in a plane it shares with one on it; a
-circular pattern's likewise, and its area line was read over all copies. (b) `AreaWarning` and `CoincideNote` always said "is".
-Fix: (a) where places formed nothing, `feature_pattern_linear` and `feature_pattern_circular` count the faces over those that formed, and the line ends
-"places that formed nothing left out"; the circular area line leaves them out too. Where the others' faces are all found, the places are still warned of
-("place 4 formed nothing (off the body, or what they would make is there already)."), as the not-found warning that named them is gone. A pattern where every
-place formed keeps its line. Curve and fill patterns have no such count, and a mirror one copy. (b) `LeftOut` gives "is" or "are" by the number of places.
-Test before (live): the two S331/S326 grid and circle tests with the count asserted: "33/75" and "7/15" (the grid's volume-line assert, left commented out
-since S331, put back and passing); `A_linear_patterns_area_and_not_found_lines_name_an_instance_that_formed_nothing`: not found "(places 4, 5 formed nothing
-and are left out)".
-Tests after, live: these 3/3, and the pattern and mirror tests picked by name then, passed; two of them now
-expect the place warning alone, their not-found faces having been the empty place's. One was missed: the full live run of 2026-12-25 found S217's
-`A_copy_on_a_boss_already_there_is_told_from_one_that_is_missing` broken, warned of place 4, whose boss was there already.
-Fixed again 2026-12-25: where only places that formed nothing miss faces, every place is looked at (`CopiesWhole`, all of them, not the sample). Whole
-at each, there is no warning and the check reads as before S347, "20/20 (...; n of them coincide with geometry already there)"; else the place warning
-stays. That test's last case, a copy swallowed by a bigger hole, now expects the place warning ("2 formed nothing (...)") for the area one, the area line
-being over the copies that formed.
-Tests after that, live, 2026-12-25: that test failed before ("place 4 formed nothing ..." as a warning) and passes; every test that patterns or mirrors
-a part's features, found by what they call and not by name, in the four classes `PartFeatureLiveTests`, `FeatureManagementLiveTests`,
-`BodySheetMetalLiveTests` and `TopDownLiveTests`: 52 cases, all passed. Unit tests 825/825; the live project offline 124/124; `check_repo` ok.
-Made stricter: nothing.
-Known gaps: a warning for a place that formed nothing no longer counts faces not found.
-Decided 2026-12-24 by the run, not the owner: the warning stays where the count now reads whole, because a pattern that left places out must not come back
-with no warning.
-Run together: 74 live test cases, all passed (four after their expected values were corrected); unit tests 820/820; the live project offline 124/124;
-`check_repo` ok; no tool description changed.
-Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
-
-### S348 - `model_export_all` writes a part and an assembly of one base name to the same file, both listed as good - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
-
-Found by the run of 2026-11-27 on S344's step, read in the code (`ReleaseService.cs`), not run: a
-file of the package is named after its model's base name, so a part `X.SLDPRT` inside an
-assembly `X.SLDASM`, or two parts of one name from two folders, give the same `X.step`. With
-`overwrite` the second replaces the first and the result lists both as written; without it
-the second should be refused as an existing file and listed under `skipped`. Reported `ok`
-while wrong, if it is so. Local.
-Test to start from: an assembly of one part saved under the assembly's own name,
-`model_export_all {formats:["step"], overwrite:true}` (expected to fail now, by the code: two
-files listed, one on the disk). A way: the second name told apart (`X_asm.step`, `X_2.step`),
-with a line that says so.
-
-Seen in the test before: as read, and a second case beside it: the drawing `X.SLDDRW` next to both is one file, written twice to `X.pdf` and listed twice.
-Fix: `PackageNames` gives every model of the package a base name no other has, for its model files, its flat DXF and its PDF: of several with one name the
-first part keeps it, with no part the first assembly; another assembly gets "_asm", another part "_2", "_3", past any name some other model has, upper and
-lower case as one. The checks name them ("models of the same name, their files told apart: X.SLDASM as 'X_asm'"). One drawing next to two models is one PDF.
-Test before (live, new): `AssemblyLiveTests.A_release_package_gives_a_part_and_an_assembly_of_one_name_a_file_each`: "Expected: 4 Actual: 2" (four files
-listed, two on the disk).
-Tests after, live: this 1/1 and the package's other four. Unit tests 825/825 (5 new cases); `ContractTests` 10/10; `check_repo`, `--check-catalog` ok (167
-tools, 250.2 KB, no description changed).
-Made stricter: nothing.
-Known gaps: two parts of one name from two folders are held by the unit tests only.
-Decided 2026-12-24 by the owner: fixed before the release, the second name told apart (`X_asm.step`) with a line that says so. That the part keeps the
-plain name, not the assembly asked for, follows from that example.
-Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
-
-### S349 - `view_screenshot` and `doc_pack` leave a component's part a window of its own, so it stays open when the assembly closes - BUILT 2026-12-24, proof: the scenario test of build 20261225-081247
-
-Found by the run of 2026-11-27 on S344's step, read in the code, not run: both activate a
-document that an assembly loaded, which gives it a window it keeps, as `model_export_all` did
-before S344 (Waiting). `doc_close` of the assembly then leaves the part open as a document of
-its own. Local.
-Test to start from: an assembly of one part, `view_screenshot` of the part by its handle and,
-apart from it, `doc_pack` of the assembly, then `doc_close` of the assembly (expected to fail
-now: the part stays open). The way is there: `SwContext.Back`, which S344 added.
-
-Seen in the test before: as read, for `view_screenshot` and for `doc_pack` of the part. `doc_pack` of the assembly, the active document, leaves its part alone.
-Fix: both give the front back by `SwContext.Back`, so a part with no window has none again. `view_screenshot` does so too when a `section` is refused after
-the part came to the front; there the active document was not given back at all.
-Test before (live, new): `AssemblyLiveTests.A_screenshot_of_an_assembly_s_part_leaves_it_with_no_window` and
-`AssemblyLiveTests.Pack_and_go_leaves_an_assembly_s_part_with_no_window`: "hidden, clean" expected, "shown, clean" found.
-Tests after, live: these 2/2; the other tests that take a screenshot or pack 15/15. Unit tests 825/825; `ContractTests` 10/10; `check_repo`,
-`--check-catalog` ok (no description changed).
-Made stricter: nothing.
-Known gaps, read in the code, not run: the simulation reads (`SimulationService.OnActive`) and `feature_recognize` activate a part the same way and leave it
-its window.
-Decided 2026-12-24 by the owner: fixed before the release.
-Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`. Upstream: not yet decided.
