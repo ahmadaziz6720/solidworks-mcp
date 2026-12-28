@@ -17,9 +17,9 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350 to S377.**
-**Next: nothing is under way.** S352 to S377 wait for the owner's decision. First those reported `ok` while wrong: S354 (a save after it could
-write over the file given as a template), S366, S370, S371, S365, S363, S372 and S375.
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350 to S377.**
+**Next: the run of 2026-12-28**, planned that day, its section below: 53 steps in four groups, from the first step not ticked.
+S92 and S237 closed the same day on the owner's word.
 Sorted 2026-12-28, 17 working sessions' entries of 2026-12-21 to 2026-12-28 on builds `20261221-102904`, `20261222-182557` and
 `20261225-081247`: S189, S231 and S303 held and closed; S356 to S377 new; S64 (z) and (aa), S65 (gg) to (jj) and S149 (d) to (f) new
 parts; S10, S65, S80, S109, S149 and S224 met again, S109 with a lead (how SOLIDWORKS was started); S194 checked, kept Waiting.
@@ -282,6 +282,322 @@ to S142 committed, S101 fixed in the tree, the rest not started), its section in
 done, 2026-12-24: eleven groups, the last build `20261224-200437`, its section with its lessons
 for live tests at the end of `closed_items.md`. S343 to S349, after it, went out in
 build `20261225-081247`; its leftovers still open are S350 and S351.
+
+## Run 2026-12-28
+
+The run takes 53 steps in four groups, each group its own build and its own scenario test: 33 of what was
+sorted and left open up to 2026-12-28 (first in each group what is reported `ok` while wrong), and what the
+owner added in the opening answer: the new options (group 4), the two probes of tests that disturb a release
+(group 1) and the old hints of S64 (group 2). Phase 2 (`backlog:run`) goes unattended after the opening
+answer below, across as many sessions as it needs, from the first step not ticked under *Where the run stands*.
+
+### How it runs
+
+- **Unattended.** After the opening answer nothing is asked. A decision met mid-run is the run's: the option
+  that keeps the server's checks honest and its results true, the smaller change when two are equal, written
+  into its item as "Decided <date> by the run, not the owner: ..., because ..." and listed in the report.
+  Questions of other plugins' hooks are not asked; each is one line of the report. No timer is kept by the run.
+- **Never stop on one item.** A fix that does not hold after a fair try, or a probe that finds no way, stays
+  Open with what was tried written into it, its partial code in a stash named for it (`git stash push -m
+  run-1228-<S> -- <files>`), and the run goes on, from group to group with no hand-over between them. A
+  permission prompt or a dialog nobody answers is the one thing it cannot pass: it writes where it stood
+  below and stops, the steps that do not need it going on first.
+- **SOLIDWORKS is the owner's too.** Before the run first uses or restarts it, `sw_status`: with a document of
+  the owner's unsaved, or another session in `otherServerPids`, it is not restarted and that session's server
+  is not ended (the opening answer); the steps, or the parts of steps, that need no SOLIDWORKS go first
+  (code, offline unit tests), then the run is Blocked with what it saw.
+- **One SOLIDWORKS, so serial** (`serial: true`): one step at a time, in the main tree on `sw2023`, never a
+  live test beside a scenario session. **One fresh subagent per step**, the main session thin: it hands the
+  step over, reads the report and the diff, and commits. Models as each step names: *default* for a fix or a
+  probe that needs diagnosis, *Sonnet* where the fix is written out here; the run moves a step up or down by
+  its reading, with a line in the report.
+- **Kept outside the scratchpad**, in `%LOCALAPPDATA%\solidworks-mcp\livetest\run-1228\`: the first session
+  makes it, with `brief-rules.md` copied from `run-1127\`, its run, dates and stash prefix changed to this
+  run's and its `board.py` path to the installed plugin's; each group's launchers and outputs go in `g<n>\`.
+- **Per step**, as `CONTRIBUTING.md` (*Tests*) and the owner's rules give it: first the live test that shows
+  the fault, run on the current code, its message kept (one that does not fail closes the point instead);
+  then the fix; then that test and the live tests that call the changed code, never the whole area
+  (`$env:SWMCP_LIVE_TESTS=1; dotnet test --project tests/SolidWorksMcp.LiveTests --filter-method
+  "*.<Class>.<Method>"`); the offline unit tests; `python tools/check_repo.py`; with a description changed,
+  `--check-catalog`, `ContractTests.Tool_catalog_follows_the_conventions` and `docs/tools.md` regenerated.
+  A probe step is a live probe first, its result written into the item; the fix follows when it shows the
+  cause. What cannot be made live goes into an interop-free function with a unit test.
+- **The tool list is at its byte budget**: build `20261225-081247` reads `CATALOG: 167 tools, tools/list
+  250.2 KB` against 1536 bytes a tool on average (`CatalogCheck.AverageToolBudget`), which is 250.5 KB. A new
+  option or line is paid for by trimming another description; a field in a result costs nothing; a new tool
+  brings its own 1536 bytes.
+- **The item, after its step**: moved to the end of Waiting with its cause, fix, the test before (its
+  message), the tests after with counts, "Made stricter: ...", its "Decided ... by the run" lines, and
+  "Local: on `sw2023`, in the commit that moves it here; not yet in a build. Upstream: not yet decided.";
+  status `BUILT <date>, proof: the scenario test of the group <n> build`. Of a lettered item only the point
+  done moves, under a new number (`board.py --next-code`), the item staying Open for the rest.
+- **Commits**: one per step, its fix and its note, as `git-workflow:pr` gives a commit on `sw2023`: as the
+  owner, no trailer. Pushed at the group's release. No pull request upstream.
+- **Per group, the release** (the main session's, its long run detached and watched): the area's live tests in
+  full once, on the commit to be built (the owner's global `CLAUDE.md`), by the scripts of
+  `livetest\release-1224\` copied to `run-1228\g<n>\` with their names and stamps changed: `full.ps1` with
+  `launch.ps1` and `runall.ps1`, then `rest.ps1` for what runs apart, read by `tally.py`; started by
+  `Win32_Process.Create` with `powershell.exe`, never `pwsh`. It took 1 h 52 min to 4 h 21 min a group in the
+  run of 2026-11-27. A flake is run again alone after a restart and named. Then `CLAUDE.md`'s *Build, release
+  and run*, steps 1 to 5: push, publish at the pushed commit from a clean tree, `--check-catalog`, register in
+  every project `~/.claude.json` lists with `solidworks-mcp` (at planning three, all on `20261225-081247`;
+  only `command` changes, each project's `env` kept and read back), tag, release page. The group's items
+  name the build.
+- **Per group, the check**, a headless session on the new build. Before it: `dotnet build-server shutdown`,
+  free memory written into the line (about 2.7 GB with SOLIDWORKS started is enough), SOLIDWORKS started from
+  `C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS\SLDWORKS.exe`, never by `sw_connect launch`. The launcher is
+  `release-1224\check.ps1` copied to `run-1228\g<n>\`, with `check.id` (a new uuid, written on the check's
+  line first) and `stamp.txt`; from `~\Data\Project\claude_solidworks` it runs `claude -p "<sentence>"
+  --session-id <uuid> --permission-mode auto --allowedTools mcp__solidworks-mcp --add-dir "<this repo>"`,
+  started and watched as the plugin's `skills/run/check.md` says, resumed with `--resume <uuid>` and the same
+  flags. The sentence: "Uji skenario build 0.1.0-sw2023-<stamp> (<the group's S-items>), menurut
+  reports/uji-skenario.md. Kasus gagal tiap item ada di catatannya di open_items.md bagian Waiting; ...",
+  then one line per item with its failure case and the expected figure, never the fix, its first call one
+  plain global in an empty part, and `check.ps1`'s closing lines on closing every document unsaved. The checks
+  of the last run took 5 to 29 minutes. `claude_solidworks` has no `SWMCP_VBA`, so a case that needs
+  `vba_run` is held by its live test alone, and the sentence says so.
+- **What a check finds** goes four ways: **held**, to `closed_items.md`, `CLOSED <date>`; **a fix not
+  holding**, back under `## Open`, fixed, and the group built and checked again before the next, at most two
+  rounds more; **a new point, small and in the group's files**, a new item in the next group (after the last
+  group, its own test its proof); **a new point needing the owner**, a new Open item, not in this run. An
+  item the check could not reach stays in Waiting, its proof moved to the first session that meets it. The
+  entry is committed and sorted (`backlog:sort`), the release page updated.
+
+### Items
+
+Files are under `src/SolidWorksMcp.Core/Services/` unless said. Each step's case to test first is its item's
+"Test to start from", or the case its record gives.
+
+- **Group 1, drawings, and the two tests that disturb a release** (`Drawing*.cs`): 11 steps.
+  - S366 with S149 (d) (default): how `FrameOf` and `SheetInfo` read a sheet that is not current, probed on two
+    A3 sheets at 1:2; the figures corrected if one rule gives them, else left out for that sheet with a
+    warning naming `drw_sheet_setup {sheet}`. The sheets are not made current in turn: `drw_info` is a read.
+    `drw_info` takes `sheet`, giving that one alone.
+  - S371 (default): (a) `ViewDeleteAsync` deletes a detail's circle and its arc in the parent, a section's cut
+    line likewise, and reads the parent's count back; (b) the detail's size (circle × scale ratio) worked out
+    before it is made: refused, naming the largest scale that fits, where no place on the sheet can hold it.
+  - S363 (default): a flat-pattern view and a view of some bodies measured by what they draw (`VisibleBox`, used
+    today for sections only) in `ModelBoxMm` and `GeometryBox`; then the break's positions, probed on a view
+    whose bodies are limited, checked against the drawn box and not only counted. The test sets `View.Bodies`
+    itself, as S361 (b) comes in group 4.
+  - S365 (default, a probe): what draws the fillet's triangle on 2023, looked at in an exported PDF and not in the
+    read-back; the text height set to the sheet's. Not found: the tool warns that the symbol must be looked
+    at, and the item stays Open.
+  - S359 (default): the cause is in the code: `Seen` calls every edge of an assembly's view "a curve". The edge's
+    own geometry is taken through its component's transform, so lines and arcs are compared and dimensioned
+    as in a part's view; an edge whose component gives no transform stays as now.
+  - S369 with S364 (default, a probe): whether the view's own visible edges (`GetVisibleEntities2`) carry the
+    flat's and the shown configuration's geometry; `a` and `b` are then resolved among them first. Where `at`
+    cannot name the entity, `drw_dimension_add` alone takes a place on the sheet; no new form in the shared
+    reference. A refusal names its cause (folded, or another configuration active). Candidates name their
+    body, one the view shows preferred.
+  - S360 (default): (c) first, a probe of when a note's extent is right after `heightMm`; then (a) the warning
+    only where the text meets drawn model lines, dimensions, notes or tables, not the view's box; (b) a
+    dimension's extension and dimension lines counted.
+  - S362 (default, a probe): which row is the extra one; a row that is no hole asked for is named in a warning
+    and the table kept.
+  - S377 (Sonnet): `drw_center_marks` repeats once when it added none where marks are expected, before S262's
+    warning; the result says it repeated.
+  - S158 (default, a probe): Double2 read around each call of `A_step_assembly_s_parts_are_the_server_s_when_imported_and_when_opened_again`
+    in a fresh SOLIDWORKS; the server puts it back where its own call moves it; moved by SOLIDWORKS' start,
+    the fixture reads it after a first import instead.
+  - S296 (default, a probe): the AP242 import from a detached process, the foreground window read before and
+    after; then another way to answer the reader's question, or the call ended early with the reason. The
+    test's "front" check allows an import that needed none. The hanging call gets 20 s, as *Lessons* say.
+- **Group 2, parts, sheet metal, files, and S64's old hints**: 15 steps.
+  - S354 (default, `DocumentService.cs`): a new document that has a path is the template file itself: refused
+    `INVALID_ARGUMENT`, before it is registered as owned. It is closed unsaved only if it was not open before
+    the call; a template already open as a document is refused before `NewDocument`.
+  - S370 (default, `SheetMetalService.cs`, `FlatPatternDxf.cs`): in a DXF the bend lines are found by their
+    places in the flat pattern and written on a layer `BEND`, by default; none found where the part has bends
+    is a warning. A DWG cannot be rewritten: its result says on which layer they are.
+  - S82 (b) with S311 (default, `FeatureManagementService.cs`): after `dimension_set`'s rebuild the sketch's own
+    status and contours are read: no solution or over-defined is refused and put back; a contour that became
+    invalid is a warning. In an open sketch the values go back in reverse order and are read back, an undo
+    the way out where they do not hold.
+  - S175 (default, `EquationBindings.cs`, `PropertiesService.cs`): after a pick-up, and after `equation_set`, each
+    equation-driven dimension's value is read against its equation's; those that differ are named in a
+    warning. A probe of what makes a picked-up equation drive again (setting it anew), then done or named.
+  - S168 (Sonnet, `FeatureManagementService.cs`): `feature_rename` reads its dimensions as `dimension_list` does.
+  - S353 (Sonnet, `MeasureService.cs`, `AssemblyService.cs`): one line in `model_mass` and `asm_bom` naming the
+    parts with no material (five, then a count), in the CSV's result too.
+  - S357 (Sonnet, `Verify/FeatureVerifier.cs`): a cut that raises the body count warns and names the bodies made.
+  - S368 with S350 (default, `SheetMetalService.cs`, `PartFeatureService.cs`): a cut that touches a bend's face
+    names `sheetmetal_flatten` as the check to run, and the flatten's failure names the features that cut a
+    bend; no judging of the angle. The edge flange's result names the face its length is measured to and, on
+    a sloped edge, how far a square end dips.
+  - S373 (Sonnet, `DocumentService.cs`): `doc_save` `copy` allowed on a foreign document, to a path that is no
+    existing file; no foreign file is written by it, its components' included. The hint of `as` already
+    names `copy` for this case.
+  - S352 with S355 (Sonnet, `PartFeatureService.cs`, `ReleaseService.cs`): as each proposes.
+  - S64 (j), (n) and (t), S159 and S79 (a) (default, chamfers): the hint names the swap or the side where the legs
+    found show it, each edge's result, and the shortest neighbour edge; `flip` on `distance_distance` probed.
+    `dimension_set` on one leg warns as `equation_set` does; the edit path gives the legs; the undo's hint
+    after a split names both chamfers.
+  - S64 (u) and (v) (default, fillets): the tangency diagnosis for `faces` as for `edges`; SOLIDWORKS' own error
+    code in the refusal in place of a guess at the radius.
+  - S64 (o) (default, a probe): why `chain` stops on a closed construction polyline; then it follows the loop.
+  - S64 (p) (default, a probe): the sweep's start-face check with the rollback bar mid-tree.
+  - S64 (w) and (x) (Sonnet): what `feature_list` does not show left out and the body's new name given; the two hints.
+- **Group 3, assemblies, and refusals and long results met often**: 14 steps.
+  - S372 (default, `AssemblyService.cs`): the children still hidden counted and named in the result and in the
+    listing, and the view redrawn after the change. No option to show them all: the result names them for
+    the next call.
+  - S375 (default, `PropertiesService.cs`, `AssemblyService.cs`): the test of the item first, not yet run; then
+    `config_activate` names a component whose angle mate changed side, and `asm_mate_add` warns of an angle
+    range that touches 0 or 180.
+  - S374 (default): the refusal probed; where SOLIDWORKS refuses a mate's own limit, the limits are widened by
+    0.001° and the result says so.
+  - S358 (Sonnet): the result names the other configurations the new component stands resolved in. No `configs`
+    argument: `asm_component_set` has it.
+  - S351 (default): `config_table` takes 0 for a mate's distance or angle, as `dimension_set` does; `equation_set`
+    warns as `asm_mate_add` does where the side cannot be read.
+  - S318 (Sonnet): the title clash refused before the part is opened, naming the way (a save, another title).
+  - S367 (Sonnet, `FeatureManagementService.cs`): a line in `doc_rebuild`'s description: `force` on an assembly
+    marks every document it loads unsaved.
+  - S64 (m) and (s) (default, `PartFeatureService.cs`, `Verify/`): right results no longer refused: a cap merged
+    into a face in its plane is accepted, and said; a chamfer leg clipped by a neighbour face is kept with a
+    warning naming the leg and the face, and keeps the `name` asked for.
+  - S64 (y), (z) and (aa) (Sonnet): `through_all` with the direction left to auto tries the other way before it
+    fails; a failed extrude names the sketch left closed and how to remove it; `config_table`'s hint names a
+    dependent feature.
+  - S86 (b) (default, `SketchEditService.cs`): `sketch_delete` lists the dimensions and equations that went with
+    the segments, those of segments kept too; the pick-up warning probed for a freed name.
+  - S85 (default, `FeatureManagementService.cs`): the dry run counts a derived sketch copy (`<n>`) and a member's
+    plane and profile as going with their feature; the extrude's result names the copy it makes.
+  - S161 (default, `SketchService.cs`): the regions counted from the closed contours where SOLIDWORKS gives 0 for them.
+  - S149 (c) (default): `asm_interference {summary:true}`: count, volume and pairs grouped by top-level component;
+    `withOthers` as a count with the first five unless one component is named; `asm_component_list` names only;
+    `doc_close`'s list of files cut by `ListTrim`.
+  - S149 (e) and (f) (Sonnet, `DocumentService.cs`): `doc_list` says which documents have a window and filters by
+    it; `doc_close` takes a list; `sw_status` gives the user's unsaved ones as a count with the first five.
+- **Group 4, new options and tools** (the owner's choice; each in its cheapest form, paid for by trimming): 13 steps.
+  - S361 (a) (default): `drw_view_add` places a named view with its configuration, the view's edges checked
+    against that configuration after a forced rebuild, a warning where they are another's.
+  - S361 (b) (default): the bodies a view shows, on `drw_view_edit`, read back; a body added later named by `drw_info`.
+  - S361 (c) (default): a view's angle on the sheet, on `drw_view_edit`.
+  - S361 (d) (default): text before and after a dimension's value, the Ø or R kept when a prefix is given.
+  - S65 (f) (default, `SketchService.cs`): a slot drawn with its four tangents and the equal arcs, so its centres
+    and width define it; a slot whose relations SOLIDWORKS refuses is kept, with a warning.
+  - S65 (gg) (Sonnet): `sketch_add`'s polyline takes an option for horizontal and vertical on axis-parallel sides,
+    off by default.
+  - S65 (l) (Sonnet, `FeatureManagementService.cs`): `massUnit` on `doc_units_set`, by the two preferences the item names.
+  - S105 (default): features named, or by kind (planes, sketches, a member's profile sketches), hidden or shown,
+    read back, on `feature_suppress_set` or a tool of its own, whichever costs less of the catalog;
+    `model_review` names a sketch left shown.
+  - S356, the reading (default, `Files/StoredReferences.cs`, a new tool `doc_references`): per reference the path
+    stored, the file that loads and whether it is there, a difference flagged; the stored path read from the
+    file and never from an open document of the same name; nothing is opened.
+  - S356, where used (default): the same over a folder, a limit and a count of files read in the result.
+  - S224 with S65 (jj) (default, `AssemblyService.cs`): `originMm` and `rotation` on `asm_replace`, as `asm_insert`
+    has; `keepFixed` on `asm_component_move`; `flexible` with `configs:"all"`; the move's `rotatedDeg` said to be
+    from the old orientation.
+  - S376 (a), a probe (default): a limit or driving mate stepped through its range by its dimension, each step
+    rebuilt, on a hinge and a slider; whether every follower moves and the end state comes back whole. Not
+    found: the item stays Open with the probe, and the next step is closed unrun.
+  - S376 (a) and (c), the tool (default): `asm_mate_drive`: the steps, the boxes, the clashes and which components
+    followed, the mate put back as it was; a limit mate marked in `constrained`'s result.
+- **Closed at planning**: S92 and S237, on the owner's word.
+- **Out of this run**: S4, S7, S10 to S12, S33, S34, S60, S109, S232, S234 and S256 (parked); S361 (e) to (h) and
+  S376 (b), not offered; S185 (d), left out by the owner 2026-12-05; S188 (its last point, the owner's choice); what
+  is left of S64 ((b), not reproduced), S65, S80 (b), S94, S96, S99, S162, S179 (e), S192 (g), S235, S245, S246,
+  S258, S295 and S308: for the next plan. The items in Waiting whose proof is a session that meets their case
+  are not run; one that a step or a check meets is sorted.
+
+### Lessons
+
+The lessons at the end of `closed_items.md` (`## Run 2026-11-27`, `### Lessons`) hold for every live test and probe
+of this run, and each brief carries those that bear on its step.
+
+### Opening answer
+
+2026-12-28, the owner, in one `AskUserQuestion` call:
+
+- Grants: **"Semua, di sesi baru (Recommended)"**: "Lanjut dari grup ke grup tanpa berhenti. Sesi ini sudah berat
+  karena baca semua item, jadi run mulai di sesi baru dengan satu kalimat yang kukasih. Kalau sesi lain sedang
+  tersambung ke SOLIDWORKS, server sesi itu tidak dimatikan: langkah yang tidak butuh SOLIDWORKS jalan dulu. Tanpa
+  PR upstream." Its question named what is granted: "Izin untuk run ini, berlaku di setiap grup sampai selesai tanpa
+  nanya lagi. Yang dipakai: push sw2023, tag build-<stamp>, halaman release tanpa file, registrasi exe baru di semua
+  proyek yang mendaftarkan solidworks-mcp (sekarang claude_solidworks, clove sorter dengan env VBA-nya tetap, dan
+  solidworks-mcp), uji skenario headless dari claude_solidworks berikut stop dan resume-nya, commit entry uji itu,
+  dan restart SOLIDWORKS kalau hang."
+- Scope: **"3 grup, 33 langkah (Recommended)"**, its question saying: "Usulan (Proposed) di tiap item dipakai
+  sebagai keputusannya."
+- New options, all four, in a group of their own at the end: **"Gambar: S361 (a) sampai (d)"**, **"Sketch dan
+  satuan"** (S65 (f), (gg) and (l), S105), **"Referensi file: S356"**, **"Gerak assembly: S376 dan S224"**.
+- Extras, all four: **"Tutup S92"**, **"Tutup S237, kalau memang sudah"** ("Pilih ini hanya kalau vba_run di clove
+  sorter sudah tidak lagi meminta persetujuanmu tiap panggilan"), **"Probe test yang mengganggu rilis"** (S158 and
+  S296, in the first group), **"Hint lama di S64"** ((j), (n), (o), (p), (t), (u), (v), (w), (x), 5 steps, with the parts).
+
+Decided 2026-12-28 in the plan, not the owner: the decisions under *Items* that a "Proposed" left open; S351, S367 and
+S161 in group 3 and not with the parts, because group 2 with the old hints would hold 18 steps; S350, S159, S79 (a),
+S364, S149 (d) and S65 (jj) joined to steps in the same code, because each is a line or a small option there.
+
+### Where the run stands
+
+- [x] Phase 1: the opening question asked and answered (2026-12-28)
+- [ ] S366 with S149 (d): committed
+- [ ] S371: committed
+- [ ] S363: committed
+- [ ] S365: probed, committed
+- [ ] S359: committed
+- [ ] S369 with S364: probed, committed
+- [ ] S360: committed
+- [ ] S362: probed, committed
+- [ ] S377: committed
+- [ ] S158: probed, committed
+- [ ] S296: probed, committed
+- [ ] Group 1: full live tests and release (build: )
+- [ ] Group 1: scenario test (session id: ), its entry committed and sorted
+- [ ] S354: committed
+- [ ] S370: committed
+- [ ] S82 (b) with S311: committed
+- [ ] S175: committed
+- [ ] S168: committed
+- [ ] S353: committed
+- [ ] S357: committed
+- [ ] S368 with S350: committed
+- [ ] S373: committed
+- [ ] S352 with S355: committed
+- [ ] S64 (j), (n) and (t), S159 and S79 (a): committed
+- [ ] S64 (u) and (v): committed
+- [ ] S64 (o): probed, committed
+- [ ] S64 (p): probed, committed
+- [ ] S64 (w) and (x): committed
+- [ ] Group 2: full live tests and release (build: )
+- [ ] Group 2: scenario test (session id: ), its entry committed and sorted
+- [ ] S372: committed
+- [ ] S375: committed
+- [ ] S374: committed
+- [ ] S358: committed
+- [ ] S351: committed
+- [ ] S318: committed
+- [ ] S367: committed
+- [ ] S64 (m) and (s): committed
+- [ ] S64 (y), (z) and (aa): committed
+- [ ] S86 (b): committed
+- [ ] S85: committed
+- [ ] S161: committed
+- [ ] S149 (c): committed
+- [ ] S149 (e) and (f): committed
+- [ ] Group 3: full live tests and release (build: )
+- [ ] Group 3: scenario test (session id: ), its entry committed and sorted
+- [ ] S361 (a): committed
+- [ ] S361 (b): committed
+- [ ] S361 (c): committed
+- [ ] S361 (d): committed
+- [ ] S65 (f): committed
+- [ ] S65 (gg): committed
+- [ ] S65 (l): committed
+- [ ] S105: committed
+- [ ] S356, the reading: committed
+- [ ] S356, where used: committed
+- [ ] S224 with S65 (jj): committed
+- [ ] S376 (a): probed, committed
+- [ ] S376 (a) and (c), the tool: committed
+- [ ] Group 4: full live tests and release (build: )
+- [ ] Group 4: scenario test (session id: ), its entry committed and sorted
+- [ ] The report
 
 ## Open
 
@@ -869,6 +1185,8 @@ Proposed: the failure says that the sketch is closed and still there, by name, a
 instead of 'suppressed'", its hint an equation, a design table or a relation. The likelier cause: the second extrude had merged into the
 first one's body and so depended on it; made again with `merge:false`, the same call passed. The refusal was right and kept nothing.
 Proposed: the hint names a dependent feature. Local, small. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (j), (n) to (p) and (t) to (x) in group 2, (m), (s) and (y) to (aa) in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S65 - Missing options met while modelling - OPEN 2026-11-12
 
@@ -1330,6 +1648,8 @@ decided.
 (jj) Sorted out of the entry of 2026-12-28 ("a turning drum", point 6), the same build: `asm_component_set {configs:"all", flexible}` is
 refused, `flexible` being for this configuration only, so it takes a call and a `config_activate` for each. The error is clear. Proposed:
 `flexible` with `configs:"all"`. Local. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (f), (l), (gg) and (jj) in group 4. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S79 - `doc_undo` undoes the step before an `equation_set`, reported `ok`, and is refused after a chamfer split by `flipEdges` - OPEN 2026-11-16
 
@@ -1365,6 +1685,8 @@ Decided 2026-11-16 by the run, not the owner: (b) stays Open, outside the run of
 because `doc_undo` is in none of groups 4 and 5's files and the run's groups are set.
 Decided 2026-11-21 by the owner: (b) taken into the run of 2026-11-21, group 2: `doc_undo` refuses after a change that left no undo step, naming it and the step it would undo; (a) stays Open (`## Run 2026-11-21`).
 **Done in the run of 2026-11-21: (b), split out as S113 (Waiting).** **Left open: (a).**
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (a) in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S80 - `sketch_add` relates what it draws to model edges and moves it off the coordinates given, with no warning - OPEN 2026-11-16
 
@@ -1467,6 +1789,8 @@ Decided 2026-11-21 by the owner: (a) taken into the run of 2026-11-21, group 7, 
 (a) is done: moved to Waiting as S141, 2026-11-24 (the run of 2026-11-21, group 7).
 (a) closed 2026-11-27 as S141: held in the scenario test of build `20261127-085502`
 (findings 2026-11-27, point 6). S82 stays Open for (b).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (b) in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S85 - `feature_delete`'s dry run lists as kept an absorbed sketch the real call removes - OPEN 2026-11-16
 
@@ -1492,6 +1816,8 @@ Met again 2026-12-24 (findings 2026-12-24, "scenario test of group 11", point 6)
 `20261224-200437`, on a structural member: the dry run lists its plane and profile sketch under
 `keptAbsorbed`; the real delete of the same kind of member removed both, with two warnings "which
 was not planned".
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S86 - `sketch_delete` removes a polygon's construction circle unasked, with its dimensions and relations - OPEN 2026-11-16
 
@@ -1539,202 +1865,8 @@ equations it removed.
 Met again 2026-12-13 ((b), the other way; findings 2026-12-13 (2), point 2), build
 `20261130-090728`: three sides of a revolve's rectangle deleted dropped two dimensions of the
 line kept (`D3`, `D4`, relations 8 to 2), not said in the result; found by `sketch_info`.
-
-### S92 - SOLIDWORKS' state that refuses every equation (S58 (b)) again: hints that blame the expression, `equation_list` wrong, a restart not told - OPEN 2026-11-18
-
-Sorted out of four entries of 2026-11-17 ("an edit to three parts and their assembly",
-points 1 to 3; "a strip and its children deleted", point 1; "a part's hole positions driven
-by globals after a restart", point 1; "a turned printed part with two swept internal
-threads", point 1), on build `20261117-012659`, which has S58 (b)'s message (Closed). Where
-that message fired ("SOLIDWORKS rejected the equation ... though the equation is valid ...
-restart") it was right; a restart (a new process) cleared the state each time. Five
-sessions met it on one day. What is new:
-(a) In that state other refusals blame the expression. `equation_set` of three globals that
-already existed failed `VERIFY_FAILED` "SOLIDWORKS kept the previous equation "<var>"= 100mm
-and did not take 73.5mm (a value the dimension can't have, such as 0?)", hint "Check the
-expression (units, quoted names, existing variables)"; a dimension equation a sketch already
-had failed `VERIFY_FAILED: ... the equation evaluates to 0`, rolled back. Not reported `ok`.
-(b) **A result reported `ok` while wrong.** `equation_list` in that state, before any write,
-read every global set to a number truncated (`= 60.4mm` as 60, 3.4 as 3, 2.5 as 2,
-`59.614mm` as 59) and `0` for every row defined from others, with no warning; after a
-restart the same model read right.
-(c) What brings it on is not known. Met at a session's first write on a new empty part, and
-after some 80 calls in a part where a `feature_delete {deleteAbsorbed, deleteEquations}` of
-a sweep, a `feature_rollback`, a new sketch inserted and renamed to the deleted one's name
-had gone before (equations on that sketch's dimensions refused, a plain `30.47039mm` too,
-while `"Above" = 4mm` on an existing variable was taken). One entry names a long session of
-many `equation_set` and `feature_delete {deleteEquations}` across parts.
-(d) The restart. No tool exits SOLIDWORKS: it was `Stop-Process` from the shell, every
-document saved first. `CloseMainWindow` with nothing dirty closed the window and left the
-process running, most likely held by the COM references of the `solidworks-mcp` processes
-`sw_status.otherServerPids` listed. Once the user said SOLIDWORKS had been restarted when it
-had not: its start time, read outside the server, was 44 min before the first refusal. After
-a real restart `sw_connect {launch:true}` said "a new one (before: pid …)" (S60 (c), held).
-Not restarted in one session (sixteen documents open): the dimension was left a plain value.
-
-Proposed by the sessions: (a) the `VERIFY_FAILED` path tries one plain equation on a scratch
-part, or names the restart, before blaming the expression; (b) `equation_list` and
-`equation_set` warn when a global set to a number reads back another value, which shows the
-state before the first write too; (d) `sw_status` gives SOLIDWORKS' process start time beside
-its pid and the refusal names it, so "restarted?" is read, not asked; an exit tool that
-refuses with a dirty document open; the hint may say that closing the window can leave the
-process alive under another server's references. Local. Not decided.
-Met again 2026-11-18 ((b) and (c); findings 2026-11-18: "an edit to a printed plate", point
-1; "a part's outline sketch redrawn and driven", point 1; "a shared global variable changed
-in two parts", points 1, 3 and 4), build `20261118-060615`, six times in three sessions.
-(b): `equation_list` read every global truncated (`60.4mm` as 60, `0.5mm` as 0) and every
-derived row 0, reported `ok`, at a session's start before any write (`sw_status.otherServerPids`
-listing a second server process), and mid-session, where it was read only after an
-`equation_set` was refused (about 6 calls and a restart lost; taken as the sign, the restart
-would have come before any write). A restart cleared it each time (`sw_connect
-{launch:true}`: "a new one (before: pid ...)", S60 (c) held). Each session asked for (b)'s
-warning. (c), a lead: in the third session the state followed, four times, a step that
-loaded an assembly holding the part: opened read-only by the server and closed; opened by
-the user in SOLIDWORKS' own window; opened editable by the server, a mate dimension set,
-`asm_interference` run, closed with `discard`. The next `equation_list` read wrong at once,
-the geometry unchanged (`body_list` the same volume). Not proved. Proposed by the session: a
-live test, a part with a global of `60.4mm` read, an assembly holding it opened and closed,
-read again; and until fixed, a usage line: edit the parts first and open the assembly last.
-Decided 2026-11-21 by the owner: (c) a probe first, (a) and (b) taken into the run of 2026-11-21, group 2, (d) taken into the run of 2026-11-21, group 3 (`## Run 2026-11-21`).
-Decided 2026-11-21 in the plan, not the owner: (a) names the restart from (b)'s sign, read from the document's own globals, with no plain equation tried on a scratch part, because that would make and close a document in the user's session at every refusal; (d) has no tool that exits SOLIDWORKS, because ending it is the owner's call and the opening question had no room for it.
-Probed 2026-11-21 by the run ((c)): **not reproduced.** On build `20261121-205309`, in a
-SOLIDWORKS 2023 SP3 process about 10 min old, no other server process, through the
-server's own tools: a part (a 100 × 60 × 20 boss) with `"g" = 60.4mm`, `"k" = 2.5mm`,
-`"h" = "g" / 2` and `D1@Boss-Extrude1 = "k" * 8`, saved; `equation_list` read 60.4, 2.5,
-30.2, 20. Then, the part open throughout, each step followed by `equation_list` on it: an
-assembly made of it (two instances, one fixed, a distance mate of 10 between their top
-planes), saved and closed; that assembly opened read-only and closed; opened editable,
-the mate's `D1@Distance1` set to 12.5, `asm_interference` (one pair, 31500 mm³), closed
-with `discard`. Again with the part closed: the assembly opened read-only and closed (the
-part went with it), opened editable, the mate set to 7.5, `asm_interference` (52500 mm³),
-closed with `discard`, the part reopened. Every read gave 60.4, 2.5, 30.2, 20, and an
-`equation_set` of `"m" = 1.5mm` after held. So loading an assembly that holds the part
-does not bring the state on by itself, in the server's calls; the user's open in
-SOLIDWORKS' own window (the lead's case (i)) and a long session were not tried.
-A lead the probe adds, not proved: every wrong read in the entries is the number cut at
-its decimal point (`73.5mm` as 73, not 74; `59.614mm` as 59; `0.5mm` as 0), and the
-refusals in that state hit numbers with a decimal point (`73.5mm`, `30.47039mm`,
-`59.614mm`, `0.5mm`) while `"Above" = 4mm` was taken, as an expression parser would that
-had switched to the Windows decimal separator, here a comma. Against it: plain `6mm` and
-`60mm` globals were refused too (S58 (b), and two entries of 2026-11-17). In the good
-state `"q" = 60,4mm` is refused (`FEATURE_FAILED`, the syntax hint). A broadcast
-`WM_SETTINGCHANGE` "intl" (settings unchanged) sent to the running SOLIDWORKS did not
-bring the state on (the part read right after, and `"m" = 1.5mm` held). The test that
-would settle it, for the next session that meets the state: `equation_set "q" = 60,4mm`
-on a scratch part; taken there, the cause is the separator. No server-side way round
-found: (c) stays Open, and (a) and (b) go on with unit tests, with no live case of the
-state.
-**Done in the run of 2026-11-21: (a) and (b), split out as S112 (Waiting).** **Done in the
-run of 2026-11-21, group 3: (d), split out as S116 (Waiting).** **Left open: (c).**
-Met again 2026-11-22 (findings 2026-11-22, the scenario test of build `20261122-030022`,
-point 6), and (c)'s separator test run: **the separator lead fails.** In the state, on a
-new part, `"q" = 60,4mm` was refused `FEATURE_FAILED` with the syntax hint and `"m" = 6mm`
-with the restart message, so neither the comma form nor a whole number is taken: not a
-decimal separator switch. What ran before in that SOLIDWORKS process (about 4 min old at
-the session's first call, no equation read or written before the bad read, so when the
-state came on is not known): a part with two extrudes, `dimension_set`, `feature_rename`,
-`feature_suppress_set` and `doc_undo`; a two-part assembly opened read-only, a mate
-suppressed and the suppress undone, a component's dimension set and set back, closed
-discarded; a part opened read-only, force rebuild, STEP export and the STEP imported; a
-drawing with a plan and two sections, discarded; a second assembly read-only,
-`asm_interference`; a second server process of an older build alive throughout. As in the
-lead of 2026-11-18, an assembly holding a part had been loaded and a component dimension
-set before the bad read. Point 5's case (whole-number globals, every derived row read 0
-with no warning) is S118. The run's own group 3 release met the state once too: in the full
-`AssemblyLiveTests` run an equation `adoptW` = 12 was refused with S112's message, after
-earlier tests in the same SOLIDWORKS, and passed rerun alone after a restart.
-Met again 2026-11-25 (findings 2026-11-25, "reading two parts the owner had edited by
-hand", point 1), build `20261124-174916`, SOLIDWORKS about 2 h old, no write made: in two
-parts every global with a negative constant read 0 (`-30.578mm`, `-16.284mm`, `-6mm`,
-`-66mm`), every positive one right (`50deg`, `30mm`, `46mm`), and every derived row only its
-literal part (`"X" + 10mm` read 10, `-"Y" - 9mm` read 0), as if each variable on a right-hand
-side were 0 and a negative result clamped to 0; `dimension_list` in the same minute read
-every driven dimension right. S112's warning fired (on the negatives); a session checking a
-positive global alone would have missed the state. New for (c): the state reads negatives as
-0, not only decimals cut at the point.
-A line for (c) 2026-11-25 (findings 2026-11-25, "a new part from a face sketch", point 2):
-on SOLIDWORKS freshly restarted (18:42) the state was not there: negative globals read right
-(`-103.5`, `-36`), and `equation_set` of seven globals, three negative, on a new part read
-back right.
-Met again 2026-11-25 (findings 2026-11-25, "a swept shell part with mirrored tabs", point 1),
-the same build, in that same process about 1 h 50 later: `equation_set` of three positive
-globals on a new empty part refused with the restart message, again after its first feature;
-`equation_list` of an existing part read its negative globals 0 and every dimension row 0,
-with S112's warning (right). New: three rebuilds of that part (an outline sketch edited, a
-cut added) did not apply the zeros, its thickness stayed 6 and every volume matched the hand
-figure (+38 764.1, -190.852): in the state the reads are wrong and the writes refused, while
-the stored values hold through rebuilds. For (c): in both entries of the day the state was
-met about two hours into the process, after sketch edits, mates and saves, no restart
-between. Workaround: no equations, every size typed.
-Met again 2026-11-30 (findings 2026-11-30, the scenario test of build `20261130-090728`, point
-13), mid-session: about 25 calls after point 12 (the globals set back fine, then a read-only
-part rebuilt, a STEP exported and imported, a drawing with two sections, the same part
-reopened, a pattern deleted and made again), rewriting two pattern equations failed
-`VERIFY_FAILED` with the state's message (13 rows read 0, restart), a plain two-global change
-likewise, and `"T" = 15mm` on a new part `FEATURE_FAILED` with the restart hint: the messages
-were right. A second server process was in `otherServerPids` throughout; not restarted (the
-owner's call). Whether point 12 (S175, equations rebound to a remade pattern not driving it)
-was an early stage of the state is not known: every other equation still drove its dimension
-then.
-Met again 2026-12-01 (findings 2026-12-01, "a vendor STEP assembly imported, one nested
-part swapped", point 6), build `20261130-090728`: `equation_set` on a new part, its first equation a
-global set to a number, refused `FEATURE_FAILED ... though the equation is valid`, after two
-earlier parts in the same process had taken 26 equations; the third part of a process about
-1 h old, after an import of 33 components and a `vba_run` save. Sizes typed instead.
-Met again 2026-12-04 (findings 2026-12-04, "reading three printed parts against their
-models", point 1), the same build, before any write: `equation_list` on a part opened
-read-only, the session's first equation call, warned that globals read rounded (`103.278mm` as
-103, `43.85mm` as 43) and all 24 derived rows read 0; the warning was right. The process had
-started about 02:23 the same night, so the state came within hours of a start with no
-`equation_set` in that session.
-A line for (c) 2026-12-04 (findings 2026-12-04, "shortening a frame's legs", point 3): after
-`sw_connect {launch:true}` with no process running, the first `equation_list` on two parts
-read globals and derived rows right, and `equation_set` and `dimension_set` held for the
-session.
-Met again 2026-12-08 to 12-11, eight times (findings 2026-12-08, "a body taken out", point 5;
-2026-12-09, "edits to a part and its linked mirror", point 1; "two driven parts
-re-parameterised (a length decoupled", point 1; "two driven parts re-parameterised by three
-equations", point 1; "a printed part's sketch arc replaced", point 1; 2026-12-10, "a printed
-tray shortened", point 1; "a printed U-shaped part", point 1; 2026-12-11, "a symmetric printed
-part", point 1), build `20261130-090728`: caught by the warning before a write each time but
-one, SOLIDWORKS restarted by `sw_connect {launch:true}`, every equation right after. New:
-mid-session, after some 25 writes that held and right after sketch edits (`sketch_delete`,
-`sketch_add`, `sketch_constrain`, `sketch_finish`), the next `equation_set` was refused naming
-the state, the geometry the edit rebuilt still right ("a printed part's sketch arc replaced");
-on the first write of a new empty part in a process an hour old that had served assembly
-rebuilds and three `equation_set` on another part that held ("a printed U-shaped part"); in a
-process about 4 h old ("a body taken out"). In one entry a first part's whole-number globals
-gave no warning while its derived rows read 0 (S118, failed).
-A line for (c) 2026-12-08 (findings 2026-12-08, "printed parts edited across a two-stand
-assembly", point 4): after a fresh launch, equations read right for about 2.5 h with six parts
-edited first and three assemblies opened last, two forced rebuilds and three interference runs,
-as the usage notes advise.
-Met again 2026-12-13 (findings 2026-12-13 (3), point 1), build `20261130-090728`: the process
-about 3 h old, caught by `equation_list`'s warning on two parts before any write; after a
-restart by `sw_connect {launch:true}` every equation read right and two batches a part held.
-Met again 2026-12-23 (findings 2026-12-23, "scenario test of group 9", points 1 and 13), build `20261223-223934`, in a SOLIDWORKS process started minutes before: every
-`equation_set` refused with the restart hint, a plain global (`"W"` = 60mm) in a new empty part too, no equation tried in that process
-before. What ran before it: two STEP imports (a part's through 3D Interconnect, an assembly's through the older translator), read-only opens
-with `config_activate` and `sheetmetal_flatten`, a drawing. In a second process, equations first, the same plain global was taken, and again after
-each of those calls: none of them sets the state in a fresh process. What the entry did not know: both processes were started the same way by the
-run's restart script, minutes before, with no document opened and nothing done in the first but a read of the revision and the close of the
-Welcome window. So the state came either with that start or from the calls before point 1.
-Met the same day in group 9's full live tests, in a process started 07:40:09: `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
-failed on `"adoptW"` = 12 with the restart hint within 4 min of the start, and passed alone after a restart. For (c): the state can be there
-minutes after a start.
-A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 10", its opening lines), build `20261224-080454`: the state did not come up in a SOLIDWORKS started
-minutes before. One plain global in a new empty part was the first equation, taken, and the equations after it held.
-A lead 2026-12-24 (S335's probes, 2023 SP3): one `model_export` to STEP brings this state on, in a SOLIDWORKS just started where equations had held: S336.
-Whether the cases above had an export before them is not known.
-Known 2026-12-24 (S336, now under Waiting): a cause of (c) is proven. The STEP translator leaves the process's number locale at the user's decimal comma; loading an add-in of SOLIDWORKS' own puts it back
-with no restart, and `model_export` now does so after each STEP. Not explained by it: the entries with no export known before them (a user's own export in SOLIDWORKS' window leaves the state too).
-Built 2026-12-24 (S337, now under Waiting): `equation_set`, `equation_list`, `config_table` and `material_set` put that state back themselves when they meet it; a session that still gets the restart met another cause.
-A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 11", its opening lines and point 1), build `20261224-200437`: the state did not
-come up in a SOLIDWORKS started a minute before; the first equation, a plain global in a new empty part, was taken. S336 and S337 held and are closed. A
-part just imported from STEP or Parasolid and not saved refuses every equation with the same message in a good process: S343, not this state.
-Known 2026-12-24 (S343, closed): that refusal comes of a dot in an unsaved document's title, in any process; `equation_set` and `config_table` change the title themselves.
-A line for (c) 2026-12-25 (findings 2026-12-25, "scenario test of the release of S343 to S349", its opening lines), build `20261225-081247`: the state did not come up in a
-SOLIDWORKS just started; the first equation, a plain global in a new empty part, was taken, and equations after STEP exports held.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (b) in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -1822,6 +1954,8 @@ one sketch left shown drew a line through every parent up to the top assembly, h
 leaves its `3DSketch1` shown.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 4. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S109 - `NOT_CONNECTED` after `asm_component_move` and `doc_rebuild` on a subassembly open beside its parent, SOLIDWORKS responding - OPEN 2026-11-21, parked: probed twice, not reproduced; S231 names the way out
 
@@ -2034,6 +2168,8 @@ document. Proposed: a `window` field and filter in `doc_list`, `doc_close` takin
 (f) Sorted out of the same entry, point 8: `sw_status` listed 60 dirty documents, foreign ones, in full, some 18 KB, where only the busy
 state was asked. S276 (closed) lists the unsaved ones in full by design; after a forced rebuild (S367) they are dozens. Proposed: the
 user's unsaved ones as a count with the first names. Local, small. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (d) in group 1, (c), (e) and (f) in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S158 - A live test's preference check finds Double2 (STL deviation) changed by a test that sets no preference - OPEN 2026-11-27
 
@@ -2057,6 +2193,8 @@ Met again 2026-12-23 in S211's tests, and repeatable: the live test
 0.00013157894736842105 -> 1.2059409723568002E-05; it passes on the next run, the value already moved.
 Met again 2026-12-23 in group 9's full live tests (build `20261223-223934`'s code): the same live test failed on Double2, the same two values, on each
 first run on a fresh SOLIDWORKS (in its class in the morning, alone in the evening), and passed on the second run in one SOLIDWORKS process.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S159 - An equal chamfer's other leg: `dimension_set` on one does not warn, and the chamfer's edit path gives no legs line - OPEN 2026-11-27
 
@@ -2068,6 +2206,8 @@ path gives no legs line. Proposed: `dimension_set` warns as `equation_set` does;
 path's result gives the legs as a new chamfer's does. Local, small. Not decided.
 Decided 2026-11-27 in the plan, not the owner: not in the run of 2026-11-27, for the reason
 S158 gives: the next plan.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S161 - `contours.regions` reads 0 for a closed contour crossed by a construction centreline, or one that runs past the face's edge - OPEN 2026-11-27
 
@@ -2095,6 +2235,8 @@ slot looked wrong and was redrawn, which point 9 found was not needed.
 Met again 2026-12-18 (findings 2026-12-18, "a frame's revision", point 12), build
 `20261217-164952`: `sketch_finish` gave `regions: 0` beside three closed contours for a sketch
 whose cut rebuilt right.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S162 - A large `sketch_add`'s result repeats each entity's check and merge line: 12.7k characters for 100 lines - OPEN 2026-11-27
 
@@ -2126,6 +2268,8 @@ Decided 2026-11-29 by the run, not the owner: filed Open, out of the run of 2026
 because the plan takes into a later group only new points in the group's own files, and
 `feature_rename`'s result is not in group 2's (S149 (a) in group 6 touches its input only):
 for the next plan.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S175 - Equations rebound by name to a remade pattern do not drive it, and `equation_set` reports `ok` - OPEN 2026-11-30
 
@@ -2154,6 +2298,8 @@ Decided 2026-11-30 by the run, not the owner: left out of the run, by the run's 
 point needing the owner (a choice, a new option, a large change), a new Open item, not in this
 run", because it is a larger change (a check across every equation-driven dimension): for the
 next plan.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S179 - Rebuild faults told late or vaguely: error 51, a lost reference by its name, for sketch fillets that no longer fit - OPEN 2026-12-05
 
@@ -2303,6 +2449,8 @@ Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered
 taken; stays Open.
 Met again 2026-12-28 ((b); findings 2026-12-28, "a top assembly of 13 components", point 8), build `20261225-081247`: a fixed component moved by float, move,
 fix, three calls, held.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 4. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
@@ -2507,6 +2655,8 @@ SOLIDWORKS to the front, which is what S285's fix does; a server of a headless s
 Proposed: a probe from a detached process, the foreground read before and after; then another way to answer the reader, or the call
 ended early with the reason. The test's check for "front" to allow an import that needed none. Local. Not decided. Left by the
 run of 2026-11-27, group 8.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S308 - `doc_open {configuration}` just after closing the same file ended SOLIDWORKS once - OPEN 2026-12-23
 
@@ -2527,6 +2677,8 @@ rebuild (over-defined, no solution) and the call refused and put back, as in an 
 by an undo, and read back. Local. Not decided.
 Decided 2026-12-23 by the run, not the owner: not taken into the run of 2026-11-27, because it needs its own diagnosis and both cases are told, if
 weakly: the next plan.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S318 - `asm_insert` into an unsaved assembly titled as the part's own file name fails and leaves the part open - OPEN 2026-12-24
 
@@ -2536,6 +2688,8 @@ once, not probed further. No result `ok` while wrong. Local. Not decided.
 Decided 2026-12-24 by the run, not the owner: filed Open, out of the run of 2026-11-27, for the next plan, because it is a rare name clash with a
 way round (another title, or a save first).
 Test to start from: that insert (fails now: `VERIFY_FAILED`, the part left open).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S350 - The edge flange's result does not say which face its length is measured to, nor that a square end dips on a sloped edge - OPEN 2026-12-24
 
@@ -2544,6 +2698,8 @@ for can give 23.8 of wall over the sheet, as the length is measured to a virtual
 result does not name that reference; a square-ended flange on a sloped edge dips by the sheet's
 thickness times the slope into the face it stands on, unsaid. Both would be a line in
 `sheetmetal_edge_flange`'s result, which costs no description. Local, small. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S351 - `config_table` refuses 0 for a mate's dimension, and `equation_set` drives a mate to 0 with no word where the side can't be read - OPEN 2026-12-24
 
@@ -2554,6 +2710,8 @@ no such warning. Read in the code, not run. Local, small. Not decided.
 Test to start from: an assembly's distance mate at 10, a `config_table` row giving it 0
 (expected to fail now: refused); an equation giving 0 to a mate between two points
 (expected to fail now: no warning).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S352 - A pattern whose last place was there already names too few of its faces as coinciding with what is there - OPEN 2026-12-25
 
@@ -2564,6 +2722,8 @@ are found there, most likely as they lie in planes they share with the copies th
 
 Proposed: count the coinciding faces over the places that formed nothing, whole, and the not-found ones of the rest. Local, small. Not decided.
 Test to start from: that pattern (fails now: "2 of them"; expected 5).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S353 - The mass of an assembly with a part of no material is given at 1000 kg/m³ with no word, by `model_mass` and `asm_bom` - OPEN 2026-12-25
 
@@ -2573,6 +2733,8 @@ Sorted out of the entry of 2026-12-25 ("scenario test of the release of S343 to 
 
 Proposed: one line naming the parts with no material, in both tools. Local. Not decided.
 Test to start from: an assembly of one part with no material (fails now: no word in either).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S354 - `doc_new` with a part file renamed to a template opens that file itself and says it created a part - OPEN 2026-12-25
 
@@ -2583,6 +2745,8 @@ gave a new document with no path. Reported `ok`.
 
 Proposed by the session: a new document that has a path is refused, or warned of. Local. Not decided.
 Test to start from: that call (fails now: `ok`, the document's path the template's).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S355 - Two lines that leave out which one: a circular pattern's "1 formed nothing", and a package's "2 model file(s): X, X" - OPEN 2026-12-25
 
@@ -2592,6 +2756,8 @@ body, ...)" where the linear one names the place; it can be read as place 1. It 
 X"; the extension would tell them apart, as the next line does.
 
 Proposed: (a) "1 place formed nothing", and the place named where both senses give the same; (b) the names with their extension. Local, small. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S356 - No tool reads which files a file references or where it is used, nor whether the path stored is the one that loads - OPEN 2026-12-28
 
@@ -2606,6 +2772,8 @@ one, and a move can make an old missing reference bind to an unrelated file of t
 
 Proposed by the sessions: a read-only `doc_references` (or `doc_where_used`) giving per reference the path stored, the file that loads and whether it is
 there, and flagging where they differ. S211's reading of the stored path is in the server already. Local, a new tool. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 4. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S357 - A cut that splits a body leaves loose bodies with no warning, only a count - OPEN 2026-12-28
 
@@ -2615,6 +2783,8 @@ then took its own `appearance_set`. S7's kind, for a cut; S225 (closed) names th
 
 Proposed: a warning that names the bodies a cut made. Local, small. Not decided.
 Test to start from: a ring cut through a thin plate (expected to fail now: `bodyCountDelta` 1, no warning).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S358 - `asm_insert` puts the new component in every configuration of the assembly and does not say so - OPEN 2026-12-28
 
@@ -2624,6 +2794,8 @@ configuration's mass. S229 (closed) is the like for a new mate.
 
 Proposed by the session: a line naming the configurations it stands in, or a `configs` argument as `asm_component_set` has. Local, small. Not decided.
 Test to start from: an insert into an assembly of two configurations (expected to fail now: no word of the other).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S359 - `drw_dimension_add` in an assembly's view does not compare two straight edges, and refuses true arcs and lines on another part's edge - OPEN 2026-12-28
 
@@ -2636,6 +2808,8 @@ the edge reads as "a curve", so one cause is likely; not probed.
 
 Proposed: a probe of how an edge of a component is read in a drawing view. Local. Not decided.
 Test to start from: a drawing of an assembly of two blocks, `horizontal` between two edges (fails now by the entry: not compared).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S360 - A note's overlap warnings: one for every label meant to stand in a view, none for a dimension line across it, and a box read in the wrong place - OPEN 2026-12-28
 
@@ -2647,6 +2821,8 @@ sheet got one and the same `extentMm`, in the title block, and a warning that th
 
 Proposed: (a) the warning only for a note on model lines, dimensions or other notes; (b) dimension lines counted; (c) a probe: the box may be read
 before SOLIDWORKS has laid the text out. Local. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S361 - Drawing options that are missing, each done by `vba_run` in the jobs of one day - OPEN 2026-12-28
 
@@ -2669,6 +2845,8 @@ view's own scale unchanged, and `drw_sheet_setup {scale}` put it back; which ste
 
 Proposed: (a) to (d) first, as they came up most or can go wrong unseen; (a) with a check of the view's edges against its configuration. Local, new
 options, so which of them is the owner's choice. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (a) to (d) in group 4. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S362 - `drw_table_add {kind:"hole"}` counts a row too many on a plate with a cornered opening, and removes the table - OPEN 2026-12-28
 
@@ -2679,6 +2857,8 @@ general table by `vba_run`, its values typed, so it does not follow the model.
 
 Proposed: a probe; then the opening's row counted, or named in the message with the table kept. Local. Not decided.
 Test to start from: a plate with two round holes and a rectangular opening (expected to fail now: `VERIFY_FAILED`, 3 rows for 2 holes).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S363 - A view that shows some bodies, or the flat pattern, is measured by the whole folded part: break lines beside the body, reported `ok` - OPEN 2026-12-28
 
@@ -2692,6 +2872,8 @@ detail at the flat's left end as "off the part".
 
 Proposed: the box taken from what the view shows (its visible edges, or its bodies). Local. Not decided.
 Test to start from: a flat-pattern view of a part with one long flange, its `modelBoxMm` against the flat's size (expected to fail now: the folded size).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S364 - `drw_dimension_add`'s `ENTITY_AMBIGUOUS` where two bodies touch gives candidates that can not be told apart - OPEN 2026-12-28
 
@@ -2699,6 +2881,8 @@ Sorted out of the entry of 2026-12-28 ("a four-sheet A3 drawing", point 6), buil
 pick point and no body name, so which is which was a guess. Either gave the right value.
 
 Proposed by the session: the body named in the candidate, and the one shown in the view preferred. Local, small. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S365 - `drw_annotation_add` weld reads back a fillet, all around, but the PDF shows no fillet triangle - OPEN 2026-12-28
 
@@ -2708,6 +2892,8 @@ around" read back, but the PDF shows no fillet triangle, and the size's text is 
 Proposed: a probe of what draws the triangle on 2023, the symbol looked at in an exported PDF, and the text height set to the sheet's. Local. Not
 decided.
 Test to start from: a fillet weld symbol on an edge, exported and looked at (fails now by the entry).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S366 - `drw_info` reads wrong figures for a sheet that is not current, every position doubled or the title block missing, with no warning - OPEN 2026-12-28
 
@@ -2718,6 +2904,8 @@ current: `titleBlockMm` missing, `formatBlocksMm` other figures, two notes more 
 Proposed: each sheet read as the current one is, or those figures left out for the others and said so. Local. Not decided.
 Test to start from: a drawing of two A3 sheets at 1:2, `drw_info` read with the second current, the first's `drawableMm` against its own figure when current
 (expected to fail now).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S367 - A forced rebuild of an assembly leaves dozens of the user's unchanged documents unsaved, and SOLIDWORKS asks to save each at the close - OPEN 2026-12-28
 
@@ -2728,6 +2916,8 @@ before the call. In one of the jobs the plain rebuild after it reported none.
 
 Proposed: `doc_rebuild`'s text says that `force` on an assembly marks every document it loads unsaved, or `force` is warned of first where the user's
 documents are loaded. Local. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S368 - A cut that crosses a bend at a slant breaks the flat pattern with no word from the cut - OPEN 2026-12-28
 
@@ -2738,6 +2928,8 @@ square, it flattened. The error names the flat pattern, not the cut or the bend.
 
 Proposed by the session: a warning from the cut when it crosses a bend at an angle. Or, smaller, a cut that touches a bend's face names
 `sheetmetal_flatten` as the check to run, and the flatten's failure names the features that cut a bend. Local. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S369 - `drw_dimension_add` looks for its edges in the model as it stands, folded and in its active configuration, not as the view shows it - OPEN 2026-12-28
 
@@ -2751,6 +2943,8 @@ active in the part it was right.
 Proposed: an entity given by its place on the sheet, taken from the view's own edges, which covers both; until then the message names the cause.
 Local. Not decided.
 Test to start from: a dimension between two outer edges of a flat-pattern view (fails now by the entry: `ENTITY_NOT_FOUND`).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S370 - `sheetmetal_export_flat` puts the bend lines on the outline's layer, and says there are none when they come out solid - OPEN 2026-12-28
 
@@ -2762,6 +2956,8 @@ while two were in the file. Read in the code: it looks for a BEND layer or dashe
 Proposed: the bend lines written on a layer of their own (after the export, in the file, if SOLIDWORKS' option does not do it), and found by their places
 in the flat pattern, not by their line type. Local. Not decided.
 Test to start from: a part of one bend, `bendLines:true`, the bend line's layer read from the DXF (fails now by the entry: layer 0).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S371 - `drw_view_delete` of a detail view leaves its circle and letter in the parent view, reported `ok` - OPEN 2026-12-28
 
@@ -2774,6 +2970,8 @@ sheet; the warning came after the view was made.
 Proposed: (a) the delete takes the circle and its arc and reads that they are gone, and a section's cut line gets the same look; (b) the view's size
 worked out before it is made, or a line in the tool's text. Local. Not decided.
 Test to start from: a detail view made and deleted, the parent's detail circles counted (fails now by the entry: 1 left).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S372 - `asm_component_set {visible:true}` says a subassembly is shown while children of it stay hidden - OPEN 2026-12-28
 
@@ -2785,6 +2983,8 @@ picture only. By `vba_run`: `GetChildren`, `IsHidden(False)`, `Visible = 1`, per
 Proposed by the session: the count of children still hidden, in the result and in the listing, and an option to show them all; beside it, the view redrawn
 after the change. Local. Not decided.
 Test to start from: a subassembly of two parts, one hidden from the parent, the subassembly hidden and shown again (expected to fail now: no word of it).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S373 - `doc_save {mode:"copy"}` of a document the user had open is refused `NOT_OWNED`, though a copy leaves it unchanged - OPEN 2026-12-28
 
@@ -2794,6 +2994,8 @@ unchanged"; the hint's way, `allowEdit:true`, adopts a file that is not to be ed
 
 Proposed: `copy` allowed on a foreign document, to a path that is no file of the user's. Local, small. Not decided.
 Test to start from: a copy of a foreign saved part (fails now by the entry: `NOT_OWNED`).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S374 - A limit angle mate moved off its lower limit can not be set back to it: "SOLIDWORKS rejected 40 deg" - OPEN 2026-12-28
 
@@ -2804,6 +3006,8 @@ distance at 0 and at 550 had no such fault.
 
 Proposed by the session: `asm_mate_add` widens an angle's limits by a hair, or says so. Local. Not decided.
 Test to start from: that mate, set to 90 and back to 40 (fails now by the entry).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S375 - A limit angle mate whose range starts at 0 can turn to the other side on a change of configuration, `inError` 0 and the review clean - OPEN 2026-12-28
 
@@ -2814,6 +3018,8 @@ found by the component's box only. Workaround: a reference plane in the part til
 Proposed: `config_activate` names a component whose angle mate changed side; `asm_mate_add` warns of an angle range that touches 0 or 180. Local. Not
 decided.
 Test to start from: a hinged plate with a limit angle of 0 to 100, at 0 in one configuration and 90 in another, switched back and forth (not run).
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S376 - No tool drives a mate through its range, so a mechanism's motion can not be tested - OPEN 2026-12-28
 
@@ -2825,6 +3031,8 @@ members moved together by `Transform2` went back to the mate's nominal at the re
 
 Proposed by the session: (a) a tool that drives a mate through its range and reports the boxes, the collisions and which components followed; (b) the
 driving mate of a flexible child set from the parent; (c) a mark that a limit mate is among a component's mates. Local, (a) a new tool. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (a) and (c) in group 4. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ### S377 - `drw_center_marks` added 0 with its restart warning, and the same call again added all three - OPEN 2026-12-28
 
@@ -2833,18 +3041,10 @@ On a view with three holes face-on the call gave `added: 0` and the warning of a
 added all three, and no restart was needed.
 
 Proposed: the server repeats once before it warns, or the hint says to repeat the call before the restart. Local, small. Not decided.
+Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
+the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
 
 ## Waiting
-
-### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
-
-**Missing option.** The owner asked on 2026-12-14 why every `vba_run` must be approved by hand. The tool carries `[McpMeta("anthropic/requiresUserInteraction", true)]` (upstream's, since `12dda7a`), and Claude Code then prompts on every call, even with `mcp__solidworks-mcp` allowed and in auto or bypass mode (`docs/mcp-sdk-notes.md`). `SWMCP_VBA=on` enables the tool but leaves the prompt. Local.
-Decided 2026-12-14 by the owner: an environment variable that drops the mark, its default the prompt as upstream has it, rather than removing the mark from `sw2023`.
-Fix: `SwOptions.VbaPrompt` (new, default true), false with `SWMCP_VBA_PROMPT=off` (`0`, `false`, `off`). `ServerSetup.Configure` takes the options as an optional parameter and, with the prompt off, removes `anthropic/requiresUserInteraction` from the listed tools' `_meta` once they are collected (only `vba_run` carries it). `ServerSetup.RequiresUserInteraction` names the key, used by the attribute too. README and `docs/DESIGN.md` (§3.14 and the annotations line) name the variable.
-Test before: `ContractTests.Vba_run_asks_the_user_unless_SWMCP_VBA_PROMPT_is_off`, with the removal disabled, failed for `prompt: False`: "Assert.Equal() Failure: Values differ, Expected: False".
-Tests after: that test 2/2 (the mark kept with the prompt on, gone with it off, on no other tool either way); `ContractTests` 9/9; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok. Through the debug exe over stdio (`tools/mcp_client.py`, `SWMCP_VBA=on`): `vba_run`'s `_meta` `{'anthropic/requiresUserInteraction': True}` with the variable unset and with `on`, `{}` with `off`.
-Made stricter: none; with the variable unset the catalog is as before.
-Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
 
 ### S194 - `asm_interference` lists overlaps with a body hidden in its part and does not say it is hidden - BUILT 2026-12-20, proof: the first session that meets a body hidden in its part
 

@@ -15397,6 +15397,217 @@ Held 2026-12-28: a working session (findings 2026-12-28, "a frame part and three
 build, by a cut whose end crossed a bend at a slant: `model_review` gave `flat_pattern`, "not checked: the part is folded", and `sheetmetal_flatten` failed
 naming Flat-Pattern1's error and set the part back. That the cut itself says nothing is S368.
 
+### S92 - SOLIDWORKS' state that refuses every equation (S58 (b)) again: hints that blame the expression, `equation_list` wrong, a restart not told - CLOSED 2026-12-28
+
+Sorted out of four entries of 2026-11-17 ("an edit to three parts and their assembly",
+points 1 to 3; "a strip and its children deleted", point 1; "a part's hole positions driven
+by globals after a restart", point 1; "a turned printed part with two swept internal
+threads", point 1), on build `20261117-012659`, which has S58 (b)'s message (Closed). Where
+that message fired ("SOLIDWORKS rejected the equation ... though the equation is valid ...
+restart") it was right; a restart (a new process) cleared the state each time. Five
+sessions met it on one day. What is new:
+(a) In that state other refusals blame the expression. `equation_set` of three globals that
+already existed failed `VERIFY_FAILED` "SOLIDWORKS kept the previous equation "<var>"= 100mm
+and did not take 73.5mm (a value the dimension can't have, such as 0?)", hint "Check the
+expression (units, quoted names, existing variables)"; a dimension equation a sketch already
+had failed `VERIFY_FAILED: ... the equation evaluates to 0`, rolled back. Not reported `ok`.
+(b) **A result reported `ok` while wrong.** `equation_list` in that state, before any write,
+read every global set to a number truncated (`= 60.4mm` as 60, 3.4 as 3, 2.5 as 2,
+`59.614mm` as 59) and `0` for every row defined from others, with no warning; after a
+restart the same model read right.
+(c) What brings it on is not known. Met at a session's first write on a new empty part, and
+after some 80 calls in a part where a `feature_delete {deleteAbsorbed, deleteEquations}` of
+a sweep, a `feature_rollback`, a new sketch inserted and renamed to the deleted one's name
+had gone before (equations on that sketch's dimensions refused, a plain `30.47039mm` too,
+while `"Above" = 4mm` on an existing variable was taken). One entry names a long session of
+many `equation_set` and `feature_delete {deleteEquations}` across parts.
+(d) The restart. No tool exits SOLIDWORKS: it was `Stop-Process` from the shell, every
+document saved first. `CloseMainWindow` with nothing dirty closed the window and left the
+process running, most likely held by the COM references of the `solidworks-mcp` processes
+`sw_status.otherServerPids` listed. Once the user said SOLIDWORKS had been restarted when it
+had not: its start time, read outside the server, was 44 min before the first refusal. After
+a real restart `sw_connect {launch:true}` said "a new one (before: pid …)" (S60 (c), held).
+Not restarted in one session (sixteen documents open): the dimension was left a plain value.
+
+Proposed by the sessions: (a) the `VERIFY_FAILED` path tries one plain equation on a scratch
+part, or names the restart, before blaming the expression; (b) `equation_list` and
+`equation_set` warn when a global set to a number reads back another value, which shows the
+state before the first write too; (d) `sw_status` gives SOLIDWORKS' process start time beside
+its pid and the refusal names it, so "restarted?" is read, not asked; an exit tool that
+refuses with a dirty document open; the hint may say that closing the window can leave the
+process alive under another server's references. Local. Not decided.
+Met again 2026-11-18 ((b) and (c); findings 2026-11-18: "an edit to a printed plate", point
+1; "a part's outline sketch redrawn and driven", point 1; "a shared global variable changed
+in two parts", points 1, 3 and 4), build `20261118-060615`, six times in three sessions.
+(b): `equation_list` read every global truncated (`60.4mm` as 60, `0.5mm` as 0) and every
+derived row 0, reported `ok`, at a session's start before any write (`sw_status.otherServerPids`
+listing a second server process), and mid-session, where it was read only after an
+`equation_set` was refused (about 6 calls and a restart lost; taken as the sign, the restart
+would have come before any write). A restart cleared it each time (`sw_connect
+{launch:true}`: "a new one (before: pid ...)", S60 (c) held). Each session asked for (b)'s
+warning. (c), a lead: in the third session the state followed, four times, a step that
+loaded an assembly holding the part: opened read-only by the server and closed; opened by
+the user in SOLIDWORKS' own window; opened editable by the server, a mate dimension set,
+`asm_interference` run, closed with `discard`. The next `equation_list` read wrong at once,
+the geometry unchanged (`body_list` the same volume). Not proved. Proposed by the session: a
+live test, a part with a global of `60.4mm` read, an assembly holding it opened and closed,
+read again; and until fixed, a usage line: edit the parts first and open the assembly last.
+Decided 2026-11-21 by the owner: (c) a probe first, (a) and (b) taken into the run of 2026-11-21, group 2, (d) taken into the run of 2026-11-21, group 3 (`## Run 2026-11-21`).
+Decided 2026-11-21 in the plan, not the owner: (a) names the restart from (b)'s sign, read from the document's own globals, with no plain equation tried on a scratch part, because that would make and close a document in the user's session at every refusal; (d) has no tool that exits SOLIDWORKS, because ending it is the owner's call and the opening question had no room for it.
+Probed 2026-11-21 by the run ((c)): **not reproduced.** On build `20261121-205309`, in a
+SOLIDWORKS 2023 SP3 process about 10 min old, no other server process, through the
+server's own tools: a part (a 100 × 60 × 20 boss) with `"g" = 60.4mm`, `"k" = 2.5mm`,
+`"h" = "g" / 2` and `D1@Boss-Extrude1 = "k" * 8`, saved; `equation_list` read 60.4, 2.5,
+30.2, 20. Then, the part open throughout, each step followed by `equation_list` on it: an
+assembly made of it (two instances, one fixed, a distance mate of 10 between their top
+planes), saved and closed; that assembly opened read-only and closed; opened editable,
+the mate's `D1@Distance1` set to 12.5, `asm_interference` (one pair, 31500 mm³), closed
+with `discard`. Again with the part closed: the assembly opened read-only and closed (the
+part went with it), opened editable, the mate set to 7.5, `asm_interference` (52500 mm³),
+closed with `discard`, the part reopened. Every read gave 60.4, 2.5, 30.2, 20, and an
+`equation_set` of `"m" = 1.5mm` after held. So loading an assembly that holds the part
+does not bring the state on by itself, in the server's calls; the user's open in
+SOLIDWORKS' own window (the lead's case (i)) and a long session were not tried.
+A lead the probe adds, not proved: every wrong read in the entries is the number cut at
+its decimal point (`73.5mm` as 73, not 74; `59.614mm` as 59; `0.5mm` as 0), and the
+refusals in that state hit numbers with a decimal point (`73.5mm`, `30.47039mm`,
+`59.614mm`, `0.5mm`) while `"Above" = 4mm` was taken, as an expression parser would that
+had switched to the Windows decimal separator, here a comma. Against it: plain `6mm` and
+`60mm` globals were refused too (S58 (b), and two entries of 2026-11-17). In the good
+state `"q" = 60,4mm` is refused (`FEATURE_FAILED`, the syntax hint). A broadcast
+`WM_SETTINGCHANGE` "intl" (settings unchanged) sent to the running SOLIDWORKS did not
+bring the state on (the part read right after, and `"m" = 1.5mm` held). The test that
+would settle it, for the next session that meets the state: `equation_set "q" = 60,4mm`
+on a scratch part; taken there, the cause is the separator. No server-side way round
+found: (c) stays Open, and (a) and (b) go on with unit tests, with no live case of the
+state.
+**Done in the run of 2026-11-21: (a) and (b), split out as S112 (Waiting).** **Done in the
+run of 2026-11-21, group 3: (d), split out as S116 (Waiting).** **Left open: (c).**
+Met again 2026-11-22 (findings 2026-11-22, the scenario test of build `20261122-030022`,
+point 6), and (c)'s separator test run: **the separator lead fails.** In the state, on a
+new part, `"q" = 60,4mm` was refused `FEATURE_FAILED` with the syntax hint and `"m" = 6mm`
+with the restart message, so neither the comma form nor a whole number is taken: not a
+decimal separator switch. What ran before in that SOLIDWORKS process (about 4 min old at
+the session's first call, no equation read or written before the bad read, so when the
+state came on is not known): a part with two extrudes, `dimension_set`, `feature_rename`,
+`feature_suppress_set` and `doc_undo`; a two-part assembly opened read-only, a mate
+suppressed and the suppress undone, a component's dimension set and set back, closed
+discarded; a part opened read-only, force rebuild, STEP export and the STEP imported; a
+drawing with a plan and two sections, discarded; a second assembly read-only,
+`asm_interference`; a second server process of an older build alive throughout. As in the
+lead of 2026-11-18, an assembly holding a part had been loaded and a component dimension
+set before the bad read. Point 5's case (whole-number globals, every derived row read 0
+with no warning) is S118. The run's own group 3 release met the state once too: in the full
+`AssemblyLiveTests` run an equation `adoptW` = 12 was refused with S112's message, after
+earlier tests in the same SOLIDWORKS, and passed rerun alone after a restart.
+Met again 2026-11-25 (findings 2026-11-25, "reading two parts the owner had edited by
+hand", point 1), build `20261124-174916`, SOLIDWORKS about 2 h old, no write made: in two
+parts every global with a negative constant read 0 (`-30.578mm`, `-16.284mm`, `-6mm`,
+`-66mm`), every positive one right (`50deg`, `30mm`, `46mm`), and every derived row only its
+literal part (`"X" + 10mm` read 10, `-"Y" - 9mm` read 0), as if each variable on a right-hand
+side were 0 and a negative result clamped to 0; `dimension_list` in the same minute read
+every driven dimension right. S112's warning fired (on the negatives); a session checking a
+positive global alone would have missed the state. New for (c): the state reads negatives as
+0, not only decimals cut at the point.
+A line for (c) 2026-11-25 (findings 2026-11-25, "a new part from a face sketch", point 2):
+on SOLIDWORKS freshly restarted (18:42) the state was not there: negative globals read right
+(`-103.5`, `-36`), and `equation_set` of seven globals, three negative, on a new part read
+back right.
+Met again 2026-11-25 (findings 2026-11-25, "a swept shell part with mirrored tabs", point 1),
+the same build, in that same process about 1 h 50 later: `equation_set` of three positive
+globals on a new empty part refused with the restart message, again after its first feature;
+`equation_list` of an existing part read its negative globals 0 and every dimension row 0,
+with S112's warning (right). New: three rebuilds of that part (an outline sketch edited, a
+cut added) did not apply the zeros, its thickness stayed 6 and every volume matched the hand
+figure (+38 764.1, -190.852): in the state the reads are wrong and the writes refused, while
+the stored values hold through rebuilds. For (c): in both entries of the day the state was
+met about two hours into the process, after sketch edits, mates and saves, no restart
+between. Workaround: no equations, every size typed.
+Met again 2026-11-30 (findings 2026-11-30, the scenario test of build `20261130-090728`, point
+13), mid-session: about 25 calls after point 12 (the globals set back fine, then a read-only
+part rebuilt, a STEP exported and imported, a drawing with two sections, the same part
+reopened, a pattern deleted and made again), rewriting two pattern equations failed
+`VERIFY_FAILED` with the state's message (13 rows read 0, restart), a plain two-global change
+likewise, and `"T" = 15mm` on a new part `FEATURE_FAILED` with the restart hint: the messages
+were right. A second server process was in `otherServerPids` throughout; not restarted (the
+owner's call). Whether point 12 (S175, equations rebound to a remade pattern not driving it)
+was an early stage of the state is not known: every other equation still drove its dimension
+then.
+Met again 2026-12-01 (findings 2026-12-01, "a vendor STEP assembly imported, one nested
+part swapped", point 6), build `20261130-090728`: `equation_set` on a new part, its first equation a
+global set to a number, refused `FEATURE_FAILED ... though the equation is valid`, after two
+earlier parts in the same process had taken 26 equations; the third part of a process about
+1 h old, after an import of 33 components and a `vba_run` save. Sizes typed instead.
+Met again 2026-12-04 (findings 2026-12-04, "reading three printed parts against their
+models", point 1), the same build, before any write: `equation_list` on a part opened
+read-only, the session's first equation call, warned that globals read rounded (`103.278mm` as
+103, `43.85mm` as 43) and all 24 derived rows read 0; the warning was right. The process had
+started about 02:23 the same night, so the state came within hours of a start with no
+`equation_set` in that session.
+A line for (c) 2026-12-04 (findings 2026-12-04, "shortening a frame's legs", point 3): after
+`sw_connect {launch:true}` with no process running, the first `equation_list` on two parts
+read globals and derived rows right, and `equation_set` and `dimension_set` held for the
+session.
+Met again 2026-12-08 to 12-11, eight times (findings 2026-12-08, "a body taken out", point 5;
+2026-12-09, "edits to a part and its linked mirror", point 1; "two driven parts
+re-parameterised (a length decoupled", point 1; "two driven parts re-parameterised by three
+equations", point 1; "a printed part's sketch arc replaced", point 1; 2026-12-10, "a printed
+tray shortened", point 1; "a printed U-shaped part", point 1; 2026-12-11, "a symmetric printed
+part", point 1), build `20261130-090728`: caught by the warning before a write each time but
+one, SOLIDWORKS restarted by `sw_connect {launch:true}`, every equation right after. New:
+mid-session, after some 25 writes that held and right after sketch edits (`sketch_delete`,
+`sketch_add`, `sketch_constrain`, `sketch_finish`), the next `equation_set` was refused naming
+the state, the geometry the edit rebuilt still right ("a printed part's sketch arc replaced");
+on the first write of a new empty part in a process an hour old that had served assembly
+rebuilds and three `equation_set` on another part that held ("a printed U-shaped part"); in a
+process about 4 h old ("a body taken out"). In one entry a first part's whole-number globals
+gave no warning while its derived rows read 0 (S118, failed).
+A line for (c) 2026-12-08 (findings 2026-12-08, "printed parts edited across a two-stand
+assembly", point 4): after a fresh launch, equations read right for about 2.5 h with six parts
+edited first and three assemblies opened last, two forced rebuilds and three interference runs,
+as the usage notes advise.
+Met again 2026-12-13 (findings 2026-12-13 (3), point 1), build `20261130-090728`: the process
+about 3 h old, caught by `equation_list`'s warning on two parts before any write; after a
+restart by `sw_connect {launch:true}` every equation read right and two batches a part held.
+Met again 2026-12-23 (findings 2026-12-23, "scenario test of group 9", points 1 and 13), build `20261223-223934`, in a SOLIDWORKS process started minutes before: every
+`equation_set` refused with the restart hint, a plain global (`"W"` = 60mm) in a new empty part too, no equation tried in that process
+before. What ran before it: two STEP imports (a part's through 3D Interconnect, an assembly's through the older translator), read-only opens
+with `config_activate` and `sheetmetal_flatten`, a drawing. In a second process, equations first, the same plain global was taken, and again after
+each of those calls: none of them sets the state in a fresh process. What the entry did not know: both processes were started the same way by the
+run's restart script, minutes before, with no document opened and nothing done in the first but a read of the revision and the close of the
+Welcome window. So the state came either with that start or from the calls before point 1.
+Met the same day in group 9's full live tests, in a process started 07:40:09: `An_assembly_adopted_after_the_server_saved_its_parts_does_not_read_as_changed_by_the_user`
+failed on `"adoptW"` = 12 with the restart hint within 4 min of the start, and passed alone after a restart. For (c): the state can be there
+minutes after a start.
+A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 10", its opening lines), build `20261224-080454`: the state did not come up in a SOLIDWORKS started
+minutes before. One plain global in a new empty part was the first equation, taken, and the equations after it held.
+A lead 2026-12-24 (S335's probes, 2023 SP3): one `model_export` to STEP brings this state on, in a SOLIDWORKS just started where equations had held: S336.
+Whether the cases above had an export before them is not known.
+Known 2026-12-24 (S336, now under Waiting): a cause of (c) is proven. The STEP translator leaves the process's number locale at the user's decimal comma; loading an add-in of SOLIDWORKS' own puts it back
+with no restart, and `model_export` now does so after each STEP. Not explained by it: the entries with no export known before them (a user's own export in SOLIDWORKS' window leaves the state too).
+Built 2026-12-24 (S337, now under Waiting): `equation_set`, `equation_list`, `config_table` and `material_set` put that state back themselves when they meet it; a session that still gets the restart met another cause.
+A line for (c) 2026-12-24 (findings 2026-12-24, "scenario test of group 11", its opening lines and point 1), build `20261224-200437`: the state did not
+come up in a SOLIDWORKS started a minute before; the first equation, a plain global in a new empty part, was taken. S336 and S337 held and are closed. A
+part just imported from STEP or Parasolid and not saved refuses every equation with the same message in a good process: S343, not this state.
+Known 2026-12-24 (S343, closed): that refusal comes of a dot in an unsaved document's title, in any process; `equation_set` and `config_table` change the title themselves.
+A line for (c) 2026-12-25 (findings 2026-12-25, "scenario test of the release of S343 to S349", its opening lines), build `20261225-081247`: the state did not come up in a
+SOLIDWORKS just started; the first equation, a plain global in a new empty part, was taken, and equations after STEP exports held.
+Closed 2026-12-28 on the owner's word: every part is done. (a) and (b) are S112 and (d) is S116, closed; the cause of (c), the number locale a STEP
+export leaves in the process, is S336, closed, and the four tools that meet the state put it back themselves, S337, closed. The state did not come up in
+the scenario tests of 2026-12-24 (two) and 2026-12-25. Met again with those fixes in the build, it is another cause and a new item.
+
+
+### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - CLOSED 2026-12-28
+
+**Missing option.** The owner asked on 2026-12-14 why every `vba_run` must be approved by hand. The tool carries `[McpMeta("anthropic/requiresUserInteraction", true)]` (upstream's, since `12dda7a`), and Claude Code then prompts on every call, even with `mcp__solidworks-mcp` allowed and in auto or bypass mode (`docs/mcp-sdk-notes.md`). `SWMCP_VBA=on` enables the tool but leaves the prompt. Local.
+Decided 2026-12-14 by the owner: an environment variable that drops the mark, its default the prompt as upstream has it, rather than removing the mark from `sw2023`.
+Fix: `SwOptions.VbaPrompt` (new, default true), false with `SWMCP_VBA_PROMPT=off` (`0`, `false`, `off`). `ServerSetup.Configure` takes the options as an optional parameter and, with the prompt off, removes `anthropic/requiresUserInteraction` from the listed tools' `_meta` once they are collected (only `vba_run` carries it). `ServerSetup.RequiresUserInteraction` names the key, used by the attribute too. README and `docs/DESIGN.md` (§3.14 and the annotations line) name the variable.
+Test before: `ContractTests.Vba_run_asks_the_user_unless_SWMCP_VBA_PROMPT_is_off`, with the removal disabled, failed for `prompt: False`: "Assert.Equal() Failure: Values differ, Expected: False".
+Tests after: that test 2/2 (the mark kept with the prompt on, gone with it off, on no other tool either way); `ContractTests` 9/9; unit tests 380/380; `--check-catalog` ok (165 tools, 247.6 KB); `check_repo` ok. Through the debug exe over stdio (`tools/mcp_client.py`, `SWMCP_VBA=on`): `vba_run`'s `_meta` `{'anthropic/requiresUserInteraction': True}` with the variable unset and with `on`, `{}` with `off`.
+Made stricter: none; with the variable unset the catalog is as before.
+Local: on `sw2023`, in the commit that moves it here; in build `20261214-135811`. Upstream: not yet decided.
+Held 2026-12-28: the owner's own use: with the prompt off, `vba_run` no longer asks before each call (their opening answer of the run of 2026-12-28).
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,
