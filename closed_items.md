@@ -15119,6 +15119,284 @@ Local: on `sw2023`, in the commit that moves it here; in build `20261225-081247`
 Held 2026-12-25: the scenario test of build `20261225-081247` (findings 2026-12-25, "scenario test of the release of S343 to S349", its opening lines): a screenshot and a pack of
 the part through `doc`: the part closed with it.
 
+### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - CLOSED 2026-12-28
+
+Sorted out of the entries of 2026-12-02 ("reading two printed parts' joint", point 1; "a
+vendor STEP assembly imported, one part cut", point 6), build `20261130-090728`; bears on S89 (Waiting),
+S109 and S150. (1) `sw_status`, then `sw_connect` three times over about 8 minutes:
+`NOT_CONNECTED: SOLIDWORKS is running (pid …) but can't be reached over COM: it may still be
+starting, or it runs with different privileges …`. SOLIDWORKS had been started by the user from
+its exe (parent the shell, no `-Embedding`), its main window titled, `Responding: True`, not
+elevated; one server process, started 1.5 min after it. An outside client's
+`GetActiveObject('SldWorks.Application')` failed `MK_E_UNAVAILABLE`: the instance never
+entered the table. Workaround: closed by the user, `sw_connect {launch:true}` started it and
+attached at once; 5 calls and two round trips lost. Not S89's case (no `-Embedding`), not
+S150's (a window, not a leftover). (2) A SOLIDWORKS started by another session's server (its
+parent, no `-Embedding`, so by S89's launch) could not be reached either; the note named that
+process and said not to end it, which held; on the owner's word both were stopped, SOLIDWORKS
+started from its exe, and `sw_connect` attached at once. So a SOLIDWORKS from its exe is not
+always reachable by a later process, which S89's fix promises.
+
+Proposed by the session: past 3 minutes with a main window and no `-Embedding`, the server
+tries the table itself and the hint says "not in the running object table: restart
+SOLIDWORKS", not "still starting". A probe of when SOLIDWORKS 2023 registers, or does not,
+first. Local. Not decided.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5, a probe first, beside S150 (a) in the same rule (`## Run 2026-11-27`).
+Met again 2026-12-08 (findings 2026-12-08, "copied parts driven by new equations", point 4),
+build `20261130-090728`: `NOT_CONNECTED` at the session's start on a SOLIDWORKS the user
+started from its exe, an assembly open: `Process.Responding` false and no CPU over 5 s, while
+the hint said "it may still be starting"; it was hung, and gone minutes later. A tell for the
+hint: a process not responding with no CPU is hung, not starting.
+A line 2026-12-12 (findings 2026-12-12, "a large assembly read for clearances", point 2), build
+`20261130-090728`: a SOLIDWORKS started from its exe by a script entered the table within about
+3 minutes.
+Met again 2026-12-15 (findings 2026-12-15, "an unattended CAD run", point 1), build
+`20261214-135811`: started by the user from the shell, a window titled and responding, not
+elevated, and 55 minutes later still `NOT_CONNECTED` "may still be starting"; an unattended run
+stopped on it as blocked. The message should say that the user has to save, close and restart
+it.
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
+up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
+before, between two calls, the process alive and responding; every `sw_connect` returned
+`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
+brought it back.
+Probed 2026-12-20 (the run of 2026-11-27, group 6), the server's own call
+(`CLSIDFromProgID` + `GetActiveObject`, then `GetProcessID`) every 3 s beside the process's age,
+visible window, title, responding and working set: a SOLIDWORKS 2023 started from its exe
+(`Start-Process`) was out of the table (`0x800401E3 MK_E_UNAVAILABLE`) at 1 and 4 s and in it
+from 7 s on, held for 150 s; one started from the shell (parent `explorer.exe`, no
+`-Embedding`) was in it from 5 s, and the registered server's `sw_connect` attached at once. The
+title read empty throughout, the window visible from the first second. The test helper's 963
+recorded starts from the exe reached the table in 5 s (929), 10 s (33) and 15 s (1, at 822 MB
+free), never later, none failed. So neither late nor never was reproduced: the cases of
+2026-12-02 and 2026-12-15 (8 and 55 minutes, a window, responding) were not a start; why those
+instances stayed out is not known (S109 for one that leaves the table; an elevated instance or
+client reads another table).
+Cause: `SessionNotes.Unreachable` had no rule for a process with a window: any one out of the
+table, never reached, read "it may still be starting" and "Wait until SOLIDWORKS has finished
+starting and retry", at any age.
+Decided 2026-12-20 by the run, not the owner: the windowed rule keeps S150 (a)'s 3 minutes,
+one constant (`SessionNotes.StartupAge`, was `LeftoverAge`), because no start of the 963 took
+over 15 s, twelve times under it.
+Decided 2026-12-20 by the run, not the owner: one wording for one state: a windowed instance out
+of the table past its start-up and one that left it after a server reached it (S231) share the
+tail "no call reaches it, waiting does not help, and neither sw_connect nor reconnecting the
+server recovers it." and S231's hint; only the lead says which, and S231's "no call reaches it
+again" now reads so, because the way out is the same restart and neither comes back by
+waiting. A windowed instance reached before keeps S231's lead (its rule is read first); a
+windowless one stays S150 (a)'s leftover.
+Decided 2026-12-20 by the run, not the owner: the message names another privilege level ("unless
+it runs 'as administrator' and this server does not, or the other way round") rather than the
+rule reading the process's elevation, because an elevated process's token can't be read from
+the user's level and the restart from its exe cures both. Like S150 (a), it holds for the one
+`SLDWORKS.exe` with a start time read, and with another server process running too (the only
+case another server holds, `-Embedding`, is read first).
+Fix: `SessionNotes.Unreachable` reads the one process past `StartupAge` once; windowless, S150
+(a)'s leftover; reached before, S231's; with a window, `NOT_CONNECTED` "SOLIDWORKS (pid …) runs
+with its window, started 2026-11-25 18:32 (8 min ago), but is not in the COM running object
+table that this server reaches it through, where a SOLIDWORKS started from its exe registers
+within seconds (unless it runs 'as administrator' and this server does not, or the other way
+round): no call reaches it, waiting does not help, and neither sw_connect nor reconnecting the
+server recovers it.", hint "Stop calling tools that need SOLIDWORKS. Ask the user to save their
+work from SOLIDWORKS' own window, close it (end SLDWORKS.exe if it won't close) and start it
+again from its exe, then call sw_connect." (`OutOfTable`, shared with `LeftTheTable`).
+`SwSession.Attach` already passes `Look` of the one process (S150 a). `docs/DESIGN.md` §3.3.
+Test before: `SessionNoteTests`, the new cases on the code as it was, 5 of 50 failed:
+`A_windowed_SOLIDWORKS_8_min_old_out_of_the_table_needs_a_restart_never_still_starting`
+"Assert.Contains() Failure: Sub-string not found, String: "SOLIDWORKS is running (pid 5148) but
+can't be reac"···, Not found: "started 2026-11-25 18:32 (8 min ago)"" (the "may still be
+starting" text); `A_windowed_SOLIDWORKS_out_of_the_table_needs_a_restart_from_3_minutes_on`
+(180 s, 55 min); `..._with_another_server_running_still_needs_the_restart` and
+`A_windowed_SOLIDWORKS_a_server_reached_before_keeps_the_left_the_table_wording`, "Not found:
+"waiting does not help"". The 30 s, 179 s, unknown-start, two-process and "as administrator"
+cases passed before as after (the guards). Not made live: no outside client can keep a
+windowed instance out of the table (S231).
+Tests after: `SessionNoteTests` 50/50 (10 new); unit tests 424/424; the live tests that call
+`Attach`, `M0LiveTests` `Connect_reports_the_revision`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`, 3/3; `check_repo` ok.
+Not run: `--check-catalog` and the catalog test (no description changed).
+Made stricter: none; a windowed SOLIDWORKS out of the table 3 minutes or more after its start
+is told to be restarted where it read "may still be starting", and S231's message adds that
+waiting does not help.
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
+decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state to a SOLIDWORKS started from its exe; one out of the running object table past its start-up not reached (not made: the probe of 2026-12-20 found every start in the table within 15 s).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets a windowed SOLIDWORKS out of the running object table 3 minutes or more after its start, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the windowed cases: 8 min, 180 s, 55 min, another server running, reached before, and the guards), hold it meanwhile.
+
+Held 2026-12-28: a working session (findings 2026-12-23, "files moved across folders", point 1), build `20261222-182557`: a SOLIDWORKS the user had started 27
+minutes before, with a window, out of the running object table at the session's first call: the message said that waiting and a reconnect do not help and
+to restart it, and no further call was wasted; after the restart `sw_connect` attached at once.
+
+### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - CLOSED 2026-12-28
+
+Sorted out of the entries of 2026-12-10 ("a part copied and widened by equations", point 1 (c);
+"(evening): a printed part widened", point 1) and 2026-12-11 ("a large assembly opened
+read-only to read component positions", point 1; "a large assembly opened read-only to read the
+space", points 1 and 3; "edge breaks on a printed bracket", point 1), build `20261130-090728`;
+the losses themselves are S109's (met again there), S189 and S150 nearby. When a SOLIDWORKS
+this server had reached left the running object table mid-session, calls failed `INTERNAL:
+COMException: The interface is unknown. (0x800706B5)` (`RPC_S_UNKNOWN_IF`, the COM proxy lost),
+`sw_status` and `sw_connect` included: `sw_status` returned the raw error instead of its data
+with a `NOT_CONNECTED` note, five times. After the client reconnected the server,
+`NOT_CONNECTED: SOLIDWORKS is running (pid ...) but can't be reached over COM: it may still be
+starting, or it runs with different privileges`, wrong on both counts: it had been reached
+minutes before, at the same level. Sessions spent calls on `sw_connect` and a server reconnect
+that cannot recover it; only a restart of SOLIDWORKS did, the owner asked first, since no
+document's state can be read.
+
+Proposed by the sessions: `0x800706B5` (and `0x800706BA`) answered as `NOT_CONNECTED`, or a
+code of its own, whose hint says SOLIDWORKS left the running object table while running and
+must be saved from its window and restarted, a client reconnect not recovering it; `sw_status`
+keeps answering, with that note. Local. Not decided.
+Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 6), build
+`20261217-164952`: the call that lost it said "it closed or crashed" of a process that ran on and
+responded, and `sw_status` answered with its data and the note "it may still be starting".
+Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
+in the plan, not the owner: the fix as its step there says, because it is the smallest change
+that makes the result true or names the way (`## Run 2026-11-27`).
+Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
+up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
+before, between two calls, the process alive and responding; every `sw_connect` returned
+`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
+brought it back.
+Cause: `ComArgs.IsDisconnect` did not count `0x800706B5` (`RPC_S_UNKNOWN_IF`), so the failing
+probe of the application object (`SwSession.IsAlive`) threw it out of `Attach` on every call,
+`sw_status` and `sw_connect` included, as a raw `INTERNAL`, and `_app` was kept and tried
+again each time. `0x800706BA` was counted, and a failed probe always read "it closed or
+crashed", the process not looked at. Once detached, `Attach` found the instance out of the
+table, and `SessionNotes.Unreachable` had only "it may still be starting" for it, though this
+server, or an earlier one, had reached that same process (S109's probe of 2026-12-20: no
+pointer reaches it again).
+Decided 2026-12-20 by the run, not the owner: the server records each instance it reaches, a
+marker `reached\<pid>-<start time, UTC ticks>` in its data folder (the markers of processes
+no longer running deleted at the next attach), so that a new server process after a client
+reconnect names the state too, because the item's own case is the reconnect and nothing else
+tells a server that a process out of the table was reached before; the age and window rules
+of S150 (a) and S189 stay theirs, for an instance never reached.
+Decided 2026-12-20 by the run, not the owner: a lost call whose process runs on and is still
+in the table (`GetActiveObject` gives the same pid) says that the next call attaches again,
+because the restart wording would be untrue there and `Attach` does take it again.
+Fix: `0x800706B5` added to `ComArgs.IsDisconnect`. `SessionNotes.Lost(hresult, pid,
+processRuns, inTable)` (new, interop-free, plain inputs for S150 (a) and S189 to extend):
+"Lost the connection to SOLIDWORKS (pid …): it closed or crashed." only when the process is
+gone (`SessionNotes.Runs`: the same pid and start time); out of the table `NOT_CONNECTED`
+"SOLIDWORKS (pid …) still runs but has left the COM running object table that this server
+reached it through (it stopped answering this server's calls, 0x800706B5 RPC_S_UNKNOWN_IF): no
+call reaches it again, and neither sw_connect nor reconnecting the server recovers it.", hint
+"Stop calling tools that need SOLIDWORKS. Ask the user to save their work from SOLIDWORKS' own
+window, close it (end SLDWORKS.exe if it won't close) and start it again from its exe, then
+call sw_connect." `SessionNotes.Unreachable` takes `reachedPid` and gives the same wording ("a
+server process had reached it") after the `-Embedding` case and before "may still be
+starting". `SwSession` uses them in `RunAsync`'s disconnect catch and in `Attach`
+(`ReachedBefore`: this process's last attach or the marker; `InTable`), and writes the marker
+on attach (`SessionNotes.MarkReached`, `WasReached`). `sw_status` already catches
+`NOT_CONNECTED`, so it answers with its data and that note. `docs/DESIGN.md` §3.3.
+Test before: `SessionNoteTests`, the rule first written as the code behaved (`Lost` always
+"closed or crashed", `Unreachable` ignoring the instance reached, no marker), 8 of 28 failed:
+`Both_HRESULTs_of_a_lost_SOLIDWORKS_are_disconnects(0x800706B5)` "Assert.True() Failure" (the
+raw `INTERNAL`); `A_lost_SOLIDWORKS_that_runs_on_out_of_the_table_is_named_with_the_restart`,
+both HRESULTs, "Sub-string not found, String: "Lost the connection to SOLIDWORKS (it closed or
+cr"···"; `Unreachable_SOLIDWORKS_a_server_reached_before_left_the_table_never_still_starting`
+and its case with another server running, "String: "SOLIDWORKS is running (pid 5148) but can't
+be reac"···, Not found: "left the COM running object table"" (the "may still be starting"
+text); the in-table case, `Runs` and the marker. Not made live: no outside client can take an
+instance out of the running object table (`IRunningObjectTable.Revoke` needs SOLIDWORKS' own
+cookie), and S109's probe could not bring the state on.
+Tests after: `SessionNoteTests` 28/28 (10 new); unit tests 402/402; the live tests that call
+the changed code, `M0LiveTests` `Connect_reports_the_revision`,
+`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
+`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
+`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`,
+`Status_gives_a_failed_call_s_error_code_not_its_text`,
+`An_edge_id_listed_before_a_cut_split_it_is_refused_stale`,
+`Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (SOLIDWORKS killed and launched:
+the killed instance's marker deleted, the new one's written) and
+`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`, 8/8; `check_repo` ok. Not run:
+`--check-catalog` and the catalog test (no description changed).
+Made stricter: `0x800706B5` is a disconnect, so the places that swallow a COM error unless it
+is one (`catch when (!ComArgs.IsDisconnect(..))`) let it through to the lost-connection
+answer; "it closed or crashed" is said only of a process that is gone.
+Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
+decided.
+Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state, its data in every answer, `solidWorksPid` and `solidWorksStarted` the attached SOLIDWORKS's; SOLIDWORKS lost over COM not reached (SOLIDWORKS out of the running object table not made: no outside client takes an instance out of it).
+Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets SOLIDWORKS lost over COM, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the `Lost` and `Unreachable` cases of `0x800706B5` and of an instance reached before), hold it meanwhile.
+
+Held 2026-12-28: a working session (findings 2026-12-28, "a part opened read-only", points 1 and 2), build `20261225-081247`: SOLIDWORKS lost over COM twice
+within the hour, once after 30 minutes with no call and once between two calls: `NOT_CONNECTED`, "has left the COM running object table", with the way
+out, from `sw_status` too, and nothing was retried in vain. The loss itself is S109's, met again there.
+
+### S303 - S179 (a), (c) and (f): a sketch gone open under a clean `model_review`, a crossed outline read as a lost reference, a flat pattern that does not build unsaid - CLOSED 2026-12-28
+
+S179 (a), (c) and (f), split out of S179 (which stays Open for (e)) in the run of 2026-11-27, group 9. Sorted out of the entries of
+2026-11-27 ("a tilted plate given an arc slot", point 1), build `20261127-085502`, 2026-12-03 ("a sloped printed cover part", point 2),
+build `20261130-090728`, and 2026-12-15 ("a welded tube frame", point 9), build `20261214-135811`. (a) A hole sketch held a zero
+offset of a face's outer loop; a cut inserted before it notched that face. At the nominal values the part rebuilt and
+`model_review` read 0 errors, 0 warnings, while `sketch_info` showed the offset loop with 8 more segments along the notch and
+`contours.problem: "ManyOpen"` with `constrained: "fully"`; the first `equation_set` of other variables gave error 51 on that
+feature, and it stayed after every value was set back and a forced rebuild. Workaround: the offset deleted, the holes dimensioned
+from the origin, about 5 calls. (c) An `equation_set` that made a side wall's outline cross itself gave error 51
+`swSketchErrorExtRefFail` on its sketch, which holds collinear relations to model edges, so it read as a lost reference; the outline
+folding was the cause, one value back rebuilt clean. (f) A cut reaching into a bend broke the part's flat pattern
+(`swSketchErrorExtRefFail`) after `model_review` had passed; only a flatten showed it.
+Decided 2026-12-05 by the owner: taken into the run of 2026-11-27. Decided 2026-12-05 in the plan, not the owner: (a) and (c) as
+`model_review`'s warning and the driven sketch's contour read; (f) added 2026-12-18 (`## Run 2026-11-27`).
+
+Cause, probed 2026-12-22: (a) a converted loop follows the face's outline, and what a notch adds comes in as regular lines even
+where the loop is construction. An extrude on such a sketch fails at once with error 51; a hole's placement sketch does not, which is
+the finding's 0 errors. (c) 51 is what SOLIDWORKS gives an extrude whose sketch fails its contour check for any reason: the sketch
+itself reads no error and no dangling relation. (f) Folded, SOLIDWORKS does not build the flat pattern and reads no error of it;
+after a failed flattening the error stays, as a warning, until the next rebuild.
+Fix: (a) `model_review` checks each sketch's contour (1 to 2 ms) and reads further only where it fails and a feature uses the
+sketch: `sketch_gained_segments` (warning) names the segments a converted or offset loop gained, the feature and the way out;
+`sketch_contour` (warning) a profile an extrude or revolve needs closed and that no longer is, before the rebuild that fails it.
+(c) A fault of a sketch, or of an extrude or revolve on one, carries `contour` in `featureErrors`, `errors` and `featureWarnings`,
+and in the messages of `dimension_set`, `equation_set` and `model_review`: "its sketch 'Sketch2' closes but crosses or touches itself
+(EntUnspecBad); no relation of it has lost its reference". (f) `flat_pattern`: an info that it was not checked while the part is
+folded, the error where one is read; a flattened part's `checked` says that it builds. Nothing is flattened for it.
+Tests before (live, new): `SketchEditLiveTests.Review_warns_of_a_converted_loop_that_gained_segments`: "0 errors, 0 warnings: ";
+`Review_warns_of_a_profile_left_open_before_the_rebuild_fails_its_feature`: no `sketch_contour` among the issues;
+`A_profile_that_crosses_itself_is_told_apart_from_a_lost_reference`: "dimension_set: The new value(s) break features: Boss-Extrude2:
+swSketchErrorExtRefFail. The previous values were restored."; `BodySheetMetalLiveTests.Review_says_whether_the_flat_pattern_builds_or_that_it_did_not_look`:
+no `flat_pattern`, only "FlatPattern is suppressed". The other two new tests have no run on the old code that counts: the sound
+side stopped there on a mistake in the test itself, since corrected, and the repaired cut was written after the fix.
+Tests after: these four, a cut that failed by its gained segments and is repaired as the warning says, and the sound side
+(`Review_does_not_warn_of_a_contour_its_feature_uses_as_it_is`: two thin walls, one on the regular side of a loop otherwise
+construction, a cut on one side of an open line, a selected contour, nested loops, hole points, a sweep path, an unused sketch: 0
+warnings), 6/6; the live tests that call `model_review`, `doc_rebuild`, `dimension_set`, `equation_set` or `sheetmetal_flatten`,
+46/46 (`FeatureManagementLiveTests` 9, `PropertiesLiveTests`, `ReferenceLiveTests`, `PartFeatureLiveTests`, `SketchEditLiveTests`,
+`BodySheetMetalLiveTests` and `ExportLiveTests` 12, `TopDownLiveTests` 6, `AssemblyLiveTests` 18, `M0LiveTests` 1). After them one
+line of `ReviewService` changed (a component's fault carries `contour` too, no test of its own); the six and the component test
+of `TopDownLiveTests` were run again, 7/7. `ContractTests` 10/10; unit tests 583/583 (11 new, `SketchLoopsTests`); `check_repo` ok;
+`--check-catalog` ok (165 tools, 247.6 KB; `model_review`'s description names both, 27 characters longer). `docs/tools.md` regenerated: that and
+`doc_rebuild`'s of S302. `docs/solidworks-api-notes.md` gains the contour check, the loop and the flat pattern.
+`model_review`'s time on a part of 51 sketches (108 features), five calls after the first: 916 to 928 ms before, 964 to 967 ms after.
+Made stricter: none.
+Known gaps: a loop left regular that gained segments still closes and follows the face, so it is not told; one gained segment alone
+(an arc over a corner) is not told; sweep and loft profiles and sheet-metal base sketches are read for gained segments only; an error
+51 later on the finding's hole was not reproduced (a depth change left it free of errors); an assembly's review does not say
+that its sheet-metal parts' flat patterns were not looked at.
+Decided 2026-12-22 by the run, not the owner: segments count as gained only in a loop that is construction otherwise, two or more, by
+their numbers (later than the loop's and two apart, where a loop's own are consecutive), because a side the user set back to
+regular must give no warning; when in doubt nothing is told.
+Decided 2026-12-22 by the run, not the owner: `sketch_contour` looks at extrudes and revolves that are no thin wall and use no
+selected contour, and only while the feature reads no error, because every other use may be open by design and a failed one tells it.
+Decided 2026-12-22 by the run, not the owner: the folded part's flat pattern gives an info, not a warning, and is not
+flattened to look, because every folded part would warn and a flattening changes the part.
+Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
+
+Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", points 3 and 5), in part: (a) a through cut on a loop that
+a notch gave four segments more: `sketch_gained_segments` named the four lines, the error carried `contour`, and making them construction
+as it says gave the volume worked out; (c) `dimension_set` refused with "its sketch ... closes but crosses or touches itself (EntXEnt); no relation of it has
+lost its reference"; (f) the folded part's info and the flattened one's "builds". Not made there: a profile left open, as SOLIDWORKS keeps such a sketch open
+(point 4: S314), and a flat pattern that does not build (a cut across the bend still flattened); the live tests of both passed in group 9's full run.
+Decided 2026-12-23 by the run, not the owner: the proof moved to the first session that meets a flat pattern that does not build, because the check could
+not make one.
+
+Held 2026-12-28: a working session (findings 2026-12-28, "a frame part and three sheet-metal parts", point 1), build `20261225-081247`: a flat pattern that does not
+build, by a cut whose end crossed a bend at a slant: `model_review` gave `flat_pattern`, "not checked: the part is folded", and `sheetmetal_flatten` failed
+naming Flat-Pattern1's error and set the part back. That the cut itself says nothing is S368.
+
 ## Not items
 
 - **SW 2023 interop patch** (`27e8c25`): `swCustomInfoEquation` case removed,

@@ -5326,12 +5326,16 @@ Build `0.1.0-20261221-102904` (`sw_status` serverVersion `0.1.0-sw2023-20261221-
 2. The two scans differ on 9 of 513 references: with search off a reference reads the path stored, with it on the file that loads, and SOLIDWORKS takes a file at the same relative path beside the referencing file before the stored absolute path, even when the stored one exists (a vendor motor of the same name in two folders). A move that only rewrites stored paths can so change which file loads without any missing reference. Lesson: a move is checked by both scans, stored = loaded for every reference and each top assembly's tree the same files as before. Proposed: a read-only `doc_where_used` / `doc_references` tool giving both paths per reference, flagging where they differ.
 3. `sw_connect {launch:true}` started SOLIDWORKS in one call, fine.
 
+Sorted into S356 (1, 2), new; S65 (1), (h) met again. Nothing to file (3): held.
+
 **2026-12-22: folders moved with their references, a second step of the same work**
 
 Build `0.1.0-20261221-102904` (`sw_status` serverVersion `0.1.0-sw2023-20261221-102904+1a7c9fd`). Bears on S65 (h). The same method as the entry of 2026-12-21: one `vba_run` scan of every `.SLDASM`, `.SLDDRW` and `.SLDPRT` (507 files, `GetDocumentDependencies2` with the search flag off then on), 113 files moved on disk, 66 `ReplaceReferencedDocument` calls on the closed files, each `True`, the scan again, then each top assembly opened read-only (`doc_open {readOnly:true}`) and its components counted for a missing model, none. All reported `completed`, right.
 1. The scan with search on gives, for a reference that resolves nowhere, the stored path itself: stored = loaded does not tell a found file from a missing one. Lesson: a check of a move adds a file-exists test on the loaded path. Proposed, for the `doc_references` tool of the earlier entry: a `found` flag per reference.
 2. A move can make an old missing reference resolve on its own: three references stored as absolute paths into a folder long gone loaded once their files moved to a folder whose relative path matched the stored one's tail (`ref\<file>`), so the tree of an assembly changed with nothing repointed. Another long-missing reference now binds to an unrelated part of the same file name in another folder, the search finding it by name alone. Lesson: the before-and-after comparison of each tree catches both, and the rows found this way are repointed or named, never taken as unchanged.
 3. `sw_status` warned "Low memory: only 728 MB of physical memory is free" at the start; the scans (about 10 s each) and three read-only opens of 144 to 422 components ran without a timeout.
+
+Sorted into S65 (the opening lines), (h) met again; S356 (1, 2), new. Held: S275 (3), closed.
 
 **2026-12-22: scenario test of group 8 (S265, S266, S293, S197, S203, S196, S183, S178, S220, S255, S233, S210, S254, S243, S259, S244, S294, S292)**
 
@@ -5371,6 +5375,8 @@ Build `0.1.0-sw2023-20261222-182557+0a273a5`.
 2. `doc_close` of a large assembly lists every document SOLIDWORKS closed with it, 90 to 190 names in one warning, three times here. A count with the first few names would do.
 3. Held: `vba_run` with `GetDocumentDependencies2` over 507 files and `ReplaceReferencedDocument` over 114 references, each in one call with `timeoutS` 600.
 
+Sorted into S109 (1), met again; S65 (3), (h) met again. Held: S189 (1). Before its fix: S187 (2).
+
 **2026-12-23: a printed part redrawn in place, one mate remade in each of two assemblies**
 
 Build `0.1.0-sw2023-20261222-182557+0a273a5`.
@@ -5378,6 +5384,8 @@ Build `0.1.0-sw2023-20261222-182557+0a273a5`.
 1. S301, met again: `asm_component_list` on an assembly this session opened by `doc_open` (`access: "owned"`), before its rebuild, warned "doc_rebuild '<assembly>' (the user's: ask them to rebuild it, Ctrl+Q)". `doc_rebuild` then ran on it at once.
 2. A part saved just before a forced rebuild of its assembly read dirty again after it, in both assemblies (`leftDirtyOwned`, right), so it was saved three times for one change. Next session: save the part once, after the last assembly's rebuild.
 3. Held: `sketch_delete` of 5 of a sketch's 8 segments took the dimensions on them and kept the 3 on the rest, and `sketch_add` merged a new line onto both open ends; `feature_delete {deleteEquations:true}` removed exactly the 5 equations its dry run listed; `feature_extrude {direction:"+y"}` from a face whose normal is -Y went the right way.
+
+Before its fix: S301 (1), S187 (2). Nothing to file (3): held.
 
 **2026-12-23: a bought part's envelope redrawn in detail in a copy and swapped in two assemblies**
 
@@ -5393,6 +5401,8 @@ Build `0.1.0-sw2023-20261222-182557+0a273a5`.
 8. Held: `sketch_delete` of one of two profiles in a sketch a multibody extrude uses, its equations deleted first: "went from 18 to 17 bodies", volume as worked out; nine cuts through a plate and tube walls below it, several bodies in one cut, each volume right; faces that three assembly mates stand on kept through all of it, 24 mates of 24 without error; `feature_delete` of a component and `asm_insert` with three distance mates to the assembly's planes, two of them flipped by the server to keep the side.
 9. `doc_close` listed all 190 documents closed with a large assembly, twice more, and 42 with a smaller one: point 2 of the entry on moved files.
 
+Sorted into S357 (2), new; S149 (4, 6), (c) met again; S34 (7), a line. Before its fix: S215 (1), S340 (3), S187 (9). Nothing to file (5, 8): held.
+
 **2026-12-23: imported parts given a second configuration, carried up through nested assemblies**
 
 Build `0.1.0-sw2023-20261222-182557+0a273a5`.
@@ -5403,6 +5413,8 @@ Build `0.1.0-sw2023-20261222-182557+0a273a5`.
 4. `doc_close` listed 160 documents closed with a large assembly: met before.
 5. Files saved, then a forced rebuild of the assembly over them: all read dirty again (`leftDirtyOwned`), with nothing of theirs changed. Met before.
 6. Held: `asm_component_set {configuration, configs:"all"}`, a component set to a nested configuration, its mates kept, 30 of 30 without error; `feature_suppress_set` by configuration on an imported body, the first configuration's volume the same to 0.001 after; `model_measure` between two components two levels down, with the nearest components named.
+
+Sorted into S358 (1), new; S149 (2, 3), (c) met again. Before its fix: S187 (4, 5). Nothing to file (6): held.
 
 **2026-12-23: scenario test of group 9 (S297, S180, S302, S303, S215, S304, S305, S306, S187, S307, S211, S250, S137, S138, S230, S214, S309, S227, S242, S216, S310, S241, S298, S299, S300, S301)**
 
@@ -5602,6 +5614,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 7. `drw_note_add` warns of an overlap with the view for every label meant to stand inside it, 40 or so here, so a real clash is found only in the PDF. Wanted: the warning only for a note on model lines, dimensions or other notes. Nor does it say that a dimension's extension line crosses the text, which happened twice.
 8. Missing: a sheet's rename (`drw_sheet_add` names a new one, the first stays `Sheet1`), and a leader on a note.
 
+Sorted into S80 (1), met again; S65 (2), part (gg); S64 (3, 4), parts (z) and (aa); S359 (5), new; S10 (6), met again; S360 (7), new; S361 (8), new.
+
 **2026-12-28: a four-sheet A3 drawing of a multibody part of extruded tubes and one plate, a laser DXF of the plate**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5619,6 +5633,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 11. A drawing split in two later the same day. `drw_view_delete`, `part_derive` insert and `body_delete` keep_only held. Missing: a sheet's delete (`vba_run`, `SelectByID2` type SHEET, `DeleteSelection2`). After it, with one sheet left, that sheet's scale read 1:10 where it had been 1:5, the view's own scale unchanged; `drw_sheet_setup {scale}` put it back. Which step changed it was not looked for.
 12. `drw_info` on a sheet that is not current: `titleBlockMm` missing, `formatBlocksMm` other figures, two notes more than the sheet has, or every position doubled (`drawableMm` [40,20,820,574] on an A3). Right again once the sheet is made current. Reported with no warning.
 
+Sorted into S362 (1), new; S361 (2, 5, 11), new; S363 (3, 4), new; S364 (6), new; S365 (7), new; S65 (9), part (hh); S10 (10), met again; S366 (12), new. Not filed (8): a lesson on a walk by `vba_run`, not the server's.
+
 **2026-12-28: fixed components moved out of one subassembly into a new one beside it, in an assembly of about 430 components**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5628,6 +5644,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 3. S149, met again: `asm_interference` on the parent, unfiltered: 136 pairs with boxes and full nested names, all with a hidden body on one side, read twice only to compare. The count and the total volume were enough. Wanted: a summary (count, total, pairs grouped by component), or hidden bodies left out.
 4. `doc_rebuild {force:true}` on the subassembly left 39 of the user's documents dirty (S149 (c)), their files unchanged, so SOLIDWORKS asks to save each at the close. The plain rebuild of the parent after it reported none.
 
+Sorted into S65 (2), part (ii); S149 (3), (c) met again; S194 (3), checked; S367 (4), new. Nothing to file (1): held.
+
 **2026-12-28: a part opened read-only to look at it, SOLIDWORKS lost over COM twice within the hour**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5635,6 +5653,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 1. S109 and S231, met again: after 30 min with no call, `sw_status` said `NOT_CONNECTED`, "has left the COM running object table", SOLIDWORKS responding, its assembly saved, no dialog. It closed normally and was started again. `sw_connect` attached (new pid), `doc_open` readOnly of a multibody part answered right, and the next call, `view_screenshot`, about 10 s of other work later, failed with the same `NOT_CONNECTED`. So a fresh start does not hold the connection, even with one read-only document open. SOLIDWORKS was not started a third time; the task went on from the design docs.
 2. S231's text held: it named the state and the way out, and nothing was retried in vain.
 3. A lesson: SOLIDWORKS started by `Start-Process` from the session's shell hung on its welcome screen (over 3 min, 0.1 s of CPU in 45 s, no main window title). Stopped, and started through `explorer.exe "<sldworks.exe>"`, it was up in under 52 s. Once each, so the cause is not proven.
+
+Sorted into S109 (1, 3), met again. Held: S231 (1, 2).
 
 **2026-12-28: a frame part and three sheet-metal parts edited, four sheet-metal and five plain parts and two assemblies made, both put into an assembly of about 450 components**
 
@@ -5648,6 +5668,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 6. S109: after the second restart of the day, started through `explorer.exe`, the connection held for the rest of the job, some 250 calls, the large assembly opened twice.
 7. S149, bears on: `asm_interference {components:[one]}` now gives `whole: {listed, overlapping}` beside the filtered list, so the count against the baseline is read without the 136 pairs. That was enough here.
 
+Sorted into S368 (1), new; S65 (5), (f) met again; S109 (6), a line; S149 (7), (c) a line. Held: S303 (1); S198 (2), closed; S211 (3), closed; S140 (4), closed.
+
 **2026-12-28: drawings of two sheet-metal parts, two sheets each: the bent shape, and the flat pattern with bend lines, details and a bend table**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5658,6 +5680,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 4. Missing: a dimension to the sharp corner where two outer faces meet, the usual one on a bent part. A sketch point in the view by `vba_run` (`CreatePoint`, model metres from the model box's centre) and `AddDimension2` to it held.
 5. `sheetmetal_export_flat` puts the bend lines on layer 0 with the outline, and says so; on a part whose bend lines came out solid it reported "no bend lines found" while two were in the file. A laser shop cuts what is on the layer. They were moved to a layer of their own by a script after the export. Wanted: a layer option.
 6. Held: `drw_view_add {kind:"flat_pattern"}` with its bend notes, `drw_view_detail` on a turned view, bilateral tolerances on a drawing's own dimension, notes with their box and warnings.
+
+Sorted into S369 (1), new; S361 (2, 4), new; S363 (3), new; S370 (5), new. Nothing to file (6): held.
 
 **2026-12-28: a three-sheet drawing of a welded group of three sheet-metal parts, from a small assembly made for it, and two flat DXFs**
 
@@ -5670,6 +5694,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 5. A lesson: `SetText` with a prefix (`6x `) takes away the dimension's own Ø or R. The prefix must hold it: `6x <MOD-DIAM>`, `4x R`.
 6. `doc_units_set` has no custom system, so an assembly's mass in kg took `vba_run`: `SetUserPreferenceInteger` 263 (unit system) to 4, then 259 (mass) to 3. With 263 at 5 (MMGS) the second returned False.
 7. Held: `asm_insert` at given origins, `asm_interference` with touching pairs, `drw_view_section` on an assembly, `drw_view_add` flat pattern, its bend notes.
+
+Sorted into S371 (1, 2), new; S359 (3), new; S361 (4, 5), new; S369 (4), new; S370 (4), new; S65 (6), (l) met again. Nothing to file (7): held.
 
 **2026-12-28: a top assembly of 13 components split into an assembly of the machine and one of the machine plus its covers**
 
@@ -5684,6 +5710,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 7. `sheetmetal_base_flange` and `sheetmetal_edge_flange` (two edges in one call, 90 deg) held: both volumes equal to the hand figure to 0.03 mm3, the flat to 0.001. `doc_units_set` has no custom system, met again; read off a sibling part and set by `vba_run` (263 to 4, 259 to 3).
 8. A fixed component moved by float, `asm_component_move`, fix: three calls, held.
 
+Sorted into S372 (1), new; S149 (2), (c) met again; S367 (4), new; S356 (6), new; S65 (7), (l) met again; S224 (8), (b) met again. Nothing to file (3, 5): held.
+
 **2026-12-28: a bought part in a small assembly replaced by a longer one, two sheet-metal parts resized for it**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5691,6 +5719,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 1. `doc_save {mode:"copy"}` on a saved part the user had open: refused `NOT_OWNED`, though a copy leaves the document unchanged, as the tool's own text says. The hint's way, `allowEdit:true`, adopts a file that is not to be edited. Workaround: the file copied on disk (it was not dirty), then `doc_open`. Wanted: `copy` allowed on a foreign document.
 2. `asm_component_list {allLevels:true, name:"<sub>/"}` to find one child's name: 45 rows of path, rotation and box, some 20 KB. Wanted: a names-only option.
 3. Held: `asm_replace {allInstances:true}` of two fixed instances (placement and fixed state kept), `equation_set` with a new global and three edge-flange lengths bound to it in one call, `sheetmetal_flatten` on and off after it, `model_measure` between two components inside subassemblies.
+
+Sorted into S373 (1), new; S149 (2), (c) met again. Nothing to file (3): held.
 
 **2026-12-28: a three-sheet drawing of a multibody part taken to its next revision, one sheet redone for a small part in two configurations, and a copy of it in another language**
 
@@ -5707,6 +5737,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 9. `drw_note_add` with `heightMm` gave, for two notes at the top left and the right of the sheet, one and the same `extentMm` in the title block, and warned that they overlap it and each other. The PDF shows both where `atMm` put them. Likewise `drw_annotation_edit` move warned of an overlap from a box that still reached up to the note's old top.
 10. Point 1's workaround held: the new view made with its configuration active in the part, `drw_dimension_add` then right on it too (point 3), and the view kept its holes after the part went back.
 
+Sorted into S361 (1, 2, 10), new; S10 (2), met again; S369 (3, 10), new; S65 (4), (f) met again; S149 (5), part (d); S377 (8), new; S360 (9), new. Not filed (6): a lesson on looking at the PDF after each rebuild. Nothing to file (7): held.
+
 **2026-12-28: a turning drum, a sliding drawer and five hinged doors given motion mates, made flexible two and three levels up**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5721,3 +5753,5 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 8. `sw_status` listed all of those 60 dirty documents in full, some 18 KB, though only the busy state was asked. Wanted: a short form.
 9. Held: `flexible:true` three levels deep, the parent's 27 mates none in error; `ref_axis` and `ref_plane` in a part open under its assembly; `dimension_set` on several mates in one call, per configuration.
 10. Missing, for leaving only the main assembly open at the end of a job: neither `doc_list` nor `sw_status` says which documents have a window of their own and which are only loaded by an assembly (166 loaded, 1 with a window, read by `vba_run`, `ModelDoc2.Visible`), and `doc_close` takes one document a call. Wanted: a `window` field and filter in `doc_list`, and `doc_close` taking a list, or "every saved document this server opened but these". `doc_close` was not tried in this job.
+
+Sorted into S374 (1), new; S375 (2), new; S376 (3, 4, 5), new; S65 (6), part (jj); S367 (7), new; S149 (8, 10), parts (f) and (e). Held: S111 (5), closed. Nothing to file (9): held.

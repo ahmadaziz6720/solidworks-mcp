@@ -17,9 +17,12 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350 to S355.**
-**Next: nothing is under way.** S352 to S355 are new and wait for the owner's decision, S354 first: a save after it could
-write over the file given as a template. Six entries of other sessions in `findings.md`, 2026-12-21 to 23, are not sorted yet.
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S92, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350 to S377.**
+**Next: nothing is under way.** S352 to S377 wait for the owner's decision. First those reported `ok` while wrong: S354 (a save after it could
+write over the file given as a template), S366, S370, S371, S365, S363, S372 and S375.
+Sorted 2026-12-28, 17 working sessions' entries of 2026-12-21 to 2026-12-28 on builds `20261221-102904`, `20261222-182557` and
+`20261225-081247`: S189, S231 and S303 held and closed; S356 to S377 new; S64 (z) and (aa), S65 (gg) to (jj) and S149 (d) to (f) new
+parts; S10, S65, S80, S109, S149 and S224 met again, S109 with a lead (how SOLIDWORKS was started); S194 checked, kept Waiting.
 Sorted 2026-12-25, the scenario test of build `20261225-081247` (findings 2026-12-25): S343 to S349 held and closed (S343's
 `config_table` case on its own live test); S352 to S355 new; S92 a line.
 Released 2026-12-25 on the owner's grant of 2026-12-24: build `20261225-081247` (7486846), S343 to S349, tagged, registered in the
@@ -332,6 +335,10 @@ add linked notes, save the format), and the link listed beside a note's text.
 Met again 2026-12-08 (findings 2026-12-08, "a small machined bracket (six features) and its A3
 drawing", point 2), build `20261130-090728`: a drawing's dimensions in the PDF at two decimals
 with a decimal comma (`120,00`, `R8,00`). Nothing new.
+Met again 2026-12-28 (findings 2026-12-28, "a floor layout", point 6; "a four-sheet A3 drawing", point 10; "a three-sheet drawing of a multibody
+part", point 2), build `20261225-081247`: dimensions at two decimals with a comma (`1999,97`), and no tool sets the precision. New, a way that held:
+`vba_run` with `SetPrecision3(0, 0, 0, 0)` on every display dimension of three sheets, one call. A view's angle and a dimension's own
+text, met in the same entries, are in S361.
 
 ### S11 - No dimension to a section's cut face - OPEN 2026-11-09, parked: taken up when a job needs it
 
@@ -371,6 +378,9 @@ it, sketch relations and fragile references, in place of `model_info`, `feature_
 `dimension_list` and `equation_list`. (c) Session export as a replayable recipe (T3.15,
 not built), an idea for now. Upstream roadmap items; (a) first if built. Parked 2026-11-11
 by the owner: taken up when a job needs it.
+A line 2026-12-28 (findings 2026-12-23, "a bought part's envelope redrawn", point 7), build `20261222-182557`: `face_list` in an assembly with `near` in
+assembly mm, `parallelTo` and `withinMm`, no `component`, gives both parts' cylinders at a hole with `axisOriginMm` in the assembly, 2 to
+6 rows: the shortest way met to check bolt holes across parts, and no usage note names it.
 
 ### S60 - What a session cannot tell about the process it runs on - OPEN 2026-11-12, parked: (a) not reproduced, taken up when met again
 
@@ -851,6 +861,15 @@ sketch on the plate's face, failed "created no feature"; blind with a direction 
 Bears on (b), a direction left to auto failing where the other built. Proposed: with auto, the
 other direction tried before failing, or the hint naming the direction. Local. Not decided.
 
+(z) Sorted out of the entry of 2026-12-28 ("a floor layout", point 3), build `20261225-081247`: a `feature_extrude` that failed left its sketch closed: the
+`sketch_finish` with discard after it found no sketch open, and the sketch's points stayed in the model for the next one to snap to (S80).
+Proposed: the failure says that the sketch is closed and still there, by name, and how to take it away. Local, small. Not decided.
+
+(aa) Sorted out of the same entry, point 4: `config_table` with `$STATE@<first feature>` "suppressed" was refused, "reads 'unsuppressed'
+instead of 'suppressed'", its hint an equation, a design table or a relation. The likelier cause: the second extrude had merged into the
+first one's body and so depended on it; made again with `merge:false`, the same call passed. The refusal was right and kept nothing.
+Proposed: the hint names a dependent feature. Local, small. Not decided.
+
 ### S65 - Missing options met while modelling - OPEN 2026-11-12
 
 On build `20261112-091908`. (a) No body
@@ -1284,6 +1303,34 @@ decided.
 (ff) Sorted out of the same entry, point 26: no `fix` for a whole sketch, every point fixed in
 one call. Proposed: `sketch_constrain` fixing a sketch named whole. Local. Not decided.
 
+Met again 2026-12-28 ((h); findings 2026-12-21, "where-used map", point 1, planned; 2026-12-22, "folders moved with their references", its
+opening lines; 2026-12-23, "files moved across folders", point 3), builds `20261221-102904` and `20261222-182557`: files moved on disk, then
+`ReplaceReferencedDocument` on the closed files by `vba_run`, 66 and 114 references, right each time, up to 507 files scanned before and
+after. The reading half of it is S356.
+Met again 2026-12-28 ((f); findings 2026-12-28, "a frame part and three sheet-metal parts", point 5; "a three-sheet drawing of a multibody
+part", point 4), build `20261225-081247`: 5 to 13 `sketch_constrain` steps a slot; 40 steps in two calls for four slots.
+Met again 2026-12-28 ((l); findings 2026-12-28, "a three-sheet drawing of a welded group", point 6; "a top assembly of 13 components", point
+7), build `20261225-081247`: the mass unit by `vba_run`, `SetUserPreferenceInteger` 263 (unit system) to 4, then 259 (mass) to 3; with 263 at 5
+(MMGS) the second returned False.
+
+(gg) Sorted out of the entry of 2026-12-28 ("a floor layout", point 2), build `20261225-081247`: a closed `polyline` gets no horizontal or vertical
+relations where a `rectangle` does, so four more `sketch_constrain` steps make it fully defined. Proposed: an option for them on
+axis-parallel sides. Local. Not decided.
+
+(hh) Sorted out of the entry of 2026-12-28 ("a four-sheet A3 drawing", point 9), the same build: no tool writes the flat face of a plain part
+to DXF (`sheetmetal_export_flat` is for sheet metal). By `vba_run` `ExportToDWG2` of the selected face: False and no file with the
+alignment passed as `Double()`, True with it in a `Variant` first and the views argument an empty `Variant`; 26 circles and 12 lines, all
+as the model's. Proposed: a tool, or that option. Local. Not decided.
+
+(ii) Sorted out of the entry of 2026-12-28 ("fixed components moved out of one subassembly", point 2), the same build: no tool moves
+components from one subassembly to another, or up a level, with their mates kept; `asm_structure` forms from top-level components and
+dissolves whole subassemblies only. Some 20 calls (inserts at the old placements, mates deleted and made again), and it held. Local. Not
+decided.
+
+(jj) Sorted out of the entry of 2026-12-28 ("a turning drum", point 6), the same build: `asm_component_set {configs:"all", flexible}` is
+refused, `flexible` being for this configuration only, so it takes a call and a `config_activate` for each. The error is clear. Proposed:
+`flexible` with `configs:"all"`. Local. Not decided.
+
 ### S79 - `doc_undo` undoes the step before an `equation_set`, reported `ok`, and is refused after a chamfer split by `flipEdges` - OPEN 2026-11-16
 
 (a) Sorted out of the entry of 2026-11-16, point 9. On build `20261116-080311`: `doc_undo`
@@ -1383,6 +1430,9 @@ console", point 15), build `20261214-135811`: rectangles snapped to model edges,
 rectangle's corners 2 mm off, to another unused sketch's line and to the origin's axis; the
 relations deleted by hand before dimensioning. A construction centre `rectangle` sent with four
 circles on its corners failed `VERIFY_FAILED` "4 lines created".
+Met again 2026-12-28 (findings 2026-12-28, "a floor layout", point 1), build `20261225-081247`, twice: a rectangle drawn about 14 mm from another block's
+edge ended flush with it, with a coincident relation; one nested 2 mm inside another merged with it. Reported `ok`; the entry does not say
+whether (a)'s warning (S140, closed) was there. Workaround: a closed polyline and a shell, two features deleted first.
 
 ### S82 - `sketch_constrain` angular where two lines meet only virtually turns the shape inside out, reported `ok` - OPEN 2026-11-16
 
@@ -1879,6 +1929,15 @@ Decided 2026-12-20 by the run, not the owner: S109 parked again, taken up when m
 something new to try (an add-in, the relation walk), and S231's wording is the way out (save
 from SOLIDWORKS' window, restart it), because the probe found no cause and the records show
 that the lost instance cannot be reached again from the server.
+Met again 2026-12-28 (findings 2026-12-23, "files moved across folders", point 1, build `20261222-182557`; 2026-12-28, "a part opened read-only", points 1
+and 3, build `20261225-081247`): once a SOLIDWORKS started by the user 27 minutes before, with a window, out of the table at the first call; once lost
+after 30 minutes with no call, SOLIDWORKS responding, no dialog, and again within the hour on a fresh start, one read-only part open,
+about 10 s after a `doc_open` that answered. New: a SOLIDWORKS started by `Start-Process` from the session's shell hung on its welcome
+screen (over 3 min, 0.1 s of CPU in 45 s, no window title); started through `explorer.exe "<sldworks.exe>"` it was up in under 52 s.
+Once each, so the cause is not proven.
+A line 2026-12-28 (findings 2026-12-28, "a frame part and three sheet-metal parts", point 6), the same build: started through `explorer.exe`
+after the day's second restart, the connection held for some 250 calls, a large assembly opened twice. A lead for the next probe: how
+SOLIDWORKS was started.
 
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
@@ -1955,6 +2014,26 @@ pairs, `doc_close`'s list of files closed, a box by child path) not taken, left 
 Open for (a), in group 10.
 (a) done 2026-12-24 in the run of 2026-11-27, group 10, split out as S321 (Waiting):
 `feature_rename` takes `renames`, all or none. The item stays Open for (c)'s other proposals above.
+Met again 2026-12-28 ((c); findings 2026-12-23, "a bought part's envelope redrawn", points 4 and 6, "imported parts given a second
+configuration", points 2 and 3, build `20261222-182557`; 2026-12-28, "fixed components moved out", point 3, "a frame part and three sheet-metal
+parts", point 7, "a top assembly of 13 components", point 2, "a bought part in a small assembly", point 2, build `20261225-081247`):
+`asm_interference` on a large assembly 136 or 146 pairs in full, about 60 KB, where the question was whether the count and the volume had
+changed; with several components named, 50 to 54 KB a call of `withOthers` not asked for, three times. One component named answers in a
+few lines, with the rest as a count in `whole`, and was enough. `asm_component_list` of one subassembly: 45 to 94 rows of path, rotation
+and box, 20 to 45 KB, to find one child's name. Proposed by the sessions: a summary of the interference (count, volume, pairs grouped by
+top-level component), hidden bodies left out on request; a names-only list. Local. Not decided.
+
+(d) Sorted out of the entry of 2026-12-28 ("a three-sheet drawing of a multibody part", point 5), build `20261225-081247`: `drw_info` gives every sheet
+though one was asked about, some 6 KB a call on three sheets. Proposed: a sheet option. Local, small. Not decided.
+
+(e) Sorted out of the entry of 2026-12-28 ("a turning drum", point 10), the same build: neither `doc_list` nor `sw_status` says which
+documents have a window of their own and which are only loaded by an assembly (166 loaded, 1 with a window, read by `vba_run`,
+`ModelDoc2.Visible`), and `doc_close` takes one document a call, so leaving only the main assembly open at a job's end is a call per
+document. Proposed: a `window` field and filter in `doc_list`, `doc_close` taking a list. Local. Not decided.
+
+(f) Sorted out of the same entry, point 8: `sw_status` listed 60 dirty documents, foreign ones, in full, some 18 KB, where only the busy
+state was asked. S276 (closed) lists the unsaved ones in full by design; after a forced rebuild (S367) they are dozens. Proposed: the
+user's unsaved ones as a count with the first names. Local, small. Not decided.
 
 ### S158 - A live test's preference check finds Double2 (STL deviation) changed by a test that sets no preference - OPEN 2026-11-27
 
@@ -2222,6 +2301,8 @@ and 2026-12-16 ("library finishes", point 9; "a sheet-metal console", point 18),
 (float, move, fix), 21 for 7 components. Proposed: a `keepFixed` option. Local. Not decided.
 Decided 2026-12-18 by the owner: not in the run of 2026-11-27, an option offered for it and not
 taken; stays Open.
+Met again 2026-12-28 ((b); findings 2026-12-28, "a top assembly of 13 components", point 8), build `20261225-081247`: a fixed component moved by float, move,
+fix, three calls, held.
 
 ### S232 - `constrained` reads "under" for a component held by distance mates - OPEN 2026-12-12, parked: probed, not reproduced; taken up when met again
 
@@ -2512,6 +2593,247 @@ X"; the extension would tell them apart, as the next line does.
 
 Proposed: (a) "1 place formed nothing", and the place named where both senses give the same; (b) the names with their extension. Local, small. Not decided.
 
+### S356 - No tool reads which files a file references or where it is used, nor whether the path stored is the one that loads - OPEN 2026-12-28
+
+Sorted out of the entries of 2026-12-21 ("where-used map", points 1 and 2) and 2026-12-22 ("folders moved with their references", points 1 and 2), build
+`20261221-102904`, and 2026-12-28 ("a top assembly of 13 components", point 6), build `20261225-081247`; bears on S65 (h) (the repointing) and S211 (closed). No tool lists a
+file's references without opening it, nor where a part is used; one `vba_run` of `GetDocumentDependencies2` over 75 to 507 files did, 10 to 20 s a scan.
+Three things such a list has to tell: (a) the path stored and the file that loads can differ: SOLIDWORKS takes a file at the same relative path beside the
+referencing file before the stored absolute path, even when that one exists (9 of 513 references), so a move that only rewrites stored paths can change
+what loads; (b) for a reference that resolves nowhere the search gives the stored path itself, so stored = loaded does not tell a found file from a missing
+one, and a move can make an old missing reference bind to an unrelated file of the same name; (c) with a file of that name open from another folder,
+`GetDocumentDependencies2` gives the open one's path, with no search too; the stored one was read from the file's own streams.
+
+Proposed by the sessions: a read-only `doc_references` (or `doc_where_used`) giving per reference the path stored, the file that loads and whether it is
+there, and flagging where they differ. S211's reading of the stored path is in the server already. Local, a new tool. Not decided.
+
+### S357 - A cut that splits a body leaves loose bodies with no warning, only a count - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-23 ("a bought part's envelope redrawn", point 2), build `20261222-182557`. `feature_extrude {cut:true}` of a text sketch through a
+label body 0.1 thick: `ok`, `bodyCountDelta: 5`, the closed counters of the digits left as loose bodies, with no word that the cut had split a body. Each
+then took its own `appearance_set`. S7's kind, for a cut; S225 (closed) names the bodies a boss joins.
+
+Proposed: a warning that names the bodies a cut made. Local, small. Not decided.
+Test to start from: a ring cut through a thin plate (expected to fail now: `bodyCountDelta` 1, no warning).
+
+### S358 - `asm_insert` puts the new component in every configuration of the assembly and does not say so - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-23 ("imported parts given a second configuration", point 1), build `20261222-182557`. `asm_insert` into an assembly of two
+configurations, the second active: `ok`, the new instance resolved in both, not said in the result. It was wanted in one only, and seen by the other
+configuration's mass. S229 (closed) is the like for a new mate.
+
+Proposed by the session: a line naming the configurations it stands in, or a `configs` argument as `asm_component_set` has. Local, small. Not decided.
+Test to start from: an insert into an assembly of two configurations (expected to fail now: no word of the other).
+
+### S359 - `drw_dimension_add` in an assembly's view does not compare two straight edges, and refuses true arcs and lines on another part's edge - OPEN 2026-12-28
+
+Sorted out of the entries of 2026-12-28 ("a floor layout", point 5; "a three-sheet drawing of a welded group", point 3), build `20261225-081247`; S20 (closed) made the
+comparison. (a) Between two straight edges of an assembly's view: "not compared with the geometry: no expected horizontal value is
+computed for a curve and a curve", on all 19 made; in a part's view the same kind is compared. All 19 were right. (b) In an assembly's side view, where a
+sheet's edge lies on another part's: radial refused, "needs a circular edge seen face-on; edge E154 is a curve", and angular, "needs two straight edges",
+on a true arc and two true lines. By `vba_run` (`SelectByID2` at the sheet position, `AddDimension2`) the same edges gave R40, R10 and 75°, right. In both
+the edge reads as "a curve", so one cause is likely; not probed.
+
+Proposed: a probe of how an edge of a component is read in a drawing view. Local. Not decided.
+Test to start from: a drawing of an assembly of two blocks, `horizontal` between two edges (fails now by the entry: not compared).
+
+### S360 - A note's overlap warnings: one for every label meant to stand in a view, none for a dimension line across it, and a box read in the wrong place - OPEN 2026-12-28
+
+Sorted out of the entries of 2026-12-28 ("a floor layout", point 7; "a three-sheet drawing of a multibody part", point 9), build `20261225-081247`. (a) `drw_note_add`
+warns of an overlap with the view for every label meant to stand inside it, 40 or so in one job, so a real clash is found only in the PDF. (b) It does not
+say that a dimension's extension line crosses the text, which happened twice. (c) Wrong: with `heightMm`, two notes at the top left and the right of a
+sheet got one and the same `extentMm`, in the title block, and a warning that they overlap it and each other; the PDF shows both where `atMm` put them.
+`drw_annotation_edit` move likewise warned from a box that still reached up to the note's old top.
+
+Proposed: (a) the warning only for a note on model lines, dimensions or other notes; (b) dimension lines counted; (c) a probe: the box may be read
+before SOLIDWORKS has laid the text out. Local. Not decided.
+
+### S361 - Drawing options that are missing, each done by `vba_run` in the jobs of one day - OPEN 2026-12-28
+
+Sorted out of the entries of 2026-12-28 ("a floor layout", point 8; "a four-sheet A3 drawing", points 2, 5 and 11; "drawings of two sheet-metal parts", points
+2 and 4; "a three-sheet drawing of a welded group", points 4 and 5; "a three-sheet drawing of a multibody part", points 1, 2 and 10), build `20261225-081247`. In
+brackets, the number of those five jobs that met it; S10 holds the precision and the title block.
+(a) A named view of one's choice, with its configuration (1): `drw_views_standard` places a set and `drw_view_add` makes a flat pattern or an auxiliary
+view. By `CreateDrawViewFromModelView3` with `ReferencedConfiguration` set while the part stood in another configuration, the view was right at first and
+after `ForceRebuild3` showed the other configuration's holes, `ReferencedConfiguration` still naming the right one and `doc_rebuild` giving no error; seen
+in the PDF only. Made with that configuration active in the part it held, and went on holding.
+(b) Which bodies a view shows (2): `View.Bodies` set to an array, on 10 views; a body added to the part later is not in such a view until the list is set again.
+(c) A view's angle on the sheet (4): `View.Angle`.
+(d) A dimension's text before and after the value (3): `SetText`; a prefix takes away the dimension's own Ø or R, so it must hold it: `6x <MOD-DIAM>`, `4x R`.
+(e) A dimension to the sharp corner where two outer faces meet (2): a sketch point in the view (`CreatePoint`, model metres from the model box's centre),
+`AddDimension2` to it, then set to driven, as it comes as a driving one.
+(f) A leader on a note (1), a horizontal broken leader on a dimension (1): `SetBrokenLeader2`, which returned False and worked.
+(g) A general table, its text and rows (2): `InsertTableAnnotation2`.
+(h) A sheet's rename (1) and delete (1): `SelectByID2` type SHEET, `DeleteSelection2`. After a delete the sheet left read 1:10 where it had been 1:5, the
+view's own scale unchanged, and `drw_sheet_setup {scale}` put it back; which step changed it was not looked for.
+
+Proposed: (a) to (d) first, as they came up most or can go wrong unseen; (a) with a check of the view's edges against its configuration. Local, new
+options, so which of them is the owner's choice. Not decided.
+
+### S362 - `drw_table_add {kind:"hole"}` counts a row too many on a plate with a cornered opening, and removes the table - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 ("a four-sheet A3 drawing", point 1), build `20261225-081247`. A plate body with 26 round holes and one cornered opening, the origin
+vertex and the face both given: "VERIFY_FAILED: The hole table doesn't match the holes: 27 row(s) for 26 hole(s); it was removed", its hint asking for what
+was given. The part had other bodies and the view showed one of them. Which row is the 27th was not found; the opening is the likely one. Workaround: a
+general table by `vba_run`, its values typed, so it does not follow the model.
+
+Proposed: a probe; then the opening's row counted, or named in the message with the table kept. Local. Not decided.
+Test to start from: a plate with two round holes and a rectangular opening (expected to fail now: `VERIFY_FAILED`, 3 rows for 2 holes).
+
+### S363 - A view that shows some bodies, or the flat pattern, is measured by the whole folded part: break lines beside the body, reported `ok` - OPEN 2026-12-28
+
+**A result reported `ok` while wrong** ((a)). Sorted out of the entries of 2026-12-28 ("a four-sheet A3 drawing", points 3 and 4; "drawings of two sheet-metal
+parts", point 3), build `20261225-081247`. (a) `drw_view_edit` kind break on a view whose bodies were limited (S361 (b)): `ok`, "break lines read back", but the two
+zigzag lines are drawn at the whole part's middle, 60 mm beside the one body shown, off the sheet's edge in one view; seen in the PDF only. Workaround: the
+view deleted, the body drawn whole. (b) In such a view `modelBoxMm` stays the whole part's while `boundsMm` follows the body, and `drw_view_edit` move
+sets the centre of the whole box, so the body lands elsewhere. (c) A flat-pattern view's `modelBoxMm` is the folded part's, from `drw_view_add` on; after
+the view was turned by `vba_run`, `drw_view_detail` read [83.2, 143.5, 293.3, 256.5] for a flat that spans [46.7, 137.2, 293.3, 262.8] and refused a
+detail at the flat's left end as "off the part".
+
+Proposed: the box taken from what the view shows (its visible edges, or its bodies). Local. Not decided.
+Test to start from: a flat-pattern view of a part with one long flange, its `modelBoxMm` against the flat's size (expected to fail now: the folded size).
+
+### S364 - `drw_dimension_add`'s `ENTITY_AMBIGUOUS` where two bodies touch gives candidates that can not be told apart - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 ("a four-sheet A3 drawing", point 6), build `20261225-081247`. Seven times, where two bodies touch, the candidates carried the same
+pick point and no body name, so which is which was a guess. Either gave the right value.
+
+Proposed by the session: the body named in the candidate, and the one shown in the view preferred. Local, small. Not decided.
+
+### S365 - `drw_annotation_add` weld reads back a fillet, all around, but the PDF shows no fillet triangle - OPEN 2026-12-28
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-28 ("a four-sheet A3 drawing", point 7), build `20261225-081247`. "fillet a2, arrow side, all
+around" read back, but the PDF shows no fillet triangle, and the size's text is about twice the height of the sheet's other text. The symbol was deleted.
+
+Proposed: a probe of what draws the triangle on 2023, the symbol looked at in an exported PDF, and the text height set to the sheet's. Local. Not
+decided.
+Test to start from: a fillet weld symbol on an edge, exported and looked at (fails now by the entry).
+
+### S366 - `drw_info` reads wrong figures for a sheet that is not current, every position doubled or the title block missing, with no warning - OPEN 2026-12-28
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-28 ("a four-sheet A3 drawing", point 12), build `20261225-081247`. On a sheet that is not
+current: `titleBlockMm` missing, `formatBlocksMm` other figures, two notes more than the sheet has, or every position doubled (`drawableMm`
+[40, 20, 820, 574] on an A3). Right again once the sheet is made current. The doubling looks like S47's (closed), the sheet's scale taken into the frame.
+
+Proposed: each sheet read as the current one is, or those figures left out for the others and said so. Local. Not decided.
+Test to start from: a drawing of two A3 sheets at 1:2, `drw_info` read with the second current, the first's `drawableMm` against its own figure when current
+(expected to fail now).
+
+### S367 - A forced rebuild of an assembly leaves dozens of the user's unchanged documents unsaved, and SOLIDWORKS asks to save each at the close - OPEN 2026-12-28
+
+Sorted out of the entries of 2026-12-28 ("fixed components moved out", point 4; "a top assembly of 13 components", point 4; "a turning drum", point 7), build
+`20261225-081247`. `doc_rebuild {force:true}` left 39 and about 60 of the user's documents dirty with no change to them, and `ForceRebuild3` by `vba_run` about a
+hundred. The result names them (S170, S277, closed), and S187's probe found that a forced rebuild marks every document of the assembly; nothing says so
+before the call. In one of the jobs the plain rebuild after it reported none.
+
+Proposed: `doc_rebuild`'s text says that `force` on an assembly marks every document it loads unsaved, or `force` is warned of first where the user's
+documents are loaded. Local. Not decided.
+
+### S368 - A cut that crosses a bend at a slant breaks the flat pattern with no word from the cut - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 ("a frame part and three sheet-metal parts", point 1), build `20261225-081247`; left by S303 (closed the same day). `feature_extrude`
+verified a cut that reached into two bends of a folded part; `sheetmetal_flatten` then failed, "the flat pattern has rebuild error Flat-Pattern1:
+swSketchErrorExtRefFail; the part was set back". The cut's upright end crossed the bend at a slant; started just above the bend, its part through the bend
+square, it flattened. The error names the flat pattern, not the cut or the bend.
+
+Proposed by the session: a warning from the cut when it crosses a bend at an angle. Or, smaller, a cut that touches a bend's face names
+`sheetmetal_flatten` as the check to run, and the flatten's failure names the features that cut a bend. Local. Not decided.
+
+### S369 - `drw_dimension_add` looks for its edges in the model as it stands, folded and in its active configuration, not as the view shows it - OPEN 2026-12-28
+
+Sorted out of the entries of 2026-12-28 ("drawings of two sheet-metal parts", point 1; "a three-sheet drawing of a welded group", point 4; "a three-sheet
+drawing of a multibody part", points 3 and 10), build `20261225-081247`. (a) On a flat-pattern view a vertex of the flat was answered `ENTITY_NOT_FOUND`, and a bend
+line can not be named at all; the dimensions of the flats and of their details, 24 in one job, all went through `vba_run`: `SelectByID2` at the sheet
+position in metres, type `EDGE`, `VERTEX` or `EXTSKETCHSEGMENT` for a bend line, then `AddDimension2` (`AddVerticalDimension2` made nothing). (b) On a
+view of a configuration that is not the part's active one: `ENTITY_NOT_FOUND`, or "drawn at the same place", for a slot's edges; with that configuration
+active in the part it was right.
+
+Proposed: an entity given by its place on the sheet, taken from the view's own edges, which covers both; until then the message names the cause.
+Local. Not decided.
+Test to start from: a dimension between two outer edges of a flat-pattern view (fails now by the entry: `ENTITY_NOT_FOUND`).
+
+### S370 - `sheetmetal_export_flat` puts the bend lines on the outline's layer, and says there are none when they come out solid - OPEN 2026-12-28
+
+**A result reported `ok` while wrong** ((b)). Sorted out of the entries of 2026-12-28 ("drawings of two sheet-metal parts", point 5; "a three-sheet drawing of a
+welded group", point 4), build `20261225-081247`. (a) The bend lines go on layer 0 with the outline, and the result says so; a laser shop cuts what is on that layer.
+They were moved to a layer of their own by a script after the export. (b) On a part whose bend lines came out solid it reported "no bend lines found"
+while two were in the file. Read in the code: it looks for a BEND layer or dashed entities only (`SheetMetalService`).
+
+Proposed: the bend lines written on a layer of their own (after the export, in the file, if SOLIDWORKS' option does not do it), and found by their places
+in the flat pattern, not by their line type. Local. Not decided.
+Test to start from: a part of one bend, `bendLines:true`, the bend line's layer read from the DXF (fails now by the entry: layer 0).
+
+### S371 - `drw_view_delete` of a detail view leaves its circle and letter in the parent view, reported `ok` - OPEN 2026-12-28
+
+**A result reported `ok` while wrong** ((a)). Sorted out of the entry of 2026-12-28 ("a three-sheet drawing of a welded group", points 1 and 2), build `20261225-081247`. (a)
+"no longer listed", but the detail's circle and letter stayed in the parent view, and a new detail of the same letter stood beside the old one; seen in a
+screenshot and the PDF only. By `vba_run`: `SelectByID2` type DETAILCIRCLE and `EditDelete` took the letter, and the circle's arc had to be deleted after
+it as a SKETCHSEGMENT. (b) `drw_view_detail {scale:"3:1"}` on a parent at 1:2: right, but the view is then six times the circle's size and ran off the
+sheet; the warning came after the view was made.
+
+Proposed: (a) the delete takes the circle and its arc and reads that they are gone, and a section's cut line gets the same look; (b) the view's size
+worked out before it is made, or a line in the tool's text. Local. Not decided.
+Test to start from: a detail view made and deleted, the parent's detail circles counted (fails now by the entry: 1 left).
+
+### S372 - `asm_component_set {visible:true}` says a subassembly is shown while children of it stay hidden - OPEN 2026-12-28
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-28 ("a top assembly of 13 components", point 1), build `20261225-081247`. On a hidden
+subassembly: "shown", `visible: true`, and `asm_component_list` the same, while 18 of its 59 children were still hidden one by one in the parent's display
+state. The next `view_screenshot` showed none of the subassembly, its visible children included, until a rebuild and `GraphicsRedraw2`. Found by the
+picture only. By `vba_run`: `GetChildren`, `IsHidden(False)`, `Visible = 1`, per configuration.
+
+Proposed by the session: the count of children still hidden, in the result and in the listing, and an option to show them all; beside it, the view redrawn
+after the change. Local. Not decided.
+Test to start from: a subassembly of two parts, one hidden from the parent, the subassembly hidden and shown again (expected to fail now: no word of it).
+
+### S373 - `doc_save {mode:"copy"}` of a document the user had open is refused `NOT_OWNED`, though a copy leaves it unchanged - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 ("a bought part in a small assembly", point 1), build `20261225-081247`. The tool's own text says of a copy that "the document is
+unchanged"; the hint's way, `allowEdit:true`, adopts a file that is not to be edited. Workaround: the file copied on disk, as it was not dirty, then
+`doc_open`.
+
+Proposed: `copy` allowed on a foreign document, to a path that is no file of the user's. Local, small. Not decided.
+Test to start from: a copy of a foreign saved part (fails now by the entry: `NOT_OWNED`).
+
+### S374 - A limit angle mate moved off its lower limit can not be set back to it: "SOLIDWORKS rejected 40 deg" - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 ("a turning drum", point 1), build `20261225-081247`. A limit angle mate with its nominal at its own lower limit (40, limits 40 to 140)
+could be made so, but once moved off it `dimension_set` answered "SOLIDWORKS rejected 40 deg ... as invalid"; by `vba_run` `SetSystemValue3` changed
+nothing and raised no error. Rounding, by the look of it: with the limits at 39.99 and 140.01 (`ModifyDefinition`) every end pose was taken. A limit
+distance at 0 and at 550 had no such fault.
+
+Proposed by the session: `asm_mate_add` widens an angle's limits by a hair, or says so. Local. Not decided.
+Test to start from: that mate, set to 90 and back to 40 (fails now by the entry).
+
+### S375 - A limit angle mate whose range starts at 0 can turn to the other side on a change of configuration, `inError` 0 and the review clean - OPEN 2026-12-28
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-28 ("a turning drum", point 2), build `20261225-081247`; S269 (closed) is the like in a sketch. A
+limit angle from 0 between a part's face and a fixed plane solved to the other side when the configuration changed: `inError: 0`, `model_review` clean,
+found by the component's box only. Workaround: a reference plane in the part tilted 40°, the range 40 to 140, clear of 0 and 180.
+
+Proposed: `config_activate` names a component whose angle mate changed side; `asm_mate_add` warns of an angle range that touches 0 or 180. Local. Not
+decided.
+Test to start from: a hinged plate with a limit angle of 0 to 100, at 0 in one configuration and 90 in another, switched back and forth (not run).
+
+### S376 - No tool drives a mate through its range, so a mechanism's motion can not be tested - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 ("a turning drum", points 3 to 5), build `20261225-081247`. (a) `asm_component_move` moved a mated component 100 mm against a coincident
+mate, and lock mates to it then held the wrong relative place (its text says the mates pull it back at the next rebuild); `DragOperator` by `vba_run`, in
+each mode, does not solve mates either. Neither is a test of motion. (b) From a parent, a flexible subassembly's limit distance could not be exercised:
+members moved together by `Transform2` went back to the mate's nominal at the rebuild; a free rotation (a concentric mate, no angle) set the same way held.
+(c) `constrained` reads `fully` for a component on a limit mate (S62 (c), closed, as SOLIDWORKS counts it), so a movable part and a fixed one read alike.
+
+Proposed by the session: (a) a tool that drives a mate through its range and reports the boxes, the collisions and which components followed; (b) the
+driving mate of a flexible child set from the parent; (c) a mark that a limit mate is among a component's mates. Local, (a) a new tool. Not decided.
+
+### S377 - `drw_center_marks` added 0 with its restart warning, and the same call again added all three - OPEN 2026-12-28
+
+Sorted out of the entry of 2026-12-28 ("a three-sheet drawing of a multibody part", point 8), build `20261225-081247`; bears on S262 (closed), whose warning came as designed.
+On a view with three holes face-on the call gave `added: 0` and the warning of a long session, which asks for a restart; the same call, one call later,
+added all three, and no restart was needed.
+
+Proposed: the server repeats once before it warns, or the hint says to repeat the call before the restart. Local, small. Not decided.
+
 ## Waiting
 
 ### S237 - `vba_run` asks the user before every call, with no way for the owner to turn the prompt off - BUILT 2026-12-14, proof: the next build's short check, a `vba_run` with no prompt
@@ -2608,100 +2930,8 @@ Decided 2026-12-20 by the run, not the owner: the proof moved to the first sessi
 a body hidden in its part, because no tool hides a body and the check could not bring the
 item's own case on (as S89's and S118's proofs were moved); the live test
 `Interference_says_which_pairs_hold_a_body_hidden_in_its_part` holds it meanwhile.
-
-### S231 - SOLIDWORKS lost over COM `0x800706B5`: `sw_status` answers the raw `INTERNAL` error, and after a reconnect `NOT_CONNECTED` says "still starting" - BUILT 2026-12-20, proof: the first session that meets SOLIDWORKS lost over COM
-
-Sorted out of the entries of 2026-12-10 ("a part copied and widened by equations", point 1 (c);
-"(evening): a printed part widened", point 1) and 2026-12-11 ("a large assembly opened
-read-only to read component positions", point 1; "a large assembly opened read-only to read the
-space", points 1 and 3; "edge breaks on a printed bracket", point 1), build `20261130-090728`;
-the losses themselves are S109's (met again there), S189 and S150 nearby. When a SOLIDWORKS
-this server had reached left the running object table mid-session, calls failed `INTERNAL:
-COMException: The interface is unknown. (0x800706B5)` (`RPC_S_UNKNOWN_IF`, the COM proxy lost),
-`sw_status` and `sw_connect` included: `sw_status` returned the raw error instead of its data
-with a `NOT_CONNECTED` note, five times. After the client reconnected the server,
-`NOT_CONNECTED: SOLIDWORKS is running (pid ...) but can't be reached over COM: it may still be
-starting, or it runs with different privileges`, wrong on both counts: it had been reached
-minutes before, at the same level. Sessions spent calls on `sw_connect` and a server reconnect
-that cannot recover it; only a restart of SOLIDWORKS did, the owner asked first, since no
-document's state can be read.
-
-Proposed by the sessions: `0x800706B5` (and `0x800706BA`) answered as `NOT_CONNECTED`, or a
-code of its own, whose hint says SOLIDWORKS left the running object table while running and
-must be saved from its window and restarted, a client reconnect not recovering it; `sw_status`
-keeps answering, with that note. Local. Not decided.
-Met again 2026-12-17 (findings 2026-12-17, "scenario test of S238", point 6), build
-`20261217-164952`: the call that lost it said "it closed or crashed" of a process that ran on and
-responded, and `sw_status` answered with its data and the note "it may still be starting".
-Decided 2026-12-18 by the owner: taken into the run of 2026-11-27, group 6. Decided 2026-12-18
-in the plan, not the owner: the fix as its step there says, because it is the smallest change
-that makes the result true or names the way (`## Run 2026-11-27`).
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
-up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
-before, between two calls, the process alive and responding; every `sw_connect` returned
-`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
-brought it back.
-Cause: `ComArgs.IsDisconnect` did not count `0x800706B5` (`RPC_S_UNKNOWN_IF`), so the failing
-probe of the application object (`SwSession.IsAlive`) threw it out of `Attach` on every call,
-`sw_status` and `sw_connect` included, as a raw `INTERNAL`, and `_app` was kept and tried
-again each time. `0x800706BA` was counted, and a failed probe always read "it closed or
-crashed", the process not looked at. Once detached, `Attach` found the instance out of the
-table, and `SessionNotes.Unreachable` had only "it may still be starting" for it, though this
-server, or an earlier one, had reached that same process (S109's probe of 2026-12-20: no
-pointer reaches it again).
-Decided 2026-12-20 by the run, not the owner: the server records each instance it reaches, a
-marker `reached\<pid>-<start time, UTC ticks>` in its data folder (the markers of processes
-no longer running deleted at the next attach), so that a new server process after a client
-reconnect names the state too, because the item's own case is the reconnect and nothing else
-tells a server that a process out of the table was reached before; the age and window rules
-of S150 (a) and S189 stay theirs, for an instance never reached.
-Decided 2026-12-20 by the run, not the owner: a lost call whose process runs on and is still
-in the table (`GetActiveObject` gives the same pid) says that the next call attaches again,
-because the restart wording would be untrue there and `Attach` does take it again.
-Fix: `0x800706B5` added to `ComArgs.IsDisconnect`. `SessionNotes.Lost(hresult, pid,
-processRuns, inTable)` (new, interop-free, plain inputs for S150 (a) and S189 to extend):
-"Lost the connection to SOLIDWORKS (pid …): it closed or crashed." only when the process is
-gone (`SessionNotes.Runs`: the same pid and start time); out of the table `NOT_CONNECTED`
-"SOLIDWORKS (pid …) still runs but has left the COM running object table that this server
-reached it through (it stopped answering this server's calls, 0x800706B5 RPC_S_UNKNOWN_IF): no
-call reaches it again, and neither sw_connect nor reconnecting the server recovers it.", hint
-"Stop calling tools that need SOLIDWORKS. Ask the user to save their work from SOLIDWORKS' own
-window, close it (end SLDWORKS.exe if it won't close) and start it again from its exe, then
-call sw_connect." `SessionNotes.Unreachable` takes `reachedPid` and gives the same wording ("a
-server process had reached it") after the `-Embedding` case and before "may still be
-starting". `SwSession` uses them in `RunAsync`'s disconnect catch and in `Attach`
-(`ReachedBefore`: this process's last attach or the marker; `InTable`), and writes the marker
-on attach (`SessionNotes.MarkReached`, `WasReached`). `sw_status` already catches
-`NOT_CONNECTED`, so it answers with its data and that note. `docs/DESIGN.md` §3.3.
-Test before: `SessionNoteTests`, the rule first written as the code behaved (`Lost` always
-"closed or crashed", `Unreachable` ignoring the instance reached, no marker), 8 of 28 failed:
-`Both_HRESULTs_of_a_lost_SOLIDWORKS_are_disconnects(0x800706B5)` "Assert.True() Failure" (the
-raw `INTERNAL`); `A_lost_SOLIDWORKS_that_runs_on_out_of_the_table_is_named_with_the_restart`,
-both HRESULTs, "Sub-string not found, String: "Lost the connection to SOLIDWORKS (it closed or
-cr"···"; `Unreachable_SOLIDWORKS_a_server_reached_before_left_the_table_never_still_starting`
-and its case with another server running, "String: "SOLIDWORKS is running (pid 5148) but can't
-be reac"···, Not found: "left the COM running object table"" (the "may still be starting"
-text); the in-table case, `Runs` and the marker. Not made live: no outside client can take an
-instance out of the running object table (`IRunningObjectTable.Revoke` needs SOLIDWORKS' own
-cookie), and S109's probe could not bring the state on.
-Tests after: `SessionNoteTests` 28/28 (10 new); unit tests 402/402; the live tests that call
-the changed code, `M0LiveTests` `Connect_reports_the_revision`,
-`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
-`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`,
-`A_call_holds_CommandInProgress_for_its_length_and_gives_it_back`,
-`Status_gives_a_failed_call_s_error_code_not_its_text`,
-`An_edge_id_listed_before_a_cut_split_it_is_refused_stale`,
-`Launch_starts_a_SOLIDWORKS_that_any_later_process_reaches` (SOLIDWORKS killed and launched:
-the killed instance's marker deleted, the new one's written) and
-`A_modal_dialog_returns_DIALOG_BLOCKING_and_can_be_answered`, 8/8; `check_repo` ok. Not run:
-`--check-catalog` and the catalog test (no description changed).
-Made stricter: `0x800706B5` is a disconnect, so the places that swallow a COM error unless it
-is one (`catch when (!ComArgs.IsDisconnect(..))`) let it through to the lost-connection
-answer; "it closed or crashed" is said only of a process that is gone.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state, its data in every answer, `solidWorksPid` and `solidWorksStarted` the attached SOLIDWORKS's; SOLIDWORKS lost over COM not reached (SOLIDWORKS out of the running object table not made: no outside client takes an instance out of it).
-Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets SOLIDWORKS lost over COM, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the `Lost` and `Unreachable` cases of `0x800706B5` and of an instance reached before), hold it meanwhile.
+Checked 2026-12-28 by a working session (findings 2026-12-28, "fixed components moved out", point 3), build `20261225-081247`: 136 pairs, all with a hidden body on
+one side. The entry does not say whether they carried `hidden: true`, so it is not the proof.
 
 ### S273 - S150 (a): a leftover `SLDWORKS.exe` of a closed SOLIDWORKS, windowless and out of the running object table, read as "may still be starting" - BUILT 2026-12-20, proof: the first session that meets a leftover SLDWORKS.exe out of the running object table
 
@@ -2766,111 +2996,6 @@ Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state, one SOLIDWORKS with its window; a leftover process out of the running object table not reached (not made).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets a leftover `SLDWORKS.exe` out of the running object table, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the leftover cases: 4 h and 30 s, 179/180/600 s, reached before, two processes, an unknown start), hold it meanwhile.
-
-### S189 - A SOLIDWORKS started from its exe never enters the running object table: `NOT_CONNECTED` says "still starting" for minutes - BUILT 2026-12-20, proof: the first session that meets a windowed SOLIDWORKS out of the running object table past its start-up
-
-Sorted out of the entries of 2026-12-02 ("reading two printed parts' joint", point 1; "a
-vendor STEP assembly imported, one part cut", point 6), build `20261130-090728`; bears on S89 (Waiting),
-S109 and S150. (1) `sw_status`, then `sw_connect` three times over about 8 minutes:
-`NOT_CONNECTED: SOLIDWORKS is running (pid …) but can't be reached over COM: it may still be
-starting, or it runs with different privileges …`. SOLIDWORKS had been started by the user from
-its exe (parent the shell, no `-Embedding`), its main window titled, `Responding: True`, not
-elevated; one server process, started 1.5 min after it. An outside client's
-`GetActiveObject('SldWorks.Application')` failed `MK_E_UNAVAILABLE`: the instance never
-entered the table. Workaround: closed by the user, `sw_connect {launch:true}` started it and
-attached at once; 5 calls and two round trips lost. Not S89's case (no `-Embedding`), not
-S150's (a window, not a leftover). (2) A SOLIDWORKS started by another session's server (its
-parent, no `-Embedding`, so by S89's launch) could not be reached either; the note named that
-process and said not to end it, which held; on the owner's word both were stopped, SOLIDWORKS
-started from its exe, and `sw_connect` attached at once. So a SOLIDWORKS from its exe is not
-always reachable by a later process, which S89's fix promises.
-
-Proposed by the session: past 3 minutes with a main window and no `-Embedding`, the server
-tries the table itself and the hint says "not in the running object table: restart
-SOLIDWORKS", not "still starting". A probe of when SOLIDWORKS 2023 registers, or does not,
-first. Local. Not decided.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27, group 5, a probe first, beside S150 (a) in the same rule (`## Run 2026-11-27`).
-Met again 2026-12-08 (findings 2026-12-08, "copied parts driven by new equations", point 4),
-build `20261130-090728`: `NOT_CONNECTED` at the session's start on a SOLIDWORKS the user
-started from its exe, an assembly open: `Process.Responding` false and no CPU over 5 s, while
-the hint said "it may still be starting"; it was hung, and gone minutes later. A tell for the
-hint: a process not responding with no CPU is hung, not starting.
-A line 2026-12-12 (findings 2026-12-12, "a large assembly read for clearances", point 2), build
-`20261130-090728`: a SOLIDWORKS started from its exe by a script entered the table within about
-3 minutes.
-Met again 2026-12-15 (findings 2026-12-15, "an unattended CAD run", point 1), build
-`20261214-135811`: started by the user from the shell, a window titled and responding, not
-elevated, and 55 minutes later still `NOT_CONNECTED` "may still be starting"; an unattended run
-stopped on it as blocked. The message should say that the user has to save, close and restart
-it.
-Met again 2026-12-19 (findings 2026-12-19, "an unattended run of four days", point 19), builds
-up to `20261218-122110`: the server lost COM to the SOLIDWORKS it had launched 23 minutes
-before, between two calls, the process alive and responding; every `sw_connect` returned
-`NOT_CONNECTED`, its hint blaming another session; only ending the process and launching again
-brought it back.
-Probed 2026-12-20 (the run of 2026-11-27, group 6), the server's own call
-(`CLSIDFromProgID` + `GetActiveObject`, then `GetProcessID`) every 3 s beside the process's age,
-visible window, title, responding and working set: a SOLIDWORKS 2023 started from its exe
-(`Start-Process`) was out of the table (`0x800401E3 MK_E_UNAVAILABLE`) at 1 and 4 s and in it
-from 7 s on, held for 150 s; one started from the shell (parent `explorer.exe`, no
-`-Embedding`) was in it from 5 s, and the registered server's `sw_connect` attached at once. The
-title read empty throughout, the window visible from the first second. The test helper's 963
-recorded starts from the exe reached the table in 5 s (929), 10 s (33) and 15 s (1, at 822 MB
-free), never later, none failed. So neither late nor never was reproduced: the cases of
-2026-12-02 and 2026-12-15 (8 and 55 minutes, a window, responding) were not a start; why those
-instances stayed out is not known (S109 for one that leaves the table; an elevated instance or
-client reads another table).
-Cause: `SessionNotes.Unreachable` had no rule for a process with a window: any one out of the
-table, never reached, read "it may still be starting" and "Wait until SOLIDWORKS has finished
-starting and retry", at any age.
-Decided 2026-12-20 by the run, not the owner: the windowed rule keeps S150 (a)'s 3 minutes,
-one constant (`SessionNotes.StartupAge`, was `LeftoverAge`), because no start of the 963 took
-over 15 s, twelve times under it.
-Decided 2026-12-20 by the run, not the owner: one wording for one state: a windowed instance out
-of the table past its start-up and one that left it after a server reached it (S231) share the
-tail "no call reaches it, waiting does not help, and neither sw_connect nor reconnecting the
-server recovers it." and S231's hint; only the lead says which, and S231's "no call reaches it
-again" now reads so, because the way out is the same restart and neither comes back by
-waiting. A windowed instance reached before keeps S231's lead (its rule is read first); a
-windowless one stays S150 (a)'s leftover.
-Decided 2026-12-20 by the run, not the owner: the message names another privilege level ("unless
-it runs 'as administrator' and this server does not, or the other way round") rather than the
-rule reading the process's elevation, because an elevated process's token can't be read from
-the user's level and the restart from its exe cures both. Like S150 (a), it holds for the one
-`SLDWORKS.exe` with a start time read, and with another server process running too (the only
-case another server holds, `-Embedding`, is read first).
-Fix: `SessionNotes.Unreachable` reads the one process past `StartupAge` once; windowless, S150
-(a)'s leftover; reached before, S231's; with a window, `NOT_CONNECTED` "SOLIDWORKS (pid …) runs
-with its window, started 2026-11-25 18:32 (8 min ago), but is not in the COM running object
-table that this server reaches it through, where a SOLIDWORKS started from its exe registers
-within seconds (unless it runs 'as administrator' and this server does not, or the other way
-round): no call reaches it, waiting does not help, and neither sw_connect nor reconnecting the
-server recovers it.", hint "Stop calling tools that need SOLIDWORKS. Ask the user to save their
-work from SOLIDWORKS' own window, close it (end SLDWORKS.exe if it won't close) and start it
-again from its exe, then call sw_connect." (`OutOfTable`, shared with `LeftTheTable`).
-`SwSession.Attach` already passes `Look` of the one process (S150 a). `docs/DESIGN.md` §3.3.
-Test before: `SessionNoteTests`, the new cases on the code as it was, 5 of 50 failed:
-`A_windowed_SOLIDWORKS_8_min_old_out_of_the_table_needs_a_restart_never_still_starting`
-"Assert.Contains() Failure: Sub-string not found, String: "SOLIDWORKS is running (pid 5148) but
-can't be reac"···, Not found: "started 2026-11-25 18:32 (8 min ago)"" (the "may still be
-starting" text); `A_windowed_SOLIDWORKS_out_of_the_table_needs_a_restart_from_3_minutes_on`
-(180 s, 55 min); `..._with_another_server_running_still_needs_the_restart` and
-`A_windowed_SOLIDWORKS_a_server_reached_before_keeps_the_left_the_table_wording`, "Not found:
-"waiting does not help"". The 30 s, 179 s, unknown-start, two-process and "as administrator"
-cases passed before as after (the guards). Not made live: no outside client can keep a
-windowed instance out of the table (S231).
-Tests after: `SessionNoteTests` 50/50 (10 new); unit tests 424/424; the live tests that call
-`Attach`, `M0LiveTests` `Connect_reports_the_revision`,
-`Connect_says_whether_it_found_the_same_SOLIDWORKS_process_as_before`,
-`Status_gives_the_start_time_of_the_SOLIDWORKS_process_beside_its_pid`, 3/3; `check_repo` ok.
-Not run: `--check-catalog` and the catalog test (no description changed).
-Made stricter: none; a windowed SOLIDWORKS out of the table 3 minutes or more after its start
-is told to be restarted where it read "may still be starting", and S231's message adds that
-waiting does not help.
-Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
-decided.
-Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, point 7): `sw_status` attached in the normal state to a SOLIDWORKS started from its exe; one out of the running object table past its start-up not reached (not made: the probe of 2026-12-20 found every start in the table within 15 s).
-Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that meets a windowed SOLIDWORKS out of the running object table 3 minutes or more after its start, because the check could not bring the item's own case on (as S89's and S194's proofs were moved); its unit tests in the build, `SessionNoteTests` (the windowed cases: 8 min, 180 s, 55 min, another server running, reached before, and the guards), hold it meanwhile.
 
 ### S278 - S177 (a) and (b): a read sent beside another call was dropped `BUSY` after 20 s, and the message's two times disagreed - BUILT 2026-12-20, proof: the first session that sends a read beside another call
 
@@ -3163,73 +3288,6 @@ Decided 2026-12-21 by the run, not the owner: the proof moved to the first sessi
 S284's metre state, because that state is a SOLIDWORKS process's, not made on demand, and the
 check could not bring the item's own case on (as S194's proof was moved); `MetreTextTests` and
 `WeldmentSpecTests` hold it meanwhile.
-
-### S303 - S179 (a), (c) and (f): a sketch gone open under a clean `model_review`, a crossed outline read as a lost reference, a flat pattern that does not build unsaid - BUILT 2026-12-22, proof: the first session that meets a flat pattern that does not build
-
-S179 (a), (c) and (f), split out of S179 (which stays Open for (e)) in the run of 2026-11-27, group 9. Sorted out of the entries of
-2026-11-27 ("a tilted plate given an arc slot", point 1), build `20261127-085502`, 2026-12-03 ("a sloped printed cover part", point 2),
-build `20261130-090728`, and 2026-12-15 ("a welded tube frame", point 9), build `20261214-135811`. (a) A hole sketch held a zero
-offset of a face's outer loop; a cut inserted before it notched that face. At the nominal values the part rebuilt and
-`model_review` read 0 errors, 0 warnings, while `sketch_info` showed the offset loop with 8 more segments along the notch and
-`contours.problem: "ManyOpen"` with `constrained: "fully"`; the first `equation_set` of other variables gave error 51 on that
-feature, and it stayed after every value was set back and a forced rebuild. Workaround: the offset deleted, the holes dimensioned
-from the origin, about 5 calls. (c) An `equation_set` that made a side wall's outline cross itself gave error 51
-`swSketchErrorExtRefFail` on its sketch, which holds collinear relations to model edges, so it read as a lost reference; the outline
-folding was the cause, one value back rebuilt clean. (f) A cut reaching into a bend broke the part's flat pattern
-(`swSketchErrorExtRefFail`) after `model_review` had passed; only a flatten showed it.
-Decided 2026-12-05 by the owner: taken into the run of 2026-11-27. Decided 2026-12-05 in the plan, not the owner: (a) and (c) as
-`model_review`'s warning and the driven sketch's contour read; (f) added 2026-12-18 (`## Run 2026-11-27`).
-
-Cause, probed 2026-12-22: (a) a converted loop follows the face's outline, and what a notch adds comes in as regular lines even
-where the loop is construction. An extrude on such a sketch fails at once with error 51; a hole's placement sketch does not, which is
-the finding's 0 errors. (c) 51 is what SOLIDWORKS gives an extrude whose sketch fails its contour check for any reason: the sketch
-itself reads no error and no dangling relation. (f) Folded, SOLIDWORKS does not build the flat pattern and reads no error of it;
-after a failed flattening the error stays, as a warning, until the next rebuild.
-Fix: (a) `model_review` checks each sketch's contour (1 to 2 ms) and reads further only where it fails and a feature uses the
-sketch: `sketch_gained_segments` (warning) names the segments a converted or offset loop gained, the feature and the way out;
-`sketch_contour` (warning) a profile an extrude or revolve needs closed and that no longer is, before the rebuild that fails it.
-(c) A fault of a sketch, or of an extrude or revolve on one, carries `contour` in `featureErrors`, `errors` and `featureWarnings`,
-and in the messages of `dimension_set`, `equation_set` and `model_review`: "its sketch 'Sketch2' closes but crosses or touches itself
-(EntUnspecBad); no relation of it has lost its reference". (f) `flat_pattern`: an info that it was not checked while the part is
-folded, the error where one is read; a flattened part's `checked` says that it builds. Nothing is flattened for it.
-Tests before (live, new): `SketchEditLiveTests.Review_warns_of_a_converted_loop_that_gained_segments`: "0 errors, 0 warnings: ";
-`Review_warns_of_a_profile_left_open_before_the_rebuild_fails_its_feature`: no `sketch_contour` among the issues;
-`A_profile_that_crosses_itself_is_told_apart_from_a_lost_reference`: "dimension_set: The new value(s) break features: Boss-Extrude2:
-swSketchErrorExtRefFail. The previous values were restored."; `BodySheetMetalLiveTests.Review_says_whether_the_flat_pattern_builds_or_that_it_did_not_look`:
-no `flat_pattern`, only "FlatPattern is suppressed". The other two new tests have no run on the old code that counts: the sound
-side stopped there on a mistake in the test itself, since corrected, and the repaired cut was written after the fix.
-Tests after: these four, a cut that failed by its gained segments and is repaired as the warning says, and the sound side
-(`Review_does_not_warn_of_a_contour_its_feature_uses_as_it_is`: two thin walls, one on the regular side of a loop otherwise
-construction, a cut on one side of an open line, a selected contour, nested loops, hole points, a sweep path, an unused sketch: 0
-warnings), 6/6; the live tests that call `model_review`, `doc_rebuild`, `dimension_set`, `equation_set` or `sheetmetal_flatten`,
-46/46 (`FeatureManagementLiveTests` 9, `PropertiesLiveTests`, `ReferenceLiveTests`, `PartFeatureLiveTests`, `SketchEditLiveTests`,
-`BodySheetMetalLiveTests` and `ExportLiveTests` 12, `TopDownLiveTests` 6, `AssemblyLiveTests` 18, `M0LiveTests` 1). After them one
-line of `ReviewService` changed (a component's fault carries `contour` too, no test of its own); the six and the component test
-of `TopDownLiveTests` were run again, 7/7. `ContractTests` 10/10; unit tests 583/583 (11 new, `SketchLoopsTests`); `check_repo` ok;
-`--check-catalog` ok (165 tools, 247.6 KB; `model_review`'s description names both, 27 characters longer). `docs/tools.md` regenerated: that and
-`doc_rebuild`'s of S302. `docs/solidworks-api-notes.md` gains the contour check, the loop and the flat pattern.
-`model_review`'s time on a part of 51 sketches (108 features), five calls after the first: 916 to 928 ms before, 964 to 967 ms after.
-Made stricter: none.
-Known gaps: a loop left regular that gained segments still closes and follows the face, so it is not told; one gained segment alone
-(an arc over a corner) is not told; sweep and loft profiles and sheet-metal base sketches are read for gained segments only; an error
-51 later on the finding's hole was not reproduced (a depth change left it free of errors); an assembly's review does not say
-that its sheet-metal parts' flat patterns were not looked at.
-Decided 2026-12-22 by the run, not the owner: segments count as gained only in a loop that is construction otherwise, two or more, by
-their numbers (later than the loop's and two apart, where a loop's own are consecutive), because a side the user set back to
-regular must give no warning; when in doubt nothing is told.
-Decided 2026-12-22 by the run, not the owner: `sketch_contour` looks at extrudes and revolves that are no thin wall and use no
-selected contour, and only while the feature reads no error, because every other use may be open by design and a failed one tells it.
-Decided 2026-12-22 by the run, not the owner: the folded part's flat pattern gives an info, not a warning, and is not
-flattened to look, because every folded part would warn and a flattening changes the part.
-Local: on `sw2023`, in the commit that moves it here; in build `20261223-223934`. Upstream: not yet decided.
-
-Held 2026-12-23: the scenario test of build `20261223-223934` (findings 2026-12-23, "scenario test of group 9", points 3 and 5), in part: (a) a through cut on a loop that
-a notch gave four segments more: `sketch_gained_segments` named the four lines, the error carried `contour`, and making them construction
-as it says gave the volume worked out; (c) `dimension_set` refused with "its sketch ... closes but crosses or touches itself (EntXEnt); no relation of it has
-lost its reference"; (f) the folded part's info and the flattened one's "builds". Not made there: a profile left open, as SOLIDWORKS keeps such a sketch open
-(point 4: S314), and a flat pattern that does not build (a cut across the bend still flattened); the live tests of both passed in group 9's full run.
-Decided 2026-12-23 by the run, not the owner: the proof moved to the first session that meets a flat pattern that does not build, because the check could
-not make one.
 
 ### S230 - A `vba_run` that closed its own target returned `ENTITY_STALE`, its lines lost, and documents the server's own call had loaded could not be closed - BUILT 2026-12-23, proof: the first session with `vba_run` on whose run closes its target
 
