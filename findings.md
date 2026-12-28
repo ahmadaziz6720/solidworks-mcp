@@ -5588,3 +5588,136 @@ it; no way was found by the tools to an unsaved document with a global and a dot
 5. Small: `model_export_all`'s check reads "2 model file(s): X, X" for a part and an assembly of one name; the extension would tell them apart, as the next line does.
 
 Sorted into S352 (1), new; S353 (2), new; S354 (3), new; S355 (4, 5), new; S92 (the opening lines), a line. Held: S343 (the opening lines), its `config_table` case on its own live test; S344, S345, S346, S347, S348, S349 (the opening lines).
+
+**2026-12-28: a floor layout, plain blocks and an enclosure assembly, drawn on three sheets**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. S80, met again, twice. A rectangle drawn about 14 mm from another block's edge ended flush with it, with a coincident relation; a rectangle nested 2 mm inside another merged with it. Reported `ok`. Workaround: a closed polyline and a shell, two features deleted first.
+2. A closed `polyline` gets no horizontal or vertical relations where `rectangle` does, so four more `sketch_constrain` steps make it fully defined. Wanted: an option for them on axis-parallel sides.
+3. A `feature_extrude` that failed left the sketch closed: the `sketch_finish` with discard after it found no sketch open, and the sketch's points stayed for the next one to snap to.
+4. `config_table` with `$STATE@<first feature>` "suppressed": "reads 'unsuppressed' instead of 'suppressed'", its hint an equation, a design table or a relation. The likelier cause: the second extrude had merged into the first one's body and so depended on it. Made again with `merge:false`, the same call passed. The refusal was right and kept nothing; the hint could name a dependent feature.
+5. `drw_dimension_add` between two straight edges of an assembly's view: "not compared with the geometry: no expected horizontal value is computed for a curve and a curve", on all 19 there; in a part's view the same kind is compared. All 19 values were right.
+6. S10, met again: dimensions at two decimals with a comma (`1999,97`). No tool sets the precision; `vba_run` with `SetPrecision3(0, 0, 0, 0)` on every display dimension of the three sheets did it in one call.
+7. `drw_note_add` warns of an overlap with the view for every label meant to stand inside it, 40 or so here, so a real clash is found only in the PDF. Wanted: the warning only for a note on model lines, dimensions or other notes. Nor does it say that a dimension's extension line crosses the text, which happened twice.
+8. Missing: a sheet's rename (`drw_sheet_add` names a new one, the first stays `Sheet1`), and a leader on a note.
+
+**2026-12-28: a four-sheet A3 drawing of a multibody part of extruded tubes and one plate, a laser DXF of the plate**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. `drw_table_add` kind hole, a plate body with 26 round holes and one cornered opening, the origin vertex and the face both given: "VERIFY_FAILED: The hole table doesn't match the holes: 27 row(s) for 26 hole(s); it was removed", the hint asking for what was given. Not found which row is the 27th; the opening is the likely one. The part had other bodies and the view showed one of them. Workaround: a general table by `vba_run` (`InsertTableAnnotation2`), its values typed, so it does not follow the model.
+2. Missing: which bodies a view shows. `vba_run` with `View.Bodies` set to an array of the wanted bodies did it, on 10 views, and `drw_dimension_add` went on working in them, hidden bodies' edges included.
+3. `drw_view_edit` kind break on such a view: reported `ok` ("break lines read back"), but the two zigzag lines are drawn at the whole part's middle, 60 mm beside the one body shown, off the sheet's edge in one view. Seen only in the PDF. Workaround: the view deleted, the body drawn whole and turned 90° (`View.Angle`).
+4. In a view with hidden bodies `modelBoxMm` stays the whole part's; `boundsMm` follows the shown body. `drw_view_edit` move sets the centre of the whole box, so the shown body lands elsewhere.
+5. Missing: a view's rotation, a dimension's text before and after the value (`4x`, "one wall, M6 rivet nut"), a horizontal broken leader, a general table. All by `vba_run` (`Angle`, `SetText`, `SetBrokenLeader2`, `InsertTableAnnotation2`). `SetBrokenLeader2` returned False and worked.
+6. `drw_dimension_add`, `ENTITY_AMBIGUOUS` where two bodies touch, 7 times: the candidates carry the same pick point and no body name, so which is which is a guess. Either gave the right value. Wanted: the body in the candidate, and the one shown in the view preferred.
+7. `drw_annotation_add` weld: "fillet a2, arrow side, all around" read back, but the PDF shows no fillet triangle, and the size's text about twice the height of the sheet's other text. Deleted.
+8. A lesson: in `vba_run` a walk over the sheet's notes (`GetFirstView`, `GetFirstNote`) meets the sheet format's zone letters too, and a match on a note's text moved six of them; a zone letter moved shows the zone it lands in. Match by the note's name, from `drw_annotation_list`, which leaves the format's out.
+9. `ExportToDWG2` of a selected face, by `vba_run`: False with no file when the alignment is passed as `Double()`, True when it is put in a `Variant` first and the views argument is an empty `Variant`. The DXF held 26 circles and 12 lines, all as the model's. Wanted: a tool, the flat face of a plain part to DXF (`sheetmetal_export_flat` is for sheet metal).
+10. S10, met again: precision by `SetPrecision3`, as the entry before.
+11. A drawing split in two later the same day. `drw_view_delete`, `part_derive` insert and `body_delete` keep_only held. Missing: a sheet's delete (`vba_run`, `SelectByID2` type SHEET, `DeleteSelection2`). After it, with one sheet left, that sheet's scale read 1:10 where it had been 1:5, the view's own scale unchanged; `drw_sheet_setup {scale}` put it back. Which step changed it was not looked for.
+12. `drw_info` on a sheet that is not current: `titleBlockMm` missing, `formatBlocksMm` other figures, two notes more than the sheet has, or every position doubled (`drawableMm` [40,20,820,574] on an A3). Right again once the sheet is made current. Reported with no warning.
+
+**2026-12-28: fixed components moved out of one subassembly into a new one beside it, in an assembly of about 430 components**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. Held: `asm_insert` of 11 components at their old placements into a new assembly, the assembly inserted at the parent's origin, six mates deleted by `feature_delete` and made again by `asm_mate_add`, each right the first time. A nested component's face took `at` in the part's mm, and the other side the face id `asm_mate_list` had given before the old mate was deleted. Mass, centre of mass, inertia and 136 overlap pairs were the same before and after.
+2. Missing: moving components from one subassembly to another, or up a level, with their mates kept. `asm_structure` forms from top-level components and dissolves whole subassemblies only. It took some 20 calls.
+3. S149, met again: `asm_interference` on the parent, unfiltered: 136 pairs with boxes and full nested names, all with a hidden body on one side, read twice only to compare. The count and the total volume were enough. Wanted: a summary (count, total, pairs grouped by component), or hidden bodies left out.
+4. `doc_rebuild {force:true}` on the subassembly left 39 of the user's documents dirty (S149 (c)), their files unchanged, so SOLIDWORKS asks to save each at the close. The plain rebuild of the parent after it reported none.
+
+**2026-12-28: a part opened read-only to look at it, SOLIDWORKS lost over COM twice within the hour**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. S109 and S231, met again: after 30 min with no call, `sw_status` said `NOT_CONNECTED`, "has left the COM running object table", SOLIDWORKS responding, its assembly saved, no dialog. It closed normally and was started again. `sw_connect` attached (new pid), `doc_open` readOnly of a multibody part answered right, and the next call, `view_screenshot`, about 10 s of other work later, failed with the same `NOT_CONNECTED`. So a fresh start does not hold the connection, even with one read-only document open. SOLIDWORKS was not started a third time; the task went on from the design docs.
+2. S231's text held: it named the state and the way out, and nothing was retried in vain.
+3. A lesson: SOLIDWORKS started by `Start-Process` from the session's shell hung on its welcome screen (over 3 min, 0.1 s of CPU in 45 s, no main window title). Stopped, and started through `explorer.exe "<sldworks.exe>"`, it was up in under 52 s. Once each, so the cause is not proven.
+
+**2026-12-28: a frame part and three sheet-metal parts edited, four sheet-metal and five plain parts and two assemblies made, both put into an assembly of about 450 components**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. S303 (f), its proof: a cut reaching into two bends of a folded part. `feature_extrude` verified it, `model_review` said `flat_pattern`, "not checked: the part is folded", and `sheetmetal_flatten` then failed with "the flat pattern has rebuild error Flat-Pattern1: swSketchErrorExtRefFail; the part was set back". The cut's upright end crossed the bend at a slant; started just above the bend, with the part of it through the bend square, it flattened. The error names the flat pattern, not the cut or the bend. Wanted: a warning from the cut itself when it crosses a bend at an angle.
+2. `sheetmetal_edge_flange` with three edges that meet at two corners: verified, with error 51 on the feature and a warning of 6 geometry faults. The warning's own way out (one call per edge, or per pair of opposite edges) held, five times on three parts, 0 faults by `model_check` and each flattened.
+3. Held: `doc_open` of the large assembly warned that a part of the same file name, already loaded from another folder, had taken the place of the assembly's own, and said not to save. Closed with discard, the new part saved as another name (its open assembly followed), opened again: right. Without that warning the wrong path would have been saved.
+4. `sketch_add` of a square rectangle warned that its sides were made equal; the second dimension was then refused, as said. No harm.
+5. A slot from `sketch_add` has no relations of its own (tangents, equal ends): 5 to 13 steps of `sketch_constrain` a slot. Wanted: a slot that comes with them, or SOLIDWORKS' own slot entity.
+6. S109: after the second restart of the day, started through `explorer.exe`, the connection held for the rest of the job, some 250 calls, the large assembly opened twice.
+7. S149, bears on: `asm_interference {components:[one]}` now gives `whole: {listed, overlapping}` beside the filtered list, so the count against the baseline is read without the 136 pairs. That was enough here.
+
+**2026-12-28: drawings of two sheet-metal parts, two sheets each: the bent shape, and the flat pattern with bend lines, details and a bend table**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. Missing: dimensions on a flat-pattern view. `drw_dimension_add` with a vertex of the flat (`[-66, 1.5, 150.5]`) answered `ENTITY_NOT_FOUND`: it looks in the folded model, and a bend line cannot be named at all. All 24 dimensions of the flats and of their details went through `vba_run`: `SelectByID2` at the sheet position in metres, type `EDGE`, `VERTEX` or `EXTSKETCHSEGMENT` for a bend line, then `AddDimension2`. `AddVerticalDimension2` on two such picks returned nothing once and still made nothing listed; `AddDimension2` made it.
+2. Missing: a view turned on the sheet. The flat came upright and ran off the A3 at 1:2; `View.Angle` by `vba_run` turned it.
+3. After that turn `drw_view_detail` read the view's span from the folded part's box, not the flat's: [83.2, 143.5, 293.3, 256.5] for a flat that spans [46.7, 137.2, 293.3, 262.8]. A detail at the flat's left end was refused as "off the part". Another place of the same shape was used. `drw_view_add` gives the same folded box as the flat view's `modelBoxMm`.
+4. Missing: a dimension to the sharp corner where two outer faces meet, the usual one on a bent part. A sketch point in the view by `vba_run` (`CreatePoint`, model metres from the model box's centre) and `AddDimension2` to it held.
+5. `sheetmetal_export_flat` puts the bend lines on layer 0 with the outline, and says so; on a part whose bend lines came out solid it reported "no bend lines found" while two were in the file. A laser shop cuts what is on the layer. They were moved to a layer of their own by a script after the export. Wanted: a layer option.
+6. Held: `drw_view_add {kind:"flat_pattern"}` with its bend notes, `drw_view_detail` on a turned view, bilateral tolerances on a drawing's own dimension, notes with their box and warnings.
+
+**2026-12-28: a three-sheet drawing of a welded group of three sheet-metal parts, from a small assembly made for it, and two flat DXFs**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. `drw_view_delete` of a detail view: reported `ok`, "no longer listed", but its circle and letter stayed in the parent view. A new detail of the same letter then stood beside the old one. By `vba_run`: `SelectByID2` type DETAILCIRCLE and `EditDelete` took the letter, and the circle's sketch arc had to be deleted after it as a SKETCHSEGMENT. Seen in a screenshot and in the PDF only.
+2. `drw_view_detail {scale:"3:1"}` on a parent at 1:2: right, but the radius on the sheet is then six times the circle's, and the view ran off the sheet. The warning said so after the view was made. Wanted: the size worked before, or in the tool's text.
+3. `drw_dimension_add` in an assembly's side view, where a sheet's edge lies on another part's: radial, "needs a circular edge seen face-on; edge E154 is a curve", and angular, "needs two straight edges", on a true arc and two true lines. The same edges were taken by `vba_run` (`SelectByID2` at the sheet position, `AddDimension2`): R40, R10 and 75° right.
+4. Met again from the entry on two sheet-metal parts of the same day: no dimensions on a flat-pattern view, no view angle, no sharp-corner dimension, the bend lines on layer 0. All by `vba_run` and a script. A dimension made to a sketch point comes as a driving one (black, `DrivenState` 2) and was set to driven.
+5. A lesson: `SetText` with a prefix (`6x `) takes away the dimension's own Ø or R. The prefix must hold it: `6x <MOD-DIAM>`, `4x R`.
+6. `doc_units_set` has no custom system, so an assembly's mass in kg took `vba_run`: `SetUserPreferenceInteger` 263 (unit system) to 4, then 259 (mass) to 3. With 263 at 5 (MMGS) the second returned False.
+7. Held: `asm_insert` at given origins, `asm_interference` with touching pairs, `drw_view_section` on an assembly, `drw_view_add` flat pattern, its bend notes.
+
+**2026-12-28: a top assembly of 13 components split into an assembly of the machine and one of the machine plus its covers**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. `asm_component_set {visible:true}` on a hidden subassembly: "shown", `visible: true`, and `asm_component_list` the same, while 18 of its 59 children were still hidden one by one in the parent's display state. The next `view_screenshot` showed none of the subassembly, its visible children included, until a rebuild and `GraphicsRedraw2`. Found by the picture only. By `vba_run`: `GetChildren`, `IsHidden(False)`, `Visible = 1`, per configuration. Wanted: the count of children still hidden in the result and in the listing, and an option to show them all.
+2. `asm_interference` on the whole assembly: 146 pairs in full, about 60 KB, where a count and a volume by pair of top-level components was the question (before and after a restructure). By `vba_run` with `InterferenceDetectionManager`: one line. Wanted: a summary option. Bears on S34, S149.
+3. After a restructure the pairs move between files: 146 in the old top assembly became 71 there and 75 in the new subassembly, since pairs inside a subassembly are left out. The tool's own note says so, and the sum held to the mm3.
+4. `ForceRebuild3` by `vba_run` on the top assembly marked about a hundred loaded, foreign parts dirty with no change to them. `doc_rebuild` was not tried in its place. A lesson: no forced rebuild of a top assembly that holds the user's open files.
+5. Held: `doc_save {mode:"copy"}` of an adopted assembly, the copy's mass, inertia and mates equal to the source's with both open; `feature_delete` of 12 components with 27 mates; `asm_insert` at the origin, fixed; `config_delete`.
+6. Later the same day, by `vba_run`: `GetDocumentDependencies2` (no search) on a closed assembly gave, for one component, the path of another file of the same name that was open, not the path the file holds. The stored one, right, was read from the file's own streams. A lesson for any tool that maps references: with a file of that name open from another folder, the answer is the open one.
+7. `sheetmetal_base_flange` and `sheetmetal_edge_flange` (two edges in one call, 90 deg) held: both volumes equal to the hand figure to 0.03 mm3, the flat to 0.001. `doc_units_set` has no custom system, met again; read off a sibling part and set by `vba_run` (263 to 4, 259 to 3).
+8. A fixed component moved by float, `asm_component_move`, fix: three calls, held.
+
+**2026-12-28: a bought part in a small assembly replaced by a longer one, two sheet-metal parts resized for it**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. `doc_save {mode:"copy"}` on a saved part the user had open: refused `NOT_OWNED`, though a copy leaves the document unchanged, as the tool's own text says. The hint's way, `allowEdit:true`, adopts a file that is not to be edited. Workaround: the file copied on disk (it was not dirty), then `doc_open`. Wanted: `copy` allowed on a foreign document.
+2. `asm_component_list {allLevels:true, name:"<sub>/"}` to find one child's name: 45 rows of path, rotation and box, some 20 KB. Wanted: a names-only option.
+3. Held: `asm_replace {allInstances:true}` of two fixed instances (placement and fixed state kept), `equation_set` with a new global and three edge-flange lengths bound to it in one call, `sheetmetal_flatten` on and off after it, `model_measure` between two components inside subassemblies.
+
+**2026-12-28: a three-sheet drawing of a multibody part taken to its next revision, one sheet redone for a small part in two configurations, and a copy of it in another language**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. A view of a part's second configuration, made by `vba_run` (`CreateDrawViewFromModelView3`, then `ReferencedConfiguration` set to it while the part stood in the other), held its geometry at first: three dimensions on its slots read right. After a precision pass and `ForceRebuild3` it showed the other configuration's round holes, the slots' dimensions hanging, while `ReferencedConfiguration` still named the right one. `doc_rebuild {force:true}` left it so, "errors": []. Found in the PDF only. Workaround: the view deleted and made again with that configuration active in the part; it then held with the part put back to the first. Wanted: a tool for a named view with its configuration, and a check of the view's edges against that configuration.
+2. Missing, met again: a named view of one's choice (`drw_views_standard` places a set), the bodies a view shows, a view's angle, a general table's text and rows, dimension text and precision. All by `vba_run`. A body added to the part is not in a view whose `Bodies` was set: the views had to be given the list again.
+3. `drw_dimension_add` on a view of a configuration that is not the part's active one: the slot's edges `ENTITY_NOT_FOUND`, or "drawn at the same place", as it looks in the active one. By `vba_run`, `SelectByID2` at the sheet position and `AddDimension2`: right.
+4. `sketch_add` kind slot gives four segments with no relation at all: 40 steps in two `sketch_constrain` calls for four slots, 3.2 s each, all held. Wanted: the slot's own tangents and equal radii made with it.
+5. `drw_info` on the whole drawing gives every sheet though one was asked about; some 6 KB a call on three sheets. Wanted: a sheet option.
+6. A lesson: `model_export` to PDF and a look at it after every rebuild, not only at the end: point 1's view was right when it was dimensioned and wrong one call later.
+7. Held: `doc_save {mode:"copy"}` of a drawing, its views, body lists and configurations kept in the copy; `asm_component_set {configuration, configs:"all"}`; `drw_annotation_edit` text of long notes; a new cut suppressed in the other configuration, with the warning saying so.
+8. Later the same day, the same drawings: `drw_center_marks` on one view with three holes face-on gave `added: 0` and its long-session warning; the same call again, one call later, added all three. No restart was needed: one repeat before the restart the hint asks for.
+9. `drw_note_add` with `heightMm` gave, for two notes at the top left and the right of the sheet, one and the same `extentMm` in the title block, and warned that they overlap it and each other. The PDF shows both where `atMm` put them. Likewise `drw_annotation_edit` move warned of an overlap from a box that still reached up to the note's old top.
+10. Point 1's workaround held: the new view made with its configuration active in the part, `drw_dimension_add` then right on it too (point 3), and the view kept its holes after the part went back.
+
+**2026-12-28: a turning drum, a sliding drawer and five hinged doors given motion mates, made flexible two and three levels up**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. A limit angle mate with its nominal at its own lower limit (40, limits 40..140) could be made so, but once moved off it could not be set back: `dimension_set` "SOLIDWORKS rejected 40 deg ... as invalid". By `vba_run`, `SetSystemValue3` changed nothing and raised no error. Rounding, by the look of it: with the limits at 39.99 and 140.01 (`ModifyDefinition`) every end pose is accepted. A limit distance at 0 and at 550 had no such fault. Wanted: `asm_mate_add` widens an angle's limit by a hair, or says so.
+2. Reported `ok` while wrong: a limit angle whose range starts at 0 between a door's face and a fixed plane solved to the other side (the door inward) on a change of configuration, `inError: 0`, `model_review` clean. Found by the component's box only. Workaround: a reference plane in the part tilted 40 deg, the range 40..140, clear of 0 and 180.
+3. `asm_component_move` moved a mated component 100 mm against a coincident mate, and lock mates to it then held the wrong relative place. `DragOperator` by `vba_run` (Drag, DragAsUI, each mode) likewise does not solve mates. A lesson: neither is a test of a mechanism's motion. Wanted: a tool that drives a mate through its range and reports the boxes, collisions and which components followed.
+4. From a parent, a flexible subassembly's limit distance could not be exercised: every member moved together by `Transform2`, then a rebuild, all went back to the mate's nominal. A free rotation (a concentric mate, no angle) set the same way held. Wanted: the driving mate of a flexible child set from the parent.
+5. `asm_mate_list` shows `minDeg`, `maxDeg` and the nominal: S111 held. `constrained` reads `fully` for a component on a limit mate, S62 (c), so a movable part and a fixed one read alike. Wanted: a mark that a limit mate is among its mates.
+6. `asm_component_set {configs:"all", flexible}` is refused, `flexible` being for this configuration only: a call and a `config_activate` per configuration. Clear error. Wanted: `flexible` with `configs:"all"`.
+7. `doc_rebuild {force:true}` marked about 60 loaded foreign parts dirty with no change to them; it was done here once and avoided after.
+8. `sw_status` listed all of those 60 dirty documents in full, some 18 KB, though only the busy state was asked. Wanted: a short form.
+9. Held: `flexible:true` three levels deep, the parent's 27 mates none in error; `ref_axis` and `ref_plane` in a part open under its assembly; `dimension_set` on several mates in one call, per configuration.
+10. Missing, for leaving only the main assembly open at the end of a job: neither `doc_list` nor `sw_status` says which documents have a window of their own and which are only loaded by an assembly (166 loaded, 1 with a window, read by `vba_run`, `ModelDoc2.Visible`), and `doc_close` takes one document a call. Wanted: a `window` field and filter in `doc_list`, and `doc_close` taking a list, or "every saved document this server opened but these". `doc_close` was not tried in this job.
