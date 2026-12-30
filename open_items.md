@@ -17,9 +17,13 @@ Closed all the same, its PR named, and an open PR no longer holds an item in Wai
 item sent upstream ends with `**Upstream: PR #9, open.**`, one per PR or issue
 (`merged`, `closed unmerged`; an issue `open` or `closed`), kept to its state.
 
-**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350 to S377.**
+**Open: S4, S7, S10 to S12, S33, S34, S60, S64, S65, S79, S80, S82, S85, S86, S94, S96, S99, S105, S109, S149, S158, S159, S161, S162, S168, S175, S179, S185, S188, S192, S224, S232, S234, S235, S245, S246, S256, S258, S295, S296, S308, S311, S318, S350 to S420.**
 **Next: the run of 2026-12-28**, planned that day, its section below: 53 steps in four groups, from the first step not ticked.
 S92 and S237 closed the same day on the owner's word.
+Sorted 2026-12-30, 17 working sessions' entries of 2026-12-29 and 2026-12-30 on build `20261225-081247`: S378 to S420 new, not in the run below, of
+which reported `ok` while wrong: S378, S379, S380, S381, S382, S383, S385, S390, S391, S393, S398, S399, S405, S407, S409, S410, S412. New parts S64
+(bb) and (cc), S65 (kk) to (pp), S149 (g) to (i), S361 (i); S10, S64, S65, S80, S86, S109, S149, S179, S295, S361, S366, S367, S369, S370 and S376 met
+again, S376 with a way for (b) that held; S278 held in part, kept Waiting.
 Sorted 2026-12-28, 17 working sessions' entries of 2026-12-21 to 2026-12-28 on builds `20261221-102904`, `20261222-182557` and
 `20261225-081247`: S189, S231 and S303 held and closed; S356 to S377 new; S64 (z) and (aa), S65 (gg) to (jj) and S149 (d) to (f) new
 parts; S10, S65, S80, S109, S149 and S224 met again, S109 with a lead (how SOLIDWORKS was started); S194 checked, kept Waiting.
@@ -655,6 +659,8 @@ Met again 2026-12-28 (findings 2026-12-28, "a floor layout", point 6; "a four-sh
 part", point 2), build `20261225-081247`: dimensions at two decimals with a comma (`1999,97`), and no tool sets the precision. New, a way that held:
 `vba_run` with `SetPrecision3(0, 0, 0, 0)` on every display dimension of three sheets, one call. A view's angle and a dimension's own
 text, met in the same entries, are in S361.
+Met again 2026-12-30 (findings 2026-12-30, "some 130 shop drawings", point 9; "the same shop drawings checked", point 4), build `20261225-081247`:
+`drw_dimension_add` has no field for a dimension's precision.
 
 ### S11 - No dimension to a section's cut face - OPEN 2026-11-09, parked: taken up when a job needs it
 
@@ -1187,6 +1193,19 @@ first one's body and so depended on it; made again with `merge:false`, the same 
 Proposed: the hint names a dependent feature. Local, small. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (j), (n) to (p) and (t) to (x) in group 2, (m), (s) and (y) to (aa) in group 3. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 ((j); findings 2026-12-29, "a hinged mechanism of six swinging parts", point 7), build `20261225-081247`: `angle_distance` 1 /
+20° on a bore's edge took the 1 along the end face and 0.364 along the bore, the reverse of a lead-in. Not refused here: the leg check named it, and
+`flip:true` made it right. The side can not be known before the call.
+Met again 2026-12-30 ((m); findings 2026-12-30, "thirteen bought parts drawn", point 2), build `20261225-081247`: a boss that ends inside other bodies
+gives a false "no cap face".
+
+(bb) Sorted out of the entry of 2026-12-29 ("a hinged mechanism of six swinging parts", point 13), build `20261225-081247`: the volume check of a cut
+was 0.2 % off on a thin lens-shaped spot-face. The entry does not say whether the cut was refused. Proposed: a probe; a tolerance by the cut's own
+size. Local. Not decided.
+
+(cc) Sorted out of the entry of 2026-12-30 ("thirteen bought parts drawn", point 3), build `20261225-081247`: `feature_mirror {features}` fails on a
+feature made with `merge:false`; `bodies` works. Proposed: the hint names `bodies` for it, as S65 (x) proposes for the patterns. Local, small. Not
+decided.
 
 ### S65 - Missing options met while modelling - OPEN 2026-11-12
 
@@ -1650,6 +1669,37 @@ refused, `flexible` being for this configuration only, so it takes a call and a 
 `flexible` with `configs:"all"`. Local. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (f), (l), (gg) and (jj) in group 4. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 ((gg); findings 2026-12-29, "a hinged mechanism of six swinging parts", point 10; "six swept hoses in one part", point 4), build
+`20261225-081247`: `sketch_add`'s lines and polylines come without horizontal or vertical relations. New: a circle drawn on the origin gets no
+coincident relation, a polygon does.
+A line for (hh) 2026-12-30 (findings 2026-12-30, "some 130 shop drawings", point 7), build `20261225-081247`: `ExportToDWG2` of a plate's bottom face
+comes mirrored whatever its flip flags.
+
+(kk) Sorted out of the entry of 2026-12-29 ("a bent bracket, a catch box", point 7), build `20261225-081247`: a feature made with one configuration
+active came in unsuppressed in the others, and the feature calls have no "this configuration only"; `config_table` with `$STATE@` for every feature in
+every row cured it. Proposed: a `configs` option on the feature tools, or a usage line naming `config_table`. Local. Not decided.
+
+(ll) Sorted out of the entries of 2026-12-29 ("a hinged mechanism of six swinging parts", point 12; "a bent bracket, a catch box", point 8), build
+`20261225-081247`: `feature_hole` and `sheetmetal_bend` leave their own sketches undimensioned, so an edit, a constrain and a finish each;
+`feature_hole`'s countersink for M4 takes 9.2 from the table with no input for another. S38 (closed) decided against a dimensioning option for the
+hole. Proposed: that option for both, and the countersink's diameter. Local. Not decided.
+
+(mm) Sorted out of the entry of 2026-12-29 ("a hinged mechanism of six swinging parts", point 8), build `20261225-081247`: `feature_chamfer {edit}`
+can not change the type: a `distance_distance` one asked for `type:"equal"` is refused; two equal distances do it. Proposed: the refusal names that
+way. Local, small. Not decided.
+
+(nn) Sorted out of the entry of 2026-12-29 ("a bent bracket, a catch box", point 5), build `20261225-081247`: `asm_mate_add` refuses a limit distance
+with a negative minimum. Way round: a datum plane behind the part, the limit counted from it. Proposed: the refusal names that way, or the server
+makes the plane. Local. Not decided.
+
+(oo) Sorted out of the entry of 2026-12-29 ("two read-only checks of an assembly with swinging parts", point 7), build `20261225-081247`:
+`sketch_constrain` can not make a dimension of 0 (S324, closed, gave that to a mate). Proposed: a probe, or the hint naming the relation to use.
+Local. Not decided.
+
+(pp) Sorted out of the entries of 2026-12-29 ("a read-only check of a large assembly, and flat sheets", point 10) and 2026-12-30 ("sheet-metal parts
+made and redrawn", point 16), build `20261225-081247`: no call reads a reference plane's normal (`vba_run` did), and `ref_plane` at an angle needed
+`flip` about every other time, the normal in its result the first word of it. Proposed: the normal in `feature_info` of a plane, and a line on which
+way an angle turns. Local. Not decided.
 
 ### S79 - `doc_undo` undoes the step before an `equation_set`, reported `ok`, and is refused after a chamfer split by `flipEdges` - OPEN 2026-11-16
 
@@ -1755,6 +1805,12 @@ circles on its corners failed `VERIFY_FAILED` "4 lines created".
 Met again 2026-12-28 (findings 2026-12-28, "a floor layout", point 1), build `20261225-081247`, twice: a rectangle drawn about 14 mm from another block's
 edge ended flush with it, with a coincident relation; one nested 2 mm inside another merged with it. Reported `ok`; the entry does not say
 whether (a)'s warning (S140, closed) was there. Workaround: a closed polyline and a shell, two features deleted first.
+Met again 2026-12-30 (findings 2026-12-29, "a hinged mechanism of six swinging parts", point 10; "a panel of bought valves", point 3; "a shared bought
+part redrawn", point 11; 2026-12-30, "sheet parts of a large assembly mended", point 3), build `20261225-081247`: with the warning of (a) where the
+entry says so: a rectangle nested 1.2 inside another snapped onto its corners; an arc in a 3D sketch snapped its end onto another arc's centre 35 mm
+off, and the sweep then refused two chains; a rectangle near model edges came out 1 to 1.4 off; relations to model vertices, edges and planes taken
+unasked. Ways round: closed polylines, and in the 3D sketch lines first and arcs last. In the first, four circles overlapping in pairs also gave
+contours `invalid`.
 
 ### S82 - `sketch_constrain` angular where two lines meet only virtually turns the shape inside out, reported `ok` - OPEN 2026-11-16
 
@@ -1867,6 +1923,8 @@ Met again 2026-12-13 ((b), the other way; findings 2026-12-13 (2), point 2), bui
 line kept (`D3`, `D4`, relations 8 to 2), not said in the result; found by `sketch_info`.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (b) in group 3. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 ((b), the other way; findings 2026-12-29, "two read-only checks of an assembly with swinging parts", point 6), build
+`20261225-081247`: `sketch_delete` of a segment dropped its dimension's equation with no warning; the part's second set of sizes showed it.
 
 ### S94 - `feature_helix` and `feature_sweep`: where a helix starts, and a profile off the start of a tapered helix, not in the descriptions - OPEN 2026-11-18
 
@@ -2072,6 +2130,9 @@ Once each, so the cause is not proven.
 A line 2026-12-28 (findings 2026-12-28, "a frame part and three sheet-metal parts", point 6), the same build: started through `explorer.exe`
 after the day's second restart, the connection held for some 250 calls, a large assembly opened twice. A lead for the next probe: how
 SOLIDWORKS was started.
+Met again 2026-12-30 (findings 2026-12-30, "sheet-metal parts made and redrawn", point 1), build `20261225-081247`: about a minute after a save, a
+forced rebuild and an `asm_interference` that all answered, every call gave `NOT_CONNECTED`, SOLIDWORKS' window alive; only ending the process and
+starting it again helped.
 
 ### S149 - Calls that cost a long session: `feature_rename` one per call, `sw_status` and `doc_list` every document in full - OPEN 2026-11-27
 
@@ -2170,6 +2231,31 @@ state was asked. S276 (closed) lists the unsaved ones in full by design; after a
 user's unsaved ones as a count with the first names. Local, small. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (d) in group 1, (c), (e) and (f) in group 3. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 ((c); findings 2026-12-29, "two large assemblies read for a baseline", point 6; "a hinged mechanism of six swinging parts", point
+14; "mates re-made in an assembly with a turning part", points 5, 6; "two read-only checks of an assembly with swinging parts", point 8; "six swept
+hoses in one part", point 6; "a shared bought part redrawn", point 4; "a bent bracket, a catch box", point 11; 2026-12-30, "thirteen bought parts
+drawn", point 5; "a read-only check of an assembly of some 570", point 5; "some 130 shop drawings", point 14), build `20261225-081247`:
+`asm_interference` with one component in most of the pairs returns all 75 in full, about 50 000 characters, and costs the whole assembly's detection
+each time, 10 to 21 s, 13 calls for what one grouped by component would give. New: no way to leave out components, hidden bodies or pairs already
+known (a scratch assembly of the parts that stay did it, the moving part alone named). `asm_component_list` 15 to 30 KB, about 40 000 tokens on the
+largest, 39 s for one flag; wanted: a choice of fields, a depth limit.
+Met again 2026-12-30 ((f); findings 2026-12-29, "a panel of bought valves", point 5; "six swept hoses in one part", point 7; 2026-12-30, "a read-only
+check of an assembly of some 570", point 5), build `20261225-081247`: `sw_status`, and `doc_list` with `owned,dirty`, list every document of a large
+assembly, 83 KB once, clean owned parts too.
+
+(g) Sorted out of the entries of 2026-12-29 ("a hinged mechanism of six swinging parts", point 14; "a bent bracket, a catch box", point 11), build
+`20261225-081247`: `asm_mate_add` and `asm_component_move` take one mate or move a call and repeat the components whole in each result, over about 40
+mates in one job. Proposed: a list of mates and of moves in one call, a short row in the result. Local. Not decided.
+
+(h) Sorted out of the entries of 2026-12-29 ("two read-only checks of an assembly with swinging parts", point 8; "a shared bought part redrawn", point
+7) and 2026-12-30 ("sheet parts of a large assembly mended", point 4; "a read-only check of an assembly of some 570", point 5), build
+`20261225-081247`: `asm_mate_list` has no filter by component, name or error, 25 KB to learn that no mate is in error or to read three. With `limit:1`
+it still gives the whole's `inError`, the cheap check until then. Proposed: those filters. Local. Not decided.
+
+(i) Sorted out of the entries of 2026-12-30 ("sheet-metal parts made and redrawn", point 7; "thirteen bought parts drawn", point 5; "a read-only check
+of an assembly of some 570", point 5; "the same shop drawings checked", point 3), build `20261225-081247`: `model_review` lists each lightweight
+component as an issue, some 200 lines; `asm_bom` returns its whole list, 63 to 80 KB, though a CSV path is given. Proposed: one line with a count; the
+first rows with a path. Local, small. Not decided.
 
 ### S158 - A live test's preference check finds Double2 (STL deviation) changed by a test that sets no preference - OPEN 2026-11-27
 
@@ -2320,6 +2406,8 @@ geometry does not allow, or says that 51 can come from a fillet that does not fi
 decided.
 
 (f) moved to S303.
+Met again 2026-12-30 ((e); findings 2026-12-29, "a hinged mechanism of six swinging parts", point 9), build `20261225-081247`: `equation_set` that
+left a chamfer unable to rebuild kept the value and named error 51 "ExtRefFail"; the cause was two chamfers wider than the wall, not a lost reference.
 
 ### S185 - External references: none listed with their status, none locked, and deletes blind to references from outside - OPEN 2026-12-05
 
@@ -2643,6 +2731,9 @@ Met once in S294's probe, 2023 SP3, by the raw `SetSuppression2` call on an impo
 dialog blocked SOLIDWORKS until it was restarted. Whether `asm_component_set {suppressed:true}` meets it too is not known.
 Proposed: a live probe through the tool; then the dialog answered without saving, or the suppress refused with the way (save
 the import first). Local. Not decided. Left by the run of 2026-11-27, group 8.
+Met again 2026-12-30 (findings 2026-12-29, "a shared bought part redrawn", point 3), build `20261225-081247`: suppressing a component whose children
+waited for a rebuild opened the modal "Save Modified Documents", which blocked every later call until it was cancelled. So it comes in a working
+assembly too, not a STEP import's only; the entry does not name the call.
 
 ### S296 - `doc_open` of an AP242 STEP hangs again in a long unattended run, S285's fix not reaching it - OPEN 2026-12-22
 
@@ -2774,6 +2865,10 @@ Proposed by the sessions: a read-only `doc_references` (or `doc_where_used`) giv
 there, and flagging where they differ. S211's reading of the stored path is in the server already. Local, a new tool. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 4. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+A line 2026-12-30 (findings 2026-12-30, "sheet parts of a large assembly mended", point 6), build `20261225-081247`: after a component is replaced and
+the assembly saved, twice, the old file's name still stands as text in the saved file, though no component uses it, so a text search for a file's
+users names one that is none. The where-used read has to go by the references, not the text. A case for the reading: S404, an assembly that opens with
+"file not found" and nothing in use missing.
 
 ### S357 - A cut that splits a body leaves loose bodies with no warning, only a count - OPEN 2026-12-28
 
@@ -2847,6 +2942,17 @@ Proposed: (a) to (d) first, as they came up most or can go wrong unseen; (a) wit
 options, so which of them is the owner's choice. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (a) to (d) in group 4. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 ((a); findings 2026-12-30, "some 130 shop drawings", point 5), build `20261225-081247`: a view of a configuration that is not the
+part's active one drew the active one's edges, its dimensions reading right; activating and rebuilding the configuration in the part first cured it. A
+flat-pattern view came out folded once; the same run again cured it.
+Met again 2026-12-30 ((d) and (g); findings 2026-12-30, "some 130 shop drawings", point 9), build `20261225-081247`: a dimension's prefix and a
+general table.
+A line 2026-12-30 (findings 2026-12-30, "some 130 shop drawings", point 1), build `20261225-081247`: as in (h), a sheet's scale that changes by
+itself: one added at 1:20 read back right and stood at 1:10 after views were put on it by the API; `drw_sheet_setup {scale}` after the views holds.
+Two jobs.
+
+(i) Sorted out of the entry of 2026-12-30 ("some 130 shop drawings", point 9), build `20261225-081247`: several dimensions in one call: one sheet took
+17 `drw_dimension_add` calls. Proposed: a list, as `sketch_constrain` takes. Local, a new option. Not decided.
 
 ### S362 - `drw_table_add {kind:"hole"}` counts a row too many on a plate with a cornered opening, and removes the table - OPEN 2026-12-28
 
@@ -2906,6 +3012,8 @@ Test to start from: a drawing of two A3 sheets at 1:2, `drw_info` read with the 
 (expected to fail now).
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 (findings 2026-12-30, "some 130 shop drawings", point 2), build `20261225-081247`: wrong drawable and title-block boxes for a
+sheet of another scale that was not current.
 
 ### S367 - A forced rebuild of an assembly leaves dozens of the user's unchanged documents unsaved, and SOLIDWORKS asks to save each at the close - OPEN 2026-12-28
 
@@ -2918,6 +3026,8 @@ Proposed: `doc_rebuild`'s text says that `force` on an assembly marks every docu
 documents are loaded. Local. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 (findings 2026-12-29, "a shared bought part redrawn", point 8), build `20261225-081247`: after a parent's rebuild, subassemblies
+saved a moment before read dirty again with nothing changed.
 
 ### S368 - A cut that crosses a bend at a slant breaks the flat pattern with no word from the cut - OPEN 2026-12-28
 
@@ -2945,6 +3055,12 @@ Local. Not decided.
 Test to start from: a dimension between two outer edges of a flat-pattern view (fails now by the entry: `ENTITY_NOT_FOUND`).
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 ((a); findings 2026-12-30, "sheet-metal parts made and redrawn", point 13), build `20261225-081247`: with a way that needs no
+`vba_run`: on a flat-pattern view `drw_dimension_add` refuses the flat's coordinates with `ENTITY_NOT_FOUND`, but takes the folded part's. The message
+says nothing of it.
+A line 2026-12-30 (findings 2026-12-30, "some 130 shop drawings", point 8), build `20261225-081247`: a part's edges in a view come in another order at
+each opening, with several bodies or configurations and in an assembly's view, there in component space too: they have to be picked by place on the
+sheet, not by number.
 
 ### S370 - `sheetmetal_export_flat` puts the bend lines on the outline's layer, and says there are none when they come out solid - OPEN 2026-12-28
 
@@ -2958,6 +3074,9 @@ in the flat pattern, not by their line type. Local. Not decided.
 Test to start from: a part of one bend, `bendLines:true`, the bend line's layer read from the DXF (fails now by the entry: layer 0).
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 2. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 (findings 2026-12-29, "two large assemblies read for a baseline", point 3; 2026-12-30, "sheet-metal parts made and redrawn",
+point 12), build `20261225-081247`: "no bend lines found" on flats that have bends, from `model_export_all` too; both halves in one result, "bend
+lines" among the contents and "no bend lines found" among the checks, the lines on layer 0 with the outline.
 
 ### S371 - `drw_view_delete` of a detail view leaves its circle and letter in the parent view, reported `ok` - OPEN 2026-12-28
 
@@ -3008,6 +3127,9 @@ Proposed by the session: `asm_mate_add` widens an angle's limits by a hair, or s
 Test to start from: that mate, set to 90 and back to 40 (fails now by the entry).
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 3. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+A line 2026-12-30 (findings 2026-12-29, "mates re-made in an assembly with a turning part", point 3), build `20261225-081247`: a distance set at
+exactly a limit mate's end stuck at another value with no mate in error, and 1 mm inside worked, so the end is not an angle's alone. In the same
+point: `dimension_set` can not take a distance mate across zero.
 
 ### S375 - A limit angle mate whose range starts at 0 can turn to the other side on a change of configuration, `inError` 0 and the review clean - OPEN 2026-12-28
 
@@ -3033,6 +3155,17 @@ Proposed by the session: (a) a tool that drives a mate through its range and rep
 driving mate of a flexible child set from the parent; (c) a mark that a limit mate is among a component's mates. Local, (a) a new tool. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, (a) and (c) in group 4. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+Met again 2026-12-30 (findings 2026-12-29, "a hinged mechanism of six swinging parts", points 1, 2, 4; "mates re-made in an assembly with a turning
+part", point 4; "two read-only checks of an assembly with swinging parts", point 3; "two clamped hoses as sweeps", point 3; "a bent bracket, a catch
+box", points 3, 4; "a read-only check of a large assembly, and flat sheets", point 9; 2026-12-30, "sheet-metal parts made and redrawn", point 3),
+build `20261225-081247`: (a) and (b) in seven of the seventeen entries. A move of a part on a limit angle goes back to the mate's nominal at the next
+rebuild (warned); `dimension_set` on that mate's dimension moves it, six mates in one call once. (b) No tool poses a child of a flexible subassembly:
+a temporary mate in the parent, a rebuild and a delete, or a close without saving, for each pose; what `asm_mate_add` then reports is S381. An angle
+to the parent's plane moves nothing where the hinge is tilted to that plane. **A way for (b) that held**, also after a restart: the subassembly open
+and in the configuration the parent shows, `dimension_set` on its own limit mates moves the flexible instance in the parent at once; the parent is
+saved, the subassembly closed with discard. The pose is carried into the parent's other configuration at that one's next rebuild, and the subassembly
+stays open and posed after the parent is closed. On an assembly open read-only every pose is refused, so a read-only check can not read a mechanism's
+other end without a copy. (c) `constrained` read `fully` again for a part a limit angle lets swing.
 
 ### S377 - `drw_center_marks` added 0 with its restart warning, and the same call again added all three - OPEN 2026-12-28
 
@@ -3043,6 +3176,414 @@ added all three, and no restart was needed.
 Proposed: the server repeats once before it warns, or the hint says to repeat the call before the restart. Local, small. Not decided.
 Decided 2026-12-28 by the owner: taken into the run of 2026-12-28, in group 1. Decided 2026-12-28 in the plan, not the owner:
 the form its step there gives, because it is the smallest that makes the result true or gives what was missing (`## Run 2026-12-28`).
+
+### S378 - `asm_bom` gives every configuration of a part the mass of its active configuration - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("two large assemblies read for a baseline", point 2) and 2026-12-30
+("a read-only check of an assembly of some 570", point 2; "the same shop drawings checked", point 3), build `20261225-081247`. Three configurations of
+one part all read 0.376 kg, their volumes 48 202, 92 242 and 123 098 mm³; two of a panel, 0.88 and 0.45 kg, both read 0.45, with `levels:"parts"`. No
+warning. Read in the code: `BomProps` (`AssemblyService.Bom.cs`) keys its rows by file and configuration, but takes the mass from the file's document
+as it stands (`MassProps()`); the material is read by configuration.
+
+Proposed: the mass read for the configuration of the row, or left out and said so. Bears on S353, in the same method. Local. Not decided.
+Test to start from: an assembly holding two configurations of one part of different volumes, `asm_bom {levels:"parts"}` (fails now by the entries: one
+mass for both).
+
+### S379 - A STEP export made inside `vba_run` leaves numbers read with a decimal comma: a part opened after it shows one configuration's body in all - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-30 ("some 130 shop drawings", point 4; "the same shop drawings checked",
+points 1, 2), build `20261225-081247`. S337's state (closed), by a way its cure does not reach. After a macro run by `vba_run` had exported STEPs, a
+part with equations opened in that process showed one configuration's body in every configuration: 20 of them, all 400 long. A forced rebuild gave no
+error, a save wrote it, and the file stayed wrong in a fresh process. `doc_open`, `config_activate` and `doc_rebuild` said nothing; `equation_list`
+warned, and its cure did not mend a document already open. `config_table` and `equation_list` read right on such a part, only `model_info`'s box or a
+volume showed it. A restart after such an export avoids it. Met beside it, in three jobs: after many exports a title block's `SW-Mass` prints 14
+digits until SOLIDWORKS is restarted; whether that is the same state is not known.
+
+Proposed: `vba_run` reads the number state after a run and puts it back as `model_export` does (S336), and `doc_open` of a part with equations checks
+it first. Local. Not decided.
+Test to start from: a raw STEP export in a run, then a saved part of two configurations whose length an equation drives, opened and each
+configuration's box read (not run).
+
+### S380 - A fixed component moved in a subassembly's own file keeps its old place in a parent that holds the subassembly flexible - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("two read-only checks of an assembly with swinging parts", point 9)
+and 2026-12-30 ("sheet-metal parts made and redrawn", points 2, 3), build `20261225-081247`. The old place stayed after a forced rebuild of the
+parent, with no warning; the part's origin told. Way round: the subassembly set rigid, then `flexible:true` again, in each configuration of the
+parent. That turn takes the poses of the subassembly's file and drops those the parent held, also with no warning. New fixed components put into the
+same subassembly came in right with no turn. The milder form, met the day before: a flexible subassembly's child places stay stale in each parent
+until that parent is rebuilt and saved. S233 (closed) is the like for a rigid one.
+
+Proposed: a rebuild of the parent, or `asm_component_list`, compares a flexible subassembly's fixed children with their places in its own file and
+names those that differ; `asm_component_set {flexible:true}` says that it takes the file's poses. Local. Not decided.
+Test to start from: that case, two cubes in a subassembly held flexible, the fixed one moved in its own file (not run).
+
+### S381 - `asm_mate_add` onto a child of a flexible subassembly is misreported: refused and rolled back with the pose left, or accepted and not satisfied - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("a hinged mechanism of six swinging parts", point 18; "mates re-made
+in an assembly with a turning part", points 1, 2; "a panel of bought valves", point 2; "two read-only checks of an assembly with swinging parts",
+points 1, 2; "six swept hoses in one part", points 1 to 3; "a shared bought part redrawn", points 1, 2), build `20261225-081247`. S196 (closed) met
+again on a build with its fix, whose rollback puts such a child back in its test. Met in six entries. (a) An angle or coincident mate onto a part two
+or three levels down is refused as over-defined and "rolled back", yet the part stays at the new place, once said so ("Not back where it was"). The
+part was free: with `keepOnFailure:true` the mate showed no error and `dimension_set` turned the part, in one job; in another nothing turned it three
+levels down, and two innocent mates were named as the conflict. Against one plane of the top assembly it was refused, against the perpendicular one
+accepted in a fresh open; after a refusal later mates failed too, until the file was opened again. (b) A distance mate "created and solved without
+errors" showed warning 51, not satisfied. (c) An angle mate turned the whole subassembly until a forced rebuild: it warned, and every read in between
+was false. (d) An angle mate between two children of one flexible subassembly fails with a bare "status 0", no cause given, twice. (e) A distance mate
+landed on the same side with `flip` true and false. The sessions used (a) as a trial pose.
+
+Proposed: the child's place read after a forced rebuild, both after a refusal and after a success; (d) the hint says that both parts belong to the
+subassembly's own file. The pose itself is S376 (b). Local. Not decided.
+Test to start from: a hinge two flexible levels down, an angle mate to it from the top assembly, its place read after the refusal (not run).
+
+### S382 - `dimension_set` on a mate reports the value set while nothing moved: the mate not satisfied, or the subassembly in another configuration than the parent shows - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("a panel of bought valves", point 1; "a bent bracket, a catch box",
+point 2) and 2026-12-30 ("sheet-metal parts made and redrawn", point 3), build `20261225-081247`. (a) No error on a mate that stayed "not satisfied"
+and moved nothing; only the rebuild and the part's origin told. (b) With `doc` a subassembly open under its parent, the value goes to the
+configuration last active in the subassembly's own window, not the one the parent shows: `ok`, and the parent did not move; met twice.
+`config_activate` on the subassembly first cures it.
+
+Proposed: (a) the mate's own state read after the rebuild and named; (b) a warning when an open parent shows another configuration of the document
+than the one set. Local. Not decided.
+
+### S383 - `dimension_set` that shortens a base flange leaves an edge flange on it at its old length, reported `ok` - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-29 ("a read-only check of a large assembly, and flat sheets", point 1),
+build `20261225-081247`. S249's fault (closed) met on a build with its fix. The edge flange's profile did not follow the edge; the call and
+`model_review` read clean, and only the box and the flat's size showed it, after a save. The entry does not say which build made the flange: S249 ties
+the profile only of a flange made since, so an older one is not covered.
+
+Proposed: `dimension_set` and `model_review` name an edge flange whose profile is not tied to its edge; first, whether a flange made by this build
+follows. Local. Not decided.
+Test to start from: S249's case, and the same with the profile's relations deleted.
+
+### S384 - A `sheetmetal_base_flange` made after the part's sheet-metal features were deleted reads the old bend radius the first time - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a hinged mechanism of six swinging parts", point 5; "a bent bracket, a catch box", point 9; "a read-only
+check of a large assembly, and flat sheets", point 4) and 2026-12-30 ("sheet parts of a large assembly mended", point 2), build `20261225-081247`. Met
+in four entries, on five parts or more: at another gauge (3 mm, R3, after features of R1.5) the call answers `VERIFY_FAILED` "reads bend radius 1.5
+mm, not 3 mm" and rolls back; the same call again verifies.
+
+Proposed: the server makes the flange once more itself where the radius read is the old one's, and says so. Local. Not decided.
+Test to start from: a base flange R1.5 deleted, one of R3 made (fails now by the entries).
+
+### S385 - A refused `sheetmetal_base_flange` leaves the part's sheet thickness changed, unsaid - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-29 ("a bent bracket, a catch box", point 1), build `20261225-081247`. A
+base flange of 3 mm failed in a part whose sheet bodies are 1.2 and was rolled back, but the part's sheet thickness stayed at 3, which broke the first
+body. Setting that dimension back cured it. The rollback reported nothing.
+
+Proposed: the rollback puts the sheet-metal folder's thickness and radius back and reads them. Local. Not decided.
+Test to start from: that case, the first body's volume read after the refusal.
+
+### S386 - `sheetmetal_flatten` fails on a part with several flat patterns - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a bent bracket, a catch box", point 6; "a read-only check of a large assembly, and flat sheets", point 6),
+build `20261225-081247`. On a part of several sheet bodies it fails its own check ("did not become unsuppressed"), on a read-only part too. Ways
+round: each flat pattern unsuppressed alone, `body_list`, and back; or a STEP out, unfolded outside.
+
+Proposed: a body named, or each flat pattern in turn with its own size in the result. Local. Not decided.
+
+### S387 - Bends made with one configuration active leave their bend sub-features suppressed in the others, so the flat there stays part folded - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-29 ("a read-only check of a large assembly, and flat sheets", point 2), build `20261225-081247`. The folded part
+reads right. `sheetmetal_flatten` warns, `model_review` lists it as `info` only, and the call that made the bend said nothing the entry records. S283
+(closed) names a new feature suppressed in another configuration, not its sub-features.
+
+Proposed: S283's check takes in the bend sub-features; `model_review` makes it a warning. Local. Not decided.
+
+### S388 - `sheetmetal_bend` refuses a right second bend of a tab that already leaves the face, and a bend zone with tapered ends - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a bent bracket, a catch box", point 8; "a read-only check of a large assembly, and flat sheets", point 3),
+build `20261225-081247`. The first is S247's kind (closed) on a build with its fix: `VERIFY_FAILED` though the geometry is right, kept by
+`keepOnFailure` and checked by the box. The second is refused; the entry gives no message.
+
+Proposed: a probe of both; the check reads the moved faces of that tab only. Local. Not decided.
+
+### S389 - `sheetmetal_flatten` does not flag a corner where two bends touch with no relief - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-29 ("a hinged mechanism of six swinging parts", point 16), build `20261225-081247`. The flat reads as clean.
+
+Proposed: a warning naming the two bends where their zones meet in the flat with no cut between them. S368 is the like for a cut across a bend. Local.
+Not decided.
+
+### S390 - `asm_interference` misses a small overlap, and faces that touch with `includeCoincident` - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-29 ("a hinged mechanism of six swinging parts", point 6), build
+`20261225-081247`. It listed neither an overlap of 0.02 mm³ nor, with `includeCoincident`, faces 0 to 0.00002 apart. `model_measure` between the two
+components showed both.
+
+Proposed: a probe of the smallest overlap SOLIDWORKS lists; then the check line gives that limit. Local. Not decided.
+
+### S391 - `asm_interference` naming a top-level subassembly does not say that the pairs inside it are left out - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("two large assemblies read for a baseline", point 7; "a hinged
+mechanism of six swinging parts", point 15), build `20261225-081247`. Five real overlaps inside a subassembly were found only in its own file. Naming
+a nested component gives the note, an unfiltered run does too (S152, S268, closed). Read in the code: `AsmMath.InterferenceLine` names the
+subassemblies with inner pairs only when no component is named.
+
+Proposed: the same clause when a component named is a subassembly. Local. Not decided.
+Test to start from: two overlapping cubes in a subassembly, that subassembly named in its parent (no word now, by the code).
+
+### S392 - `asm_interference` warns that lightweight components "may be skipped" and does not say whether any was - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a read-only check of a large assembly, and flat sheets", point 8) and 2026-12-30 ("sheet-metal parts made
+and redrawn", point 6; "thirteen bought parts drawn", point 6; "a read-only check of an assembly of some 570", point 6; "a second read-only check of
+the same large", point 1), build `20261225-081247`. Met in five entries, 256 components once, and in one configuration but not the other. A control
+pose against a lightweight part did hit, and pairs with parts it calls lightweight are listed, so they seem to be read; `model_measure` refuses the
+same component until it is resolved.
+
+Proposed: a probe of whether a lightweight component is ever skipped; then the warning dropped, or the ones skipped named. Local. Not decided.
+
+### S393 - `asm_component_set {resolved:true}` on a subassembly answers "already as requested" while its children are lightweight - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-30 ("thirteen bought parts drawn", point 8), build `20261225-081247`. S372
+is the like for `visible`. Read in the code: the answer looks at the component's own state.
+
+Proposed: the children still lightweight counted and named, or resolved with it. Local. Not decided.
+
+### S394 - `asm_interference` warns of a volume that differs by 0.002 mm³ or less, both figures printed equal - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-29 ("two read-only checks of an assembly with swinging parts", point 5), build `20261225-081247`. "measures 3.05,
+reports 3.05", 24 such warnings in two calls.
+
+Proposed: a tolerance on that comparison. Local. Not decided.
+
+### S395 - A part of several configurations always reads as waiting for a rebuild, so `model_review` keeps saying so and `asm_interference` rebuilds at each call - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a read-only check of a large assembly, and flat sheets", point 5) and 2026-12-30 ("sheet-metal parts made
+and redrawn", point 8; "thirteen bought parts drawn", point 7; "a read-only check of an assembly of some 570", point 7), build `20261225-081247`. S180
+(closed) met again from a source its fix does not cover (it cured a flexible subassembly and derived parts). `model_review` says "needs a rebuild"
+straight after a forced one with no error; `asm_interference` on an assembly holding a part of two bent configurations rebuilds first each time, 47 s
+for 25, leaves the loaded parts dirty and goes on naming the same parts.
+
+Proposed: a probe of what holds the flag on such a part; then a part whose flag a forced rebuild does not clear is not rebuilt for again. Local. Not
+decided.
+Test to start from: a sheet-metal part with two bend angles by configuration, in an assembly, `asm_interference` twice (not run).
+
+### S396 - Reads queued behind `asm_interference` are still dropped `BUSY` after 120 s, and a write later in the same batch then runs - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a read-only check of a large assembly, and flat sheets", point 7) and 2026-12-30 ("sheet-metal parts made
+and redrawn", point 9; "sheet parts of a large assembly mended", point 5; "a second read-only check of the same large", point 3), build
+`20261225-081247`. S278's wait held (20 s before) and is not enough: of fourteen `asm_interference` calls ten were dropped, elsewhere the fourth of
+several at 40 s each, and a 13 s read behind two. A `config_activate` later in one batch still ran, so the batch lost its reads and changed the
+configuration. No more than two at a time went through.
+
+Proposed: a read waits while the calls ahead of it are reads that still make progress, or the `BUSY` text says to send them one by one; the write's
+case first, as a later read then reads another configuration. Local. Not decided.
+
+### S397 - `asm_component_list` over every level runs past its 50 s limit on a large assembly, and the late result is lost - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("two large assemblies read for a baseline", point 5; "six swept hoses in one part", point 5; "a shared bought
+part redrawn", point 6), build `20261225-081247`. 68 s on 440 components (44 s on 388), 58 s on an assembly nested two deep, both with
+`unconstrained`; 82 s with a name filter over a nested subassembly. With the full path to one part it answers.
+
+Proposed: a probe of what costs the time (the constrained state of each, by the first two); then that read last or paged, or a longer limit. Local.
+Not decided.
+
+### S398 - `asm_component_list {name:"<subassembly>/"}` without `allLevels` returns 0 and does not say why - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("two large assemblies read for a baseline", point 4; "two clamped
+hoses as sweeps", point 2), build `20261225-081247`. The parameter's text gives that form for a subassembly's children.
+
+Proposed: a name with a `/` turns `allLevels` on, or a warning names it. Small. Local. Not decided.
+Test to start from: that call on an assembly with one subassembly (0 now, by the entries).
+
+### S399 - `sw_status` goes on listing preference restores as pending after SOLIDWORKS died and was started again - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("two large assemblies read for a baseline", point 1; "mates re-made
+in an assembly with a turning part", point 7) and 2026-12-30 ("sheet parts of a large assembly mended", point 1), build `20261225-081247`. Two
+(Integer 75, original 203; Integer 230, original 0) after SOLIDWORKS was lost in a `model_export_all`, through two new processes and many exports; one
+(230) after a process ended by hand. Read by `vba_run`, both stood at their originals. Read in the code: `PreferenceJournal` replays the files of dead
+server processes at an attach, not this server's own.
+
+Proposed: this server's own pending entries checked at an attach to a new SOLIDWORKS: put back where the value is still the one it set, else dropped.
+Local. Not decided.
+
+### S400 - SOLIDWORKS' private memory grows over documents opened and closed and does not fall - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("two large assemblies read for a baseline", points 1, 8; "a panel of bought valves", point 7; "a shared
+bought part redrawn", point 12) and 2026-12-30 ("sheet-metal parts made and redrawn", point 17; "sheet parts of a large assembly mended", point 7),
+build `20261225-081247`. 1688 to 2988 MB over some 20 small files one at a time, none left open; 213 to 4618 MB over about 25 opens and closes, 4241
+with nothing open; 5.3 GB 25 minutes after a start; 5.2 GB with 0.5 GB free, where it had to be ended. S60 (e) has 6.5 GB with no document open.
+Whether it is SOLIDWORKS' own or references the server still holds is not known. Perhaps the same, its memory not read: `model_export_all` on about
+120 components lost SOLIDWORKS after 163 s and 43 files. Ending the process leaves the open assembly's lock files behind (166 and 44), to be deleted
+by hand.
+
+Proposed: a probe: the same opens and closes by the server and by a bare client, the private bytes after each; then the references let go at
+`doc_close`, or a usage line on when to restart. Local. Not decided.
+
+### S401 - `doc_open` of a large assembly opened and closed once before in the same SOLIDWORKS ran 12 minutes and did not end - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("sheet parts of a large assembly mended", point 1), build `20261225-081247`. One core busy throughout; on a
+fresh SOLIDWORKS the same call took 14 s. `sw_status` told it well. Once. S308 is near it (a file opened again just after its close).
+
+Proposed: a probe with S308's: the second open of one assembly, what the server still holds of the first. Local. Not decided.
+
+### S402 - SOLIDWORKS died on `doc_close` of a part opened `readOnly`, right after `appearance_list` and `model_info` - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("a read-only check of an assembly of some 570", point 3), build `20261225-081247`. `NOT_CONNECTED`, nothing
+dirty. Once, not repeated. S304's cause (closed) is a lead, as for S308: COM objects of the closed document still held.
+
+Proposed: a probe of that sequence, repeated. Local. Not decided.
+
+### S403 - Documents the server's own calls opened or loaded are refused as the user's by `doc_close` - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a panel of bought valves", point 6; "a shared bought part redrawn", point 5) and 2026-12-30 ("a read-only
+check of an assembly of some 570", point 1; "a second read-only check of the same large", point 2; "some 130 shop drawings", point 12), build
+`20261225-081247`. (a) A read-only assembly closed after its rebuild left the subassemblies it had loaded open and dirty, 20 documents; `doc_close`,
+with `discard` too, refused them `NOT_OWNED`, though `sw_status` named this server's document as their loader. SOLIDWORKS was restarted. In the next
+check the same close took them along, dirty ones too; the difference was not found. S230 (Waiting) lets the server close what it loaded, with one
+known gap: a read that marks a loaded part changed leaves it refused, which may be this. (b) `doc_activate` on a subassembly the server had loaded
+gives it a window of its own: it stays open after its parent and `doc_close` refuses it, with `allowEdit` too; saved, it closed. (c) `doc_open
+{readOnly:true}` of a file already loaded as a component reads foreign and dirty, and closes only after its parent. (d) `vba_run` calls parts its own
+macro opened "the user's".
+
+Proposed: (a) a probe of which read or rebuild leaves the refusal, then S230's gap closed; (b) a window this server's `doc_activate` gave counts as
+the server's. Local. Not decided.
+Test to start from: an assembly opened read-only with a subassembly, `doc_rebuild {force:true}` and `asm_interference`, closed, then `doc_close` of
+what is left (not run).
+
+### S404 - `doc_open` warns "file not found" and does not name the file - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("two clamped hoses as sweeps", point 6) and 2026-12-30 ("sheet-metal parts made and redrawn", point 5; "a
+read-only check of an assembly of some 570", point 7; "the same shop drawings checked", point 5), build `20261225-081247`. Met in four entries. In one
+all components resolved, `model_review` was clean, and a rebuild and a save did not clear it; read by a script, every part and appearance in use was
+on disk, the missing ones only history, and three of them put back at their old paths did not clear it either. In another it was gone at the next open
+after a save. S356's tool would read the paths; this is the warning's own text.
+
+Proposed: the warning names the stored references that resolve nowhere, read as S211 reads them, or says that none in use is missing. Local. Not
+decided.
+
+### S405 - `asm_component_move` of a fixed component, floated and fixed again, moves it in the active configuration only and does not say so - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-30 ("sheet-metal parts made and redrawn", point 4), build
+`20261225-081247`. The other configuration keeps the old place, and there is no `configs` choice. S358 is the same silence in `asm_insert`; S224 (b)
+wants the move in one call (`keepFixed`), which has to say it too.
+
+Proposed: a line naming the configurations where the component stands elsewhere. Local. Not decided.
+
+### S406 - A reference axis on a cylinder that two configurations place differently stands where the first one's is, in an assembly showing the second - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("sheet-metal parts made and redrawn", point 10), build `20261225-081247`. Right in the part's own file in each
+configuration; 19.5 off in the assembly. The mate to it was refused, rightly; one to the hole's face held. Whether SOLIDWORKS or the server's reading
+puts it there is not known.
+
+Proposed: a probe of the axis read in the assembly for each configuration. Local. Not decided.
+
+### S407 - `sketch_constrain` coincident to `{name:"origin"}` in an edge flange's profile sketch takes the model's origin, not the sketch's - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-30 ("sheet-metal parts made and redrawn", point 11), build
+`20261225-081247`. 1.5 off, and the profile moved. A vertical dimension from the origin put it back. S96 is near it: the check does not cover it.
+
+Proposed: the result names which origin it took and, where the sketch's lies elsewhere, warns. Local. Not decided.
+
+### S408 - `sketch_constrain` in a 3D sketch: a fixed segment leaves its ends free, a point needs its type given, and a fixed profile still reads `under` - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a hinged mechanism of six swinging parts", point 11; "two clamped hoses as sweeps", point 1; "a bent
+bracket, a catch box", point 10), build `20261225-081247`. (a) `fix` on a 3D line or arc leaves its free end points under-defined, so the ends are
+fixed too; a profile of fixed 3D segments still read `under` after a `fix` on all of them. (b) `fix` on a spline tangent to fixed lines over-defines,
+with only its through-points fixed the sketch reads under-defined. (c) A point given by `at` needs `type:"sketch_point"` (S228, closed, for a 2D
+sketch). (d) Coincident of a line with a reference axis is `VERIFY_FAILED`, a sketch point with the axis works. (e) `ref_plane` through three points
+leaves its 3D sketch's points free, to be fixed in a second step.
+
+Proposed: `fix` on a 3D segment fixes its ends too; `ref_plane` fixes the points it draws; (c) and (d) by the hint. Local. Not decided.
+
+### S409 - A drawing's dimension goes over to another edge after the model changes, with no word - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entry of 2026-12-30 ("sheet-metal parts made and redrawn", point 14), build
+`20261225-081247`. Round holes of a part became open slots: a dimension in its flat view went to the slot on the other side (20 read 281) and another
+moved across the sheet. Only the picture showed it. Deleting it moved a neighbour (warned).
+
+Proposed: `drw_info` or `doc_rebuild` of a drawing names the dimensions whose value or attachment changed since the last save. Local. Not decided.
+
+### S410 - `material_set` of another material replaces an appearance set over it, and says nothing of it - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("a shared bought part redrawn", point 9) and 2026-12-30 ("sheet-metal
+parts made and redrawn", point 15), build `20261225-081247`. Met by three sessions: a powder coat became polished steel, a matte rubber glossy. Once
+it warned of the color it kept, not of the appearance. S335 (closed) leaves a color set over the material and warns; a library appearance is not in
+it. S192 is the appearances' item.
+
+Proposed: a library appearance set by hand kept as a color is, or named in a warning with the call that sets it again. Local. Not decided.
+Test to start from: a part with a library appearance by `appearance_set`, `material_set` of another material, `appearance_list` (fails now by the
+entries).
+
+### S411 - `appearance_list` stops at 60 looks with no way on, and leaves out lightweight parts; `appearance_set {clear}` acts in the active configuration only - OPEN 2026-12-30
+
+Sorted out of the entries of 2026-12-29 ("a bent bracket, a catch box", point 12) and 2026-12-30 ("thirteen bought parts drawn", point 4), build
+`20261225-081247`. Each subassembly had to be opened by itself. The last is a known gap of S335 (closed), whose warning names the other
+configurations.
+
+Proposed: an offset, or a filter by component; `configs:"all"` for `clear`. Local. Not decided.
+
+### S412 - `config_table` leaves out, unsaid, a column that differs and the values an equation drives in configurations that are not active - OPEN 2026-12-30
+
+**A result reported `ok` while wrong.** Sorted out of the entries of 2026-12-29 ("a shared bought part redrawn", point 10) and 2026-12-30 ("a
+read-only check of an assembly of some 570", point 4), build `20261225-081247`. (a) It does not read equation-driven dimensions of configurations that
+are not active; S263 (closed) was the 0 it once gave. (b) Without columns it left out a component's `$CONFIGURATION@` column that differs between
+configurations; asked for by name it reads.
+
+Proposed: (a) and (b) said in a warning naming what was left out, or read. Local. Not decided.
+
+### S413 - `asm_mate_add` concentric between two reference axes fails with status 0, though its hint allows axes - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-29 ("a hinged mechanism of six swinging parts", point 3), build `20261225-081247`. Between round faces it works.
+
+Proposed: a probe; then coincident named in the hint, which is what two axes take in SOLIDWORKS, if it holds. Local. Not decided.
+
+### S414 - A component pattern outlives `deleteChildren` when the component it patterned is deleted - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-29 ("a hinged mechanism of six swinging parts", point 19), build `20261225-081247`. The entry does not say what the
+result listed.
+
+Proposed: the pattern counted among the children, or named as left. Local. Not decided.
+
+### S415 - `body_move` with a rotation reports another axis than the one asked for and ends `VERIFY_FAILED` though the body stands right - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("thirteen bought parts drawn", point 1), build `20261225-081247`. A right result refused.
+
+Proposed: a probe of the check for a rotation about an axis that is not the model's. Local. Not decided.
+Test to start from: a box turned 90° about each axis in turn (not run).
+
+### S416 - `material_list` finds nothing for "Silicone" though "Silicon Rubber" is there - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-29 ("a panel of bought valves", point 4), build `20261225-081247`. S97 (closed) made an empty result name the
+databases read.
+
+Proposed: with no match, the nearest names given. Small. Local. Not decided.
+
+### S417 - No read tells whether a bend goes up or down as a flat-pattern view shows it - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("some 130 shop drawings", point 6), build `20261225-081247`. The view can show either face, so a bend is up or
+down by the view and not by the part: on symmetric blanks fifteen sheets had it swapped with every size right.
+
+Proposed: `drw_info`, or the flat view's own result, gives each bend line's direction as the view shows it. A new field. Local. Not decided.
+
+### S418 - `drw_annotation_list {view:<sheet>}` gives 0 for notes that belong to a view, and says nothing - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("some 130 shop drawings", point 3), build `20261225-081247`. Notes made by `InsertNote` in a macro after
+dimensions belonged to a view, so an edit looking for them on the sheet found nothing. By `vba_run`, select and `DeleteSelection2` did not remove
+sheet notes either; the sheet was made anew.
+
+Proposed: with none on the sheet, the views that hold notes named. Small. Local. Not decided.
+
+### S419 - A reference with both `where` and `at` is refused as ambiguous, though `at` alone resolves - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("the same shop drawings checked", point 4), build `20261225-081247`. Met in `drw_dimension_add`, 52 matches.
+
+Proposed: `at` picks the nearest among what `where` matches, or the refusal says to give one of the two. Local. Not decided.
+
+### S420 - `vba_run`: a missing `.swb` hangs SOLIDWORKS, and traps its text does not name - OPEN 2026-12-30
+
+Sorted out of the entry of 2026-12-30 ("some 130 shop drawings", points 10, 11), build `20261225-081247`. Beside S214 (Waiting). (a) `RunMacro2` on a
+`.swb` that is not there hangs SOLIDWORKS until it is ended, the call then reading `NOT_CONNECTED`. (b) `MathUtility.CreatePoint` gives the origin
+whatever is passed, while the same code in a nested macro works; silhouette edges can not be used (their curve calls fail late bound); a variable
+`mid`, or `p` beside a Sub `P`, fails as "probably a syntax error" with no line; `Line Input` reads a file with LF alone as one line, and the macro
+then draws nothing and answers True; a file number left open by a failed run gives "55: File already open", cured by `FreeFile`; numbers print with
+the system's decimal comma; `SetName2` does not rename a section view, `EditDelete` does not remove centre marks.
+
+Proposed: (a) a script that names a macro file which is not there refused before the run; (b) a usage list in the docs `sw_help` gives, the tool's own
+text being at its budget. Local. Not decided.
 
 ## Waiting
 
@@ -3254,6 +3795,10 @@ Local: on `sw2023`, in build `20261220-085932`. Upstream: not yet
 decided.
 Checked 2026-12-20 by the run's check (the scenario test of build `20261220-085932`, findings 2026-12-20, points 7 and 8): none of the 123 calls was dropped `BUSY`; a read sent beside another call not reached (the check's client sends one call at a time).
 Decided 2026-12-20 by the run, not the owner: the proof moved to the first session that sends a read beside another call, because the check's client sends one call at a time (as S89's and S194's proofs were moved); its unit tests in the build, `DispatcherTests.A_read_waits_for_its_turn_past_the_write_wait_and_a_write_is_dropped_at_20_s`, `BUSY_names_the_calls_queued_ahead_when_the_one_running_started_after_it`, `A_read_waits_at_least_the_write_wait` and `BUSY_behind_the_one_call_running_reads_as_before`, and `ContractTests.A_ReadOnly_tool_waits_120_s_for_its_turn_and_a_write_20_s`, hold it meanwhile.
+Held 2026-12-30, in part: working sessions (findings 2026-12-29, "a read-only check of a large assembly, and flat sheets", point 7; 2026-12-30,
+"sheet-metal parts made and redrawn", point 9; "sheet parts of a large assembly mended", point 5; "a second read-only check of the same large", point
+3), build `20261225-081247`: reads sent beside `asm_interference` calls waited 120 s for their turn, not 20. That the wait is not enough there is
+S396. Left: the `BUSY` message's times, which no entry gives.
 
 ### S236 - A call on a document loaded only as a component of an open assembly never completes, and `sw_status` reads it as running - BUILT 2026-12-20, proof: the first session that meets a call past its limit
 
@@ -3564,6 +4109,9 @@ Checked 2026-12-23 by the run's check (the scenario test of build `20261223-2239
 A part a drawing's view had loaded was refused by `doc_close` there (point 2): not this item's rule failing, as no drawing tool records what it loads: S313.
 Decided 2026-12-23 by the run, not the owner: the proof moved to the first session with `vba_run` on that meets the case, a run that closes its target,
 because the check can't run one; its live tests hold it meanwhile.
+A line 2026-12-30 (findings 2026-12-30, "a read-only check of an assembly of some 570", point 1; "a second read-only check of the same large", point
+2), build `20261225-081247`: `doc_close` refused 20 documents a read-only assembly of the server's had loaded, and in the next check they closed with
+it. Not this item's proof, and perhaps its known gap (a read that marks a loaded part changed): filed as S403 (a).
 
 ### S214 - `vba_run` leaves SOLIDWORKS in states later calls do not report: a macro engine hung for every later run and server, a feature left rolled back - BUILT 2026-12-23, proof: the first session with `vba_run` on whose run leaves a state behind
 

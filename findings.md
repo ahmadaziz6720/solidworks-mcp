@@ -5770,6 +5770,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`. All read only.
 8. SOLIDWORKS' private memory rose from 1688 to 2988 MB over some 20 small files opened and closed one at a time, none left open.
 9. Held: `model_export_all` on a read-only subassembly, every STEP and flat in one call; `config_activate` on a read-only document.
 
+Sorted into S399 (1), new; S400 (1, 8), new; S378 (2), new; S370 (3), met again; S398 (4), new; S397 (5), new; S149 (6), (c) met again; S391 (7), new. Nothing to file (9): held.
+
 **2026-12-29: a hinged mechanism of six swinging parts, milled and bent parts, a bought box with a door, and a read-only check of a machine**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`. Six sessions' work one after another.
@@ -5794,6 +5796,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`. Six sessions' work one after anoth
 18. A limit mate inside a flexible subassembly, point 2 met a fourth time: a temporary angle mate that was refused still left the subassembly posed, and was used so. S376.
 19. A component pattern outlived `deleteChildren` when the component it patterned was deleted.
 
+Sorted into S376 (1, 2, 4), met again; S413 (3), new; S384 (5), new; S390 (6), new; S64 (7), (j) met again; S65 (8), part (mm); S179 (9), (e) met again; S80 (10), met again; S65 (10), (gg) met again; S408 (11), new; S65 (12), part (ll); S64 (13), part (bb); S149 (14), part (g), (c) met again; S391 (15), new; S389 (16), new; S381 (18), new; S414 (19), new. Nothing to file (17): held.
+
 **2026-12-29: mates re-made in an assembly with a turning part, and its motions tried through two assemblies above it**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5806,6 +5810,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 6. `asm_component_list` with `allLevels` on 50 parts returns a very long answer; a choice of fields (name, origin, flexible, constrained) would save most of it. S149.
 7. The two pending preference restores (Integer 75 and 230) are listed still, through one more process.
 
+Sorted into S381 (1, 2), new; S374 (3), a line; S376 (4), met again; S149 (5, 6), (c) met again; S399 (7), new.
+
 **2026-12-29: a panel of bought valves and regulators as envelopes with swept links, put through three assemblies**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5817,6 +5823,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 5. `sw_status`, and `doc_list` with `owned,dirty`, list every owned clean part too: a long answer with a large assembly open.
 6. `doc_open {readOnly:true}` on a file already loaded as a component gives it as foreign and dirty; it closes only after its parent.
 7. SOLIDWORKS stood at 5.3 GB private 25 minutes after a start, after part work and one large assembly.
+
+Sorted into S382 (1), new; S381 (2), new; S80 (3), met again; S416 (4), new; S149 (5), (f) met again; S403 (6), new; S400 (7), new.
 
 **2026-12-29: two read-only checks of an assembly with swinging parts, and a moulded pocket and a port redrawn between them**
 
@@ -5833,6 +5841,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`. Three subagents' work.
 9. A flexible subassembly's child places stay stale in each parent until that parent is rebuilt and saved.
 10. Held: six limit-angle mates driven by one `dimension_set`, moved and read back; `model_measure` between nested components; a read-only open, rebuild and close that left the file untouched.
 
+Sorted into S381 (1, 2), new; S376 (3), met again; S394 (5), new; S86 (6), (b) met again; S65 (7), part (oo); S149 (8), part (h), (c) met again; S380 (9), new. Not filed (4): decided in S251 (closed), the flag of a read is named, not cleared. Nothing to file (10): held.
+
 **2026-12-29: two clamped hoses as sweeps, with their posts and fittings, put through four nested assemblies**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`.
@@ -5843,6 +5853,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 4. `sheetmetal_export_flat` on a read-only part marks it dirty (it says so).
 5. Closing an assembly opened read-only reports subassemblies closed "with changes NOT saved" though nothing was edited: only a pending rebuild.
 6. One `doc_open` of a large assembly gave "file not found" for a component; opened again after the save it did not.
+
+Sorted into S408 (1), new; S398 (2), new; S376 (3), met again; S404 (6), new. Not filed (4, 5): said in the result (4); decided in S251 (closed), a read's rebuild is kept as a change (5).
 
 **2026-12-29: six swept hoses in one part with their clamp blocks, put through three assemblies, and a read-only check of the whole**
 
@@ -5856,6 +5868,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`. Two subagents' work.
 6. `asm_interference` on a large assembly returns every known pair of a bought set, about 50 000 characters a call: no way to give it a list of pairs already known. The check read one component a call for that reason alone.
 7. `sw_status` lists every loaded document of a large assembly: a long answer for a question about memory.
 8. Held: `model_export` to STEP from an assembly open read-only, for trials outside; a nested part's place has to be composed from its parents' by hand.
+
+Sorted into S381 (1 to 3), new; S65 (4), (gg) met again; S397 (5), new; S149 (6, 7), (c) and (f) met again. Nothing to file (8): held.
 
 **2026-12-29: a shared bought part redrawn, two camera portals tied, a frame's plate cut and a removal path tried, through four nested assemblies**
 
@@ -5875,6 +5889,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`. Four subagents' work.
 12. SOLIDWORKS' private memory grew from 213 to 4618 MB over about 25 opens and closes, and fell only to 4241 with nothing open.
 13. Held: `doc_rebuild` names mate errors inside subassemblies by component; component to component `model_measure` gave the nearest parts and matched the figures by hand.
 
+Sorted into S381 (1, 2), new; S295 (3), met again; S149 (4), (c) met again; S403 (5), new; S397 (6), new; S149 (7), part (h); S367 (8), met again; S410 (9), new; S412 (10), new; S80 (11), met again; S400 (12), new. Nothing to file (13): held.
+
 **2026-12-29: a bent bracket, a catch box and funnel, a drawer's front and cable runs, put through four nested assemblies and driven to both ends**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`. Three subagents' work.
@@ -5893,6 +5909,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`. Three subagents' work.
 12. `appearance_set {clear:true}` looks at the active configuration only.
 13. Held: one unnamed `asm_interference` in a scratch assembly read four moved parts at once in about 4 s; `config_table` with `$CONFIGURATION@component` and `$STATE@mate` in one call set a second pose of an assembly; `asm_component_set` in one configuration warned that the other kept its value.
 
+Sorted into S385 (1), new; S382 (2), new; S376 (3, 4), met again; S65 (5), part (nn); S386 (6), new; S65 (7), part (kk); S388 (8), new; S65 (8), part (ll); S384 (9), new; S408 (10), new; S149 (11), part (g), (c) met again; S411 (12), new. Nothing to file (13): held.
+
 **2026-12-29: a read-only check of a large assembly, and flat sheets rebuilt as folded pans with several configurations**
 
 Build `0.1.0-sw2023-20261225-081247+7486846`. Two subagents' work.
@@ -5908,6 +5926,8 @@ Build `0.1.0-sw2023-20261225-081247+7486846`. Two subagents' work.
 9. A pose of a flexible child is refused on an assembly open read-only, so a read-only check cannot read a mechanism's other end. S376.
 10. `vba_run` was used once to read a reference plane's normal: no other call was found for it.
 11. Held: `model_export` to STEP from a read-only assembly, for hundreds of poses outside.
+
+Sorted into S383 (1), new; S387 (2), new; S388 (3), new; S384 (4), new; S395 (5), new; S386 (6), new; S396 (7), new; S392 (8), new; S376 (9), met again; S65 (10), part (pp). Held: S278 (7), in part. Nothing to file (11): held.
 
 **2026-12-30: sheet-metal parts made and redrawn, put through an assembly of some 90 components and a larger one that holds it flexible, and ways out read in scratch assemblies**
 
@@ -5932,6 +5952,8 @@ Build `0.1.0-sw2023-20261225-081247`. Four subagents' work, one after another.
 17. SOLIDWORKS' memory, as on 2026-12-29: at 5.2 GB, with 0.5 GB free, it was ended by its process id with all saved, which left 166 lock files to delete; it was restarted twice more for memory in the next job, closed from its own window once the scratch assemblies were closed one by one.
 18. Held: a scratch assembly with the whole standing machine in it as one rigid component. Unfiltered, `asm_interference` lists the moved copies' pairs only; with one component named, twelve poses of a part were read in two calls; with the machine named, the copies' pairs with each other stay out. One `fix` step naming all segments defined a whole blank's sketch.
 
+Sorted into S109 (1), met again; S380 (2, 3), new; S382 (3), new; S376 (3), met again; S405 (4), new; S404 (5), new; S392 (6), new; S149 (7), part (i); S395 (8), new; S396 (9), new; S406 (10), new; S407 (11), new; S370 (12), met again; S369 (13), (a) met again; S409 (14), new; S410 (15), new; S65 (16), part (pp); S400 (17), new. Held: S278 (9), in part. Nothing to file (18): held.
+
 **2026-12-30: sheet parts of a large assembly mended to a shop's limits, then its bought parts drawn in several bodies in place of boxes**
 
 Build `0.1.0-sw2023-20261225-081247`. Two subagents' work, one after another.
@@ -5944,6 +5966,8 @@ Build `0.1.0-sw2023-20261225-081247`. Two subagents' work, one after another.
 6. After a component is replaced and the assembly saved, twice, the old file's name still stands as text in the saved file, though no component uses it and it opens with nothing missing. A text search for a file's users before deleting it then names a user that is none. No call here answers "which files on disk use this one".
 7. Ending SOLIDWORKS' process left 44 lock files of an assembly that was open, met again (2026-12-30, point 17 of the entry above).
 8. Held: `asm_bom {levels:"parts"}` gave every part file with material and mass in one call; one `model_export` of an assembly to STEP gave every part by name and configuration, against three calls a part; `readOnly` opens and closes left no file touched.
+
+Sorted into S401 (1), new; S399 (1), new; S384 (2), new; S80 (3), met again; S149 (4), part (h); S396 (5), new; S356 (6), a line; S400 (7), new. Held: S278 (5), in part. Nothing to file (8): held.
 
 **2026-12-30: thirteen bought parts drawn in several bodies in place of boxes, ten files renamed with their users open, in an assembly of some 570 components**
 
@@ -5959,6 +5983,8 @@ Build `0.1.0-sw2023-20261225-081247`. One subagent's work.
 8. `asm_component_set {resolved:true}` on a subassembly answers "already as requested" while its children are lightweight.
 9. Held: `doc_save {mode:"as"}` on a part with all its users open moved every user to the new name, the component names too, ten times of ten.
 
+Sorted into S415 (1), new; S64 (2), (m) met again; S64 (3), part (cc); S411 (4), new; S149 (5), part (i), (c) met again; S392 (6), new; S395 (7), new; S393 (8), new. Nothing to file (9): held.
+
 **2026-12-30: a read-only check of an assembly of some 570 components, then the small mends it asked for**
 
 Build `0.1.0-sw2023-20261225-081247`. Two subagents' work, one after another.
@@ -5971,6 +5997,8 @@ Build `0.1.0-sw2023-20261225-081247`. Two subagents' work, one after another.
 6. `model_measure` refuses a lightweight component and points to `asm_component_set`; `asm_interference` just before it read the same component's geometry without that step.
 7. `asm_interference` keeps warning "still waiting for a rebuild" after its own rebuild, met again. `doc_open` says "file not found" without naming the file, met again (S356).
 
+Sorted into S403 (1), new; S378 (2), new; S402 (3), new; S412 (4), new; S149 (5), parts (h) and (i), (c) and (f) met again; S392 (6), new; S395 (7), new; S404 (7), new.
+
 **2026-12-30: a second read-only check of the same large assembly**
 
 Build `0.1.0-sw2023-20261225-081247`. One subagent's work.
@@ -5978,6 +6006,8 @@ Build `0.1.0-sw2023-20261225-081247`. One subagent's work.
 1. `asm_interference` warned that 256 lightweight components may be skipped in one configuration and not in the other; the result does not say whether any was. Met again.
 2. Against point 1 of the entry above: this time closing a read-only assembly closed the subassemblies it had loaded too, dirty ones among them, and nothing stayed open. What makes the difference was not found.
 3. A read of 13 s queued behind two `asm_interference` calls was dropped `BUSY` after 120 s, met again.
+
+Sorted into S392 (1), new; S403 (2), new; S396 (3), new. Held: S278 (3), in part.
 
 **2026-12-30: some 130 shop drawings with their DXFs and STEPs, frames, sheet, turned and welded parts**
 
@@ -5999,6 +6029,8 @@ Build `0.1.0-sw2023-20261225-081247`. Five subagents' work, one after another. T
 14. `asm_component_list` of a large assembly costs about 40 000 tokens, met again.
 15. Held: `part_derive` insert and `body_move` made two linked parts of several bodies at the first try.
 
+Sorted into S361 (1), a line; S366 (2), met again; S418 (3), new; S379 (4), new; S361 (5), (a) met again; S417 (6), new; S65 (7), a line in (hh); S369 (8), a line; S361 (9), part (i), (d) and (g) met again; S10 (9), met again; S420 (10, 11), new; S403 (12), new; S149 (14), (c) met again. Held: S337 (4), closed. Not filed (13): SOLIDWORKS' own mass, not the server's. Nothing to file (15): held.
+
 **2026-12-30: the same shop drawings checked against their models, and mended**
 
 Build `0.1.0-sw2023-20261225-081247`. Three subagents' work.
@@ -6009,3 +6041,5 @@ Build `0.1.0-sw2023-20261225-081247`. Three subagents' work.
 4. `drw_dimension_add`: no precision field; a reference with both `where` and `at` is refused as ambiguous (52 matches), `at` alone works.
 5. "File not found" on load names no file (S356, met again).
 6. `config_activate` returns the volume: a part of many configurations is read in one call each.
+
+Sorted into S379 (1, 2), new; S378 (3), new; S149 (3), part (i); S10 (4), met again; S419 (4), new; S404 (5), new. Nothing to file (6): held.
