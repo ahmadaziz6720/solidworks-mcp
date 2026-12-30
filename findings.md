@@ -5755,3 +5755,257 @@ Build `0.1.0-sw2023-20261225-081247+7486846`.
 10. Missing, for leaving only the main assembly open at the end of a job: neither `doc_list` nor `sw_status` says which documents have a window of their own and which are only loaded by an assembly (166 loaded, 1 with a window, read by `vba_run`, `ModelDoc2.Visible`), and `doc_close` takes one document a call. Wanted: a `window` field and filter in `doc_list`, and `doc_close` taking a list, or "every saved document this server opened but these". `doc_close` was not tried in this job.
 
 Sorted into S374 (1), new; S375 (2), new; S376 (3, 4, 5), new; S65 (6), part (jj); S367 (7), new; S149 (8, 10), parts (f) and (e). Held: S111 (5), closed. Nothing to file (9): held.
+
+**2026-12-29: two large assemblies read for a baseline, and 70 sheet-metal parts exported as STEP and flat**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`. All read only.
+
+1. `model_export_all` on an assembly of about 120 components lost SOLIDWORKS after 163 s and 43 files. After the restart `sw_status` went on listing two `pendingPreferenceRestores` (Integer 75, original 203; Integer 230, original 0) through a new process and many later exports. Read by `vba_run`, both preferences stood at their originals: the list was stale, nothing was left to restore. Wanted: the pending list checked against the new process and cleared, or restored.
+2. `asm_bom` gave every configuration of one part the active configuration's mass: three configurations all 0.376 kg, their volumes 48 202, 92 242 and 123 098 mm3. Reported with no warning.
+3. `sheetmetal_export_flat` and `model_export_all` said "no bend lines found" on flats that have bends, and the DXF has no layer to tell a bend line from a cut. S370, met again.
+4. `asm_component_list {name:"<subassembly>/"}` without `allLevels` returned 0 components and no warning, though the parameter's text gives that form for a subassembly's children.
+5. `asm_component_list {allLevels, unconstrained}` took 68 s on 440 components, past its 50 s limit: it completed late and its result was lost. 44 s on 388.
+6. `asm_interference` with one component named costs the whole assembly's detection each call, 10 to 21 s: 13 calls for what one call could give, grouped by component. 75 pairs with hidden bodies came as one very long answer. Wanted: a summary by pair.
+7. On the large assembly the interference result did not say that pairs inside a subassembly are left out; on a smaller one its `checks` did. Five real overlaps inside a subassembly were found only in its own file. S152 and S268, closed, bear on it.
+8. SOLIDWORKS' private memory rose from 1688 to 2988 MB over some 20 small files opened and closed one at a time, none left open.
+9. Held: `model_export_all` on a read-only subassembly, every STEP and flat in one call; `config_activate` on a read-only document.
+
+**2026-12-29: a hinged mechanism of six swinging parts, milled and bent parts, a bought box with a door, and a read-only check of a machine**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`. Six sessions' work one after another.
+
+1. `asm_component_move` on a part held by a limit angle verifies the new place, and the next `doc_rebuild` puts it back to the mate's nominal (warned). `dimension_set` on the mate's dimension moves it. S376.
+2. No tool moves a child of a flexible subassembly from the parent. Workaround met three times: a temporary angle mate in the parent, `dimension_set` back, `feature_delete`; three calls more each. S376.
+3. `asm_mate_add` concentric between two reference axes fails with status 0, though its hint allows axes; between round faces it works.
+4. `asm_component_list` reads `constrained: fully` for a part a limit angle still lets swing. S376.
+5. `sheetmetal_base_flange` (3 mm, R3) in a file whose former sheet-metal features (R1.5) had been deleted: VERIFY_FAILED "reads bend radius 1.5 mm, not 3 mm", rolled back; the same call again, with `keepOnFailure`, read 3 mm and verified.
+6. Reported clean while not: `asm_interference` listed neither a 0.02 mm3 overlap nor, with `includeCoincident`, faces 0 to 0.00002 apart; `model_measure` between the two components showed them.
+7. `feature_chamfer {type:"angle_distance", distanceMm:1, angleDeg:20}` on a bore's edge took the 1 mm along the end face and 0.364 along the bore, the reverse of a lead-in. The side can not be known before the call; the result's leg check names it. Made again with `flip:true`. S159.
+8. `feature_chamfer {edit}` can not change the type: a `distance_distance` chamfer asked for `type:"equal"` is refused; two equal distances do it.
+9. `equation_set` that leaves a chamfer unable to rebuild keeps the value and names error 51 "ExtRefFail"; the cause was two chamfers wider than the wall, not a lost reference. S179.
+10. `sketch_add`: two nested rectangles 1.2 apart in one call, the second snapped onto the first's corners (warned), S80; four circles overlapping in pairs gave contours `invalid`; a circle drawn on the origin gets no centre relation, a polygon does.
+11. `sketch_constrain`: coincident of a line with a reference axis is VERIFY_FAILED, a sketch point with the axis works; `fix` on a 3D sketch's spline tangent to fixed lines over-defines, and with only its through-points fixed the sketch reads under-defined; `fix` on a 3D sketch's point needs `type:"sketch_point"` beside `at`.
+12. `feature_hole` and `sheetmetal_bend` leave their own sketches under-defined: an edit, a constrain and a finish each. `feature_hole`'s countersink for M4 takes 9.2 from the table with no input for another.
+13. The volume check of a cut was 0.2 % off on a thin lens-shaped spot-face.
+14. Wasteful: each `asm_mate_add` result repeats both components whole, over about 40 mates; `asm_component_list` with a prefix gives 34 to 60 full rows where names and boxes would do. Wanted: a batch of mates in one call, a short row. S149.
+15. `asm_interference` naming a top-level subassembly gives no note that its inner pairs are left out; naming a nested one does.
+16. `sheetmetal_flatten` gives no flag for a corner where two bends touch with no relief: the flat reads as clean.
+17. Held: `sheetmetal_flatten` on read-only files (15 parts, folded back); `part_derive` mirror; `asm_insert {fixed}` at a worked place; a free rotor turned by `asm_component_move` about a point, the rebuild listing what turned along; `doc_rebuild` on a read-only document.
+18. A limit mate inside a flexible subassembly, point 2 met a fourth time: a temporary angle mate that was refused still left the subassembly posed, and was used so. S376.
+19. A component pattern outlived `deleteChildren` when the component it patterned was deleted.
+
+**2026-12-29: mates re-made in an assembly with a turning part, and its motions tried through two assemblies above it**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. `asm_mate_add` of a trial angle mate onto a part two or three levels down in flexible subassemblies was refused as over-defined and rolled back though the part was free. With `keepOnFailure:true` it listed no error and `dimension_set` turned the part. One level down it is accepted at once. S376.
+2. An angle mate between two children of one flexible subassembly failed with a bare "status 0", no cause given.
+3. `dimension_set` cannot take a distance mate across zero; a distance at exactly a limit mate's end stuck at another value with no mate in error, 1 mm inside worked.
+4. No tool poses a child of a flexible subassembly: each trial cost a mate, a rebuild and a close without saving. S376.
+5. `asm_interference` in a top assembly gives the whole count but not the other pairs: finding 2 new pairs took one call a suspect. Wanted: a compact list of pair names.
+6. `asm_component_list` with `allLevels` on 50 parts returns a very long answer; a choice of fields (name, origin, flexible, constrained) would save most of it. S149.
+7. The two pending preference restores (Integer 75 and 230) are listed still, through one more process.
+
+**2026-12-29: a panel of bought valves and regulators as envelopes with swept links, put through three assemblies**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. `dimension_set` returned no error on a mate that stayed "not satisfied" and moved nothing; only the rebuild and the part's origin told.
+2. A trial angle mate onto a part three levels down never turned it, `keepOnFailure` or not; two levels down it did. With the wrong plane pair it turned nothing and named two innocent mates as the conflict. Way round: the part posed in its loaded subassembly, that set rigid in the parent, read, all closed unsaved. S376.
+3. `sketch_add` in a 3D sketch: an arc snapped its end onto another arc's centre, 35 mm off (warned), and the sweep then refused two chains. Lines first and arcs last avoided it.
+4. `material_list` finds nothing for "Silicone" though "Silicon Rubber" is there.
+5. `sw_status`, and `doc_list` with `owned,dirty`, list every owned clean part too: a long answer with a large assembly open.
+6. `doc_open {readOnly:true}` on a file already loaded as a component gives it as foreign and dirty; it closes only after its parent.
+7. SOLIDWORKS stood at 5.3 GB private 25 minutes after a start, after part work and one large assembly.
+
+**2026-12-29: two read-only checks of an assembly with swinging parts, and a moulded pocket and a port redrawn between them**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`. Three subagents' work.
+
+1. `asm_mate_add` of an angle mate onto a part inside a flexible subassembly answers "over-defined, rolled back", yet the part stays at the new place. Good for a trial, wrong as a report. Met by all three. S376.
+2. An angle mate between two parts of one flexible subassembly fails with "unknown error (status 0)". `asm_component_move` cannot move such a part. S376.
+3. A document opened `readOnly` refuses `dimension_set`, so a motion trial needs a copy of the assembly saved elsewhere.
+4. `asm_interference` leaves a read-only document marked dirty.
+5. `asm_interference` warns for each pair whose overlap body differs by 0.002 mm3 or less, some with both figures printed equal ("measures 3.05, reports 3.05"): 24 such warnings in two calls. A tolerance would do.
+6. `sketch_delete` of a segment drops its dimension's equation with no warning; the part's second set of sizes showed it.
+7. `sketch_constrain` cannot make a dimension of 0.
+8. `asm_mate_list` has no filter by name: 63 mates come whole. `asm_component_list` with `name` for one top-level component took 39 s on 383 components and 12 s on 435, and has no short form where one flag was wanted. S149.
+9. A flexible subassembly's child places stay stale in each parent until that parent is rebuilt and saved.
+10. Held: six limit-angle mates driven by one `dimension_set`, moved and read back; `model_measure` between nested components; a read-only open, rebuild and close that left the file untouched.
+
+**2026-12-29: two clamped hoses as sweeps, with their posts and fittings, put through four nested assemblies**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`.
+
+1. `sketch_constrain` on a point given by `at` in a 3D sketch needs `type:"sketch_point"`; fixing a 3D line or arc leaves its free end points under-defined, so the ends are fixed too.
+2. `asm_component_list` with a nested name and no `allLevels` returns nothing and does not say why.
+3. An angle mate on a part inside a flexible subassembly, measured to the parent's plane, moved nothing where the hinge is tilted to that plane. S376.
+4. `sheetmetal_export_flat` on a read-only part marks it dirty (it says so).
+5. Closing an assembly opened read-only reports subassemblies closed "with changes NOT saved" though nothing was edited: only a pending rebuild.
+6. One `doc_open` of a large assembly gave "file not found" for a component; opened again after the save it did not.
+
+**2026-12-29: six swept hoses in one part with their clamp blocks, put through three assemblies, and a read-only check of the whole**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`. Two subagents' work.
+
+1. `asm_mate_add`: a distance mate on a child of a flexible subassembly was reported "created and solved without errors" while the mate showed warning 51, not satisfied. The part's origin told.
+2. `asm_mate_add` of an angle or coincident mate on a child two flexible levels down is refused as "over-defined" and taken back, yet the pose stays. Good for a trial, wrong as a rollback. `dimension_set` on the angle mate already there, then `doc_rebuild`, turned the part in the proper way. S376.
+3. A distance mate added without `flip` often landed on the wrong side and was made again; for a nested part `flip` true and false landed on the same side.
+4. `sketch_add` lines and polylines come without horizontal or vertical relations, and a circle at the origin without a coincident one: the relations cost calls of their own.
+5. `asm_component_list` with `unconstrained` and `allLevels`, on an assembly nested two deep, ran past the 50 s limit (58 s) and finished late. S149.
+6. `asm_interference` on a large assembly returns every known pair of a bought set, about 50 000 characters a call: no way to give it a list of pairs already known. The check read one component a call for that reason alone.
+7. `sw_status` lists every loaded document of a large assembly: a long answer for a question about memory.
+8. Held: `model_export` to STEP from an assembly open read-only, for trials outside; a nested part's place has to be composed from its parents' by hand.
+
+**2026-12-29: a shared bought part redrawn, two camera portals tied, a frame's plate cut and a removal path tried, through four nested assemblies**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`. Four subagents' work.
+
+1. `asm_mate_add` of an angle mate onto a part nested in a flexible subassembly turned the WHOLE subassembly until a forced rebuild. It warned, but every read in between was false. S376.
+2. The same kind of mate, to a plane of the top assembly, was refused as over-defined against one plane and accepted against the perpendicular one in a fresh open. After the refusal later mates failed too, until the file was opened again. The refused one still left the part at the asked angle, and said so ("Not back where it was"). S376.
+3. Suppressing a component whose children wait for a rebuild opened the modal "Save Modified Documents", which blocked every later call until it was cancelled.
+4. `asm_interference` has no way to leave out components or hidden bodies: a copy overlapping its original gave 60 to 100 pairs, and naming a bought set as an obstacle returned its 73 hidden pairs. Way round: a scratch assembly of the parts that stay, the moving part alone named.
+5. `doc_activate` on a subassembly the server itself had loaded makes it a document of its own: it stays open after its parent closes, and `doc_close` refuses it as not owned, with `allowEdit` too. It could only be saved, then closed.
+6. `asm_component_list` with `allLevels` and a name filter over a nested subassembly timed out (82 s, finished late); with the full path to one part it answers. S149.
+7. `asm_mate_list` with limit 1 still returns the whole's `inError`: the cheap health check. It has no filter by component.
+8. `asm_interference` and `config_activate` on a read-only assembly set its save flag. After a parent's rebuild, subassemblies saved a moment before read dirty again with nothing changed.
+9. `material_set` replaces an appearance set before it, with no word: the colour goes on after. Met by two sessions. S192.
+10. `config_table` does not read equation-driven dimensions of configurations that are not active.
+11. `sketch_add` takes automatic relations to model vertices, edges and planes unasked; one was deleted and made again.
+12. SOLIDWORKS' private memory grew from 213 to 4618 MB over about 25 opens and closes, and fell only to 4241 with nothing open.
+13. Held: `doc_rebuild` names mate errors inside subassemblies by component; component to component `model_measure` gave the nearest parts and matched the figures by hand.
+
+**2026-12-29: a bent bracket, a catch box and funnel, a drawer's front and cable runs, put through four nested assemblies and driven to both ends**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`. Three subagents' work.
+
+1. `sheetmetal_base_flange` of 3 mm that failed in a part whose sheet bodies are 1.2 was rolled back, but left the part's sheet thickness at 3, which broke the first body. Setting that dimension back cured it. The rollback reported nothing.
+2. `dimension_set` with `doc` a subassembly opened under a parent sets the configuration last active in the subassembly's own window, not the one the parent shows: it reported the value set and the parent did not move. `config_activate` on the subassembly first. S376.
+3. The same pose is carried into the parent's other configuration at that one's next rebuild, and the subassembly stays open, posed and unsaved, after the parent is closed with discard: each has to be closed with discard too. S376.
+4. A mate in a flexible subassembly is posed only from the subassembly's own dimension: `asm_component_move` refuses the child, and a temporary mate in the parent was refused each time. S376.
+5. `asm_mate_add` refuses a limit distance with a negative minimum. Way round: a datum plane behind the part, the limit counted from it.
+6. `sheetmetal_flatten` fails on a part with several flat patterns. Way round: unsuppress each flat pattern alone, `body_list`, back.
+7. A feature made with one configuration active came in unsuppressed in the others: the feature calls have no "this configuration only". `config_table` with `$STATE@` for every feature in every row cured it.
+8. `sheetmetal_bend` refuses a bend zone with tapered ends. It leaves its sketch undimensioned.
+9. A base flange made after the sheet metal of the part was deleted read the old bend radius the first time, the right one the second.
+10. `ref_plane three_points` leaves its 3D sketch's points free, to be fixed in a second step; a profile of fixed 3D segments still reads `under` after a `fix` on all of them.
+11. `asm_component_move` returns the whole component each time and has no batch of moves; `asm_component_list` with a prefix gives every nested part, with no depth limit. S149.
+12. `appearance_set {clear:true}` looks at the active configuration only.
+13. Held: one unnamed `asm_interference` in a scratch assembly read four moved parts at once in about 4 s; `config_table` with `$CONFIGURATION@component` and `$STATE@mate` in one call set a second pose of an assembly; `asm_component_set` in one configuration warned that the other kept its value.
+
+**2026-12-29: a read-only check of a large assembly, and flat sheets rebuilt as folded pans with several configurations**
+
+Build `0.1.0-sw2023-20261225-081247+7486846`. Two subagents' work.
+
+1. `dimension_set` shortened a base flange's profile, and an edge flange on it kept its old length, its own profile sketch not following the edge. The call and `model_review` both read clean; only the box and the flat's size showed it, after a save.
+2. Bends made with one configuration active leave their bend sub-features suppressed in the others: folded reads right, the flat stays part folded. `sheetmetal_flatten` warns, `model_review` lists it as info only.
+3. `sheetmetal_bend` reports VERIFY_FAILED on a second bend of a tab that already leaves the face, though the geometry is right. Way round: `keepOnFailure`, then the box.
+4. After a sheet-metal part's features are deleted, the first new base flange at another gauge reads the old bend radius and rolls back; the same call again works. Seen on two parts.
+5. `model_review` keeps saying "needs a rebuild" on parts with several configurations, straight after a forced rebuild with no error.
+6. `sheetmetal_flatten` on a read-only part of several sheet bodies fails its own check ("did not become unsuppressed"). Way round: STEP out, unfolded outside.
+7. Fourteen `asm_interference` calls queued on a large assembly: ten were dropped as busy after 120 s. With `includeCoincident` one takes about 49 s, without about 10.
+8. On a large assembly SOLIDWORKS warns that lightweight components "may be skipped" in an interference run; the result does not say which were.
+9. A pose of a flexible child is refused on an assembly open read-only, so a read-only check cannot read a mechanism's other end. S376.
+10. `vba_run` was used once to read a reference plane's normal: no other call was found for it.
+11. Held: `model_export` to STEP from a read-only assembly, for hundreds of poses outside.
+
+**2026-12-30: sheet-metal parts made and redrawn, put through an assembly of some 90 components and a larger one that holds it flexible, and ways out read in scratch assemblies**
+
+Build `0.1.0-sw2023-20261225-081247`. Four subagents' work, one after another.
+
+1. S109, met again: about a minute after a save, a forced rebuild and an `asm_interference` that all answered, every call gave `NOT_CONNECTED`, SOLIDWORKS' window alive. Only ending the process and starting it again helped.
+2. Reported clean while wrong: a FIXED component moved in a subassembly's own file kept its old place in the parent that holds the subassembly flexible, also after a forced rebuild of the parent, with no warning; the part's origin told. More than the stale places of 2026-12-29, which a rebuild and a save of the parent cured. Way round: the subassembly set rigid, then `flexible:true` again, in each configuration of the parent. New fixed components put into the same subassembly came in at the right place in both configurations with no such turn. No open item has it; S376 is the nearest.
+3. That turn has a price: `asm_component_set {flexible:true}` after rigid takes the poses of the subassembly's file and drops those the parent held, with no warning. A way to set them again, new for S376 (b): with the subassembly open and in the configuration the parent shows, `dimension_set` on its limit mates moves the flexible instance in the parent at once; the parent is saved, the subassembly closed with discard. The poses held after a restart of SOLIDWORKS. With another configuration active there it reports `ok` and nothing moves in the parent (as on 2026-12-29, met once more).
+4. A fixed component floated, moved by `asm_component_move` and fixed again moves in the active configuration only, and the result does not say so: the other configuration keeps the old place. No `configs` choice. Beside S358, the same silence in `asm_insert`, and S65 (jj).
+5. `doc_open` warns "file not found" and names no file: two sessions, on one assembly and on what holds it. All its components resolved, `model_review` was clean, a rebuild and a save did not clear it. The paths stored in the file were read by a script: every part and appearance in use was on disk, the missing ones only history. Three removed parts put back at their old paths for a trial did not clear it either. Wanted: the file's name in the warning. A case for S356. `doc_pack` could not be used to look for it in the temp folder, refused there by design (S176).
+6. `asm_interference` warns that lightweight components "may be skipped" (as on 2026-12-29); a control pose against a lightweight part did hit. `model_measure` refuses a lightweight component; a second copy of the part put in by `asm_insert {like}` could be measured.
+7. `model_review` on a large assembly lists every lightweight component, some 200 lines. S149's kind, a tool not named there.
+8. `asm_interference` on an assembly that holds a part with two bent configurations rebuilds everything first at each call, as that part always "waits for a rebuild": 47 s for 25. S180, closed, cured this for a flexible subassembly and for derived parts; this is another source.
+9. Calls sent in one batch behind `asm_interference` runs of 36 to 40 s each were dropped `BUSY` after 120 s (S278's wait), but the `config_activate` later in the same batch still ran. So a batch can lose its reads and still change the configuration: read which one is active before the reads are sent again.
+10. A reference axis on a cylinder's face, in a part whose two configurations have that cylinder at different places, was right in the part's own file in each; in an assembly the second configuration's axis stood where the first one's is, 19.5 off. The mate to it was refused, rightly. A mate to the hole's face held.
+11. Reported `ok` while wrong: `sketch_constrain` coincident to `{name:"origin"}` in an edge flange's profile sketch took the model's origin, not the sketch's, 1.5 off, and moved the profile. A vertical dimension from the origin put it back. Beside S96.
+12. S370, met again, both halves in one result of `sheetmetal_export_flat {bendLines}`: "bend lines" among the contents and "no bend lines found" among the checks. They were there, on layer 0 with the outline. Moved to a layer of their own by a script.
+13. S369 (a), met again, with a way that needs no `vba_run`: on a flat-pattern view `drw_dimension_add` refuses the flat's coordinates with `ENTITY_NOT_FOUND`, but takes the FOLDED part's coordinates. The message says nothing of it.
+14. After round holes of a part became open slots, a dimension in its drawing's flat view went over to the slot on the other side with no word (20 read 281), and another moved across the sheet. Only the picture showed it. Deleting it moved a neighbour (warned). No open item seen.
+15. S192, met again with a library appearance: `material_set` replaced the one on the part by the new material's own (a powder coat became polished steel, a matte rubber glossy), and warned only of the colour it kept. `appearance_list` after it, then the appearance set again.
+16. `ref_plane` on an angle plane needed `flip` about every other time; the normal in the result shows it, nothing tells it before the call.
+17. SOLIDWORKS' memory, as on 2026-12-29: at 5.2 GB, with 0.5 GB free, it was ended by its process id with all saved, which left 166 lock files to delete; it was restarted twice more for memory in the next job, closed from its own window once the scratch assemblies were closed one by one.
+18. Held: a scratch assembly with the whole standing machine in it as one rigid component. Unfiltered, `asm_interference` lists the moved copies' pairs only; with one component named, twelve poses of a part were read in two calls; with the machine named, the copies' pairs with each other stay out. One `fix` step naming all segments defined a whole blank's sketch.
+
+**2026-12-30: sheet parts of a large assembly mended to a shop's limits, then its bought parts drawn in several bodies in place of boxes**
+
+Build `0.1.0-sw2023-20261225-081247`. Two subagents' work, one after another.
+
+1. `doc_open` of a large assembly that had been opened and closed once in the same SOLIDWORKS session ran 12 minutes on one core and did not end; on a fresh SOLIDWORKS the same call took 14 s. `sw_status` told it well. After the process was ended it went on listing a pending preference restore (integer 230) that later calls did not clear.
+2. A `sheetmetal_base_flange` at a new gauge after the part's sheet features were deleted, met again (as on 2026-12-29, point 4).
+3. `sketch_add` with a rectangle near model edges came out 1 to 1.4 off by snapping, and warned; closed polylines at the same places did not. S80's kind.
+4. `asm_mate_list` has no filter: 25 KB to learn that no mate is in error. A choice of only those in error would do.
+5. `BUSY` after 120 s, met again: of several `asm_interference` calls sent together, about 40 s each, the fourth and a read behind it were dropped. No more than two at a time went through.
+6. After a component is replaced and the assembly saved, twice, the old file's name still stands as text in the saved file, though no component uses it and it opens with nothing missing. A text search for a file's users before deleting it then names a user that is none. No call here answers "which files on disk use this one".
+7. Ending SOLIDWORKS' process left 44 lock files of an assembly that was open, met again (2026-12-30, point 17 of the entry above).
+8. Held: `asm_bom {levels:"parts"}` gave every part file with material and mass in one call; one `model_export` of an assembly to STEP gave every part by name and configuration, against three calls a part; `readOnly` opens and closes left no file touched.
+
+**2026-12-30: thirteen bought parts drawn in several bodies in place of boxes, ten files renamed with their users open, in an assembly of some 570 components**
+
+Build `0.1.0-sw2023-20261225-081247`. One subagent's work.
+
+1. `body_move` with a rotation: the axis it reports is not the one asked for, and it ends `VERIFY_FAILED` although the body stands right.
+2. `feature_extrude`: a boss that ends inside other bodies gives a false "no cap face".
+3. `feature_mirror {features}` fails on a feature made with `merge:false`; `bodies` works.
+4. `appearance_list` stops at 60 looks with no way to ask for the next, and skips lightweight parts, so each subassembly had to be opened by itself. An offset or a filter by component is missing.
+5. `asm_interference` for one component that is in most of the pairs returns all 75 in full, about 50 000 characters: a count only, or a limit, is missing. `model_review` lists each lightweight part as an issue, met again.
+6. `asm_interference` warns that lightweight parts may be skipped, yet lists pairs with parts it calls lightweight (as on 2026-12-30, point 6 of the entry on some 90 components).
+7. Its forced rebuild leaves the loaded parts dirty, and it goes on saying that the same parts wait for a rebuild.
+8. `asm_component_set {resolved:true}` on a subassembly answers "already as requested" while its children are lightweight.
+9. Held: `doc_save {mode:"as"}` on a part with all its users open moved every user to the new name, the component names too, ten times of ten.
+
+**2026-12-30: a read-only check of an assembly of some 570 components, then the small mends it asked for**
+
+Build `0.1.0-sw2023-20261225-081247`. Two subagents' work, one after another.
+
+1. A read-only assembly closed after its rebuild leaves the subassemblies it loaded open and dirty: 20 documents. `doc_close`, with `discard` too, refuses them as `NOT_OWNED`, though `sw_status` names this server's own document as their loader. Way round: SOLIDWORKS ended and started again.
+2. Reported clean while wrong: `asm_bom {levels:"parts"}` gives every configuration of a part the active one's mass. Two configurations of one panel, 0.88 and 0.45 kg, both read 0.45.
+3. SOLIDWORKS died (`NOT_CONNECTED`) on `doc_close` of a part opened `readOnly`, right after `appearance_list` and `model_info`, nothing dirty. Once, not repeated.
+4. `config_table` without columns left out a component's `$CONFIGURATION@` column that differs between configurations; asked for by name it reads.
+5. Large answers for one thing looked for: `asm_mate_list` has no filter by component or by error, about 25 KB for three mates; `asm_component_list` has no short form, 15 to 30 KB; `sw_status` 83 KB with a large assembly open; `asm_interference` on one component among many pairs about 50 000 characters; `model_review` one line for each lightweight part, about 200.
+6. `model_measure` refuses a lightweight component and points to `asm_component_set`; `asm_interference` just before it read the same component's geometry without that step.
+7. `asm_interference` keeps warning "still waiting for a rebuild" after its own rebuild, met again. `doc_open` says "file not found" without naming the file, met again (S356).
+
+**2026-12-30: a second read-only check of the same large assembly**
+
+Build `0.1.0-sw2023-20261225-081247`. One subagent's work.
+
+1. `asm_interference` warned that 256 lightweight components may be skipped in one configuration and not in the other; the result does not say whether any was. Met again.
+2. Against point 1 of the entry above: this time closing a read-only assembly closed the subassemblies it had loaded too, dirty ones among them, and nothing stayed open. What makes the difference was not found.
+3. A read of 13 s queued behind two `asm_interference` calls was dropped `BUSY` after 120 s, met again.
+
+**2026-12-30: some 130 shop drawings with their DXFs and STEPs, frames, sheet, turned and welded parts**
+
+Build `0.1.0-sw2023-20261225-081247`. Five subagents' work, one after another. The drawings were made by a macro run from `vba_run`, a command list worked outside; by single calls it would have been hundreds a set.
+
+1. Read back right while wrong later: a sheet added at 1:20 stood at 1:10 after views were put on it by the API. `drw_sheet_setup {scale}` after the views holds. Met in two jobs.
+2. `drw_info` gave wrong drawable and title-block boxes for a sheet of another scale that was not current (S366, met again).
+3. `drw_annotation_list {view: <sheet>}` gave 0 for notes made by `InsertNote` after dimensions: they belonged to a view. An edit looking for them on the sheet finds nothing and says nothing. Sheet notes were not removed by select and `DeleteSelection2` either; the sheet was made anew.
+4. After many exports in one session, a title block's `SW-Mass` prints 14 digits until SOLIDWORKS is restarted. Met in three jobs. `material_set` reported by itself that an export had left number parsing cut at the decimal point, and put it back: held.
+5. A view of a configuration that is not the part's active one can draw the active one's edges, its dimensions reading right (beside S369). Activating and rebuilding the configuration in the part first cured it. A flat-pattern view came out folded once; the same run again cured it.
+6. The flat view of a sheet part can show either face, so a bend is up or down by the view and not by the part: on symmetric blanks fifteen sheets had it swapped with every size right. A read of each bend line's direction as the view shows it is missing.
+7. `ExportToDWG2` of a plate's bottom face comes mirrored whatever its flip flags.
+8. A part's edges in a drawing view come in another order at each opening, with several bodies or configurations and in an assembly's view, there in component space too: they are picked by place on the sheet, not by number.
+9. Missing: several dimensions in one call, a general table, a dimension's precision and prefix (S361, met again). One sheet took 17 dimension calls.
+10. `vba_run` calling `RunMacro2` on a `.swb` that is not there hangs SOLIDWORKS until it is ended; the call then reads `NOT_CONNECTED`.
+11. In `vba_run`: `MathUtility.CreatePoint` gives the origin whatever is passed, while the same code in a nested macro works; silhouette edges cannot be used (their curve calls fail late bound), so a turned diameter is picked by an edge-on circle; a variable `mid`, or `p` beside a Sub `P`, fails as "probably a syntax error" with no line; `Line Input` reads a file with LF alone as one line, and the macro then draws nothing and answers True; a file number left open by a failed run gives "55: File already open", `FreeFile` cures it; numbers print with the system's decimal comma; `SetName2` does not rename a section view, and `EditDelete` does not remove centre marks.
+12. `vba_run` calls parts that its own macro opened "the user's" (beside S230).
+13. SOLIDWORKS' own mass of a thin tube with six holes through one wall read 0.011 % high, 2.2 mm3, against its STEP and the hand figure: no fault of the server, but a comparison by mass needs that room.
+14. `asm_component_list` of a large assembly costs about 40 000 tokens, met again.
+15. Held: `part_derive` insert and `body_move` made two linked parts of several bodies at the first try.
+
+**2026-12-30: the same shop drawings checked against their models, and mended**
+
+Build `0.1.0-sw2023-20261225-081247`. Three subagents' work.
+
+1. Wrong while no call said so: after a macro run by `vba_run` exports STEPs, SOLIDWORKS reads numbers with a decimal comma. A part with equations opened after that shows one configuration's body in all of them, a forced rebuild reports no error and a save writes it: 20 configurations, all 400 long. `doc_open`, `config_activate` and `doc_rebuild` do not warn; only `equation_list` does, and its cure does not mend a document already open. The file stays wrong in a fresh process. A restart after such an export avoids it.
+2. A part with such stale bodies reads right in `config_table` and `equation_list`; only `model_info`'s box or a volume shows it.
+3. `asm_bom` gives every configuration of a part one mass, met again, and returns the whole list (63 to 80 KB) although a CSV path is given.
+4. `drw_dimension_add`: no precision field; a reference with both `where` and `at` is refused as ambiguous (52 matches), `at` alone works.
+5. "File not found" on load names no file (S356, met again).
+6. `config_activate` returns the volume: a part of many configurations is read in one call each.
